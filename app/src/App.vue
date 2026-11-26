@@ -152,7 +152,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <DataView v-else-if="route.current.name === 'data'" />
       <StylesView v-else-if="route.current.name === 'styles'" />
       <ListsView v-else-if="route.current.name === 'lists'" />
-      <RulesetView v-else-if="route.current.name === 'rules'" />
+      <RulesetView v-else-if="route.current.name === 'rules'" :tab="route.current.tab" />
       <CharacterWizard v-else-if="route.current.name === 'wizard'" />
       <MapPage v-else-if="route.current.name === 'map'" :id="route.current.id" :pin="route.current.pin" :key="'map-' + route.current.id" />
       <DashboardView v-else-if="route.current.name === 'dashboard'" :id="route.current.id" :view="route.current.view" />

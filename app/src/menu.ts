@@ -158,6 +158,7 @@ export const MENUS: TopMenu[] = [
     owns: r => r.name === 'rules' || r.name === 'lists',
     items: () => [
       { label: 'Ruleset', uiIcon: 'scales', href: '#/rules', hint: 'optional rules, presets' },
+      { label: 'Conditions', uiIcon: 'skull', href: '#/rules/conditions', hint: 'what each condition does' },
       { label: 'Lists', uiIcon: 'lists', href: '#/lists', hint: 'dropdown options' },
     ],
   },

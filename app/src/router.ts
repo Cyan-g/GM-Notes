@@ -18,7 +18,7 @@ export type Route =
   | { name: 'data' }
   | { name: 'styles' }
   | { name: 'lists' }
-  | { name: 'rules' }
+  | { name: 'rules'; tab?: 'conditions' }
   | { name: 'wizard' }
   | { name: 'map'; id: Id; pin?: string }
   | { name: 'dashboard'; id: string; view?: string }
@@ -37,7 +37,7 @@ function parse(): Route {
   if (kind === 'data') return { name: 'data' }
   if (kind === 'styles') return { name: 'styles' }
   if (kind === 'lists') return { name: 'lists' }
-  if (kind === 'rules') return { name: 'rules' }
+  if (kind === 'rules') return { name: 'rules', tab: arg === 'conditions' ? 'conditions' : undefined }
   if (kind === 'new-character') return { name: 'wizard' }
   if (kind === 'map' && arg) return { name: 'map', id: arg, pin: extra }
   if (kind === 'd' && arg) return { name: 'dashboard', id: arg, view: extra }

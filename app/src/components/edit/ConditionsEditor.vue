@@ -16,10 +16,9 @@ const open = ref<string | null>(null)
 const ICONS = Object.entries(CONDITION_SVG).map(([key, v]) => ({ key, title: v.name.replace(/-/g, ' ') }))
 const MODE = { adv: 'advantage', dis: 'disadvantage' } as const
 
-/** The rows the search finds (all while it's empty or names conditions). */
+/** The rows the search finds (all while it's empty). */
 const rows = computed(() => {
   const words = (props.q ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.every(w => 'conditions'.includes(w))) return conditionDefs.value
   return conditionDefs.value.filter(c => words.every(w => `${c.name} ${c.text}`.toLowerCase().includes(w)))
 })
 

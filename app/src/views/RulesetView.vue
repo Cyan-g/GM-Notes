@@ -2,7 +2,7 @@
 // Archive → Ruleset: how the world's rules work (rules.ts). The DM keeps presets ("Standard", "Our house rules"…),
 // one active; each rule shows its choices with what they do, and the search finds rules by name, text or keyword.
 // A rule changed from the Standard default is marked. Players see the active preset, read-only; a world that follows a
-// shared one has the DM's ruleset (sync.ts).
+// shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab of their own (#/rules/conditions).
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
@@ -14,6 +14,7 @@ import {
   RULES, activePreset, addPreset, changedFromDefault, deletePreset, presets, renamePreset, rule, setActivePreset, setRule, type RuleDef,
 } from '../rules'
 
+const props = defineProps<{ tab?: 'conditions' }>()
 const ro = computed(() => !!state.readOnly || playerMode.value || !!state.db?.follow)
 const q = ref('')
 /** The rules matching the search, by group. */
@@ -25,10 +26,11 @@ const groups = computed(() => {
   return [...out]
 })
 const changed = computed(() => RULES.filter(r => changedFromDefault(activePreset.value, r.id)).length + (conditionsChanged.value ? 1 : 0))
-/** The conditions' section: while the search is empty, or finds conditions (by "conditions", a name or a rule text). */
-const showConds = computed(() => {
+/** On the rules tab: how many conditions the search finds (by name or rule text), to point at their tab. */
+const condHits = computed(() => {
   const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  return words.every(w => 'conditions'.includes(w)) || conditionDefs.value.some(c => words.every(w => `${c.name} ${c.text}`.toLowerCase().includes(w)))
+  if (!words.length) return 0
+  return conditionDefs.value.filter(c => words.every(w => `${c.name} ${c.text}`.toLowerCase().includes(w))).length
 })
 function newPreset() {
   const name = prompt('Name of the new preset (a copy of the active one):', `${activePreset.value.name} (copy)`)
@@ -64,8 +66,15 @@ function remove() {
       </span>
     </div>
 
-    <input v-model="q" class="rs-search" type="search" placeholder="Find a rule… (e.g. weight, XP, exhaustion)" aria-label="Find a rule" />
+    <nav class="tabs">
+      <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
+      <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
+    </nav>
 
+    <input v-model="q" class="rs-search" type="search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :aria-label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
+
+    <ConditionsEditor v-if="props.tab === 'conditions'" :ro="ro" :q="q" />
+    <template v-else>
     <section v-for="[g, list] in groups" :key="g" class="rs-group">
       <h2>{{ g }}</h2>
       <div v-for="r in list" :key="r.id" class="card rs-rule" :class="{ changed: changedFromDefault(activePreset, r.id) }">
@@ -83,10 +92,8 @@ function remove() {
         </div>
       </div>
     </section>
-    <section v-if="showConds" class="rs-group">
-      <h2>Conditions</h2>
-      <ConditionsEditor :ro="ro" :q="q" />
-    </section>
-    <p v-if="!groups.length && !showConds" class="muted">No rule matches “{{ q }}”.</p>
+    <p v-if="!groups.length" class="muted">No rule matches “{{ q }}”.</p>
+    <p v-if="condHits" class="muted small">{{ condHits }} condition{{ condHits === 1 ? '' : 's' }} match{{ condHits === 1 ? 'es' : '' }} too: <a href="#/rules/conditions">see the Conditions tab</a>.</p>
+    </template>
   </div>
 </template>

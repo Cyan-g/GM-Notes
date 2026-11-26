@@ -9,15 +9,15 @@ import type { CharacterSheet, Entry } from '../model/types'
 import { editSheet } from '../sheetData'
 import { state } from '../store'
 import { rule } from '../rules'
-import { CONDITION_RULES, exhaustionText, setConditions } from '../conditions'
-import { TRACKER_CONDITIONS } from '../model/dnd'
+import { exhaustionText, setConditions } from '../conditions'
+import { conditionName, conditionText, trackerConditionIds } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 const list = computed(() => props.s.conditions ?? [])
-const missing = computed(() => TRACKER_CONDITIONS.filter(x => !list.value.includes(x)))
+const missing = computed(() => trackerConditionIds.value.filter(x => !list.value.includes(x)))
 const level = computed(() => Math.max(1, Math.min(6, props.s.exhaustion ?? 1)))
 
 function set(next: string[], exhaustion?: number) { if (!ro.value) editSheet(props.pc, x => setConditions(props.pc, x, next, exhaustion)) }
@@ -30,24 +30,24 @@ const remove = (x: string) => set(list.value.filter(y => y !== x), x === 'Exhaus
 const step = (d: number) => set(list.value, Math.max(1, Math.min(6, level.value + d)))
 
 /** What a condition does (exhaustion: at its level, as the active ruleset has it), for its chip's tooltip. */
-const what = (x: string) => (x === 'Exhaustion' ? `Level ${level.value} (${rule('exhaustion')} rules): ${exhaustionText(level.value)}` : CONDITION_RULES[x]?.text ?? '')
+const what = (x: string) => (x === 'Exhaustion' ? `Level ${level.value} (${rule('exhaustion')} rules): ${exhaustionText(level.value)}` : conditionText(x))
 </script>
 
 <template>
   <div class="cs-conds" :class="{ empty: !list.length }">
     <div class="conds">
-      <span v-for="x in list" :key="x" class="cond-chip" :class="{ tip: !!what(x) }" :data-tip="what(x) ? `${x}: ${what(x)}` : undefined">
-        <ConditionIcon :name="x" />{{ x }}
+      <span v-for="x in list" :key="x" class="cond-chip" :class="{ tip: !!what(x) }" :data-tip="what(x) ? `${conditionName(x)}: ${what(x)}` : undefined">
+        <ConditionIcon :name="x" />{{ conditionName(x) }}
         <span v-if="x === 'Exhaustion'" class="cs-exh">
           <button type="button" class="cond-x" :disabled="ro || level <= 1" title="One level less" @click="step(-1)">−</button>
           <b>{{ level }}</b>
           <button type="button" class="cond-x" :disabled="ro || level >= 6" title="One level more" @click="step(1)">+</button>
         </span>
-        <button type="button" class="cond-x" :disabled="ro" :title="`Remove ${x}`" @click="remove(x)">×</button>
+        <button type="button" class="cond-x" :disabled="ro" :title="`Remove ${conditionName(x)}`" @click="remove(x)">×</button>
       </span>
       <Dropdown v-if="!ro" class="cond-add" aria-label="Add a condition" @change="add">
         <option value="">＋ Condition</option>
-        <option v-for="x in missing" :key="x" :value="x">{{ x }}</option>
+        <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x) }}</option>
       </Dropdown>
     </div>
   </div>

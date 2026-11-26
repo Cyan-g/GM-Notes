@@ -399,6 +399,12 @@ export function setRule(id: string, value: string) {
   if (value === ruleDef(id)?.default) delete p.values[id]; else p.values[id] = value
   touch()
 }
+/** Store a value of the active preset that isn't one of the rules' choices (the conditions as JSON); none: standard. */
+export function setPresetValue(id: string, value: string | undefined) {
+  const m = meta(), p = m.presets.find(x => x.id === m.active) ?? m.presets[0]
+  if (value === undefined) delete p.values[id]; else p.values[id] = value
+  touch()
+}
 /** A new preset, a copy of the active one, made active. */
 export function addPreset(name: string) {
   const m = meta(), from = m.presets.find(x => x.id === m.active) ?? m.presets[0]

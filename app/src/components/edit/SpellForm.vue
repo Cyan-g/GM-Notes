@@ -9,7 +9,7 @@ import { fieldOptions } from '../../store'
 import type { Entry, SpellArea } from '../../model/types'
 import { TYPES, type FieldKey } from '../../model/schema'
 import { setField, toggleField } from '../../edit'
-import { CONDITION_RULES } from '../../conditions'
+import { conditionIds, conditionName, conditionText } from '../../conditionList'
 import { areaText } from '../../spells'
 import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
@@ -35,8 +35,6 @@ const SCHOOLS = computed(() => opts('school'))
 const KINDS = computed(() => opts('spellType'))
 const ABILITIES = computed(() => opts('savingThrow'))
 const CLASSES = computed(() => opts('classes'))
-/** The world's conditions a spell can cause (the Lists page). */
-const CONDITION_OPTS = computed(() => opts('conditions').map(o => o.id))
 /** The usual wordings, one click away. */
 const QUICK = {
   castingTime: ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours'],
@@ -77,10 +75,11 @@ function setArea(p: Partial<SpellArea> | null) {
 const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
 
 // ---- conditions: the ones it causes, more from the menu ----
-const missing = computed(() => CONDITION_OPTS.value.filter(c => !(f.value.conditions ?? []).includes(c)))
+const missing = computed(() => conditionIds.value.filter(c => !(f.value.conditions ?? []).includes(c)))
+const missingOpts = computed(() => missing.value.map(c => ({ value: c, label: conditionName(c) })))
 /** A condition typed or picked in the box: added when it's one of the list's (any case), and the box empties. */
 function addCondition(ev: Event) {
-  const el = ev.target as HTMLInputElement, c = missing.value.find(x => x.toLowerCase() === el.value.trim().toLowerCase())
+  const el = ev.target as HTMLInputElement, w = el.value.trim().toLowerCase(), c = missing.value.find(x => x.toLowerCase() === w || conditionName(x).toLowerCase() === w)
   if (c) { toggleIn('conditions', c); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })) }
 }
 </script>
@@ -172,8 +171,8 @@ function addCondition(ev: Event) {
         <div class="sf-cell full">
           <span class="sf-label">Conditions it can cause</span>
           <div class="conds">
-            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :title="CONDITION_RULES[c]?.text"><ConditionIcon :name="c" />{{ c }}<button type="button" class="cond-x" :title="`Remove ${c}`" @click="toggleIn('conditions', c)">×</button></span>
-            <SuggestInput class="cond-add-box" :options="missing" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
+            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)">×</button></span>
+            <SuggestInput class="cond-add-box" :options="missingOpts" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
           </div>
         </div>
         <div class="sf-cell full">

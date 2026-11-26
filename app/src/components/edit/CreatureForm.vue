@@ -15,7 +15,7 @@ import TokenField from './TokenField.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../EntryLink.vue'
 import { attackText, statProblems } from '../../creatures'
-import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, CONDITIONS, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
+import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
 import { inputValue as val } from '../../dom'
 
@@ -249,6 +249,7 @@ function setSc(p: Partial<NonNullable<Statblock['spellcasting']>> | null) {
 function setList(i: number, p: Partial<{ label: string; spells: string[] }>) { setSc({ lists: sc.value!.lists.map((l, k) => (k === i ? { ...l, ...p } : l)) }) }
 const addList = () => setSc({ lists: [...(sc.value?.lists ?? []), { label: '1/Day Each', spells: [] }] })
 const removeList = (i: number) => setSc({ lists: sc.value!.lists.filter((_, k) => k !== i) })
+import { conditionIds, conditionName } from '../../conditionList'
 </script>
 
 <template>
@@ -409,7 +410,7 @@ const removeList = (i: number) => setSc({ lists: sc.value!.lists.filter((_, k) =
         <TokenField :model-value="sb.immunities" :suggestions="[...DAMAGE, NONMAGICAL]" placeholder="Add a damage type…" @update:model-value="v => set('immunities', v)" />
       </div>
       <div class="sf-field"><span class="sf-label">Condition immunities</span>
-        <TokenField :model-value="sb.conditionImmunities" :suggestions="CONDITIONS" placeholder="Add a condition…" @update:model-value="v => set('conditionImmunities', v)" />
+        <TokenField :model-value="sb.conditionImmunities" :suggestions="conditionIds.map(conditionName)" placeholder="Add a condition…" @update:model-value="v => set('conditionImmunities', v)" />
       </div>
     </section>
 

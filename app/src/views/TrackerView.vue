@@ -149,6 +149,7 @@ function startFresh() {
   if (currentCampaign.value) { addPlayers(partyOf(currentCampaign.value.id)); partyCampaign.value = currentCampaign.value.id }
 }
 function clearAll() { if (confirm('Clear the tracker? The monsters go; player characters stay, keeping the HP on their sheets.')) clearTracker() }
+import { conditionName } from '../conditionList'
 </script>
 
 <template>
@@ -189,7 +190,7 @@ function clearAll() { if (confirm('Clear the tracker? The monsters go; player ch
             <button v-else type="button" class="init-chip done" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''} · already went`" @click="selected = it.c.id">
               <span class="init-num">{{ it.c.init ?? '–' }}</span><span class="init-name">{{ it.c.name }}</span>
-              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
+              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(conditionName).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
           </template>
@@ -197,7 +198,7 @@ function clearAll() { if (confirm('Clear the tracker? The monsters go; player ch
         <button v-if="order.centre" type="button" class="init-chip centre" :class="[stripState(order.centre), { now: t.turn >= 0, party: isParty(order.centre), sel: selected === order.centre.id }]"
                 :title="t.turn >= 0 ? `${order.centre.name}'s turn` : `${order.centre.name} goes first`" @click="selected = order.centre!.id">
           <span class="init-num">{{ order.centre.init ?? '–' }}</span><span class="init-name">{{ order.centre.name }}</span>
-          <span v-if="order.centre.conditions.length" class="init-cond" :title="order.centre.conditions.join(', ')"><ConditionIcon v-for="x in order.centre.conditions" :key="x" :name="x" /></span>
+          <span v-if="order.centre.conditions.length" class="init-cond" :title="order.centre.conditions.map(conditionName).join(', ')"><ConditionIcon v-for="x in order.centre.conditions" :key="x" :name="x" /></span>
           <span v-if="hpPct(order.centre) != null" class="init-hp"><span :style="{ width: hpPct(order.centre) + '%' }" /></span>
         </button>
         <div class="init-side right">
@@ -206,7 +207,7 @@ function clearAll() { if (confirm('Clear the tracker? The monsters go; player ch
             <button v-else type="button" class="init-chip" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''}`" @click="selected = it.c.id">
               <span class="init-num">{{ it.c.init ?? '–' }}</span><span class="init-name">{{ it.c.name }}</span>
-              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
+              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(conditionName).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
           </template>

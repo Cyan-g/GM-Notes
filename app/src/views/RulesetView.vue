@@ -6,6 +6,8 @@
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
+import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
+import { conditionDefs, conditionsChanged } from '../conditionList'
 import { computed, ref } from 'vue'
 import { playerMode, state } from '../store'
 import {
@@ -22,7 +24,12 @@ const groups = computed(() => {
   for (const r of RULES.filter(hit)) out.set(r.group, [...(out.get(r.group) ?? []), r])
   return [...out]
 })
-const changed = computed(() => RULES.filter(r => changedFromDefault(activePreset.value, r.id)).length)
+const changed = computed(() => RULES.filter(r => changedFromDefault(activePreset.value, r.id)).length + (conditionsChanged.value ? 1 : 0))
+/** The conditions' section: while the search is empty, or finds conditions (by "conditions", a name or a rule text). */
+const showConds = computed(() => {
+  const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return words.every(w => 'conditions'.includes(w)) || conditionDefs.value.some(c => words.every(w => `${c.name} ${c.text}`.toLowerCase().includes(w)))
+})
 function newPreset() {
   const name = prompt('Name of the new preset (a copy of the active one):', `${activePreset.value.name} (copy)`)
   if (name != null) addPreset(name)
@@ -76,6 +83,10 @@ function remove() {
         </div>
       </div>
     </section>
-    <p v-if="!groups.length" class="muted">No rule matches “{{ q }}”.</p>
+    <section v-if="showConds" class="rs-group">
+      <h2>Conditions</h2>
+      <ConditionsEditor :ro="ro" :q="q" />
+    </section>
+    <p v-if="!groups.length && !showConds" class="muted">No rule matches “{{ q }}”.</p>
   </div>
 </template>

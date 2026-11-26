@@ -8,27 +8,8 @@ import { db, get, state, touch } from './store'
 import { sheetToEdit } from './sheetData'
 import { speciesTraits } from './species'
 import { watch } from 'vue'
-import { ABILITY_KEYS, SKILLS, type Ability } from './model/dnd'
-
-/** What each condition does, in a sentence (our own words), and what the sheet does with it. */
-export const CONDITION_RULES: Record<string, { text: string; attack?: 'adv' | 'dis'; checks?: 'dis'; saves?: { abilities: Ability[]; mode: 'dis' | 'fail' }; speed0?: boolean; against?: 'adv' | 'dis' }> = {
-  Blinded: { text: "Can't see; fails checks that need sight. Attack rolls have disadvantage, attacks against it advantage.", attack: 'dis', against: 'adv' },
-  Charmed: { text: "Can't attack the charmer or target it with harmful effects; the charmer has advantage on social checks against it." },
-  Deafened: { text: "Can't hear; fails checks that need hearing." },
-  Exhaustion: { text: 'See the ruleset for what each level does.' },
-  Frightened: { text: "Disadvantage on ability checks and attack rolls while the source is in sight; can't move closer to it.", attack: 'dis', checks: 'dis' },
-  Grappled: { text: 'Speed 0; disadvantage on attacks against anyone but the grappler; the grappler can move it.', speed0: true },
-  Incapacitated: { text: "No actions, bonus actions or reactions; concentration breaks; can't speak; disadvantage on initiative." },
-  Invisible: { text: "Can't be seen: advantage on initiative and attack rolls; attacks against it have disadvantage.", attack: 'adv', against: 'dis' },
-  Paralyzed: { text: 'Incapacitated, speed 0; fails STR and DEX saves; attacks against it have advantage, and hits within 5 feet are critical.', speed0: true, saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv' },
-  Petrified: { text: 'Turned to stone: incapacitated, speed 0; fails STR and DEX saves; resistance to all damage; immune to poison.', speed0: true, saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv' },
-  Poisoned: { text: 'Disadvantage on attack rolls and ability checks.', attack: 'dis', checks: 'dis' },
-  Prone: { text: 'Only crawls (or stands up for half its speed); attack rolls have disadvantage; attacks against it have advantage within 5 feet, disadvantage farther.', attack: 'dis' },
-  Restrained: { text: 'Speed 0; attack rolls and DEX saves have disadvantage; attacks against it have advantage.', speed0: true, attack: 'dis', saves: { abilities: ['dex'], mode: 'dis' }, against: 'adv' },
-  Stunned: { text: 'Incapacitated; fails STR and DEX saves; attacks against it have advantage.', saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv' },
-  Unconscious: { text: 'Incapacitated and prone, drops what it holds; fails STR and DEX saves; attacks against it have advantage, hits within 5 feet are critical.', speed0: true, saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv' },
-  Concentrating: { text: 'Keeping a spell going: taking damage calls for a CON save (DC 10 or half the damage); incapacitation ends it.' },
-}
+import { ABILITY_KEYS, SKILLS } from './model/dnd'
+import { conditionDef, isIncapacitating } from './conditionList'
 
 /** What the 2014 exhaustion levels do, from level 1 up. */
 const EXHAUSTION_2014 = ['Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attack rolls and saving throws', 'Hit point maximum halved', 'Speed 0', 'Death']
@@ -47,7 +28,7 @@ export function exhaustionText(level: number): string {
 export function applyConditions(s: CharacterSheet, t: GearTotals) {
   const list = s.conditions ?? []
   for (const c of list) {
-    const r = CONDITION_RULES[c]
+    const r = conditionDef(c)
     if (!r) continue
     if (r.checks === 'dis') for (const { name: sk } of SKILLS) (t.skillAdv[sk] ??= []).push({ mode: 'dis', from: c })
     if (r.saves) for (const a of r.saves.abilities) (t.saveAdv[a] ??= []).push({ mode: r.saves.mode, from: c })
@@ -73,11 +54,9 @@ export function applyConditions(s: CharacterSheet, t: GearTotals) {
 
 // ---- one list with the combat tracker ----
 /** Set a character's conditions (and exhaustion level); their combatants in the tracker get the same. */
-/** Conditions that incapacitate (they include Incapacitated). */
-export const INCAPACITATING = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious']
 export function setConditions(pc: Entry, s: CharacterSheet, list: string[], exhaustion?: number) {
   // incapacitated: features that end then are switched off (Rage)
-  if (list.some(c => INCAPACITATING.includes(c)) && s.species?.on?.length) {
+  if (list.some(isIncapacitating) && s.species?.on?.length) {
     const ends = new Set(speciesTraits(pc, s).filter(a => a.trait.endsIncapacitated).map(a => a.key))
     s.species.on = s.species.on.filter(k => !ends.has(k))
     if (!s.species.on.length) delete s.species.on

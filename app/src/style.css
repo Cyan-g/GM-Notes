@@ -1451,6 +1451,23 @@ h1 .icon svg.gi { color: var(--accent); }
 .rs-option { display: flex; gap: .45rem; align-items: flex-start; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .rs-option.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .rs-option input { width: auto; margin-top: .25rem; }
+.cd-list { list-style: none; margin: 0; padding: 0; }
+.cd-row { border-top: 1px solid var(--line); }
+.cd-head { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .45rem .2rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cd-head .gi { width: 1.1em; height: 1.1em; flex: none; }
+.cd-sum { margin-left: auto; text-align: right; }
+.cd-body { display: grid; gap: .6rem; padding: .2rem .2rem .8rem 1.6rem; }
+.cd-field { display: grid; gap: .25rem; }
+.cd-icons { display: flex; flex-wrap: wrap; gap: .25rem; }
+.cd-icon { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .3rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; font-size: .8rem; }
+.cd-icon .gi { width: 1.3rem; height: 1.3rem; }
+.cd-icon.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.cd-effects { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; }
+.cd-effects label, .cd-saves, .cd-flags { display: inline-flex; align-items: center; gap: .35rem; }
+.cd-effects select { width: auto; }
+.cd-foot { display: flex; gap: 1rem; align-items: center; }
+.cd-add { display: inline-flex; gap: .4rem; align-items: center; }
+.cd-add input { width: 14rem; }
 .inventory-tab { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
 .inventory-tab > * { margin: 0; min-width: 0; }
 @media (max-width: 900px) { .inventory-tab { grid-template-columns: minmax(0, 1fr); } }

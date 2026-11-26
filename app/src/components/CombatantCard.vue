@@ -9,8 +9,8 @@ import type { Combatant } from '../model/types'
 import { byType, get, touch } from '../store'
 import SuggestInput from './SuggestInput.vue'
 import { statsOf } from '../encounter'
-import { TRACKER_CONDITIONS, signed } from '../model/dnd'
-import { CONDITION_RULES } from '../conditions'
+import { signed } from '../model/dnd'
+import { conditionName, conditionText, trackerConditionIds } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
 import { applyHp, deathSavesOf, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves } from '../tracker'
@@ -47,7 +47,7 @@ function setNum(key: 'init' | 'ac' | 'maxHp', raw: string) {
 }
 
 // ---- conditions: the ones in effect as chips, more from the menu ----
-const missing = computed(() => TRACKER_CONDITIONS.filter(x => !c.value.conditions.includes(x)))
+const missing = computed(() => trackerConditionIds.value.filter(x => !c.value.conditions.includes(x)))
 function add(ev: Event) {
   const sel = ev.target as HTMLSelectElement
   if (sel.value) { c.value.conditions = [...c.value.conditions, sel.value]; touch() }
@@ -158,16 +158,16 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     </div>
 
     <div class="conds" @click.stop>
-      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="{ tip: !!CONDITION_RULES[x] }" :data-tip="CONDITION_RULES[x] ? `${x}: ${CONDITION_RULES[x].text}` : undefined">
-        <ConditionIcon :name="x" />{{ x }}
+      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="{ tip: !!conditionText(x) }" :data-tip="conditionText(x) ? `${conditionName(x)}: ${conditionText(x)}` : undefined">
+        <ConditionIcon :name="x" />{{ conditionName(x) }}
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
         <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i><SuggestInput v-else class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="on…" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value)" /></template>
         <input type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="∞" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" />
-        <button type="button" class="cond-x" :title="`Remove ${x}`" @click="remove(x)">×</button>
+        <button type="button" class="cond-x" :title="`Remove ${conditionName(x)}`" @click="remove(x)">×</button>
       </span>
       <Dropdown class="cond-add" :aria-label="`Add a condition to ${c.name}`" @change="add">
         <option value="">{{ compact ? '＋' : '＋ Condition' }}</option>
-        <option v-for="x in missing" :key="x" :value="x">{{ x }}</option>
+        <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x) }}</option>
       </Dropdown>
     </div>
   </article>

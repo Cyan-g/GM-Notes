@@ -4,7 +4,8 @@ import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { GearEffect } from '../../model/types'
 import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../effects'
-import { ABILITIES, ABILITY_KEYS, CONDITIONS, SKILLS, SPEED_TYPES } from '../../model/dnd'
+import { ABILITIES, ABILITY_KEYS, SKILLS, SPEED_TYPES } from '../../model/dnd'
+import { conditionIds, conditionName } from '../../conditionList'
 import { TYPES } from '../../model/schema'
 import { fieldOptions } from '../../store'
 import { inputValue as val } from '../../dom'
@@ -17,7 +18,6 @@ const list = computed(() => model.value ?? [])
 const kindOf = (f: GearEffect) => EFFECT_KINDS.find(k => k.on === f.on)
 const needs = (f: GearEffect, n: EffectNeed) => !!kindOf(f)?.needs?.includes(n)
 const damageTypes = computed(() => fieldOptions(TYPES.item.fields.find(x => x.key === 'damageType')))
-const conditions = CONDITIONS
 
 /** What each kind of input fills in when it first shows. */
 const FIELD_OF: Record<EffectNeed, keyof GearEffect> = {
@@ -92,7 +92,7 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       </Dropdown>
       <Dropdown compact v-if="needs(f, 'condition')" :value="f.condition ?? ''" aria-label="Condition" @change="put(i, { condition: val($event) || undefined })">
         <option value="">—</option>
-        <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
+        <option v-for="c in conditionIds" :key="c" :value="c">{{ conditionName(c) }}</option>
       </Dropdown>
       <Dropdown compact v-if="kindOf(f)?.canSet" :value="f.force ? 'force' : f.set ? 'set' : 'add'" aria-label="Add, raise to, or becomes" title="set to: raises a lower score (Gauntlets of Ogre Power); becomes: even when that's lower (a curse)" @change="setMode(i, val($event))">
         <option value="add">add</option>

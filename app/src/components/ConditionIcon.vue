@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // A condition's game-icons.net picture (icons/conditions.ts) in the text colour; nothing for an unknown condition.
 import { computed } from 'vue'
-import { CONDITION_SVG, conditionKey } from '../icons/conditions'
+import { CONDITION_SVG } from '../icons/conditions'
+import { conditionIcon } from '../conditionList'
 
 const props = defineProps<{ name: string }>()
-const svg = computed(() => CONDITION_SVG[conditionKey(props.name) ?? ''])
+const svg = computed(() => CONDITION_SVG[conditionIcon(props.name) ?? ''])
 </script>
 
 <template>

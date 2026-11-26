@@ -9,6 +9,7 @@ import { ownerOf } from './sheetData'
 import { get } from './store'
 import { rule } from './rules'
 import { applyConditions } from './conditions'
+import { conditionName } from './conditionList'
 import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
 import { activeEffectsOf, activeSpells } from './spells'
 import { totalLevel } from './model/classes'
@@ -147,7 +148,7 @@ export function describeEffect(f: GearEffect): string {
     case 'saveAdv': return `${MODE[f.mode ?? 'adv']} on ${ABILITY_SHORT[f.ability ?? ''] ?? '?'} saves${f.note ? ' ' + f.note : ''}`
     case 'extraDamage': return `+${f.dice || (f.fromScale ? ' scaling dice' : '?')} ${(f.type ?? '').toLowerCase()} damage${f.proficient ? ' (if proficient)' : ''}${WHEN[f.when ?? ''] ?? ''}${f.note ? ` (${f.note})` : ''}`.replace('  ', ' ')
     case 'sense': return `${f.sense ?? 'Darkvision'} ${v} ft`
-    case 'immunity': return `Immune: ${(f.condition ?? '').toLowerCase()}`
+    case 'immunity': return `Immune: ${conditionName(f.condition ?? '').toLowerCase()}`
     case 'feature': return f.text ?? ''
   }
 }

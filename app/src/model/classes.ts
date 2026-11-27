@@ -13,7 +13,7 @@ export const CLASS_DIE: Record<string, string> = {
   Artificer: 'd8', Bard: 'd8', Cleric: 'd8', Druid: 'd8', Monk: 'd8', Rogue: 'd8', Warlock: 'd8',
   Sorcerer: 'd6', Wizard: 'd6',
 }
-export const DICE = ['d12', 'd10', 'd8', 'd6']
+export const DICE = ['d12', 'd10', 'd8', 'd6', 'd4']
 
 /** A character's class lines (only well-formed ones). */
 export function classesOf(pc: Entry): ClassLine[] {

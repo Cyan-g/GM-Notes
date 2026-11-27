@@ -32,7 +32,7 @@ const basicsLine = computed(() => [
   b.value.armor?.length && `Armor ${b.value.armor.join(', ')}`,
   b.value.weapons?.length && `Weapons ${b.value.weapons.join(', ')}`,
   b.value.tools?.length && `Tools ${b.value.tools.map(t => get(t)?.name ?? t).join(', ')}`,
-  b.value.skills && `Skills: ${b.value.skills.count} ${b.value.skills.from.length ? `from ${b.value.skills.from.join(', ')}` : 'of any'}`,
+  !!b.value.skills?.count && `Skills: ${b.value.skills.count} ${b.value.skills.from.length ? `from ${b.value.skills.from.join(', ')}` : 'of any'}`,
   b.value.caster && b.value.caster !== 'none' && `Spellcasting: ${CASTER[b.value.caster]}${b.value.casting ? `, ${ABILITY_SHORT[b.value.casting]}` : ''}`,
   subclasses.value.length && `${term('subclass', who.value)} at level ${b.value.subclassLevel}`,
 ].filter(Boolean) as string[])

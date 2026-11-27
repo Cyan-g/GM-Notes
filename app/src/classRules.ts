@@ -217,11 +217,21 @@ export const hitDieOf = (cls: string) => basicsOf(cls).hitDie ?? 'd8'
 export const subclassLevelOf = (cls: string | undefined) => (cls ? basicsOf(cls).subclassLevel ?? SUBCLASS_LEVEL : SUBCLASS_LEVEL)
 export const multiclassOf = (cls: string): Multiclass | undefined => basicsOf(cls).multiclass
 export const casterOf = (cls: string) => basicsOf(cls).caster ?? 'none'
+/** Whether a class casts by a spellcasting check per spell (Shadowdark), with no slots. */
+export const castsByCheck = (cls: string | undefined) => !!cls && casterOf(cls) === 'check'
+/** A check caster's spells known at a class level, per tier (index 0 is tier 1; empty without a table). */
+export function knownTiersAt(cls: string, level: number): number[] {
+  const t = basicsOf(cls).knownByTier
+  if (!t?.length) return []
+  return [...(t[Math.min(t.length, Math.max(1, level)) - 1] ?? [])].map(n => Number(n) || 0)
+}
+/** The highest tier a check caster knows spells of at a class level (0: none). */
+export const maxTierAt = (cls: string, level: number) => knownTiersAt(cls, level).reduce((m, n, i) => (n > 0 ? i + 1 : m), 0)
 export const castingOf = (cls: string): Ability | undefined => basicsOf(cls).casting
 /** The spellcasting focus a class can use (Wizard: an arcane focus; Bard: a musical instrument). */
 export const focusTypeOf = (cls: string) => basicsOf(cls).focus
 /** Where a class prepares its spells from: as its basics say, else a spellbook if it has one, else its class list. */
-export const spellSourceOf = (cls: string): NonNullable<ClassBasics['spellSource']> => { const b = basicsOf(cls); return b.spellSource ?? (b.spellbook ? 'book' : 'list') }
+export const spellSourceOf = (cls: string): NonNullable<ClassBasics['spellSource']> => { const b = basicsOf(cls); return b.caster === 'check' ? 'book' : b.spellSource ?? (b.spellbook ? 'book' : 'list') }
 /** A class line's hit die: its own, else its class's. */
 export const dieOf = (l: ClassLine) => l.die || hitDieOf(l.class)
 

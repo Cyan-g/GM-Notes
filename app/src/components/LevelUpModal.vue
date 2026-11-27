@@ -11,7 +11,7 @@ import { pickFrame } from '../skillFrames'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../model/types'
 import { classesOf, totalLevel } from '../model/classes'
-import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className } from '../classRules'
+import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../classRules'
 import { bonusApplied, bonusOpen, type BonusChoice } from '../abilityBonus'
 import { byType, entries, get, listOptions } from '../store'
 import { castingAbility, maxHpOf, skillLevel, spellStats } from '../sheet'
@@ -115,9 +115,15 @@ const gains = computed(() => (mc.value ? [...mc.value.armor.map(x => (x === 'Shi
 const pickFeat = (id: string) => { feat.value = id; choice.value = { picks: [] } }
 
 // ---- spells: what the class's table gives at the new level ----
+/** A check caster's spells known per tier: before and at the new level, where they change. */
+const tierGains = computed(() => {
+  if (!castsByCheck(cls.value)) return []
+  const was = newLevel.value > 1 ? knownTiersAt(cls.value, newLevel.value - 1) : [], now = knownTiersAt(cls.value, newLevel.value)
+  return now.map((n, i) => ({ tier: i + 1, was: was[i] ?? 0, now: n })).filter(x => x.now !== x.was)
+})
 const spells = computed(() => {
   const r = rulesOf(cls.value)
-  if (!r?.cantrips && !r?.prepared) return undefined
+  if (castsByCheck(cls.value) || (!r?.cantrips && !r?.prepared)) return undefined
   const was = (l?: number[]) => (newLevel.value > 1 ? l?.[newLevel.value - 2] ?? 0 : 0), now = (l?: number[]) => l?.[newLevel.value - 1] ?? 0
   return {
     cantrips: [was(r.cantrips), now(r.cantrips)] as const,
@@ -305,6 +311,12 @@ function apply() {
                         :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
       </section>
 
+      <section v-if="tierGains.length">
+        <h3>Spells</h3>
+        <ul class="plain small">
+          <li v-for="g in tierGains" :key="g.tier">Tier {{ g.tier }} spells known: {{ g.was }} → <b>{{ g.now }}</b> (learn {{ g.now - g.was }} in the Spellbook)</li>
+        </ul>
+      </section>
       <section v-if="spells">
         <h3>Spells</h3>
         <ul class="plain small">

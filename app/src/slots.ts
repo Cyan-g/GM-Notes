@@ -140,4 +140,6 @@ export function restSlots(book: Spellbook | undefined, kind: 'short' | 'long') {
   if (kind === 'short') return
   for (const s of book.slots) s.used = 0
   delete book.arcanaUsed
+  // spells lost to a failed spellcasting check come back
+  delete book.lost
 }

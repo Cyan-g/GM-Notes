@@ -3,6 +3,7 @@
 // range and area, duration, components, concentration and ritual), what it does (attack or save, its rolls, the
 // conditions it causes, its effects while active) and who learns it (classes). Casting time, range and duration take
 // any text, with the usual wordings one click away.
+import { usesTiers } from '../../rules'
 import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
@@ -20,6 +21,8 @@ import ProfChips from '../ProfChips.vue'
 import { inputValue as val } from '../../dom'
 
 const props = defineProps<{ entry: Entry }>()
+/** A spell of presets that count tiers (Shadowdark): its Level is called Tier, 1 to 5. */
+const tiers = computed(() => usesTiers(props.entry))
 const f = computed(() => props.entry.fields)
 /** A field's options from the world's lists (ids stored, labels shown). */
 const opts = (key: string) => fieldOptions(TYPES.spell.fields.find(x => x.key === key))
@@ -91,10 +94,10 @@ function addCondition(ev: Event) {
       <h4>Casting</h4>
       <div class="spell-form">
         <div class="sf-cell full">
-          <span class="sf-label">Level</span>
-          <Dropdown :value="f.level ?? ''" aria-label="Spell level" @change="set('level', val($event) || undefined)">
+          <span class="sf-label" :title="tiers ? 'Its presets count spells in tiers (1 to 5)' : undefined">{{ tiers ? 'Tier' : 'Level' }}</span>
+          <Dropdown :value="f.level ?? ''" :aria-label="tiers ? 'Spell tier' : 'Spell level'" @change="set('level', val($event) || undefined)">
             <option value="">—</option>
-            <option v-for="l in LEVELS" :key="l.id" :value="l.id">{{ l.label }}</option>
+            <option v-for="l in (tiers ? LEVELS.filter(x => ['1', '2', '3', '4', '5'].includes(x.id) || x.id === f.level) : LEVELS)" :key="l.id" :value="l.id">{{ tiers && l.id !== 'Cantrip' ? `Tier ${l.id}` : l.label }}</option>
           </Dropdown>
         </div>
         <label class="sf-cell">

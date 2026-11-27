@@ -153,7 +153,7 @@ export function planExport(start: Id | null, opts: ExportOptions): ExportPlan | 
 /** A rule preset's export: the preset, the rules entries tagged with it, and what they point at (spells, items,
  * classes…), hidden ones and DM text too (it moves between the DM's worlds); never characters, campaigns or the like. */
 export function planPresetExport(p: RulePreset): ExportPlan {
-  const opts: ExportOptions = { dmText: true, hidden: true, textLinks: false, skip: [...NEVER, 'pc', 'npc', 'campaign', 'organization', 'place', 'event', 'note', 'writing'] }
+  const opts: ExportOptions = { dmText: true, hidden: true, textLinks: false, skip: [...NEVER, 'pc', 'npc', 'campaign', 'organization', 'place', 'event'] }
   const all = new Map<Id, Entry>()
   const queue = Object.values(db().entries).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(p.id))
   for (const e of queue) all.set(e.id, e)

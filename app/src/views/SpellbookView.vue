@@ -15,7 +15,8 @@ import { endConcentration, startConcentration } from '../conditions'
 import { castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, unuse, type FocusType, type GrantedSpell } from '../items'
 import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
-import { basicsOf, casterOf, className, focusTypeOf, spellSourceOf } from '../classRules'
+import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
+import { usesTiers } from '../rules'
 import { gearTotals, sum } from '../effects'
 import { restSlots, setSlotCount, slotFor, slotRows, useSlot, type SlotRow } from '../slots'
 import type { Entry as PcEntry } from '../model/types'
@@ -313,7 +314,7 @@ function openSpell(ev: MouseEvent, id: Id) {
   ev.preventDefault()
   shown.value = id
 }
-const levelLabel = (e: Entry) => (spellLevel(e) ? ORD[spellLevel(e)] : 'Cantrip')
+const levelLabel = (e: Entry) => (!spellLevel(e) ? 'Cantrip' : usesTiers(owner.value) ? `Tier ${spellLevel(e)}` : ORD[spellLevel(e)])
 /** A casting time in a word or two ("reaction", "bonus action", "1 minute"); the trigger is on hover. */
 const shortCast = (t: unknown) => String(t ?? '').split(',')[0].trim()
 /** Whether the Attack / save column shows an attack or save (else the spell's type, dimmed). */
@@ -334,12 +335,29 @@ function material(e: Entry): { tip: string; cls: string } | undefined {
   if (focuses.value.length) return { cls: 'covered', tip: `${what}. Covered by ${focuses.value.map(x => x.name).join(' or ')}.` }
   return { cls: 'needed', tip: `${what}. ${focusTypes.value.length ? `No ${focusTypes.value.map(focusWords).join(' or ')} or component pouch carried: it needs them.` : 'No class focus here: it needs them.'}` }
 }
+// ---- a check caster (Shadowdark): no slots; each spell known is cast with a spellcasting check against 10 + its
+// tier, and a failed one is lost until a long rest ----
+const checkLines = computed(() => lines.value.filter(l => castsByCheck(l.class)))
+/** Every casting class of the character casts by checks: the Spellbook shows checks, not slots or preparing. */
+const byChecks = computed(() => checkLines.value.length > 0 && checkLines.value.length === lines.value.length)
+/** Spells known per tier now, by the classes' tables (index 0 is tier 1). */
+const tierMax = computed(() => [0, 1, 2, 3, 4].map(i => checkLines.value.reduce((n, l) => n + (knownTiersAt(l.class, l.level)[i] ?? 0), 0)))
+const tierHave = (t: number) => book.value.known.filter(id => { const e = get(id); return e?.type === 'spell' && spellLevel(e) === t }).length
+/** What each natural 1 rolls on: the classes' mishap or penance entries. */
+const mishaps = computed(() => [...new Set(checkLines.value.map(l => basicsOf(l.class).mishap).filter((x): x is Id => !!x))])
+const isLost = (id: Id) => !!book.value.lost?.includes(id)
+function toggleLost(id: Id) {
+  const l = book.value.lost ?? []
+  book.value.lost = isLost(id) ? l.filter(x => x !== id) : [...l, id]
+  if (!book.value.lost.length) delete book.value.lost
+  touch()
+}
 const listClasses = computed(() => lines.value.filter(l => spellSourceOf(l.class) !== 'book'))
 const bookClasses = computed(() => lines.value.filter(l => spellSourceOf(l.class) === 'book'))
 /** The spellbook (Known spells) is shown for a Wizard, the world's book, and a character without classes. */
 const showBook = computed(() => !owner.value || !classesKnown.value || bookClasses.value.length > 0)
-/** The highest spell level the slots reach. */
-const maxLevel = computed(() => Math.max(0, ...rows.value.filter(r => r.max > 0).map(r => r.level)))
+/** The highest spell level the slots reach (a check caster: the highest tier it knows spells of). */
+const maxLevel = computed(() => (byChecks.value ? Math.max(0, ...checkLines.value.map(l => maxTierAt(l.class, l.level))) : Math.max(0, ...rows.value.filter(r => r.max > 0).map(r => r.level))))
 const classList = computed(() => {
   const pc = owner.value
   if (!pc) return { cantrips: [] as Entry[], spells: [] as Entry[] }
@@ -409,7 +427,12 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
           <span v-else-if="caster" class="muted small" title="The character sheet has no casting ability yet: the numbers are typed here">no casting ability</span>
           <span v-else class="muted small" title="No current character: make one current on their sheet to use their spellbook and numbers">world's book</span>
         </h3>
-        <template v-if="fromSheet">
+        <template v-if="fromSheet && byChecks">
+          <label title="A spellcasting check: d20 + this against 10 + the spell's tier"><span>Spellcasting check</span><b v-flash="fromSheet.attack">{{ fromSheet.attack >= 0 ? '+' : '' }}{{ fromSheet.attack }}</b></label>
+          <label><span>DC</span><b>10 + tier</b></label>
+          <label v-if="mishaps.length" class="sbk-focus"><span>Natural 1</span><span><template v-for="(id, i) in mishaps" :key="id"><template v-if="i"> · </template><EntryLink :id="id" /></template></span></label>
+        </template>
+        <template v-else-if="fromSheet">
           <label><span>Spell attack</span><b v-flash="fromSheet.attack">{{ fromSheet.attack >= 0 ? '+' : '' }}{{ fromSheet.attack }}</b></label>
           <label><span>Save DC</span><b v-flash="fromSheet.dc">{{ fromSheet.dc }}</b></label>
         </template>
@@ -417,13 +440,14 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
           <label><span>Spell attack</span><input type="number" :value="book.attackBonus" @change="setNum('attackBonus', ($event.target as HTMLInputElement).value)" /></label>
           <label><span>Save DC</span><input type="number" :value="book.saveDC" @change="setNum('saveDC', ($event.target as HTMLInputElement).value)" /></label>
         </template>
-        <label><span>Prepared</span><b v-flash.neutral="preparedCount" :class="{ over: full }">{{ preparedCount }}</b> / <input type="number" min="0" :value="book.preparedMax" :placeholder="preparedLimit != null ? String(preparedLimit) : ''" @change="setNum('preparedMax', ($event.target as HTMLInputElement).value)" /></label>
-        <label v-if="cantripsMax"><span>Cantrips</span><b :class="{ over: cantripsKnown > cantripsMax }">{{ cantripsKnown }}</b> / {{ cantripsMax }}</label>
+        <label v-if="!byChecks"><span>Prepared</span><b v-flash.neutral="preparedCount" :class="{ over: full }">{{ preparedCount }}</b> / <input type="number" min="0" :value="book.preparedMax" :placeholder="preparedLimit != null ? String(preparedLimit) : ''" @change="setNum('preparedMax', ($event.target as HTMLInputElement).value)" /></label>
+        <label v-if="byChecks" class="sbk-focus" title="Spells known by tier, as the class's table has them at this level"><span>Known</span><span><template v-for="t in [1, 2, 3, 4, 5]" :key="t"><template v-if="tierMax[t - 1] || tierHave(t)"><b :class="{ over: tierHave(t) > tierMax[t - 1] }">Tier {{ t }}: {{ tierHave(t) }}/{{ tierMax[t - 1] }}</b>{{ ' ' }}</template></template></span></label>
+        <label v-if="cantripsMax && !byChecks"><span>Cantrips</span><b :class="{ over: cantripsKnown > cantripsMax }">{{ cantripsKnown }}</b> / {{ cantripsMax }}</label>
         <!-- the focus the classes can use instead of materials without a cost, and the ones carried -->
         <label v-if="focusTypes.length" class="sbk-focus"><span>Focus</span><b class="tip" :class="{ muted: !focuses.length }" :data-tip="`${focusTypes.map(focusWords).join(' or ')} (or a component pouch): held instead of a spell's materials that have no cost`">{{ focuses.length ? focuses.map(x => x.name).join(', ') : `no ${focusTypes.map(focusWords).join(' or ')}` }}</b></label>
       </section>
 
-      <section class="card sbk-slots">
+      <section v-if="!byChecks" class="card sbk-slots">
         <h3>Spell slots <button class="link-btn" @click="editSlots = !editSlots">{{ editSlots ? 'Done' : 'Edit' }}</button></h3>
         <div class="slot-cols">
         <div v-for="s in shownSlots" :key="s.key" class="slot-row" :class="{ pact: s.kind === 'pact' }">
@@ -460,7 +484,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         </h3>
         <div class="sbk-scroll">
         <table class="grid sbk-t-short">
-          <thead><tr><th>Spell</th><th>Level</th><th></th></tr></thead>
+          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th></th></tr></thead>
           <tbody>
             <tr v-for="e in classShown" :key="e.id" :class="{ on: e.fields.level === 'Cantrip' ? isKnownCantrip(e.id) : isPrepared(e.id) }">
               <td><a :href="hrefEntry(e.id)" class="spell-link" @click="openSpell($event, e.id)">{{ e.name }}</a> <span v-if="e.fields.ritual" class="tag-ritual" title="A ritual: it can be cast in 10 more minutes without a spell slot">ritual</span></td>
@@ -484,21 +508,25 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         </h3>
         <div v-if="knownList.length" class="sbk-scroll">
         <table class="grid sbk-t-short">
-          <thead><tr><th>Spell</th><th>Level</th><th></th></tr></thead>
+          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="e in knownShown" :key="e.id" :class="{ dim: isPrepared(e.id) || isCantrip(e.id), dragging: dragging?.id === e.id }"
-                :draggable="!isPrepared(e.id) && !isCantrip(e.id)" :title="isPrepared(e.id) || isCantrip(e.id) ? '' : 'Drag to Prepared spells'"
+            <tr v-for="e in knownShown" :key="e.id" :class="{ dim: byChecks ? isLost(e.id) : isPrepared(e.id) || isCantrip(e.id), dragging: dragging?.id === e.id }"
+                :draggable="!byChecks && !isPrepared(e.id) && !isCantrip(e.id)" :title="isPrepared(e.id) || isCantrip(e.id) ? '' : 'Drag to Prepared spells'"
                 @dragstart="dragStart($event, e.id, 'known')" @dragend="dragEnd">
               <td><a :href="hrefEntry(e.id)" class="spell-link" @click="openSpell($event, e.id)">{{ e.name }}</a> <span v-if="e.fields.ritual" class="tag-ritual" title="A ritual: it can be cast in 10 more minutes without a spell slot">ritual</span></td>
               <td>{{ levelLabel(e) }}</td>
               <td class="sbk-actions">
                 <span v-if="freeKnown.has(e.id)" class="muted small" :title="`In the spellbook for free, from ${freeKnown.get(e.id)}`">{{ freeKnown.get(e.id) }}</span>
-                <span v-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>
+                <template v-if="byChecks">
+                  <span class="small" :class="{ muted: isLost(e.id) }" :title="`Spellcasting check: d20 ${fromSheet ? (fromSheet.attack >= 0 ? '+' : '') + fromSheet.attack : ''} against ${10 + spellLevel(e)}`">DC {{ 10 + spellLevel(e) }}</span>
+                  <button class="chip-btn small" :class="{ on: isLost(e.id) }" :aria-pressed="isLost(e.id)" :title="isLost(e.id) ? 'Lost to a failed check: back after a long rest. Click if it came back' : 'Mark it lost: the check failed (back after a long rest)'" @click="toggleLost(e.id)">{{ isLost(e.id) ? 'Lost' : 'Ready' }}</button>
+                </template>
+                <span v-else-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>
                 <span v-else-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>
                 <button v-else-if="isPrepared(e.id)" class="chip-btn on small" aria-pressed="true" title="Prepared. Click to unprepare it" @click="unprepare(e.id)">✓ Prepared</button>
                 <button v-else class="chip-btn small" :disabled="atLimit" :title="atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : 'Prepare it (or drag it to Prepared spells)'" @click="prepare(e.id)">Prepare</button>
                 <!-- Ritual Adept: a Wizard casts a ritual from the book without preparing it -->
-                <button v-if="e.fields.ritual && !isPrepared(e.id) && bookClasses.length && caster" class="chip-btn" title="Cast it as a ritual from the book: 10 minutes longer, no slot, no need to prepare it" @click="castRitual(e)">Ritual</button>
+                <button v-if="!byChecks && e.fields.ritual && !isPrepared(e.id) && bookClasses.length && caster" class="chip-btn" title="Cast it as a ritual from the book: 10 minutes longer, no slot, no need to prepare it" @click="castRitual(e)">Ritual</button>
                 <button v-if="!freeKnown.has(e.id)" class="link-btn x" title="Remove from the spellbook" @click="forget(e.id)">✕</button>
               </td>
             </tr>
@@ -512,11 +540,11 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
 
       <!-- the right-hand column: prepared spells, then the spells the character's items grant -->
       <div class="sbk-col">
-      <section v-if="!noCasting || preparedList.length" class="card sbk-list drop-zone" :class="{ over: over === 'prepared' }"
+      <section v-if="!byChecks && (!noCasting || preparedList.length)" class="card sbk-list drop-zone" :class="{ over: over === 'prepared' }"
                @dragover="dragOver($event, 'prepared')" @dragleave.self="over = null" @drop.prevent="drop('prepared')">
         <h3>Prepared spells <span class="muted small" :class="{ over: full }" title="Cantrips and always-prepared spells don't count">{{ preparedCount }}<template v-if="preparedLimit != null"> / {{ preparedLimit }}</template><template v-if="alwaysCount"> + {{ alwaysCount }} always</template></span></h3>
         <table v-if="preparedList.length" class="grid sbk-t-prep">
-          <thead><tr><th>Spell</th><th>Level</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th></tr></thead>
+          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th></tr></thead>
           <tbody>
             <tr v-for="e in preparedList" :key="e.id" :class="{ dragging: dragging?.id === e.id }" :draggable="!onlyGiven(e.id) && !isCantrip(e.id)"
                 :title="isCantrip(e.id) ? 'A cantrip: always ready' : onlyGiven(e.id) ? `Always prepared: from ${given.get(e.id)!.from}` : 'Drag back to Known spells to unprepare'" @dragstart="dragStart($event, e.id, 'prepared')" @dragend="dragEnd">
@@ -559,7 +587,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
 
         </h3>
         <table class="grid sbk-t-inn">
-          <thead><tr><th>Spell</th><th>Level</th><th>From</th><th>How</th><th>Casting time</th><th>Range</th><th>Attack / save</th><th></th></tr></thead>
+          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th>From</th><th>How</th><th>Casting time</th><th>Range</th><th>Attack / save</th><th></th></tr></thead>
           <tbody>
             <tr v-for="g in granted" :key="g.i + '-' + g.k" :class="{ dim: !g.ready }">
               <td><a :href="hrefEntry(g.spell.spell)" class="spell-link" @click="openSpell($event, g.spell.spell)">{{ get(g.spell.spell)!.name }}</a></td>

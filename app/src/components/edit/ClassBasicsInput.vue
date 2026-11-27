@@ -3,6 +3,8 @@
 // by level, feat levels, the subclass level and multiclassing. Each shows the class's current value; the 12 SRD classes
 // start from the app's built-in values (marked "standard"), and anything changed here is stored on the entry and wins.
 // "Reset" puts one back to the standard value.
+import EntryPicker from './EntryPicker.vue'
+import { levelCap, presets } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { ClassBasics } from '../../model/types'
@@ -36,6 +38,7 @@ const toggle = <T,>(list: T[] | undefined, x: T) => (list ?? []).includes(x) ? (
 const CASTERS: { id: NonNullable<ClassBasics['caster']>; label: string }[] = [
   { id: 'none', label: 'No spellcasting' }, { id: 'full', label: 'Full caster (Wizard, Cleric…)' }, { id: 'half', label: 'Half caster (Paladin, Ranger)' },
   { id: 'third', label: 'Third caster (Eldritch Knight)' }, { id: 'pact', label: 'Pact Magic (Warlock)' }, { id: 'artificer', label: 'Artificer (half, rounded up)' },
+  { id: 'check', label: 'Spellcasting checks, no slots (Shadowdark)' },
 ]
 // the world's armor types, weapon categories and weapons (the Lists page)
 const ARMOR = computed(() => listOptions('item.armorType').map(o => o.id))
@@ -46,6 +49,23 @@ const SKILL_OPTIONS = SKILLS.map(s => ({ id: s.name, label: s.name }))
 const WEAPON_NAMES = computed(() => [...listOptions('item.baseWeapon')].sort((a, b) => a.label.localeCompare(b.label)))
 const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1)
 const casts = computed(() => (cur.value.caster ?? 'none') !== 'none')
+/** A check caster (Shadowdark): spells known by level and tier, a natural 1's entry; no slots, cantrips or preparing. */
+const byCheck = computed(() => cur.value.caster === 'check')
+const TIERS = [1, 2, 3, 4, 5]
+/** Its levels: up to the level cap of the presets the class is for (Shadowdark: 10), or the default's. */
+const CHECK_LEVELS = computed(() => {
+  const tags = get(props.cls)?.fields.presets ?? []
+  const caps = tags.length ? tags.map(id => levelCap(presets.value.find(p => p.id === id))) : [levelCap()]
+  return LEVELS.slice(0, Math.max(1, Math.min(20, Math.max(...caps))))
+})
+function setKnown(level: number, tier: number, v: string) {
+  const t = (cur.value.knownByTier ?? []).map(r => [...r])
+  while (t.length < level) t.push([...(t.at(-1) ?? [0, 0, 0, 0, 0])])
+  const row = t[level - 1]
+  while (row.length < 5) row.push(0)
+  row[tier - 1] = Math.max(0, Number(v) || 0)
+  set('knownByTier', t)
+}
 /** One number per level for a by-level table (cantrips, prepared spells). */
 function setAt(k: 'cantrips' | 'prepared', i: number, v: string) {
   const list = [...(cur.value[k] ?? Array(20).fill(0))]
@@ -96,7 +116,21 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : base.value[k] !== undefined ? 's
       <Dropdown :value="cur.caster ?? 'none'" aria-label="Spell slots" @change="set('caster', ($event.target as HTMLSelectElement).value as ClassBasics['caster'])"><option v-for="c in CASTERS" :key="c.id" :value="c.id">{{ c.label }}</option></Dropdown>
       <Dropdown v-if="casts" :value="cur.casting ?? ''" aria-label="Casting ability" @change="set('casting', (($event.target as HTMLSelectElement).value || undefined) as ClassBasics['casting'])"><option value="">Casting ability…</option><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown>
     </div>
-    <template v-if="casts">
+    <template v-if="byCheck">
+      <p class="muted small">A spellcasting check per spell (d20 + the casting ability against 10 + the spell's tier); a failed one is lost until a rest. Spells known by level and tier:</p>
+      <div class="cb-levels">
+        <table class="grid cb-table">
+          <thead><tr><th>Level</th><th v-for="t in TIERS" :key="t">Tier {{ t }}</th></tr></thead>
+          <tbody>
+            <tr v-for="l in CHECK_LEVELS" :key="l"><th>{{ l }}</th>
+              <td v-for="t in TIERS" :key="t"><input type="number" min="0" :value="cur.knownByTier?.[l - 1]?.[t - 1] ?? 0" :aria-label="`Tier ${t} spells known at level ${l}`" @change="setKnown(l, t, ($event.target as HTMLInputElement).value)" /></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cb-line"><span class="muted small">On a natural 1, roll on</span>
+        <EntryPicker :model-value="cur.mishap" placeholder="an entry: the mishap table, the penance…" @update:model-value="v => set('mishap', v || undefined)" /></div>
+    </template>
+    <template v-else-if="casts">
       <div class="cb-levels">
         <table class="grid cb-table">
           <thead><tr><th>Level</th><th v-for="l in LEVELS" :key="l">{{ l }}</th></tr></thead>

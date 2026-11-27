@@ -8,7 +8,7 @@ import type {
 } from './model/types'
 import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
 import { ABILITY_KEYS, dieSize, mod, spellLevel, type Ability } from './model/dnd'
-import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine } from './classRules'
+import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from './slots'
 import { blankSheet, emptyBook, own } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
@@ -236,12 +236,15 @@ export function hpOpen(d: Draft): string[] {
 /** The spells the class can pick: cantrips, and spells up to the highest level its slots reach. */
 export function spellChoices(d: Draft): { cantrips: Entry[]; spells: Entry[]; maxLevel: number } {
   const slots = d.cls ? ruleSlots(draftPc(d)) : undefined
-  const maxLevel = Math.max(slots?.slots.reduce((m, n, i) => (n ? i + 1 : m), 0) ?? 0, slots?.pact?.level ?? 0)
+  // a check caster (Shadowdark): up to the highest tier its table gives at the level
+  const maxLevel = castsByCheck(d.cls) ? maxTierAt(d.cls, d.level) : Math.max(slots?.slots.reduce((m, n, i) => (n ? i + 1 : m), 0) ?? 0, slots?.pact?.level ?? 0)
   // the class's list, with what its features add (Magical Secrets, a subclass's expanded or spellbook spells)
   return { ...(d.cls ? classSpellList(draftPc(d), d.cls, maxLevel) : { cantrips: [], spells: [] }), maxLevel }
 }
 /** How many cantrips and prepared spells (and spellbook spells) the class has at its level; undefined: no limit known. */
-export function spellCounts(d: Draft): { cantrips?: number; prepared?: number; book?: number } {
+export function spellCounts(d: Draft): { cantrips?: number; prepared?: number; book?: number; tiers?: number[] } {
+  // a check caster: spells known per tier, nothing else
+  if (castsByCheck(d.cls)) return { tiers: knownTiersAt(d.cls, d.level) }
   const r = rules(d)
   if (!r) return {}
   const i = d.level - 1
@@ -250,6 +253,7 @@ export function spellCounts(d: Draft): { cantrips?: number; prepared?: number; b
   return { cantrips: (r.cantrips?.[i] ?? 0) + more, prepared: r.prepared?.[i] ?? 0, book: r.spellbook ? r.spellbook + 2 * (d.level - 1) : undefined }
 }
 export const casts = (d: Draft) => {
+  if (castsByCheck(d.cls)) return knownTiersAt(d.cls, d.level).some(n => n > 0)
   const r = rules(d)
   return r ? !!(r.cantrips || r.prepared) : spellChoices(d).spells.length + spellChoices(d).cantrips.length > 0
 }
@@ -426,6 +430,8 @@ export function steps(d: Draft): Step[] {
       c.cantrips != null && d.cantrips.length < c.cantrips ? `${c.cantrips - d.cantrips.length} cantrip${c.cantrips - d.cantrips.length === 1 ? '' : 's'}` : '',
       // prepared spells are optional: they can be prepared later in the Spellbook
       c.book != null && d.spells.length + d.book.length < Math.min(c.book, spellChoices(d).spells.length) ? 'spellbook spells' : '',
+      // a check caster: each tier's spells known
+      ...(c.tiers ?? []).map((n, i) => { const have = d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length; return have < n ? `${n - have} tier ${i + 1} spell${n - have === 1 ? '' : 's'}` : '' }),
     ].filter(Boolean) as string[], chosen: [d.cantrips.length && `${d.cantrips.length} cantrip${d.cantrips.length === 1 ? '' : 's'}`, d.spells.length && `${d.spells.length} spell${d.spells.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ') })
   }
   s.push({ id: 'details', label: 'Name & story', open: [!d.name.trim() && 'a name'].filter(Boolean) as string[], chosen: d.name.trim() })

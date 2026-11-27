@@ -51,6 +51,9 @@ const tabs = computed<Tab[]>(() => {
   for (const lv of [...new Set(sc.value.spells.map(e => Number(e.fields.level)))].sort((a, b) => a - b)) {
     const list = sc.value.spells.filter(e => Number(e.fields.level) === lv)
     const taken = list.filter(e => isPicked(e.id)).length
+    // a check caster: a tab per tier, with how many of its spells known are taken
+    const tierMax = counts.value.tiers?.[lv - 1]
+    if (counts.value.tiers) { if (tierMax) out.push({ key: String(lv), label: `Tier ${lv} · ${taken} / ${tierMax}`, list, taken, open: taken < Math.min(tierMax, list.length) }); continue }
     out.push({ key: String(lv), label: `${ORD[lv]}${taken ? ` · ${taken}` : ''}`, list, taken, open: bookLeft })
   }
   return out
@@ -125,8 +128,18 @@ function togglePrepared(id: Id) {
   full.value = ''
   wizard.d.book = d.value.book.filter(x => x !== id); wizard.d.spells = [...d.value.spells, id]
 }
+/** A check caster's spell: known, up to its tier's count. */
+function toggleKnown(id: Id) {
+  const t = Number(get(id)?.fields.level) || 0, max = counts.value.tiers?.[t - 1] ?? 0
+  const l = d.value.spells
+  if (l.includes(id)) { wizard.d.spells = l.filter(x => x !== id); full.value = ''; return }
+  if (l.filter(x => Number(get(x)?.fields.level) === t).length >= max) { full.value = `${max} of ${max} tier ${t} spells taken: take one back to choose another.`; return }
+  full.value = ''
+  wizard.d.spells = [...l, id]
+}
 function pick(id: Id) {
-  if (isCantrip(id)) toggleSpell('cantrips', id, counts.value.cantrips)
+  if (counts.value.tiers) toggleKnown(id)
+  else if (isCantrip(id)) toggleSpell('cantrips', id, counts.value.cantrips)
   else if (bookCaster.value) toBook(id)
   else toggleSpell('spells', id, counts.value.prepared)
 }
@@ -136,9 +149,10 @@ function pick(id: Id) {
   <div class="wz-spells">
     <div class="wz-sp-main">
       <p class="small wz-ch-top">
-        <template v-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
+        <template v-if="counts.tiers">Spells known: {{ counts.tiers.map((n, i) => n ? `tier ${i + 1}: ${d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length} / ${n}` : '').filter(Boolean).join(' · ') }} <span class="muted">(cast with a spellcasting check: d20 + the casting ability against 10 + the tier)</span></template>
+        <template v-else-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
         <template v-else>{{ d.cantrips.length }} cantrips · {{ d.spells.length }} spells</template>
-        <template v-if="sc.maxLevel"> · up to {{ ORD[sc.maxLevel] }} level</template>
+        <template v-if="sc.maxLevel && !counts.tiers"> · up to {{ ORD[sc.maxLevel] }} level</template>
         <template v-if="counts.book != null"> · spellbook {{ d.spells.length + d.book.length }} / {{ counts.book }}</template>
       </p>
       <p v-if="full" class="small wz-need-line" role="status">{{ full }}</p>
@@ -173,7 +187,10 @@ function pick(id: Id) {
     <div class="wz-ch-detail">
       <template v-if="lookedEntry">
         <div class="wz-spell-pick">
-          <template v-if="isCantrip(lookedEntry.id)">
+          <template v-if="counts.tiers">
+            <button type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleKnown(lookedEntry.id)">{{ d.spells.includes(lookedEntry.id) ? '✓ Known' : 'Know this spell' }}</button>
+          </template>
+          <template v-else-if="isCantrip(lookedEntry.id)">
             <button type="button" class="chip-btn" :class="{ on: isPicked(lookedEntry.id), primary: !isPicked(lookedEntry.id) }" @click="toggleSpell('cantrips', lookedEntry.id, counts.cantrips)">{{ isPicked(lookedEntry.id) ? '✓ Cantrip taken' : 'Take this cantrip' }}</button>
           </template>
           <template v-else-if="bookCaster">

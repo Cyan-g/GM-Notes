@@ -320,6 +320,15 @@ export const RULES: RuleDef[] = [
     default: '2024', keywords: 'concentration con save dc damage',
   },
   {
+    id: 'spellLevels', group: 'Core', label: 'Spell levels',
+    text: 'What a spell\'s level is called on sheets, cards and in the Spellbook for characters of this preset.',
+    options: [
+      { id: 'levels', label: 'Levels (Cantrip, 1st–9th)', text: '“3rd level”.' },
+      { id: 'tiers', label: 'Tiers (Shadowdark)', text: '“Tier 3”: the same Level field, 1 to 5.' },
+    ],
+    default: 'levels', keywords: 'spell level tier shadowdark',
+  },
+  {
     id: 'proficiency', group: 'Core', label: 'Proficiency bonus',
     text: 'Whether being trained adds a bonus that grows with the level: to attacks, spell DCs, skills and saves.',
     options: [
@@ -413,6 +422,15 @@ export function term(key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'l
   const plural = (s: string) => (/[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(s) ? `${s}es` : `${s}s`)
   const t = form === 'plural' || form === 'Plural' ? plural(w) : w
   return form === 'lower' || form === 'plural' ? t.toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1)
+}
+/** Whether spells are counted in tiers for a character (or preset), or, for a spell entry, for the presets it's tagged
+ * with (an untagged spell: the default preset's way). */
+export function usesTiers(who?: RulesFor): boolean {
+  if (who && 'fields' in who && who.type === 'spell') {
+    const tags = who.fields.presets ?? []
+    return tags.length ? tags.some(id => rule('spellLevels', presets.value.find(p => p.id === id)) === 'tiers') : rule('spellLevels') === 'tiers'
+  }
+  return rule('spellLevels', who) === 'tiers'
 }
 /** The alignments a character of a preset picks from (none: no alignment on the sheet). */
 export const alignmentsFor = (who?: RulesFor) => rule('alignments', who).split(',').map(s => s.trim()).filter(Boolean)

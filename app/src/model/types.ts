@@ -196,8 +196,14 @@ export interface Speeds { walk?: number; swim?: number; fly?: number; climb?: nu
  */
 export interface ClassBasics {
   hitDie?: string
-  /** Its spell slots: full, half or third caster, a warlock's pact magic, an artificer's, or none. */
-  caster?: 'full' | 'half' | 'third' | 'pact' | 'artificer' | 'none'
+  /** Its spell slots: full, half or third caster, a warlock's pact magic, an artificer's, or none; or no slots but a
+   * spellcasting check per spell (Shadowdark: d20 + the casting ability against 10 + the tier; a failed one is lost
+   * until a rest). */
+  caster?: 'full' | 'half' | 'third' | 'pact' | 'artificer' | 'check' | 'none'
+  /** A check caster's spells known, by class level (index 0 is level 1), each a count per tier (index 0 is tier 1). */
+  knownByTier?: number[][]
+  /** A check caster's natural 1: the entry to roll on (a mishap table, a penance), shown in the Spellbook. */
+  mishap?: Id
   casting?: Ability
   saves?: Ability[]
   skills?: { count: number; from: string[] }
@@ -589,6 +595,8 @@ export interface Spellbook {
   prepared: Id[]
   /** Prepared without counting against the limit (cantrips, domain spells, …). */
   always: Id[]
+  /** A check caster's spells lost to a failed spellcasting check, back after a long rest. */
+  lost?: Id[]
 }
 
 // ---------- crafting ----------

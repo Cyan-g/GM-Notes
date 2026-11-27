@@ -1,4 +1,5 @@
 // One-line descriptions and short excerpts of entries, for headers, previews and search.
+import { usesTiers } from './rules'
 import { classLabel } from './classRules'
 import type { Entry, Statblock, WorldDate } from './model/types'
 import { TYPES, byKey } from './model/schema'
@@ -27,7 +28,7 @@ export function describe(e: Entry, { parent = true } = {}): string {
     case 'organization': return join(L(e, 'orgType'), parent && f.parent && `part of ${name(f.parent)}`, f.seat && `seat: ${name(f.seat)}`)
     case 'place': return join(L(e, 'placeType'), parent && f.parent && `in ${name(f.parent)}`)
     case 'item': return join([L(e, 'rarity'), f.magical && !f.rarity ? 'magical' : '', f.subtype || L(e, 'kind')].filter(Boolean).join(' '), focusText(e).toLowerCase(), f.attunement && 'requires attunement')
-    case 'spell': return f.level === 'Cantrip' ? join(`${L(e, 'school') ?? ''} cantrip`.trim()) : join(f.level ? `Level ${f.level} ${String(L(e, 'school') ?? '')}`.trim() : L(e, 'school'))
+    case 'spell': return f.level === 'Cantrip' ? join(`${L(e, 'school') ?? ''} cantrip`.trim()) : join(f.level ? `${usesTiers(e) ? 'Tier' : 'Level'} ${f.level} ${String(L(e, 'school') ?? '')}`.trim() : L(e, 'school'))
     case 'creature': {
       const sb = f.statblock as Statblock | undefined
       return join([sb?.size, L(e, 'creatureType') ?? sb?.creatureType].filter(Boolean).join(' '), sb?.cr && `CR ${sb.cr}`)

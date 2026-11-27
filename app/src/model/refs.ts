@@ -151,8 +151,10 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
         break
       }
       case 'classBasics': {
-        // Its starting equipment options, each like a background's equipment: a lost item keeps its name.
+        // Its starting equipment options, each like a background's equipment: a lost item keeps its name; and the entry
+        // a check caster's natural 1 points at (dropped when it doesn't come along).
         const b = v as ClassBasics
+        if (b.mishap) { const n = to(b.mishap); if (n == null) { delete b.mishap; cut.add(def.key) } else b.mishap = n }
         if (!Array.isArray(b.equipment)) break
         b.equipment = b.equipment.map(eq => (Array.isArray(eq.items) ? { ...eq, items: eq.items.map(l => equipmentLine(l, to, word)) } : eq))
         break

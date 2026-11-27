@@ -35,7 +35,7 @@ import FeatureList from './FeatureList.vue'
 import MarkdownView from './MarkdownView.vue'
 import EntryLink from './EntryLink.vue'
 import UsesCard from './UsesCard.vue'
-import { alignmentsFor, distanceBand, fitsPreset, term, levelCap, longRestHeals, profFor, restLengths, rule } from '../rules'
+import { abilitiesBeside, alignmentsFor, distanceBand, fitsPreset, term, levelCap, longRestHeals, profFor, restLengths, rule } from '../rules'
 import ActiveSpellsCard from './ActiveSpellsCard.vue'
 import ConditionsBar from './ConditionsBar.vue'
 import DeathSaves from './DeathSaves.vue'
@@ -44,6 +44,7 @@ import ChoicesModal from './ChoicesModal.vue'
 import AddFeatDialog from './AddFeatDialog.vue'
 import ShortRestModal from './ShortRestModal.vue'
 import SkillGrid from './SkillGrid.vue'
+import AbilityCard from './AbilityCard.vue'
 import { freeFrame } from '../skillFrames'
 import WildShapeCard from './WildShapeCard.vue'
 import { isShared } from '../sync'
@@ -68,6 +69,8 @@ const prof = computed(() => profFor(level.value, props.pc))
 const noProf = computed(() => rule('proficiency', props.pc) === 'off')
 const noSkills = computed(() => rule('skills', props.pc) === 'none')
 const noSaves = computed(() => rule('saves', props.pc) === 'plain')
+/** Neither: the abilities are a small card above the attacks (AbilityCard), Initiative joins the strip. */
+const beside = computed(() => abilitiesBeside(props.pc))
 /** The preset's alignments (none: no alignment on the sheet). */
 const alignments = computed(() => alignmentsFor(props.pc))
 /** The walking speed in Shadowdark's distances (close, near, far), where the preset uses them. */
@@ -397,6 +400,7 @@ onBeforeUnmount(() => {
       <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — not proficient with ${ac.untrained.join(', ')}: disadvantage on STR and DEX rolls, no spellcasting` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
         <input v-if="build" class="cs-mini" type="number" :value="s.acOverride ?? ''" placeholder="auto" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></div>
       <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="locked ? speedOf(s) : s.speed" :value="(locked ? speedOf(s) : ft(s.speed)) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" :disabled="locked" @change="edit(x => x.speed = feet($event))" /><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
+      <div v-if="beside" class="cs-stat tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative<template v-if="initAdv.tip"> <i class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i></template></span><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
       <label v-if="build && sizes.length > 1" class="cs-stat" title="The species lets the player pick its size"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
       <label v-if="countsXp(pc)" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
       <label v-if="!build && rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens</span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>
@@ -467,7 +471,10 @@ onBeforeUnmount(() => {
     <div class="cs-grid">
       <!-- one card per ability: score, modifier, saving throw and the skills that use it (SkillGrid, as everywhere);
            editing, any skill cycles ○ → ● → ◉ (the free frame) -->
-      <SkillGrid :s="s" :prof="prof" :frame="sheetFrame" :no-skills="noSkills" :no-saves="noSaves" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(s, n))"
+      <!-- no skills and no saves (Shadowdark): the abilities are a small card above the attacks; this copy shows only on a
+           narrow window, where that side column drops below the sheet -->
+      <AbilityCard v-if="beside" class="ab-narrow" :pc="pc" :build="build" />
+      <SkillGrid v-else :s="s" :prof="prof" :frame="sheetFrame" :no-skills="noSkills" :no-saves="noSaves" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(s, n))"
                  :bonus-tip="n => (gt.skill[n]?.length ? tipOf(skillBonus(s, n, prof), gt.skill[n] ?? []) : undefined)">
         <template #mod="{ a }"><b v-flash="mod(scoreOf(a))" class="cs-mod" :class="{ 'gear-mod': scoreTip(a), tip: scoreTip(a) }" :data-tip="scoreTip(a)">{{ signed(mod(scoreOf(a))) }}</b></template>
         <template #score="{ a }"><input v-flash="scoreOf(a)" class="cs-score" type="number" min="1" max="30" :value="locked ? scoreOf(a) : s.abilities[a]" :disabled="locked" :title="scoreTip(a) ? undefined : `${ABILITY_NAME[a]} score`" @change="edit(x => x.abilities[a] = num($event) ?? 10)" /></template>
@@ -485,7 +492,7 @@ onBeforeUnmount(() => {
       </SkillGrid>
 
       <!-- attacks, spellcasting, proficiencies -->
-      <section class="cs-side">
+      <section v-if="build" class="cs-side">
         <template v-if="build">
         <h4>Spellcasting</h4>
         <div class="cs-cast">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ShortStatblockView from '../components/ShortStatblock.vue'
-import { presets } from '../rules'
+import { abilitiesBeside, presets } from '../rules'
 import type { ShortStatblock } from '../model/types'
 import AppIcon from '../components/AppIcon.vue'
 import TypeIcon from '../components/TypeIcon.vue'
@@ -47,6 +47,7 @@ import SpellCard from '../components/SpellCard.vue'
 import CharacterSheet from '../components/CharacterSheet.vue'
 import PcNotes from '../components/PcNotes.vue'
 import AttacksCard from '../components/AttacksCard.vue'
+import AbilityCard from '../components/AbilityCard.vue'
 import FeatCard from '../components/FeatCard.vue'
 import TraitList from '../components/TraitList.vue'
 import { traitsOf } from '../model/traits'
@@ -318,6 +319,8 @@ const journalOf = computed(() => {
         <PlaceCards v-if="e.type === 'place'" :e="e" />
         <OrgsHere v-if="e.type === 'place'" :place="e" />
         <!-- A character's attacks and proficiencies instead of the relation cards (Equipped and the inventory are under the sheet). -->
+        <!-- no skills and no saves in its preset (Shadowdark): the abilities sit above the attacks -->
+        <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" />
         <AttacksCard v-if="e.type === 'pc'" :pc="e" />
         <StandingCard v-if="e.type === 'pc'" :pc="e" />
         <!-- A character's details and appearance come after what they carry. -->

@@ -480,6 +480,9 @@ export function usesTiers(who?: RulesFor): boolean {
 }
 /** A distance in Shadowdark's words: close (5 ft), near (up to 30 ft), twice near (up to 60 ft), far (beyond). */
 export const distanceBand = (ft: number) => (ft <= 5 ? 'close' : ft <= 30 ? 'near' : ft <= 60 ? 'near ×2' : 'far')
+/** A preset without skills and saving throws (Shadowdark): the six abilities are only their modifiers, so a character's
+ * page shows them in a small card above the attacks (AbilityCard.vue) instead of the sheet's big ability cards. */
+export const abilitiesBeside = (who?: RulesFor) => rule('skills', who) === 'none' && rule('saves', who) === 'plain'
 /** The alignments a character of a preset picks from (none: no alignment on the sheet). */
 export const alignmentsFor = (who?: RulesFor) => rule('alignments', who).split(',').map(s => s.trim()).filter(Boolean)
 /** Whether a rules entry (class, spell, ancestry…) is for a character's preset: tagged with it, or with none (every preset). */

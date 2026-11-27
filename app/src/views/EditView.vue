@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { term } from '../rules'
+import { abilitiesBeside, term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync'
 // Edit mode for one entry. Every change saves itself a moment later.
@@ -35,6 +35,7 @@ import NpcAppearance from '../components/edit/NpcAppearance.vue'
 import DeityForm from '../components/edit/DeityForm.vue'
 import OrgForm from '../components/edit/OrgForm.vue'
 import SubPlaces from '../components/edit/SubPlaces.vue'
+import AbilityCard from '../components/AbilityCard.vue'
 
 const props = defineProps<{ id: string }>()
 const e = computed(() => get(props.id))
@@ -232,6 +233,8 @@ function remove() {
           <h3>{{ f.label }}</h3>
           <FieldInput :def="f" :entry="e" />
         </div>
+        <!-- no skills and no saves in its preset (Shadowdark): the scores are typed here, where the page shows them -->
+        <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" build />
         <div class="card">
           <h3>Picture</h3>
           <ImageInput :model-value="e.image" :hint="e.name" @update:model-value="setImage" />

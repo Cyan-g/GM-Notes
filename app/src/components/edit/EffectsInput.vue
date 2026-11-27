@@ -120,7 +120,7 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       <label v-if="traits && ['damage', 'extraDamage', 'unarmed', 'attack', 'speed'].includes(f.on)" class="check-chip small effect-check" title="The number or dice is the feature's scaling value (Rage Damage, Sneak Attack, Martial Arts)"><input type="checkbox" :checked="!!f.fromScale" @change="put(i, { fromScale: ($event.target as HTMLInputElement).checked || undefined })" /> = scaling value</label>
       <label v-if="needs(f, 'pb')" class="check-chip small effect-check" title="Adds the proficiency bonus too (Alert)"><input type="checkbox" :checked="!!f.pb" @change="put(i, { pb: ($event.target as HTMLInputElement).checked || undefined })" /> + proficiency bonus</label>
       <input v-if="needs(f, 'note')" class="effect-text" :value="f.note ?? ''" placeholder="when, e.g. against being knocked prone" aria-label="When" @input="put(i, { note: val($event) || undefined })" />
-      <input v-if="needs(f, 'text')" class="effect-text" :value="f.text ?? ''" placeholder="e.g. Darkvision 60 ft" aria-label="Feature" @input="put(i, { text: val($event) })" />
+      <input v-if="needs(f, 'text')" class="effect-text" :value="f.text ?? ''" :placeholder="f.on === 'choicePicks' ? 'the feature, e.g. Talents' : 'e.g. Darkvision 60 ft'" :aria-label="f.on === 'choicePicks' ? 'The feature whose choice gets more picks' : 'Feature'" @input="put(i, { text: val($event) })" />
       <span v-if="!needs(f, 'text') && !needs(f, 'note')" class="muted effect-say">{{ describeEffect(f) }}</span>
       <button type="button" class="link-btn" title="Remove this effect" @click="remove(i)">×</button>
     </div>

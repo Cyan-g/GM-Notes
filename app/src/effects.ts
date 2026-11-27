@@ -46,6 +46,7 @@ export const EFFECT_KINDS: { on: GearEffect['on']; label: string; needs?: Effect
   { on: 'cantrips', label: 'More cantrips known' },
   { on: 'restInspiration', label: 'Heroic Inspiration on each long rest', noValue: true },
   { on: 'critRange', label: 'Critical hit on a roll of at least' },
+  { on: 'choicePicks', label: 'More picks of a feature\'s choice (by its name)', needs: ['text'] },
   { on: 'spellAttack', label: 'Spell attack' },
   { on: 'spellDC', label: 'Spell save DC' },
   { on: 'skill', label: 'A skill', needs: ['skill', 'plusAbility'] },
@@ -122,6 +123,7 @@ export function describeEffect(f: GearEffect): string {
     case 'cantrips': return `${signed(v)} cantrip${Math.abs(v) === 1 ? '' : 's'} known`
     case 'restInspiration': return 'Heroic Inspiration after each long rest'
     case 'critRange': return `Critical hit on ${v}–20 with weapons`
+    case 'choicePicks': return `${signed(v)} pick${Math.abs(v) === 1 ? '' : 's'} of ${f.text || 'a feature'}`
     case 'offhandMod': return 'Off-hand attack adds the ability modifier'
     case 'offhandAny': return 'Off-hand attack with any one-handed melee weapon'
     case 'poleStrike': return 'Butt-end attack: d4 bludgeoning, bonus action'

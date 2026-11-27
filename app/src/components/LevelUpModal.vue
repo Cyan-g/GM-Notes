@@ -187,7 +187,10 @@ function apply() {
   else l.push({ class: cls.value, level: 1 })
   pc.fields.classLevels = l
   delete pc.fields.level
+  // XP that starts over with each level (Shadowdark): back to 0
+  const xpRestart = rule('experience', pc) === 'level10'
   editSheet(pc, s => {
+    if (xpRestart) delete s.xp
     // hit points: the level's (a sheet without a maximum keeps none); a higher CON from the feat below adds the
     // difference for every level by itself (sheet.ts baseMaxHp), this one included
     if (s.maxHp != null) s.maxHp += hp

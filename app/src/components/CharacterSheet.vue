@@ -15,7 +15,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharacterSheet, ClassLine, DeathSaveState, Entry, Feature, Id, Proficiencies } from '../model/types'
 import { byType, get, listOptions, setList, state } from '../store'
 import { CLASS_DIE, DICE, classText, classesOf } from '../model/classes'
-import { builtInDie, classOptionsFor, dieOf } from '../classRules'
+import { builtInDie, casterOf, castsByCheck, classOptionsFor, dieOf } from '../classRules'
 import { changed } from '../edit'
 import { hrefEntry, hrefTab } from '../router'
 import {
@@ -47,7 +47,7 @@ import SkillGrid from './SkillGrid.vue'
 import { freeFrame } from '../skillFrames'
 import WildShapeCard from './WildShapeCard.vue'
 import { isShared } from '../sync'
-import { XP_AT } from '../sheet'
+import { countsXp, xpForNext } from '../sheet'
 import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from '../conditions'
 import { featOfFeature, originFeatOf, picksLeft, speciesEffects, speciesExpertise, speciesGrants, speciesSizes, speciesTraits } from '../species'
 import { ui } from '../ui'
@@ -73,6 +73,8 @@ const alignments = computed(() => alignmentsFor(props.pc))
 const ac = computed(() => armorClass(s.value))
 const atks = computed(() => attacks(s.value, prof.value))
 const cast = computed(() => castingAbility(props.pc, s.value))
+/** Every casting class casts by checks (Shadowdark): a spellcasting check instead of a save DC and spell attack. */
+const byChecks = computed(() => { const c = classes.value.filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
 // ---- what the active gear changes (effects.ts): the numbers below include it, a ✦ marks them, hovering says why ----
 const gt = computed(() => gearTotals(s.value))
 /** Senses, resistances, immunities and feature lines from gear (the species' and features' are listed with them). */
@@ -296,7 +298,7 @@ const addFeature = () => edit(x => { x.features.push({ name: '', text: '' }) })
 const featText = (f: Feature) => String(f.text?.trim() || featOfFeature(f)?.fields.summary || '').replace(/\s*\*?Source: [^*]*\*?\s*$/i, '').trim()
 const castLabel = computed(() => (s.value.spellAbility ? s.value.spellAbility.toUpperCase() : cast.value ? `${cast.value.toUpperCase()} (class)` : 'None'))
 /** Experience needed for each level (1…20), the same in 2014 and 2024. */
-const xpNext = computed(() => XP_AT[level.value])
+const xpNext = computed(() => xpForNext(props.pc))
 const sizes = computed(() => speciesSizes(props.pc))
 const leveling = ref(false)
 /** The "to pick" window: the choices still to make, on the sheet. */
@@ -305,7 +307,7 @@ const choosing = ref(false)
 const addingFeat = ref(false)
 /** Level up from the Level tile: a character of one's own, below 20, not while editing; with XP, "ready" shows. */
 const canLevelUp = computed(() => !ro.value && !build.value && !isShared(props.pc) && classes.value.length > 0 && level.value < levelCap(props.pc))
-const levelReady = computed(() => canLevelUp.value && rule('experience', props.pc) === 'xp' && (s.value.xp ?? 0) >= (XP_AT[level.value] ?? Infinity))
+const levelReady = computed(() => canLevelUp.value && xpNext.value != null && (s.value.xp ?? 0) >= xpNext.value)
 // Level up is in the Edit button's menu (EntryHeader): it asks for this character's dialog
 watch(() => ui.levelUp, id => { if (id && id === props.pc.id) { leveling.value = true; ui.levelUp = null } }, { immediate: true })
 const SKILL_LEVEL: Record<number, string> = { 1: 'Proficient', 2: 'Expertise' }
@@ -368,7 +370,7 @@ onBeforeUnmount(() => {
     <!-- building: what the sheet works out, in one line; below it, what's set by hand -->
     <div v-if="build" class="cs-build">
       <p class="cs-summary small">
-        <span>Level <b>{{ level }}</b></span><span v-if="!noProf">Proficiency <b>{{ signed(prof) }}</b></span><span>AC <b>{{ ac.ac }}</b></span><span>Speed <b>{{ speedOf(s) ?? '30 ft' }}</b></span><span>Initiative <b>{{ signed(initTotal) }}</b></span><span v-if="!noSkills">Passive Perception <b>{{ passivePerception(s, prof) }}</b></span><span v-if="cast">Spell save DC <b>{{ spellDC }}</b></span>
+        <span>Level <b>{{ level }}</b></span><span v-if="!noProf">Proficiency <b>{{ signed(prof) }}</b></span><span>AC <b>{{ ac.ac }}</b></span><span>Speed <b>{{ speedOf(s) ?? '30 ft' }}</b></span><span>Initiative <b>{{ signed(initTotal) }}</b></span><span v-if="!noSkills">Passive Perception <b>{{ passivePerception(s, prof) }}</b></span><span v-if="cast && byChecks">Spellcasting check <b>{{ signed(spellAtk) }}</b></span><span v-else-if="cast">Spell save DC <b>{{ spellDC }}</b></span>
       </p>
       <div class="cs-set">
         <label v-if="!classes.length"><span>Level</span><input type="number" min="1" max="20" :value="pc.fields.level ?? ''" placeholder="1" @change="setLevel" /></label>
@@ -387,12 +389,13 @@ onBeforeUnmount(() => {
       <div v-else class="cs-stat" :title="classLabel"><span>Level</span><b v-flash.neutral="level">{{ level }}</b>
         <button v-if="canLevelUp" type="button" class="chip-btn cs-levelup" :class="{ primary: levelReady }" :title="levelReady ? 'Enough XP for the next level' : 'Class, hit points, new features, choices, feat and spells'" @click="leveling = true">Level up</button></div>
       <div v-if="!noProf" class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
+      <label v-if="alignments.length || s.title" class="cs-stat cs-title" title="The character's title (Shadowdark: from the class's titles by level and alignment)"><span>Title</span><input :value="s.title ?? ''" :disabled="ro" placeholder="—" @change="edit(x => x.title = ($event.target as HTMLInputElement).value.trim() || undefined)" /></label>
       <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
       <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — not proficient with ${ac.untrained.join(', ')}: disadvantage on STR and DEX rolls, no spellcasting` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
         <input v-if="build" class="cs-mini" type="number" :value="s.acOverride ?? ''" placeholder="auto" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></div>
       <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="locked ? speedOf(s) : s.speed" :value="(locked ? speedOf(s) : ft(s.speed)) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" :disabled="locked" @change="edit(x => x.speed = feet($event))" /><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
       <label v-if="build && sizes.length > 1" class="cs-stat" title="The species lets the player pick its size"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
-      <label v-if="rule('experience', pc) === 'xp'" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
+      <label v-if="countsXp(pc)" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
       <label v-if="!build && rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens</span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>
       <button v-else-if="!build && rule('inspiration', pc) !== 'off'" class="cs-stat cs-insp" :class="{ on: s.inspiration }" :disabled="ro" :title="inspirationTip" @click="edit(x => x.inspiration = !x.inspiration || undefined)"><span>{{ rule('inspiration', pc) === 'heroic' ? 'Heroic Inspiration' : 'Inspiration' }}</span><b><AppIcon ui="star" :class="{ off: !(s.inspiration) }" /></b></button>
     </div>
@@ -487,7 +490,8 @@ onBeforeUnmount(() => {
             <option v-for="a in ABILITIES" :key="a.key" :value="a.key">{{ a.label }}</option>
           </Dropdown>
           <span v-else>{{ castLabel }}</span>
-          <template v-if="cast"><span>Save DC <b v-flash="spellDC" :class="{ 'gear-mod tip': gt.spellDC.length }" :data-tip="tipOf(spellDC, gt.spellDC, String)">{{ spellDC }}</b></span><span>Attack <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
+          <template v-if="cast && byChecks"><span title="d20 + this against 10 + the spell's tier">Spellcasting check <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
+          <template v-else-if="cast"><span>Save DC <b v-flash="spellDC" :class="{ 'gear-mod tip': gt.spellDC.length }" :data-tip="tipOf(spellDC, gt.spellDC, String)">{{ spellDC }}</b></span><span>Attack <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
           <a :href="hrefTab(pc.id, 'spellbook')" class="small">Spellbook →</a>
         </div>
         </template>

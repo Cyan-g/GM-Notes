@@ -84,6 +84,8 @@ export interface ActiveTrait {
   /** A choice a picked option brings (Agonizing Blast's cantrip): the trait and option it belongs to. Lists show it
    * with that option (subsOf), not as a feature of its own. */
   parent?: { key: string; option: string }
+  /** More picks of its choice from other traits' effects (a Human's extra talent: `choicePicks`). */
+  extra?: number
 }
 /** Every trait of the character's species and background, in order (main race first, background last), with what's chosen and whether it counts yet. */
 export function speciesTraits(pc: Entry | undefined, s?: CharacterSheet): ActiveTrait[] {
@@ -120,7 +122,14 @@ export function speciesTraits(pc: Entry | undefined, s?: CharacterSheet): Active
   const base = origins(pc).flatMap(build)
   // the feats the character has: the background's Origin feat, those on the sheet, and those picked (a Fighting Style)
   const total = totalLevel(pc)
-  return [...base, ...featsOf(pc, sheet, base).flatMap(f => build({ from: f.e, level: total, via: f.via, inst: f.inst })), ...itemsWithFeatures(sheet).flatMap(i => build({ from: i, level: total }))]
+  const all = [...base, ...featsOf(pc, sheet, base).flatMap(f => build({ from: f.e, level: total, via: f.via, inst: f.inst })), ...itemsWithFeatures(sheet).flatMap(i => build({ from: i, level: total }))]
+  // more picks of a feature's choice, by its name, from what the active traits and their picked options give
+  const more = new Map<string, number>()
+  for (const a of all) if (a.active) for (const f of [...(a.trait.effects ?? []), ...a.options.flatMap(o => o.effects ?? [])]) {
+    if (f.on === 'choicePicks' && f.text?.trim()) more.set(f.text.trim().toLowerCase(), (more.get(f.text.trim().toLowerCase()) ?? 0) + (Number(f.value) || 1))
+  }
+  if (more.size) for (const a of all) { const n = a.trait.choice && !a.parent ? more.get(a.trait.name.trim().toLowerCase()) : undefined; if (n) a.extra = n }
+  return all
 }
 /** The choices that come with an option picked in a trait (Pact of the Tome's cantrips; Agonizing Blast's cantrip), from
  * the list `speciesTraits` gave; all of a trait's picked options' when `option` is left out. */
@@ -419,7 +428,7 @@ export function setPicks(s: CharacterSheet, key: string, picks: string[]) {
   st.picks = all
 }
 /** How many a choice takes at the trait's level. */
-export const choiceCount = (a: ActiveTrait) => (a.trait.choice ? byLevel(a.trait.choice.steps, a.level, a.trait.choice.count ?? 1) : 0)
+export const choiceCount = (a: ActiveTrait) => (a.trait.choice ? byLevel(a.trait.choice.steps, a.level, a.trait.choice.count ?? 1) + (a.extra ?? 0) : 0)
 /** Whether a trait's choice still waits for the player. */
 export const choiceOpen = (a: ActiveTrait) => (!!a.trait.castWith?.among?.length && !a.cast)
   || (!!a.trait.choice && (a.trait.choice.kind === 'option' ? a.options.length : a.picks.length) < choiceCount(a))
@@ -591,7 +600,8 @@ export function grantOptions(kind: TraitGrant['kind']): { id: string; label: str
 /** What a choice can take: its `among` list, else everything of its kind (skills for Expertise, Fighting Style feats…). */
 export function choiceCandidates(c: TraitChoice, who?: RulesFor): { id: string; label: string }[] {
   let all: { id: string; label: string }[]
-  if (c.kind === 'option') return (c.options ?? []).map(o => ({ id: o.id, label: o.name }))
+  // a table's rows: their roll first ("3–6 · +1 to attacks")
+  if (c.kind === 'option') return (c.options ?? []).map(o => ({ id: o.id, label: o.roll ? `${o.roll} · ${o.name}` : o.name }))
   if (c.kind === 'expertise') all = grantOptions('skill')
   else if (c.kind === 'mastery') all = listOptions('item.baseWeapon')
   else if (c.kind === 'skillTool') all = [...grantOptions('skill'), ...grantOptions('tool')]

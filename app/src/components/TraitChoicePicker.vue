@@ -156,7 +156,7 @@ function toggle(id: string) {
 <template>
   <div class="sp-choice" :class="{ 'sp-choice-list': listed }">
     <div class="sp-pick-head small">
-      <span class="muted">Choose {{ n }} {{ words }}</span>
+      <span class="muted">{{ c.roll ? `Roll ${c.roll} on the table and pick the row` : 'Choose' }}{{ c.roll && n > 1 ? `: ${n}` : c.roll ? '' : ` ${n} ${words}` }}</span>
       <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
       <!-- a "one they have" spell pick with nothing to pick from yet (no damaging Warlock cantrip in the spellbook) -->
       <span v-if="c.kind === 'spell' && c.spell?.how === 'known' && !options.length" class="muted">none yet: add one in the Spellbook first</span>
@@ -179,7 +179,7 @@ function toggle(id: string) {
         <button class="x" title="Close (Esc)" @click="close">×</button>
       </header>
       <div class="sp-pick-head small">
-        <span class="muted">Choose {{ n }} {{ words }}</span>
+        <span class="muted">{{ c.roll ? `Roll ${c.roll} on the table and pick the row` : 'Choose' }}{{ c.roll && n > 1 ? `: ${n}` : c.roll ? '' : ` ${n} ${words}` }}</span>
         <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
         <input v-if="rows.length > 6" v-model="filter" class="sp-filter" type="search" placeholder="Filter…" :aria-label="`Filter the ${words}`" />
       </div>

@@ -1461,6 +1461,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .cs-item-plain { font-weight: 600; }
 .warn-note { color: var(--warn); margin: .2rem 0 .4rem; }
 .cs-xp input { width: 5.5rem; }
+.cs-title input { width: 9rem; }
 .rs-group h2 { margin: 1rem 0 .4rem; }
 .rs-rule { margin-bottom: .6rem; }
 .rs-rule.changed { border-left: 3px solid var(--accent); }

@@ -70,7 +70,7 @@ const scale = (t: Trait) => t.scale ? `${t.scale.label}: ${t.scale.steps.map(([l
             <component :is="shownOptions(t.choice).length > 6 ? 'details' : 'div'" class="trait-options-wrap">
               <summary v-if="shownOptions(t.choice).length > 6" class="small">{{ shownOptions(t.choice).length }} options</summary>
               <ul class="trait-options">
-                <li v-for="o in shownOptions(t.choice)" :key="o.id"><b>{{ o.name }}</b> <TraitChips :t="o" />
+                <li v-for="o in shownOptions(t.choice)" :key="o.id"><span v-if="o.roll" class="muted">{{ o.roll }} </span><b>{{ o.name }}</b> <TraitChips :t="o" />
                   <MarkdownView v-if="multi(o.text)" class="trait-md" :source="o.text!" /><span v-else-if="o.text" class="md"> — <span v-html="renderInline(o.text)" /></span>
                   <span v-for="(c, k) in o.choices ?? []" :key="k" class="muted small trait-choice">Choose {{ count(c) }} {{ words(c) }}<template v-if="c.spell"> ({{ spellHow(c) }})</template>.</span></li>
               </ul>

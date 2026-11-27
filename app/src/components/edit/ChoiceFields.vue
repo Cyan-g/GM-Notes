@@ -17,7 +17,7 @@ const model = defineModel<TraitChoice>({ required: true })
 const props = defineProps<{ withLabel?: boolean }>()
 const put = (p: Partial<TraitChoice>) => {
   const c: TraitChoice = { ...model.value, ...p }
-  for (const k of ['label', 'steps', 'among', 'category'] as const) if (c[k] == null || (Array.isArray(c[k]) && !(c[k] as unknown[]).length)) delete c[k]
+  for (const k of ['label', 'steps', 'among', 'category', 'roll'] as const) if (c[k] == null || (Array.isArray(c[k]) && !(c[k] as unknown[]).length)) delete c[k]
   model.value = c
 }
 type SpellFilter = NonNullable<TraitChoice['spell']>
@@ -40,6 +40,7 @@ const LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 <template>
   <label v-if="props.withLabel" class="small">called <input class="steps-label" :value="model.label ?? ''" placeholder="e.g. Cantrips" @change="put({ label: val($event).trim() || undefined })" /></label>
   <label class="small">how many <input type="number" min="1" max="30" class="effect-value" :value="model.count ?? 1" @change="put({ count: Number(val($event)) || 1 })" /></label>
+  <label v-if="model.kind === 'option'" class="small" title="A table to roll on (Shadowdark talents): the dice; the player rolls and picks the row">rolled on <input class="effect-value" :value="model.roll ?? ''" placeholder="—" @change="put({ roll: val($event).trim() || undefined })" /></label>
   <details class="steps-fold" :open="!!model.steps?.length">
     <summary class="small">{{ model.steps?.length ? 'changes by level' : 'same at every level (change by level…)' }}</summary>
     <StepsInput numeric label="How many" :model-value="model.steps" @update:model-value="v => put({ steps: v as [number, number][] | undefined })" />

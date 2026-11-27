@@ -24,7 +24,7 @@ export function describe(e: Entry, { parent = true } = {}): string {
       const b = byKey(f), party = ((b.partyOf as string[] | undefined) ?? []).map(name).filter(Boolean)
       return join(party.length && `Party · ${party.join(', ')}`, b.playedBy && `played by ${b.playedBy}`, f.occupation, name(f.race), f.gender, ageText(e))
     }
-    case 'pc': return join(classText(e, id => name(id)) || `level ${totalLevel(e)}`, f.player && `played by ${f.player}`)
+    case 'pc': return join(f.sheet?.title, classText(e, id => name(id)) || `level ${totalLevel(e)}`, f.player && `played by ${f.player}`)
     case 'organization': return join(L(e, 'orgType'), parent && f.parent && `part of ${name(f.parent)}`, f.seat && `seat: ${name(f.seat)}`)
     case 'place': return join(L(e, 'placeType'), parent && f.parent && `in ${name(f.parent)}`)
     case 'item': return join([L(e, 'rarity'), f.magical && !f.rarity ? 'magical' : '', f.subtype || L(e, 'kind')].filter(Boolean).join(' '), focusText(e).toLowerCase(), f.attunement && 'requires attunement')

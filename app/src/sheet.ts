@@ -488,6 +488,15 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
 }
 
 /** The XP that reaches each next level (index: the level now); 2024 rules. */
+/** The XP a character needs for the next level by its preset (none: milestones, or the highest level): the 5e table's
+ * total, or the level × 10 of a count that starts over (Shadowdark). */
+export function xpForNext(pc: Entry): number | undefined {
+  const how = rule('experience', pc), lv = levelOf(pc)
+  if (how === 'level10') return lv * 10
+  return how === 'xp' ? XP_AT[lv] : undefined
+}
+/** Whether a character's preset counts XP at all. */
+export const countsXp = (pc: Entry) => ['xp', 'level10'].includes(rule('experience', pc))
 export const XP_AT = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000]
 
 /** What the initiative tracker takes from a PC: AC, HP and the DEX for initiative. */

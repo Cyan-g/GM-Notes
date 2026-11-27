@@ -84,6 +84,8 @@ export interface GearEffect {
     | 'halfProf' | 'spellDamage' | 'initiativeAdv' | 'cantrips' | 'restInspiration'
     // weapon attacks score a critical hit on this roll or higher (Champion: 19, then 18)
     | 'critRange'
+    // one more pick of a feature's choice, by the feature's name in `text` (a Human's extra talent)
+    | 'choicePicks'
   value?: number
   set?: boolean
   force?: boolean
@@ -262,6 +264,8 @@ export interface CharacterSheet {
   alignment?: string
   /** Luck tokens, with the preset's "Luck tokens" inspiration (Shadowdark). */
   luck?: number
+  /** The character's title, typed (Shadowdark's class titles by level and alignment). */
+  title?: string
   abilities: Abilities
   /** Renown with organizations (by id), as the DM hands it out: member or not. */
   renown?: Record<Id, number>
@@ -402,6 +406,8 @@ export interface TraitOption {
   needs?: { level?: number; option?: string }
   /** It can be picked more than once (Agonizing Blast: a different cantrip each time); a copy is stored as "id#2". */
   repeatable?: boolean
+  /** A table's row: the roll it's on ("3–6"), shown before its name (a Shadowdark talent). */
+  roll?: string
 }
 /**
  * A choice the player makes on the sheet: `count` skills, languages or tools (only from `among`, if given), or one
@@ -426,6 +432,8 @@ export interface TraitChoice {
   category?: string
   /** For a weapon mastery choice: only melee weapons (Barbarian). */
   meleeOnly?: boolean
+  /** An option choice that's a table to roll on: the dice ("2d6"); the player rolls and picks the row. */
+  roll?: string
 }
 /** A value that grows with the level, shown with the trait ("Rage Damage +2", "Sneak Attack 3d6"). */
 export interface TraitScale { label: string; steps: [number, string][] }

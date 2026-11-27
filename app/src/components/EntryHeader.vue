@@ -10,7 +10,7 @@ import { playerMode, state } from '../store'
 import { printable } from '../cards'
 import { fromPlayer, isShared, sharedBy } from '../sync'
 import { removePlayerCharacter, removedFrom } from '../playerCharacters'
-import { XP_AT, currentPc, levelOf, setCurrent } from '../sheet'
+import { currentPc, levelOf, setCurrent, xpForNext } from '../sheet'
 import { currentCampaign, setCurrentCampaign } from '../sessions'
 import { levelCap, presetFor, presetNames, presets, rule } from '../rules'
 import { go, hrefEntry, route } from '../router'
@@ -64,7 +64,7 @@ const menuEl = ref<HTMLElement | null>(null)
 /** A character of one's own can level up (not a shared one, not past 20, not in a read-only world). */
 const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap(props.e))
 /** Enough XP for the next level (XP rule): the menu says so, and the button shows a dot. */
-const ready = computed(() => canLevel.value && rule('experience', props.e) === 'xp' && (props.e.fields.sheet?.xp ?? 0) >= XP_AT[levelOf(props.e)])
+const ready = computed(() => { const need = canLevel.value ? xpForNext(props.e) : undefined; return need != null && (props.e.fields.sheet?.xp ?? 0) >= need })
 function pick(job: () => void) { menu.value = false; job() }
 /** An item or spell to make a variant of (a +2 version, a cursed one): a copy, opened in its editor. */
 const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value)

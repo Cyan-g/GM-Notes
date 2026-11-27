@@ -105,6 +105,7 @@ export const RULES: RuleDef[] = [
     options: [
       { id: 'milestone', label: 'Milestones', text: 'No experience points; characters level up at story milestones.' },
       { id: 'xp', label: 'Experience points', text: 'Characters have XP on their sheet, with what the next level needs.' },
+      { id: 'level10', label: 'Level × 10, back to 0 (Shadowdark)', text: 'The next level takes 10 XP per level the character has now (30 XP at level 3); a level-up starts the count over at 0.' },
     ],
     default: 'milestone', keywords: 'xp level up advancement',
   },

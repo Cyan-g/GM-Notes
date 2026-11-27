@@ -499,7 +499,7 @@ onBeforeUnmount(() => {
           <ProfChips label="Weapons" :values="profs.weapons" :given="givenOf('weapon')" :toggles="listOptions('item.weaponCategory')" :suggest="listOptions('item.baseWeapon')" placeholder="Add a weapon…" :disabled="locked" @change="setProfs('weapons', $event)" />
           <ProfChips label="Tools" :values="profs.tools" :given="givenOf('tool')" :suggest="tools" placeholder="Add a tool…" :disabled="locked" @change="setProfs('tools', $event)" />
           <ProfChips label="Languages" :values="profs.languages" :given="givenOf('language')" :suggest="listOptions('language')" :create="newLanguage" placeholder="Add a language…" :disabled="locked" @change="setProfs('languages', $event)" />
-          <p v-if="given.some(g => g.kind !== 'skill')" class="muted small">Greyed: from the classes, species, background and feats (they come by themselves).</p>
+          <p v-if="given.some(g => g.kind !== 'skill')" class="muted small">Greyed: from the classes, {{ term('species', pc, 'lower') }}, {{ term('background', pc, 'lower') }} and {{ term('feat', pc, 'plural') }} (they come by themselves).</p>
           <textarea v-if="build && (profs.other || otherOpen)" rows="2" :value="profs.other ?? ''" placeholder="Other proficiencies, e.g. vehicles (land)" @change="edit(x => profsToEdit(x).other = text($event))" />
           <button v-else-if="build" type="button" class="link-btn small cs-other-add" @click="otherOpen = true">＋ Other proficiencies</button>
           <p v-else-if="profs.other" class="cs-other">{{ profs.other }}</p>
@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
         <button v-if="build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="toFirstPick">{{ openChoices }} to pick ↓</button>
         <button v-if="!build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="choosing = true">{{ openChoices }} to pick ✎</button></h4>
       <template v-if="build">
-        <label v-if="background || s.originFeat !== undefined" class="cs-origin"><span>Origin feat</span>
+        <label v-if="(background || s.originFeat !== undefined) && rule('originFeat', pc) !== 'none'" class="cs-origin"><span>Origin feat</span>
           <Dropdown :value="originValue" @change="setOrigin(($event.target as HTMLSelectElement).value)">
             <option value="">{{ bgFeat ? `${bgFeat.name}${background?.fields.originFeatNote ? ` (${background.fields.originFeatNote})` : ''}: from ${background?.name}` : `none from ${background?.name ?? 'the background'}` }}</option>
             <option v-for="f in originFeats" :key="f.id" :value="f.id">{{ f.name }} instead</option>
@@ -529,7 +529,7 @@ onBeforeUnmount(() => {
         <div v-for="(f, i) in s.features" :key="i" class="cs-feature" :class="{ 'cs-feature-feat': !!featOfFeature(f) }">
           <!-- a feat of the world (Poisoner): its rules are the feat's, to read here, not to edit; only taken off -->
           <details v-if="featOfFeature(f)" class="sp-fold">
-            <summary class="sp-head"><b><EntryLink :id="featOfFeature(f)!.id" :label="f.name" /></b> <span class="feat-tag tag-feat">feat</span></summary>
+            <summary class="sp-head"><b><EntryLink :id="featOfFeature(f)!.id" :label="f.name" /></b> <span class="feat-tag tag-feat">{{ term('feat', pc, 'lower') }}</span></summary>
             <MarkdownView v-if="featText(f)" class="small sp-text" :source="featText(f)" />
           </details>
           <template v-else>
@@ -541,9 +541,9 @@ onBeforeUnmount(() => {
       </template>
       <!-- everything from the classes, species, background, the sheet and the gear, each with its source (species.ts) -->
       <FeatureList v-else :pc="pc" :s="s" :gear="fromGear" />
-      <p v-if="build && !s.features.length" class="muted small">＋ Feat adds one of the world's feats; ＋ Other anything else, typed: a boon, a homebrew feature.</p>
+      <p v-if="build && !s.features.length" class="muted small"><template v-if="rule('feats', pc) !== 'none'">＋ {{ term('feat', pc) }} adds one of the world's {{ term('feat', pc, 'plural') }};</template> ＋ Other anything else, typed: a boon, a homebrew feature.</p>
       <!-- building: the features that come by themselves (classes, species, background, feats), each with its choices -->
-      <h5 v-if="build" class="cs-auto-head muted small">From the classes, species, background and feats</h5>
+      <h5 v-if="build" class="cs-auto-head muted small">From the classes, {{ term('species', pc, 'lower') }}, {{ term('background', pc, 'lower') }} and {{ term('feat', pc, 'plural') }}</h5>
       <FeatureList v-if="build" edit :pc="pc" :s="s" :gear="fromGear" />
     </section>
 

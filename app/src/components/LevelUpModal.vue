@@ -21,7 +21,7 @@ import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../sheetData'
 import { SKILLS, mod, signed, ABILITY_KEYS, ORD, profBonus } from '../model/dnd'
 import { itemNamed } from '../lookup'
-import { featsAllowed, fitsPreset, isAsiFeat, levelCap, rule } from '../rules'
+import { featsAllowed, fitsPreset, isAsiFeat, levelCap, rule, term } from '../rules'
 import { gearTotals, scoreWith } from '../effects'
 import { backgroundOf, choiceOpen, featBonusFor, featGivesSave, featOfFeature, speciesTraits, isToolKind } from '../species'
 import { traitsOf } from '../model/traits'
@@ -273,9 +273,9 @@ function apply() {
       </section>
 
       <section v-if="needsSub">
-        <h3>Subclass</h3>
-        <Dropdown v-model="sub" aria-label="Subclass">
-          <option value="">Pick a subclass…</option>
+        <h3>{{ term('subclass', pc) }}</h3>
+        <Dropdown v-model="sub" :aria-label="term('subclass', pc)">
+          <option value="">Pick a {{ term('subclass', pc, 'lower') }}…</option>
           <option v-for="e in subclasses" :key="e.id" :value="e.id">{{ e.name }}</option>
         </Dropdown>
       </section>
@@ -293,8 +293,8 @@ function apply() {
       </section>
 
       <section v-if="featDue">
-        <h3>{{ boon ? 'Epic Boon' : 'Feat or Ability Score Improvement' }}</h3>
-        <Dropdown :value="feat" aria-label="Feat" @change="pickFeat(($event.target as HTMLSelectElement).value)">
+        <h3>{{ boon ? 'Epic Boon' : `${term('feat', pc)} or Ability Score Improvement` }}</h3>
+        <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pickFeat(($event.target as HTMLSelectElement).value)">
           <option value="">Pick one…</option>
           <optgroup v-for="g in featGroups" :key="g.kind" :label="g.label">
             <option v-for="f in g.list" :key="f.id" :value="f.id" :disabled="!!lacks(f)">{{ f.name }}{{ featNote(f) }}</option>

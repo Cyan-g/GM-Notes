@@ -5,6 +5,7 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+import { changed as saved } from '../edit'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
@@ -54,7 +55,14 @@ function startNaming(kind: 'new' | 'rename') {
 }
 function saveName() {
   const n = nameText.value.trim()
-  if (n) { if (naming.value === 'new') addPreset(n); else renamePreset(p.value.id, n) }
+  if (n && naming.value === 'new') {
+    const from = p.value, copy = addPreset(n)
+    // the entries tagged with the preset it copies: offered to the copy too, on request
+    const theirs = Object.values(state.db?.entries ?? {}).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(from.id))
+    if (theirs.length && confirm(`“${from.name}” has ${theirs.length} entr${theirs.length === 1 ? 'y' : 'ies'} tagged for it (classes, spells…). Offer ${theirs.length === 1 ? 'it' : 'them'} to characters of “${copy.name}” too?`)) {
+      for (const e of theirs) { e.fields.presets = [...e.fields.presets!, copy.id]; saved(e) }
+    }
+  } else if (n) renamePreset(p.value.id, n)
   naming.value = null
 }
 const whyNot = computed(() => cannotDelete(p.value.id))

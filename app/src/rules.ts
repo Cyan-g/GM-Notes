@@ -521,12 +521,13 @@ export function setPresetValue(id: string, value: string | undefined) {
   touch()
 }
 /** A new preset, a copy of the one being edited, edited next (the default stays). */
-export function addPreset(name: string) {
+export function addPreset(name: string): RulePreset {
   const m = meta(), from = edited(m)
   const p: RulePreset = { id: newId(), name: name.trim() || 'New preset', values: { ...from.values } }
   m.presets.push(p)
   editPreset(p.id)
   touch()
+  return p
 }
 export function renamePreset(id: string, name: string) {
   const p = meta().presets.find(x => x.id === id)

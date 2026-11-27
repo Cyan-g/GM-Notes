@@ -3,6 +3,7 @@
 // Origin feat" rule), the feats a trait gives (a Human's Versatile), and a feat at each level that gives one (an
 // Ability Score Improvement is a feat too). Each tab: its feats as a list, the one looked at beside it as its card,
 // and for the picked one what it asks to choose (Magic Initiate's spell list and spells) and the scores it raises.
+import { term } from '../../rules'
 import { draftRules } from '../../wizard'
 import { computed } from 'vue'
 import { bonusAdds, casts, dieOfDraft, draftPc, draftSheet, featLevels, finalScores, originOf, pickOrigin, wizard } from '../../wizard'
@@ -100,7 +101,7 @@ function beforeTip(lv: number, a: Ability) {
 </script>
 
 <template>
-  <div v-if="tabs.length > 1" class="seg wz-feat-levels" role="tablist" aria-label="Feats">
+  <div v-if="tabs.length > 1" class="seg wz-feat-levels" role="tablist" :aria-label="term('feat', draftRules(), 'Plural')">
     <button v-for="x in tabs" :key="x.key" type="button" role="tab" :class="{ on: tab?.key === x.key, 'wz-todo': x.open }" :aria-selected="tab?.key === x.key" @click="wizard.featTab = x.key">
       {{ x.label }}<span v-if="x.open" class="wz-need small"> to choose</span>
     </button>
@@ -124,7 +125,7 @@ function beforeTip(lv: number, a: Ability) {
   </template>
 
   <!-- a feat a trait gives (Versatile) -->
-  <WzChooser v-else-if="tab?.a" :key="tab.key" :items="grantItems(tab.a)" :picked="tab.a.picks[0]" :need="!tab.a.picks.length" :label="`Feats for ${tab.a.trait.name}`"
+  <WzChooser v-else-if="tab?.a" :key="tab.key" :items="grantItems(tab.a)" :picked="tab.a.picks[0]" :need="!tab.a.picks.length" :label="`${term('feat', draftRules(), 'Plural')} for ${tab.a.trait.name}`"
              :intro="`${tab.a.trait.name} (${tab.a.race.name}) gives a feat: click one on the left to see what it does; clicking takes it.`" @pick="id => setGrant(tab!.a!, id)">
     <template #detail="{ item, picked }">
       <p v-if="!picked && item.off" class="small wz-need-line">Not this one: {{ item.hint }}.</p>
@@ -137,7 +138,7 @@ function beforeTip(lv: number, a: Ability) {
   <!-- a feat at a level -->
   <template v-else-if="level">
     <p v-if="tabs.length === 1" class="small muted">A {{ level.boon ? 'Epic Boon' : 'feat' }} at level {{ level.level }}; an Ability Score Improvement is a feat too.</p>
-    <WzChooser :key="level.level" :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click a feat on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`Feats for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
+    <WzChooser :key="level.level" :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click a ${term('feat', draftRules(), 'lower')} on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`${term('feat', draftRules(), 'Plural')} for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
       <template #detail="{ item, picked }">
         <p v-if="!picked && item.off" class="small wz-need-line">Not yet: {{ item.hint }}.</p>
         <p v-else-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it at level {{ level!.level }}.</p>

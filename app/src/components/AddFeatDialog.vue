@@ -2,6 +2,7 @@
 // "＋ Feat" on a character's Edit page: a feat taken outside a level-up (a boon, a DM's gift, a missing one). The same
 // pick as the level-up dialog's (feats.ts): the feats by kind, each with what it still needs said beside it but never
 // locked (the editor decides), its ability increases on a score table, and the same sheet line written.
+import { term } from '../rules'
 import Dropdown from './Dropdown.vue'
 import FeatScoreTable from './FeatScoreTable.vue'
 import EntryLink from './EntryLink.vue'
@@ -52,14 +53,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 <template>
   <Teleport to="body">
     <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal add-feat-modal" role="dialog" aria-label="Add a feat">
+      <div class="modal add-feat-modal" role="dialog" :aria-label="`Add a ${term('feat', pc, 'lower')}`">
         <header class="modal-head">
-          <h2>Add a feat</h2>
+          <h2>Add a {{ term('feat', pc, 'lower') }}</h2>
           <span class="spacer" />
           <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
         </header>
         <p v-if="asiOnly" class="small muted">This world's Ruleset allows the Ability Score Improvement only at level-up; here any feat can be added.</p>
-        <Dropdown :value="feat" aria-label="Feat" @change="pick(($event.target as HTMLSelectElement).value)">
+        <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pick(($event.target as HTMLSelectElement).value)">
           <option value="">Pick one…</option>
           <optgroup v-for="g in groups" :key="g.kind" :label="g.label">
             <option v-for="f in g.list" :key="f.id" :value="f.id">{{ f.name }}{{ note(f) }}</option>
@@ -72,7 +73,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
             <span class="muted" v-html="' ' + renderInline(String(picked.fields.summary ?? '').replace(/\s*\*?Source:[^*]*\*?\s*$/, ''))" /></p>
           <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :s="s" :prof="profBonus(level)" :level="level"
                           :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" />
-          <p class="muted small">Choices the feat asks for are made in its line under Features &amp; traits.</p>
+          <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>
         </template>
         <footer class="lu-foot"><span class="spacer" /><button @click="emit('close')">Cancel</button><button class="primary" :disabled="!picked" @click="take">Add {{ picked?.name ?? 'feat' }}</button></footer>
       </div>

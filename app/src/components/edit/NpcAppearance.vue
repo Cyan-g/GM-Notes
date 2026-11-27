@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An NPC's looks: race, gender and age always; hair, eyes, skin and clothing once added. What the world already
 // says (black hair, golden eyes) is offered while typing. An age can be a word or worked out from a birth date.
+import { term } from '../../rules'
 import SuggestInput from '../SuggestInput.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
@@ -32,7 +33,7 @@ const age = computed(() => ageOf(props.entry))
 
 <template>
   <div class="form-grid npc-looks">
-    <label for="f-race">Race</label>
+    <label for="f-race">{{ entry.type === 'pc' ? term('species', entry) : 'Race' }}</label>
     <div><FieldInput id="f-race" :def="raceDef" :entry="entry" /></div>
 
     <label for="f-gender">Gender</label>

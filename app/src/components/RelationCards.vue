@@ -13,6 +13,7 @@ import { dateRange, factRelations, relationEnded as ended } from '../entryFacts'
 import AppIcon from './AppIcon.vue'
 import EntryLink from './EntryLink.vue'
 import ItemWhere from './ItemWhere.vue'
+import UnlinkedMentions from './UnlinkedMentions.vue'
 import { membersOf, sessionsOf } from '../sessions'
 
 const props = defineProps<{ e: Entry }>()
@@ -99,4 +100,6 @@ const mentions = computed(() => {
     <ul class="rel mentions-list"><li v-for="m in (allMentions ? mentions : mentions.slice(0, MENTIONS_SHOWN))" :key="m.id"><EntryLink :id="m.id" icon /></li></ul>
     <button v-if="mentions.length > MENTIONS_SHOWN" type="button" class="link-btn small" @click="allMentions = !allMentions">{{ allMentions ? 'Show fewer' : `Show all ${mentions.length}` }}</button>
   </div>
+  <!-- the entries that name it without a link, found in the background -->
+  <UnlinkedMentions :e="e" />
 </template>

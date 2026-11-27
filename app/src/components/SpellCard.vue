@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // A spell as it reads in a spellbook.
+import { className } from '../classRules'
 import { computed } from 'vue'
 import { optionLabel } from '../store'
 import type { Entry } from '../model/types'
@@ -38,6 +39,6 @@ import { conditionName } from '../conditionList'
       <div v-if="active.length" class="small"><span class="muted">While active:</span> <span class="chips"><span v-for="(x, i) in active" :key="i" class="chip">{{ x }}</span></span></div>
       <UpcastTable v-if="upcast" :e="e" />
     </div>
-    <div v-if="f.classes?.length" class="sc-classes"><span class="muted small">Classes:</span> <span class="chips"><span v-for="c in f.classes" :key="c" class="chip">{{ optionLabel('class', c) }}</span></span></div>
+    <div v-if="f.classes?.length" class="sc-classes"><span class="muted small">Classes:</span> <span class="chips"><span v-for="c in f.classes" :key="c" class="chip">{{ className(c) }}</span></span></div>
   </div>
 </template>

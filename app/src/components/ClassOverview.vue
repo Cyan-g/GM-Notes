@@ -13,7 +13,7 @@ import { newBlankEntry } from '../ui'
 import EntryLink from './EntryLink.vue'
 
 const props = defineProps<{ e: Entry }>()
-const cls = computed(() => String(props.e.fields.class ?? props.e.name))
+const cls = computed(() => props.e.id)
 const b = computed(() => basicsOf(cls.value))
 const traits = computed(() => traitsOf(props.e))
 const subclasses = computed(() => (byType.value.get('subclass') ?? []).filter(s => s.fields.class === cls.value).sort((x, y) => x.name.localeCompare(y.name)))

@@ -23,7 +23,7 @@ import { chargesLeft, effectsOf, focusText, itemsInUse, regainText, setCharges, 
 import { describeEffect } from '../effects'
 
 const props = defineProps<{ pc: Entry }>()
-const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots'))
+const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots', props.pc))
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 const lines = computed(() => (sheetOf(props.pc)?.inventory ?? []).map((l, i) => ({ l, i, e: get(l.item) })).filter(x => !!x.e))
@@ -59,8 +59,8 @@ const over = ref(false)
 const fits = () => {
   const l = draggedLine(props.pc)
   if (!l) return false
-  if (dragged.from === 'equipped') return slotsOn() && fitsOf(l).length > 0
-  return (dragged.from === 'inventory' || dragged.from === 'treasury') && (canEquip(l) || canAttune(l))
+  if (dragged.from === 'equipped') return slotsOn(props.pc) && fitsOf(l).length > 0
+  return (dragged.from === 'inventory' || dragged.from === 'treasury') && (canEquip(l, props.pc) || canAttune(l, props.pc))
 }
 function onDragOver(ev: DragEvent) { if (fits()) { ev.preventDefault(); over.value = true } }
 /** Left the card itself (not just moved onto one of its children). */
@@ -81,7 +81,7 @@ function refuse(why: string) {
 function putToUse(slot?: GearSlot) {
   const i = dragged.i, from = dragged.from
   const l = draggedLine(props.pc)
-  const why = l && from !== 'equipped' && ((canEquip(l) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l) && blockedFor(props.pc, l, 'attuned')))
+  const why = l && from !== 'equipped' && ((canEquip(l, props.pc) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l, props.pc) && blockedFor(props.pc, l, 'attuned')))
   if (why) return refuse(why)
   let msg = ''
   editSheet(props.pc, x => {
@@ -90,8 +90,8 @@ function putToUse(slot?: GearSlot) {
     const line = x.inventory[k]
     if (!line) return
     // worn or wielded if it can be (attuned too if it needs it: magic armor, a staff); else only attuned (a ring)
-    if (canEquip(line)) msg = equipInto(x, k, slot)
-    else if (canAttune(line)) rawSetInUse(x, k, 'attuned', true)
+    if (canEquip(line, props.pc)) msg = equipInto(x, k, slot)
+    else if (canAttune(line, props.pc)) rawSetInUse(x, k, 'attuned', true)
   })
   tell(msg)
 }
@@ -172,7 +172,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
 <template>
   <div class="card equipped-card drop-zone" :class="{ 'drop-over': over }" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <h3>Equipped <button v-if="lines.length" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
-    <template v-if="slotsOn()">
+    <template v-if="slotsOn(pc)">
       <div class="gear-board" :class="{ dragging: !!dragFits }">
         <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x, covered: g.both, lit: dragFits?.includes(g.id), dim: dragFits && !dragFits.includes(g.id), over: overSlot === g.id }]"
              :draggable="!ro && !!g.x" @dragstart="g.x && startDrag($event, pc, g.x.i, 'equipped')" @dragend="endDrag(); overSlot = null"
@@ -227,9 +227,9 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Unequip</button>
       </li>
     </ul>
-    <p v-else-if="!slotsOn()" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
+    <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
 
-    <p v-if="handsFull && !slotsOn()" class="warn-note small">{{ handsFull }}</p>
+    <p v-if="handsFull && !slotsOn(pc)" class="warn-note small">{{ handsFull }}</p>
     <p v-if="refused" class="error small">Can't: {{ refused }}.</p>
     <p v-if="told" class="warn-note small">{{ told }}</p>
     <h4>Attunement <span v-flash.neutral="attuned.length" class="muted small">{{ attuned.length }} / {{ ATTUNE_SLOTS }}</span></h4>
@@ -240,8 +240,8 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <span v-else class="muted small">empty</span>
         <span v-if="x && unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
-        <span v-if="x && canEquip(x.l) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
-        <button v-if="x && !ro && canEquip(x.l) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="editSheet(pc, y => { setInUse(y, x.i, 'equipped', true) })">Equip</button>
+        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
+        <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="editSheet(pc, y => { setInUse(y, x.i, 'equipped', true) })">Equip</button>
         <button v-if="x && !ro" class="link-btn eq-off" :title="`End the attunement to ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'attuned')">Unattune</button>
       </li>
     </ol>

@@ -172,6 +172,12 @@ export interface SpellRoll {
   slot?: string
   note?: string
 }
+/** An item's numbers under one rule preset, where they differ from its own (items.ts itemFor). */
+export interface PresetStats {
+  armorClass?: number; armorType?: string; stealthDis?: boolean
+  damage?: string; range?: string; properties?: string[]
+  value?: Copper; weight?: number; slots?: number
+}
 /** One of a character's classes: an option of the "class" list, its level, a subclass entry, a hit die for a class without a standard one. */
 export interface ClassLine { class: string; level: number; subclass?: Id; die?: string }
 
@@ -244,6 +250,12 @@ export interface Feature { name: string; text: string; /** A statblock action th
 
 /** A player character's sheet (a PC entry's `sheet` field). Everything that follows from the rules is worked out, not stored. */
 export interface CharacterSheet {
+  /** The id of the rule preset the character plays by (rules.ts), fixed when it's made; none: the world's default. */
+  rules?: string
+  /** One of the preset's alignments (rules.ts alignmentsFor). */
+  alignment?: string
+  /** Luck tokens, with the preset's "Luck tokens" inspiration (Shadowdark). */
+  luck?: number
   abilities: Abilities
   /** Renown with organizations (by id), as the DM hands it out: member or not. */
   renown?: Record<Id, number>
@@ -691,8 +703,10 @@ export interface Database {
     theme?: import('../theme').ThemeSettings
     /** How printed cards look (see cards.ts); not part of a publish, so players keep their own. */
     cardStyle?: import('../cards').CardStyle
-    /** The ruleset: presets of how rules work, one active (rules.ts; the Ruleset page). */
+    /** The ruleset: presets of how rules work, one the default (rules.ts; the Ruleset page). */
     rules?: import('../rules').RulesMeta
+    /** The world's coins as JSON (money.ts; none: the standard ones). Before data v32 each preset had its own. */
+    currency?: string
   }
   entries: Record<Id, Entry>
   relations: Relation[]

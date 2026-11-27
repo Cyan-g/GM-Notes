@@ -1,9 +1,15 @@
 // The world's ruleset: rules that can be switched on and off or work one way or another, kept as presets in the
-// world (meta.rules), one of them active. The Ruleset page shows them, searchable; the rest of the app asks `rule(id)`.
-// A world without presets plays by the defaults (the "Standard" preset is made the first time something changes).
-import { computed } from 'vue'
+// world (meta.rules). Every character plays by one preset, stored by its id on the sheet (`sheet.rules`) and fixed
+// when it's made; a change to that preset reaches every character on it. The world's default preset (`active`) is
+// what a new character starts with and what counts where no character is involved. The rest of the app asks
+// `rule(id, who)`, `who` being the character (or a preset; none: the default). A world without presets plays by the
+// defaults (the "5e" preset is made the first time something changes). The currency belongs to the world, not a preset.
+import { computed, ref } from 'vue'
 import { db, state, touch } from './store'
+import type { CharacterSheet, Entry } from './model/types'
+import { profBonus } from './model/dnd'
 import { STANDARD_CURRENCY, cleanCurrency, mainWorth, type Currency } from './money'
+export { withoutCoin } from './money'
 
 export interface RuleOption { id: string; label: string; text?: string }
 export interface RuleDef {
@@ -22,9 +28,14 @@ export interface RuleDef {
   number?: { min: number; max: number; unit?: string }
   /** The currency editor instead of options (its value is the currency as JSON; money.ts). */
   currency?: true
+  /** A text instead of options (a word the preset uses, its alignments): empty is the default. */
+  textInput?: { placeholder: string }
 }
 export interface RulePreset { id: string; name: string; values: Record<string, string> }
+/** `active`: the default preset (new characters, and wherever no character is involved). */
 export interface RulesMeta { presets: RulePreset[]; active: string }
+/** Who the rules are asked for: a character or its sheet (its preset), a preset, or nobody (the world's default). */
+export type RulesFor = Entry | CharacterSheet | RulePreset | null | undefined
 
 /** The rules there are, in page order. More follow as the app learns them. */
 export const RULES: RuleDef[] = [
@@ -74,8 +85,8 @@ export const RULES: RuleDef[] = [
   },
   {
     id: 'attunementSlots', group: 'Equipment', label: 'Attunement slots',
-    text: 'How many magic items a character can be attuned to at once.',
-    options: [], number: { min: 1, max: 10, unit: 'items' },
+    text: 'How many magic items a character can be attuned to at once. 0: no attunement (items that ask for it just work).',
+    options: [], number: { min: 0, max: 10, unit: 'items' },
     default: '3', keywords: 'attune attunement magic items limit',
   },
   {
@@ -109,6 +120,7 @@ export const RULES: RuleDef[] = [
     options: [
       { id: 'feats', label: 'Feat or Ability Score Improvement', text: 'Any feat they qualify for; Ability Score Improvement is one of them.' },
       { id: 'asi', label: 'Ability Score Improvement only', text: 'No other feats: +2 to one score or +1 to two.' },
+      { id: 'none', label: 'No feats', text: 'Levels give no feat or Ability Score Improvement, and feats can\'t be added on the sheet (Shadowdark: talents instead).' },
     ],
     default: 'feats', keywords: 'feat asi ability score improvement optional',
   },
@@ -167,6 +179,7 @@ export const RULES: RuleDef[] = [
     options: [
       { id: 'background', label: 'The background’s (2024)', text: 'Each background gives its own Origin feat.' },
       { id: 'any', label: 'Any Origin feat', text: 'The player picks any Origin feat in the Feats step; the background’s is picked to start with, and the background no longer gives it.' },
+      { id: 'none', label: 'No Origin feat', text: 'New characters start without one, whatever their background says.' },
     ],
     default: 'background', keywords: 'origin feat background magic initiate creation',
   },
@@ -226,6 +239,7 @@ export const RULES: RuleDef[] = [
     options: [
       { id: '2024', label: 'Levels lower rolls (2024)', text: 'Each level: −2 to D20 tests and −5 ft speed. Level 6 is death. A long rest removes one level.' },
       { id: '2014', label: 'Effects by level (2014)', text: '1: disadvantage on ability checks. 2: speed halved. 3: disadvantage on attack rolls and saves. 4: hit point maximum halved. 5: speed 0. 6: death.' },
+      { id: 'off', label: 'Not used', text: 'No exhaustion: it isn\'t offered as a condition.' },
     ],
     default: '2024', keywords: 'tired condition levels',
   },
@@ -244,9 +258,10 @@ export const RULES: RuleDef[] = [
     options: [
       { id: 'heroic', label: 'Heroic Inspiration (2024)', text: 'Spend it to reroll any one die right after rolling it, and use the new roll. A character has it or not; gaining it again, they can give it to a character who lacks it.' },
       { id: 'classic', label: 'Inspiration (2014)', text: 'Spend it for advantage on one attack roll, saving throw or ability check.' },
+      { id: 'luck', label: 'Luck tokens (Shadowdark)', text: 'A count of tokens on the sheet the DM hands out; spend one to reroll any roll you just made.' },
       { id: 'off', label: 'Not used', text: 'No inspiration: the star leaves the sheet.' },
     ],
-    default: 'heroic', keywords: 'inspiration heroic reroll advantage reward star',
+    default: 'heroic', keywords: 'inspiration heroic reroll advantage reward star luck token shadowdark',
   },
   {
     id: 'untrainedShield', group: 'Equipment', label: 'Shield without training',
@@ -304,17 +319,123 @@ export const RULES: RuleDef[] = [
     ],
     default: '2024', keywords: 'concentration con save dc damage',
   },
+  {
+    id: 'proficiency', group: 'Core', label: 'Proficiency bonus',
+    text: 'Whether being trained adds a bonus that grows with the level: to attacks, spell DCs, skills and saves.',
+    options: [
+      { id: 'on', label: 'Proficiency bonus', text: '+2 at level 1, up to +6 at level 17.' },
+      { id: 'off', label: 'None (Shadowdark)', text: 'No bonus anywhere: rolls add the ability modifier (and what gear or talents give).' },
+    ],
+    default: 'on', keywords: 'proficiency bonus pb training shadowdark',
+  },
+  {
+    id: 'skills', group: 'Core', label: 'Skills',
+    text: 'Whether characters have skills (Athletics, Stealth…) to be trained or expert in.',
+    options: [
+      { id: '5e', label: 'The 18 skills', text: 'Each under its ability, with proficiency and expertise.' },
+      { id: 'none', label: 'None (Shadowdark)', text: 'No skills: a check is a plain ability check (d20 + the modifier).' },
+    ],
+    default: '5e', keywords: 'skills checks athletics stealth perception shadowdark',
+  },
+  {
+    id: 'saves', group: 'Core', label: 'Saving throws',
+    text: 'Whether characters are proficient in some saving throws.',
+    options: [
+      { id: '5e', label: 'Proficient saves', text: 'The class picks two saves that get the proficiency bonus.' },
+      { id: 'plain', label: 'Plain checks (Shadowdark)', text: 'No saving throws of their own: the DM asks for an ability check.' },
+    ],
+    default: '5e', keywords: 'saving throws saves proficiency shadowdark',
+  },
+  {
+    id: 'weaponMastery', group: 'Combat', label: 'Weapon mastery',
+    text: 'Whether weapons have mastery properties (Cleave, Sap, Vex…) that trained characters use.',
+    options: [
+      { id: 'on', label: 'Weapon mastery (2024)', text: 'Classes pick weapons whose mastery they use.' },
+      { id: 'off', label: 'None', text: 'No mastery properties on the sheet or in level-up.' },
+    ],
+    default: 'on', keywords: 'weapon mastery cleave sap vex 2024',
+  },
+  {
+    id: 'alignments', group: 'Character creation', label: 'Alignments',
+    text: 'The alignments a character picks from, separated by commas. Empty: characters have no alignment on their sheet.',
+    options: [], textInput: { placeholder: 'e.g. Lawful, Neutral, Chaotic' },
+    default: '', keywords: 'alignment lawful neutral chaotic good evil shadowdark',
+  },
+  {
+    id: 'termSpecies', group: 'Words', label: 'What “species” is called',
+    text: 'The word the sheet, the character wizard and pickers use for a race entry.',
+    options: [], textInput: { placeholder: 'Species (e.g. Ancestry)' },
+    default: '', keywords: 'species race ancestry word name label shadowdark',
+  },
+  {
+    id: 'termBackground', group: 'Words', label: 'What “background” is called',
+    text: 'The word for a background entry.',
+    options: [], textInput: { placeholder: 'Background' },
+    default: '', keywords: 'background word name label',
+  },
+  {
+    id: 'termFeat', group: 'Words', label: 'What “feat” is called',
+    text: 'The word for a feat entry (e.g. Talent).',
+    options: [], textInput: { placeholder: 'Feat (e.g. Talent)' },
+    default: '', keywords: 'feat talent word name label shadowdark',
+  },
+  {
+    id: 'termSubclass', group: 'Words', label: 'What “subclass” is called',
+    text: 'The word for a subclass entry (e.g. Path, Archetype).',
+    options: [], textInput: { placeholder: 'Subclass' },
+    default: '', keywords: 'subclass archetype path word name label',
+  },
 ]
 export const ruleDef = (id: string) => RULES.find(r => r.id === id)
 
-const STANDARD = 'standard'
-/** The world's presets (the Standard one first if there are none stored yet). */
-export const presets = computed<RulePreset[]>(() => state.db?.meta.rules?.presets ?? [{ id: STANDARD, name: 'Standard', values: {} }])
+/** The id of the preset every world starts with ("5e"); other presets get random ids, kept through renames. */
+export const STANDARD = 'standard'
+/** The world's presets (the 5e one first if there are none stored yet). */
+export const presets = computed<RulePreset[]>(() => state.db?.meta.rules?.presets ?? [{ id: STANDARD, name: '5e', values: {} }])
+/** The world's default preset: what new characters start with, and the rules wherever no character is involved. */
 export const activePreset = computed<RulePreset>(() => presets.value.find(p => p.id === state.db?.meta.rules?.active) ?? presets.value[0])
+/** A character's preset id (none: it plays by the default). */
+export const presetIdOf = (pc: Entry | undefined): string | undefined => (pc?.type === 'pc' ? pc.fields.sheet?.rules : undefined)
+/** The preset the rules are asked for: the character's (the default if it has none, or one the world no longer has). */
+export function presetFor(who?: RulesFor): RulePreset {
+  if (!who) return activePreset.value
+  if ('values' in who) return who
+  const id = 'fields' in who ? presetIdOf(who) : who.rules
+  return (id && presets.value.find(p => p.id === id)) || activePreset.value
+}
+/** The proficiency bonus at a level, for a character (none with the preset's "Proficiency bonus: none"). */
+export const profFor = (level: number, who?: RulesFor) => (rule('proficiency', who) === 'off' ? 0 : profBonus(level))
+/** What a character's preset calls a thing ("Ancestry" for species), in the case asked for; the app's word if it sets none. */
+export const TERMS = { species: ['termSpecies', 'Species'], background: ['termBackground', 'Background'], feat: ['termFeat', 'Feat'], subclass: ['termSubclass', 'Subclass'] } as const
+export function term(key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'lower' | 'plural' | 'Plural' = 'Title'): string {
+  const [id, fallback] = TERMS[key]
+  const w = rule(id, who).trim() || fallback
+  const plural = (s: string) => (/[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(s) ? `${s}es` : `${s}s`)
+  const t = form === 'plural' || form === 'Plural' ? plural(w) : w
+  return form === 'lower' || form === 'plural' ? t.toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1)
+}
+/** The alignments a character of a preset picks from (none: no alignment on the sheet). */
+export const alignmentsFor = (who?: RulesFor) => rule('alignments', who).split(',').map(s => s.trim()).filter(Boolean)
+/** Whether a rules entry (class, spell, ancestry…) is for a character's preset: tagged with it, or with none (every preset). */
+export function fitsPreset(e: Entry | undefined, who?: RulesFor): boolean {
+  const tags = e?.fields.presets
+  return !Array.isArray(tags) || !tags.length || tags.includes(presetFor(who).id)
+}
+/** The names of presets by their ids ("Shadowdark"; an id the world doesn't have reads as itself). */
+export const presetNames = (ids: string[] | undefined) => (ids ?? []).map(id => presets.value.find(p => p.id === id)?.name ?? id).join(', ')
+/** The characters playing by a preset (by its id; those with none or an unknown one play by the default). */
+export const charactersOn = (id: string): Entry[] => (state.db ? Object.values(state.db.entries) : [])
+  .filter(e => e.type === 'pc' && presetFor(e).id === id)
+
+/** The preset the Ruleset page shows and changes (only this window's choice, not the world's); the default at first. */
+const editingId = ref<string | null>(null)
+export const editedPreset = computed<RulePreset>(() => presets.value.find(p => p.id === editingId.value) ?? activePreset.value)
+export const editPreset = (id: string) => { editingId.value = id }
+
 /** The ability score increases the creator offers, in order (a world from before the switches keeps what its old
  * "Ability score increase" rule allowed). */
-export function bonusSources(): ('background' | 'species' | 'subrace' | 'custom')[] {
-  const v = activePreset.value.values, old = v.abilityIncrease
+export function bonusSources(who?: RulesFor): ('background' | 'species' | 'subrace' | 'custom')[] {
+  const v = presetFor(who).values, old = v.abilityIncrease
   const on = (id: string, fallback: string) => (v[id] ?? fallback) === 'on'
   const out: ('background' | 'species' | 'subrace' | 'custom')[] = []
   if (on('bonusBackground', old === 'species' ? 'off' : 'on')) out.push('background')
@@ -323,66 +444,57 @@ export function bonusSources(): ('background' | 'species' | 'subrace' | 'custom'
   if (on('bonusCustom', 'on') || !out.length) out.push('custom')
   return out
 }
-/** How a rule works in the active preset. */
-export const rule = (id: string): string => activePreset.value.values[id] ?? ruleDef(id)?.default ?? ''
+/** How a rule works for a character (its preset), in a preset, or by default. */
+export const rule = (id: string, who?: RulesFor): string => presetFor(who).values[id] ?? ruleDef(id)?.default ?? ''
+/** Whether any of the world's presets plays a rule this way (items are shared: an item shows a field one of them uses). */
+export const anyPresetHas = (id: string, value: string) => presets.value.some(p => rule(id, p) === value)
 /** A number rule's value (the point buy budget, the level cap), kept in its range. */
-export function ruleNumber(id: string): number {
-  const d = ruleDef(id), n = Number(rule(id))
+export function ruleNumber(id: string, who?: RulesFor): number {
+  const d = ruleDef(id), n = Number(rule(id, who))
   const v = Number.isFinite(n) ? n : Number(d?.default ?? 0)
   return d?.number ? Math.min(d.number.max, Math.max(d.number.min, Math.round(v))) : v
 }
 /** How long a short and a long rest take (the Ruleset's "Rest lengths"), in words. */
-export function restLengths(): { short: string; long: string } {
-  const r = rule('restLength')
+export function restLengths(who?: RulesFor): { short: string; long: string } {
+  const r = rule('restLength', who)
   return r === 'gritty' ? { short: '8 hours', long: '7 days' } : r === 'heroic' ? { short: '5 minutes', long: '1 hour' } : { short: '1 hour', long: '8 hours' }
 }
 /** Whether a long rest gives hit points back by itself (else the character spends Hit Dice: slow natural healing). */
-export const longRestHeals = () => rule('longRestHp') !== 'none'
+export const longRestHeals = (who?: RulesFor) => rule('longRestHp', who) !== 'none'
 /** The highest level characters reach (the Ruleset's level cap, 20 standard). */
-export const levelCap = () => ruleNumber('levelCap')
+export const levelCap = (who?: RulesFor) => ruleNumber('levelCap', who)
 /** Whether the levels that give a feat offer any feat, or only the Ability Score Improvement (the Ruleset's "Feats"). */
-export const featsAllowed = () => rule('feats') !== 'asi'
+export const featsAllowed = (who?: RulesFor) => rule('feats', who) !== 'asi'
 /** The Ability Score Improvement feat (by name: worlds name it the same). */
 export const isAsiFeat = (name: string) => /^ability score improvement$/i.test(name.trim())
 /** The ability score methods the creator offers (typed in, if none is). */
-export function scoreMethods(): ('array' | 'pointbuy' | 'typed')[] {
+export function scoreMethods(who?: RulesFor): ('array' | 'pointbuy' | 'typed')[] {
   const out: ('array' | 'pointbuy' | 'typed')[] = []
-  if (rule('scoreArray') === 'on') out.push('array')
-  if (rule('scorePointBuy') === 'on') out.push('pointbuy')
-  if (rule('scoreTyped') === 'on' || !out.length) out.push('typed')
+  if (rule('scoreArray', who) === 'on') out.push('array')
+  if (rule('scorePointBuy', who) === 'on') out.push('pointbuy')
+  if (rule('scoreTyped', who) === 'on' || !out.length) out.push('typed')
   return out
 }
 /** Whether a preset's rule differs from the Standard default. */
 export const changedFromDefault = (p: RulePreset, id: string) =>
-  id === 'currency' ? JSON.stringify(presetCurrency(p)) !== STANDARD_JSON : p.values[id] != null && p.values[id] !== ruleDef(id)?.default
+  id === 'currency' ? JSON.stringify(currency()) !== STANDARD_JSON : p.values[id] != null && p.values[id].trim() !== (ruleDef(id)?.default ?? '')
 
 const STANDARD_JSON = JSON.stringify(STANDARD_CURRENCY)
-/** A currency without one of its coins: the coin above it takes over its ratio (no electrum: 1 gp = 10 sp). */
-export function withoutCoin(c: Currency, i: number): Currency {
-  if (c.coins.length < 2) return c
-  const coins = c.coins.map(x => ({ ...x }))
-  if (i === 0) coins[1].per = 1
-  else if (coins[i + 1]) coins[i + 1].per *= coins[i].per
-  const gone = coins.splice(i, 1)[0]
-  return cleanCurrency({ coins, main: c.main === gone.abbr ? (coins[Math.min(i, coins.length - 1)]).abbr : c.main })
-}
-/** A preset's currency (a world from before the currency kept its "Electrum pieces" switch: off is no electrum). */
-export function presetCurrency(p: RulePreset): Currency {
-  const raw = p.values.currency
+/** A currency as stored, the standard one if there's none or it can't be read. */
+export function readCurrency(raw: string | undefined): Currency {
   if (raw) { try { return cleanCurrency(JSON.parse(raw)) } catch { /* unreadable: the standard */ } }
-  return p.values.electrum === 'off' ? withoutCoin(STANDARD_CURRENCY, STANDARD_CURRENCY.coins.findIndex(x => x.abbr === 'ep')) : STANDARD_CURRENCY
+  return STANDARD_CURRENCY
 }
-const activeCurrency = computed(() => presetCurrency(activePreset.value))
-/** The world's coins (the Ruleset's "Currency"). */
-export const currency = (): Currency => activeCurrency.value
+const worldCurrency = computed(() => readCurrency(state.db?.meta.currency))
+/** The world's coins (on the Ruleset page, for every preset: money belongs to the setting). */
+export const currency = (): Currency => worldCurrency.value
 /** What the main coin (gold) is worth in base coins: the rules' "gp" (crafting, rarity prices) count in it. */
 export const mainCoin = () => mainWorth(currency())
-/** Set the active preset's currency (the standard one is stored as no value). */
+/** Set the world's currency (the standard one is stored as no value). */
 export function setCurrency(c: Currency) {
-  const m = meta(), p = m.presets.find(x => x.id === m.active) ?? m.presets[0]
+  const m = db().meta
   const json = JSON.stringify(cleanCurrency(c))
-  delete p.values.electrum
-  if (json === STANDARD_JSON) delete p.values.currency; else p.values.currency = json
+  if (json === STANDARD_JSON) delete m.currency; else m.currency = json
   touch()
 }
 
@@ -391,38 +503,56 @@ function meta(): RulesMeta {
   const m = db().meta
   return (m.rules ??= { presets: presets.value.map(p => ({ ...p, values: { ...p.values } })), active: activePreset.value.id })
 }
-const newId = () => 'r' + Math.random().toString(36).slice(2, 8)
+/** A preset's id: random, so it stays the same through renames and is unique across worlds (presets are exported). */
+const newId = () => 'p-' + crypto.randomUUID()
 
-/** Set how a rule works in the active preset. */
+/** The stored preset the Ruleset page is changing. */
+const edited = (m: RulesMeta) => m.presets.find(x => x.id === editedPreset.value.id) ?? m.presets[0]
+/** Set how a rule works in the preset being edited. */
 export function setRule(id: string, value: string) {
-  const m = meta(), p = m.presets.find(x => x.id === m.active) ?? m.presets[0]
+  const p = edited(meta())
   if (value === ruleDef(id)?.default) delete p.values[id]; else p.values[id] = value
   touch()
 }
-/** Store a value of the active preset that isn't one of the rules' choices (the conditions as JSON); none: standard. */
+/** Store a value of the edited preset that isn't one of the rules' choices (the conditions as JSON); none: standard. */
 export function setPresetValue(id: string, value: string | undefined) {
-  const m = meta(), p = m.presets.find(x => x.id === m.active) ?? m.presets[0]
+  const p = edited(meta())
   if (value === undefined) delete p.values[id]; else p.values[id] = value
   touch()
 }
-/** A new preset, a copy of the active one, made active. */
+/** A new preset, a copy of the one being edited, edited next (the default stays). */
 export function addPreset(name: string) {
-  const m = meta(), from = m.presets.find(x => x.id === m.active) ?? m.presets[0]
+  const m = meta(), from = edited(m)
   const p: RulePreset = { id: newId(), name: name.trim() || 'New preset', values: { ...from.values } }
   m.presets.push(p)
-  m.active = p.id
+  editPreset(p.id)
   touch()
 }
 export function renamePreset(id: string, name: string) {
   const p = meta().presets.find(x => x.id === id)
   if (p && name.trim()) { p.name = name.trim(); touch() }
 }
-/** Remove a preset (never the last one); the first is active then if this one was. */
+/** Why a preset can't be removed now: the last one, the default, or characters play by it. */
+export function cannotDelete(id: string): string | undefined {
+  if (presets.value.length < 2) return 'It is the only preset.'
+  if (id === activePreset.value.id) return 'It is the default for new characters; make another one the default first.'
+  const who = charactersOn(id)
+  if (who.length) return `Used by ${who.length} character${who.length === 1 ? '' : 's'}: ${who.slice(0, 5).map(e => e.name).join(', ')}${who.length > 5 ? '…' : ''}.`
+  return undefined
+}
+/** Remove a preset nobody plays by (cannotDelete says when not). */
 export function deletePreset(id: string) {
+  if (cannotDelete(id)) return
   const m = meta()
-  if (m.presets.length < 2) return
   m.presets = m.presets.filter(x => x.id !== id)
-  if (m.active === id) m.active = m.presets[0].id
+  if (editingId.value === id) editingId.value = null
   touch()
 }
+/** Presets from a preset's file (transfer.ts), by their own ids: only those the world doesn't have. */
+export function addImportedPresets(list: RulePreset[]) {
+  const m = meta()
+  for (const p of list) if (!m.presets.some(x => x.id === p.id)) m.presets.push({ id: p.id, name: p.name, values: { ...p.values } })
+  touch()
+}
+/** Make a preset the world's default (new characters, and wherever no character is involved). */
 export function setActivePreset(id: string) { const m = meta(); if (m.presets.some(x => x.id === id)) { m.active = id; touch() } }

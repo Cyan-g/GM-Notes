@@ -2,8 +2,10 @@
 // has its own list (a Shadowdark preset brings its own conditions), stored as JSON in the preset's values; a preset
 // without one plays by the standard conditions. Characters, combatants and spells keep a condition's id (its standard
 // name, or the name it was made with), so renaming one is one change and everything using it follows.
+// A character's conditions are looked up in its own preset (`who`); spells, NPCs and the rest in the world's default.
+// The Ruleset page edits one preset's list (`conditionDefs`: the preset it shows).
 import { computed } from 'vue'
-import { activePreset, setPresetValue } from './rules'
+import { editedPreset, presetFor, presets, rule, setPresetValue, type RulesFor } from './rules'
 import { CONDITION_SVG, conditionKey } from './icons/conditions'
 import { ABILITY_KEYS, type Ability } from './model/dnd'
 
@@ -87,33 +89,36 @@ export function presetConditions(values: Record<string, string>): ConditionDef[]
   if (raw) { try { return cleanList(JSON.parse(raw)) } catch { /* unreadable: the standard */ } }
   return STANDARD_CONDITIONS
 }
-/** The active preset's conditions, in order. */
-export const conditionDefs = computed(() => presetConditions(activePreset.value.values))
-const byId = computed(() => new Map(conditionDefs.value.map(c => [c.id, c])))
-/** Whether the active preset's conditions differ from the standard ones. */
-export const conditionsChanged = computed(() => !!activePreset.value.values.conditions && JSON.stringify(conditionDefs.value) !== STANDARD_JSON)
-/** Store the active preset's conditions (the standard ones as no value). */
+/** The conditions of the preset the Ruleset page shows, in order. */
+export const conditionDefs = computed(() => presetConditions(editedPreset.value.values))
+/** Every preset's conditions by id. */
+const byPreset = computed(() => new Map(presets.value.map(p => [p.id, new Map(presetConditions(p.values).map(c => [c.id, c]))])))
+const byId = (who?: RulesFor) => byPreset.value.get(presetFor(who).id) ?? new Map<string, ConditionDef>(STANDARD_CONDITIONS.map(c => [c.id, c]))
+/** Whether the shown preset's conditions differ from the standard ones. */
+export const conditionsChanged = computed(() => !!editedPreset.value.values.conditions && JSON.stringify(conditionDefs.value) !== STANDARD_JSON)
+/** Store the shown preset's conditions (the standard ones as no value). */
 export function saveConditions(list: ConditionDef[]) {
   const json = JSON.stringify(cleanList(list))
   setPresetValue('conditions', json === STANDARD_JSON ? undefined : json)
 }
 
 /** A condition's definition, if the world has it. */
-export const conditionDef = (id: string): ConditionDef | undefined => byId.value.get(id)
+export const conditionDef = (id: string, who?: RulesFor): ConditionDef | undefined => byId(who).get(id)
 /** What a condition is called (a condition the world no longer has: its id). */
-export const conditionName = (id: string) => byId.value.get(id)?.name ?? id
+export const conditionName = (id: string, who?: RulesFor) => byId(who).get(id)?.name ?? id
 /** What a condition does, in a sentence. */
-export const conditionText = (id: string) => byId.value.get(id)?.text ?? ''
+export const conditionText = (id: string, who?: RulesFor) => byId(who).get(id)?.text ?? ''
 /** Its picture's key (icons/conditions.ts), if it has one. */
-export const conditionIcon = (id: string) => { const d = byId.value.get(id); return d?.icon ?? conditionKey(d?.name ?? id) ?? conditionKey(id) }
+export const conditionIcon = (id: string, who?: RulesFor) => { const d = byId(who).get(id); return d?.icon ?? conditionKey(d?.name ?? id) ?? conditionKey(id) }
 /** Whether it incapacitates. */
-export const isIncapacitating = (id: string) => !!byId.value.get(id)?.incapacitating
-/** The conditions a spell can cause, an effect makes immune to, a creature resists (ids). */
-export const conditionIds = computed(() => conditionDefs.value.filter(c => c.id !== TRACKER_ONLY).map(c => c.id))
-/** What a character or combatant can have (ids). */
-export const trackerConditionIds = computed(() => conditionDefs.value.map(c => c.id))
+export const isIncapacitating = (id: string, who?: RulesFor) => !!byId(who).get(id)?.incapacitating
+/** The conditions a spell can cause, an effect makes immune to, a creature resists (ids, the default preset's). */
+export const conditionIds = computed(() => [...byId().values()].filter(c => c.id !== TRACKER_ONLY).map(c => c.id))
+/** What a character or combatant can have (ids; a character: its preset's). */
+export const trackerConditionIds = computed(() => [...byId().values()].map(c => c.id))
+export const conditionIdsFor = (who?: RulesFor) => [...byId(who).values()].map(c => c.id).filter(id => id !== 'Exhaustion' || rule('exhaustion', who) !== 'off')
 /** The condition a typed word names (by name or id, any case), for typed and imported text. */
 export function conditionNamed(word: string): ConditionDef | undefined {
   const w = word.trim().toLowerCase()
-  return conditionDefs.value.find(c => c.name.toLowerCase() === w || c.id.toLowerCase() === w)
+  return [...byId().values()].find(c => c.name.toLowerCase() === w || c.id.toLowerCase() === w)
 }

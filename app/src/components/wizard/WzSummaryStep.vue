@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
+import { profFor } from '../../rules'
+import { draftRules } from '../../wizard'
 import { computed } from 'vue'
-import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, resetWizard, wizard } from '../../wizard'
+import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../wizard'
 import { speciesSpells, speciesTraits } from '../../species'
 import { MASTERY_OF } from '../../model/schema'
 import { SKILLS, profBonus } from '../../model/dnd'
@@ -16,7 +18,7 @@ import { useDraftSheet } from '../../composables/useDraftSheet'
 
 // ---- the character as it will be: its sheet, worked out ----
 const preview = computed(() => { const sh = draftSheet(d.value); draftPc(d.value, sh); return sh })
-const prof = computed(() => profBonus(d.value.level))
+const prof = computed(() => profFor(d.value.level, draftRules(d.value)))
 const worn = computed(() => preview.value.inventory.filter(l => l.equipped).map(l => get(l.item)?.name).filter(Boolean).join(', '))
 const languages = computed(() => { const names = listOptions('language'); return [...new Set(preview.value.proficiencies?.languages ?? [])].map(id => names.find(o => o.id === id)?.label ?? id).join(', ') })
 const tools = computed(() => [...(preview.value.proficiencies?.tools ?? []).map(id => get(id)?.name ?? id), ...(preview.value.proficiencies?.other ? [preview.value.proficiencies.other] : [])].join(', '))
@@ -53,12 +55,12 @@ async function create() {
   <p class="wz-sum-head"><b>{{ d.name || 'Unnamed' }}</b>, level {{ d.level }} {{ classes.find(c => c.id === d.cls)?.label ?? 'no class' }}<template v-if="d.subclass"> ({{ get(d.subclass)?.name }})</template>
     <template v-if="d.race"> · {{ get(d.race)?.name }}</template><template v-if="d.background"> · {{ get(d.background)?.name }}</template></p>
   <!-- the scores, saves and skills as the sheet will show them -->
-  <SkillGrid :s="draftNow.sheet.value" :prof="draftNow.prof.value" class="wz-sum-cards" />
-  <p class="small"><b>HP</b> {{ hpOf(d) }} <span class="muted">({{ hpHow }})</span> · <b>Hit dice</b> {{ d.level }}{{ dieOfDraft(d) }} · <b>Saves</b> {{ (r ? r.saves : d.ownSaves).map(a => ABILITY_SHORT[a]).join(', ') || '—' }}</p>
-  <p class="small"><b>AC</b> {{ armorClass(preview).ac }} · <b>Speed</b> {{ speedOf(preview) ?? '30 ft' }} · <b>Initiative</b> {{ signed(initiative(preview)) }} · <b>Passive Perception</b> {{ passivePerception(preview, prof) }}</p>
-  <p class="small"><b>Skills</b> {{ [...d.skills, ...grantedSkills.keys()].sort().join(', ') || '—' }}<template v-if="expertise"> · <b>Expertise</b> {{ expertise }}</template></p>
+  <SkillGrid :s="draftNow.sheet.value" :prof="draftNow.prof.value" :no-skills="draftNow.lacks.value.skills" :no-saves="draftNow.lacks.value.saves" class="wz-sum-cards" />
+  <p class="small"><b>HP</b> {{ hpOf(d) }} <span class="muted">({{ hpHow }})</span> · <b>Hit dice</b> {{ d.level }}{{ dieOfDraft(d) }}<template v-if="!draftNow.lacks.value.saves"> · <b>Saves</b> {{ (r ? r.saves : d.ownSaves).map(a => ABILITY_SHORT[a]).join(', ') || '—' }}</template><template v-if="d.alignment"> · <b>Alignment</b> {{ d.alignment }}</template></p>
+  <p class="small"><b>AC</b> {{ armorClass(preview).ac }} · <b>Speed</b> {{ speedOf(preview) ?? '30 ft' }} · <b>Initiative</b> {{ signed(initiative(preview)) }}<template v-if="!draftNow.lacks.value.skills"> · <b>Passive Perception</b> {{ passivePerception(preview, prof) }}</template></p>
+  <p v-if="!draftNow.lacks.value.skills" class="small"><b>Skills</b> {{ [...d.skills, ...grantedSkills.keys()].sort().join(', ') || '—' }}<template v-if="expertise"> · <b>Expertise</b> {{ expertise }}</template></p>
   <p class="small"><b>Languages</b> {{ languages || '—' }}<template v-if="tools"> · <b>Tools</b> {{ tools }}</template></p>
-  <p class="small"><b>Feats</b> {{ [get(get(d.background)?.fields.originFeat)?.name, ...choiceFeats, ...d.feats.filter(f => featLevels(d).some(x => x.level === f.level)).map(f => get(f.feat)?.name)].filter(Boolean).join(', ') || '—' }}<template v-if="masteries"> · <b>Weapon mastery</b> {{ masteries }}</template></p>
+  <p class="small"><b>Feats</b> {{ [get(originOf(d))?.name, ...choiceFeats, ...d.feats.filter(f => featLevels(d).some(x => x.level === f.level)).map(f => get(f.feat)?.name)].filter(Boolean).join(', ') || '—' }}<template v-if="masteries"> · <b>Weapon mastery</b> {{ masteries }}</template></p>
   <p class="small"><b>Equipment</b> {{ taken.items.map(l => (l.amount ? l.amount + ' × ' : '') + l.name).join(', ') || '—' }}<template v-if="taken.money">; {{ formatMoney(taken.money) }}</template></p>
   <p v-if="worn" class="small"><b>Worn and held</b> {{ worn }} <span class="muted">(the rest goes in the pack)</span></p>
   <p v-if="casts(d)" class="small"><b>Spells</b> {{ [...d.cantrips, ...d.spells].map(id => get(id)?.name).join(', ') || '—' }}<template v-if="d.book.length"> · <b>In the spellbook only</b> {{ d.book.map(id => get(id)?.name).join(', ') }}</template></p>

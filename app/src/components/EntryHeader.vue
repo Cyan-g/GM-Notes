@@ -12,7 +12,7 @@ import { fromPlayer, isShared, sharedBy } from '../sync'
 import { removePlayerCharacter, removedFrom } from '../playerCharacters'
 import { XP_AT, currentPc, levelOf, setCurrent } from '../sheet'
 import { currentCampaign, setCurrentCampaign } from '../sessions'
-import { levelCap, rule } from '../rules'
+import { levelCap, presetFor, presetNames, presets, rule } from '../rules'
 import { go, hrefEntry, route } from '../router'
 import { printCards, ui } from '../ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../edit'
@@ -62,9 +62,9 @@ const facts = computed(() => factsOf(props.e))
 const menu = ref(false)
 const menuEl = ref<HTMLElement | null>(null)
 /** A character of one's own can level up (not a shared one, not past 20, not in a read-only world). */
-const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap())
+const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap(props.e))
 /** Enough XP for the next level (XP rule): the menu says so, and the button shows a dot. */
-const ready = computed(() => canLevel.value && rule('experience') === 'xp' && (props.e.fields.sheet?.xp ?? 0) >= XP_AT[levelOf(props.e)])
+const ready = computed(() => canLevel.value && rule('experience', props.e) === 'xp' && (props.e.fields.sheet?.xp ?? 0) >= XP_AT[levelOf(props.e)])
 function pick(job: () => void) { menu.value = false; job() }
 /** An item or spell to make a variant of (a +2 version, a cursed one): a copy, opened in its editor. */
 const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value)
@@ -121,6 +121,10 @@ watch(() => route.current, () => { menu.value = false })
       <h1><span class="icon"><EntryIcon :e="e" /></span>{{ e.name }}</h1>
       <div class="sub">
         <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || def.label }}</span>
+        <!-- A rules entry's presets (it's offered to characters of those only) -->
+        <a v-if="e.type !== 'pc' && e.fields.presets?.length" class="badge" href="#/rules" title="Offered only to characters of these rule presets">{{ presetNames(e.fields.presets) }}</a>
+        <!-- A character's rule preset (fixed when it was made), once the world has more than one -->
+        <a v-if="e.type === 'pc' && presets.length > 1" class="badge" href="#/rules" :title="`Plays by the ${presetFor(e).name} rules (set when the character was made)`">{{ presetFor(e).name }}</a>
         <span v-if="e.type === 'item' && focusText(e)" class="badge" title="A spellcasting focus: a caster of a class that uses it can hold it instead of materials without a cost">{{ focusText(e) }}</span>
         <!-- A character: whether the Spellbook, Workbench and Character menu use them. -->
         <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :disabled="!!state.readOnly"

@@ -3,6 +3,7 @@
 // range and area, duration, components, concentration and ritual), what it does (attack or save, its rolls, the
 // conditions it causes, its effects while active) and who learns it (classes). Casting time, range and duration take
 // any text, with the usual wordings one click away.
+import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import { fieldOptions } from '../../store'
@@ -34,7 +35,7 @@ const LEVELS = computed(() => opts('level'))
 const SCHOOLS = computed(() => opts('school'))
 const KINDS = computed(() => opts('spellType'))
 const ABILITIES = computed(() => opts('savingThrow'))
-const CLASSES = computed(() => opts('classes'))
+const CLASSES = classOptions
 /** The usual wordings, one click away. */
 const QUICK = {
   castingTime: ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours'],

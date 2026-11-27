@@ -6,7 +6,7 @@ import Dropdown from './Dropdown.vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { traitsOf } from '../model/traits'
-import { ownBasics, subclassLevelOf, classEntry, classLabel } from '../classRules'
+import { ownBasics, subclassLevelOf, classEntry, classLabel, classOptions } from '../classRules'
 import { listOptions, playerMode, state } from '../store'
 import { changed, createEntry } from '../edit'
 import { go, hrefEntry } from '../router'
@@ -57,7 +57,7 @@ function copy() {
         <label class="si-class">Subclass of
           <Dropdown :value="cls" @change="setClass(($event.target as HTMLSelectElement).value)">
             <option value="">No class yet…</option>
-            <option v-for="o in listOptions('class')" :key="o.id" :value="o.id">{{ o.label }}</option>
+            <option v-for="o in classOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
           </Dropdown></label>
       </template>
       <template v-else-if="cls">Subclass of <EntryLink v-if="classPage" :id="classPage.id" /><b v-else>{{ label }}</b></template>

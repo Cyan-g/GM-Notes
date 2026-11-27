@@ -3,6 +3,7 @@
 // Origin feat" rule), the feats a trait gives (a Human's Versatile), and a feat at each level that gives one (an
 // Ability Score Improvement is a feat too). Each tab: its feats as a list, the one looked at beside it as its card,
 // and for the picked one what it asks to choose (Magic Initiate's spell list and spells) and the scores it raises.
+import { draftRules } from '../../wizard'
 import { computed } from 'vue'
 import { bonusAdds, casts, dieOfDraft, draftPc, draftSheet, featLevels, finalScores, originOf, pickOrigin, wizard } from '../../wizard'
 import type { Entry } from '../../model/types'
@@ -24,7 +25,7 @@ const draftNow = useDraftSheet()
 const feats = computed(() => entries.value.filter(e => e.type === 'feat').sort((a, b) => a.name.localeCompare(b.name)))
 const featsFor = (boon: boolean) => {
   // the Ruleset's "Ability Score Improvement only": that feat alone, at every feat level
-  if (!featsAllowed()) return feats.value.filter(f => isAsiFeat(f.name))
+  if (!featsAllowed(draftRules())) return feats.value.filter(f => isAsiFeat(f.name))
   const want = boon ? 'Epic Boon' : 'General Feat'
   const of = feats.value.filter(f => f.fields.category === want)
   return of.length ? of : feats.value.filter(f => f.fields.category !== 'Origin Feat')

@@ -4,9 +4,10 @@ import TypeIcon from './TypeIcon.vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { classIcon } from '../model/classes'
+import { get } from '../store'
 
 const props = defineProps<{ e: Entry }>()
-const svg = computed(() => classIcon(props.e))
+const svg = computed(() => classIcon(props.e, get))
 </script>
 
 <template>

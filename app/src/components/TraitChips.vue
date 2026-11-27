@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // What a species trait (or one of its options) does, as chips: effects, granted proficiencies and languages, spells,
 // uses per rest. Shown on the race's page, the Species card and the trait editor.
+import { className } from '../classRules'
 import { computed } from 'vue'
 import type { Trait, TraitOption, TraitSpell } from '../model/types'
 import { describeEffects } from '../effects'
@@ -18,7 +19,7 @@ const kindLabel = (k: string) => GRANT_KINDS.find(g => g.id === k)?.label ?? k
   <span v-if="(t.effects?.length || (!noGrants && t.grants?.length) || (!noSpells && t.spells?.length) || (!noUses && trait.uses))" class="chips trait-chips">
     <span v-for="(f, i) in describeEffects(t.effects ?? [])" :key="'e' + i" class="chip">{{ f }}</span>
     <span v-for="(g, i) in noGrants ? [] : t.grants ?? []" :key="'g' + i" class="chip" :title="kindLabel(g.kind)">{{ g.kind === 'language' ? 'Speaks' : 'Proficient:' }} {{ grantLabel(g) }}</span>
-    <span v-for="(x, i) in noSpells ? [] : t.spells ?? []" :key="'s' + i" class="chip"><EntryLink :id="x.spell" /> <span class="muted small">{{ how(x) }}<template v-if="x.swap"> · swappable{{ x.swap.classes?.length ? ` from the ${x.swap.classes.join(' or ')} list` : '' }}</template></span></span>
+    <span v-for="(x, i) in noSpells ? [] : t.spells ?? []" :key="'s' + i" class="chip"><EntryLink :id="x.spell" /> <span class="muted small">{{ how(x) }}<template v-if="x.swap"> · swappable{{ x.swap.classes?.length ? ` from the ${x.swap.classes.map(className).join(' or ')} list` : '' }}</template></span></span>
     <span v-if="trait.uses && !noUses" class="chip">{{ usesLabel(trait) }}</span>
   </span>
 </template>

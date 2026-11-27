@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync'
 // Edit mode for one entry. Every change saves itself a moment later.
@@ -18,6 +19,7 @@ import ListInput from '../components/edit/ListInput.vue'
 import BodyEditor from '../components/edit/BodyEditor.vue'
 import CharacterSheet from '../components/CharacterSheet.vue'
 import SpellForm from '../components/edit/SpellForm.vue'
+import PresetTags from '../components/edit/PresetTags.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
@@ -47,9 +49,13 @@ const abilityDef = computed(() => def.value?.fields.find(f => f.key === 'ability
 /** A background's fields edited in its main column (BackgroundEdit). */
 const BG_MAIN = ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment']
 
+/** A field's label; a character's race and background in its preset's words ("Ancestry"). */
+const labelOf = (f: FieldDef) => (e.value?.type === 'pc' && f.key === 'race' ? term('species', e.value) : e.value?.type === 'pc' && f.key === 'background' ? term('background', e.value) : f.label)
 const shown = (f: FieldDef) => !f.when || f.when.is.includes(String(byKey(e.value!.fields)[f.when.field] ?? ''))
 // A character's sheet is the main column of its Edit page.
 const BIG = ['recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
+/** Rules entries: their rule presets are picked in the header (PresetTags). */
+const RULE_TYPES: EntryType[] = ['class', 'subclass', 'race', 'background', 'feat', 'spell']
 const npc = computed(() => e.value?.type === 'npc')
 const deity = computed(() => e.value?.type === 'deity')
 /** Types whose text gets the "Add a section" buttons (the headings the others of the type use) and grows with it. */
@@ -66,7 +72,7 @@ const groups = computed(() => {
   for (const f of def.value?.fields ?? []) {
     // a subclass's class and tagline are at the top of its main column (SubclassInfo)
     // a race's ability score increase has its own section in the main column
-    if (BIG.includes(f.kind) || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
+    if (BIG.includes(f.kind) || f.kind === 'presets' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
     const g = f.kind === 'statblock' ? 'Stats' : f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue
     if (e.value?.type === 'organization' && ORG_FORM.includes(f.key)) continue
@@ -153,6 +159,7 @@ function remove() {
           <input type="checkbox" :checked="e.visibility === 'known'" @change="toggleSecret" />
           <span>Known to players</span>
         </label>
+        <PresetTags v-if="RULE_TYPES.includes(e.type)" :e="e" />
         <label class="grow"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
       </div>
     </header>
@@ -238,7 +245,7 @@ function remove() {
               <template v-if="f.kind === 'statblock'"><div class="full"><FieldInput :def="f" :entry="e" /></div></template>
               <template v-else>
                 <!-- a yes/no field is a chip that carries its own name -->
-                <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ f.label }}</label><span v-else />
+                <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ labelOf(f) }}</label><span v-else />
                 <div><FieldInput :id="`f-${f.key}`" :def="f" :entry="e" />
                   <small v-if="inheritedList(f)" class="muted inherit-hint">{{ inheritedList(f) }}</small></div>
               </template>

@@ -8,7 +8,7 @@ import { byType, get, listOptions } from '../store'
 import { attacks, castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
 import { sheetOrBlank } from '../sheetData'
 import { ORD, critDamage, mod, profBonus, signed, type Ability } from '../model/dnd'
-import { rule } from '../rules'
+import { profFor, rule } from '../rules'
 import { speciesSpells, speciesTraits } from '../species'
 import { slotRows, useSlot, type SlotRow } from '../slots'
 import { editSheet, emptyBook } from '../sheetData'
@@ -22,7 +22,7 @@ import ItemModal from './ItemModal.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
-const prof = computed(() => profBonus(levelOf(props.pc)))
+const prof = computed(() => profFor(levelOf(props.pc), props.pc))
 const atks = computed(() => attacks(s.value, prof.value))
 const cast = computed(() => castingAbility(props.pc, s.value))
 // Gear counts: a raised casting score, a +1 to spell attacks or the save DC (an Amulet of the Devout).
@@ -57,7 +57,7 @@ const cantrips = computed(() => {
 const armorTypes = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })))
 /** A damage line's critical hit, as the Ruleset counts it (dice doubled, or the maximum plus a roll). */
-const crit = (dmg: string) => critDamage(dmg, rule('crits') === 'max' ? 'max' : 'double')
+const crit = (dmg: string) => critDamage(dmg, rule('crits', props.pc) === 'max' ? 'max' : 'double')
 const shown = ref<Id | null>(null)
 const ro = useReadOnly()
 // ---- the Spells column: only for someone with spells; slots to spend; a lineage's own casting ability ----

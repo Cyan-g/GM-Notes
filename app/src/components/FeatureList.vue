@@ -7,6 +7,7 @@
 // pips (or − / ＋ for a pool), scaling values stay on the line. Choices are made on the Edit page (`edit`): there every
 // feature with something to pick or swap is listed, its picker in its line (TraitChoiceBlock), and an option's own
 // choice (Agonizing Blast's cantrip) in that option's line.
+import { profFor } from '../rules'
 import { useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import ChoicesModal from './ChoicesModal.vue'
@@ -86,7 +87,7 @@ function use(a: ActiveTrait, n: number) {
 }
 const max = (a: ActiveTrait) => usesMax(props.pc, a, props.s, score)
 /** The save DC a feature shows (Monk's Focus, Cunning Strike): 8 + proficiency bonus + the ability's modifier. */
-const dcOf = (a: ActiveTrait) => 8 + profBonus(totalLevel(props.pc)) + mod(score(props.s, a.trait.dc!))
+const dcOf = (a: ActiveTrait) => 8 + profFor(totalLevel(props.pc), props.pc) + mod(score(props.s, a.trait.dc!))
 const left = (a: ActiveTrait) => usesLeft(props.pc, props.s, a, score)
 /** The source tag: the class (with its level) or subclass, the race, the background. */
 const tag = sourceTag

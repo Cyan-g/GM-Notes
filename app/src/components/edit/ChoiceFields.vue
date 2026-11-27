@@ -2,6 +2,7 @@
 // The settings of a trait's choice (other than its kind and its options): how many, by level, a feat's kind, which
 // spells for a spell choice and how they're cast, and the candidates it's limited to. In the trait editor, for a
 // trait's own choice and for the choices an option brings.
+import { classOptions, className } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { TraitChoice, TraitSpell } from '../../model/types'
@@ -66,8 +67,8 @@ const LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
       <option v-for="(label, id) in ABILITY_NAME" :key="id" :value="id">{{ label }}</option>
     </Dropdown></label>
     <details class="trait-among">
-      <summary class="small">{{ spell.classes?.length ? `${spell.classes.join(', ')} list${spell.classes.length > 1 ? 's' : ''}` : "any class's list" }}</summary>
-      <ProfChips :values="spell.classes ?? []" :suggest="listOptions('class')" placeholder="Add a class's list…" @change="v => putSpell({ classes: v })" />
+      <summary class="small">{{ spell.classes?.length ? `${spell.classes.map(className).join(', ')} list${spell.classes.length > 1 ? 's' : ''}` : "any class's list" }}</summary>
+      <ProfChips :values="spell.classes ?? []" :suggest="classOptions" placeholder="Add a class's list…" @change="v => putSpell({ classes: v })" />
     </details>
   </template>
   <details v-else-if="model.kind !== 'option'" class="trait-among">

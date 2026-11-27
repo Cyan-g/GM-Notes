@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fitsPreset } from '../../rules'
 import LinkTextarea from './LinkTextarea.vue'
 import { campaignColor } from '../../sessions'
 import Dropdown from '../Dropdown.vue'
@@ -15,7 +16,7 @@ import { SKILLS } from '../../model/dnd'
 // Edits one schema field of an entry in place.
 import ChoiceListInput from './ChoiceListInput.vue'
 import { computed } from 'vue'
-import { byKey, type FieldDef } from '../../model/schema'
+import { byKey, SRD_CLASSES, type FieldDef } from '../../model/schema'
 import { listKeyOf } from '../../model/lists'
 import { byType, fieldOptions, get } from '../../store'
 import ProfChips from '../ProfChips.vue'
@@ -68,6 +69,8 @@ const hasList = computed(() => !!listKeyOf(props.def))
 /** For a ref with `pick`: only the entries that fit (e.g. Tool items for "Crafted with"). */
 const only = computed(() => {
   const p = props.def.pick
+  // a character's race and background: only those of its rule preset
+  if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => fitsPreset(e, props.entry)).map(e => e.id)
   if (!p) return undefined
   return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => p.is.includes(String(byKey(e.fields)[p.field] ?? ''))).map(e => e.id)
 })
@@ -118,7 +121,12 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <RanksInput v-else-if="def.kind === 'ranks'" v-model="value" />
   <EffectsInput v-else-if="def.kind === 'effects'" v-model="value" />
   <ItemSpellsInput v-else-if="def.kind === 'itemSpells'" v-model="value" />
-  <ClassBasicsInput v-else-if="def.kind === 'classBasics'" v-model="value" :cls="String(entry.fields.class ?? '')" />
+  <!-- which of the app's built-in SRD class tables a class starts from (none: everything from its own basics) -->
+  <Dropdown v-else-if="def.kind === 'srdClass'" :value="value ?? ''" title="The app's built-in rules this class starts from: hit die, saves, proficiencies, spells, multiclassing" @change="value = ($event.target as HTMLSelectElement).value || undefined">
+    <option value="">None (its own basics only)</option>
+    <option v-for="c in SRD_CLASSES" :key="c" :value="c">{{ c }} (SRD 5.2.1)</option>
+  </Dropdown>
+  <ClassBasicsInput v-else-if="def.kind === 'classBasics'" v-model="value" :cls="entry.id" />
   <TraitsInput v-else-if="def.kind === 'speciesTraits'" v-model="value" :entry-type="entry.type" :class-name="entry.type === 'class' || entry.type === 'subclass' ? classLabel(entry) : undefined" :expected-levels="entry.type === 'subclass' && entry.fields.class ? expectedSubclassLevels(String(entry.fields.class), entry.id) : undefined" :entry-name="entry.name" :parent-traits="entry.type === 'race' ? parentRaces(entry).flatMap(r => traitsOf(r).map(t => ({ id: t.id, name: `${t.name} (${r.name})` }))) : undefined" />
   <FeatBonusInput v-else-if="def.kind === 'abilityBonus' && entry.type === 'feat'" v-model="value" />
   <AbilityBonusInput v-else-if="def.kind === 'abilityBonus'" v-model="value" />

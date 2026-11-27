@@ -28,7 +28,6 @@ export interface ListDef {
 
 /** Lists shared by several fields, or used outside the entry fields: their names and starting options. */
 const SHARED: Record<string, { label: string; options?: readonly string[]; sheet?: ListDef['sheet'] }> = {
-  class: { label: 'Classes' },
   weaponProperty: { label: 'Weapon properties' },
   weaponMastery: { label: 'Weapon masteries' },
   ingredientProperty: { label: 'Ingredient properties' },

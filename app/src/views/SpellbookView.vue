@@ -15,7 +15,7 @@ import { endConcentration, startConcentration } from '../conditions'
 import { castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, unuse, type FocusType, type GrantedSpell } from '../items'
 import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
-import { basicsOf, casterOf, focusTypeOf, spellSourceOf } from '../classRules'
+import { basicsOf, casterOf, className, focusTypeOf, spellSourceOf } from '../classRules'
 import { gearTotals, sum } from '../effects'
 import { restSlots, setSlotCount, slotFor, slotRows, useSlot, type SlotRow } from '../slots'
 import type { Entry as PcEntry } from '../model/types'
@@ -455,7 +455,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
     <div class="sbk-columns" :class="{ solo: noCasting }">
       <!-- a class that prepares from its list (Cleric, Bard, Warlock…): the list, with Learn and Prepare -->
       <section v-if="listClasses.length" class="card sbk-list sbk-classlist">
-        <h3>Class spells <span class="muted small">{{ listClasses.map(l => `${l.class}: ${SOURCE_HINT[spellSourceOf(l.class)]}`).join(' · ') }}</span>
+        <h3>Class spells <span class="muted small">{{ listClasses.map(l => `${className(l.class)}: ${SOURCE_HINT[spellSourceOf(l.class)]}`).join(' · ') }}</span>
           <input v-model="classQ" class="sbk-search" type="search" placeholder="Find…" aria-label="Find a spell on the class list" />
         </h3>
         <div class="sbk-scroll">
@@ -507,7 +507,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         <p v-if="!knownShown.length" class="muted small">No known spell matches.</p>
         </div>
         <p v-else class="muted small">No spells in the book yet.</p>
-        <EntryPicker add dropdown :types="['spell']" :exclude="book.known" :only="bookOffer" :no-create="playerMode" :placeholder="bookOffer ? `Add a ${bookClasses[0].class} spell to the book…` : 'Add a spell to the book…'" @pick="learn" />
+        <EntryPicker add dropdown :types="['spell']" :exclude="book.known" :only="bookOffer" :no-create="playerMode" :placeholder="bookOffer ? `Add a ${className(bookClasses[0].class)} spell to the book…` : 'Add a spell to the book…'" @pick="learn" />
       </section>
 
       <!-- the right-hand column: prepared spells, then the spells the character's items grant -->

@@ -22,7 +22,7 @@ function toggle(key: 'equipped' | 'attuned') {
 
 <template>
   <template v-if="l">
-    <button v-if="canEquip(l)" class="chip-toggle" :class="{ on: l.equipped, tip: blocked('equipped') }" :data-tip="blocked('equipped')" :disabled="ro || !!blocked('equipped')" @click="toggle('equipped')">{{ l.equipped ? 'Equipped' : 'Equip' }}</button>
-    <button v-if="canAttune(l)" class="chip-toggle" :class="{ on: l.attuned, tip: blocked('attuned') }" :data-tip="blocked('attuned')" :disabled="ro || !!blocked('attuned')" @click="toggle('attuned')">{{ l.attuned ? 'Attuned' : 'Attune' }}</button>
+    <button v-if="canEquip(l, pc)" class="chip-toggle" :class="{ on: l.equipped, tip: blocked('equipped') }" :data-tip="blocked('equipped')" :disabled="ro || !!blocked('equipped')" @click="toggle('equipped')">{{ l.equipped ? 'Equipped' : 'Equip' }}</button>
+    <button v-if="canAttune(l, pc)" class="chip-toggle" :class="{ on: l.attuned, tip: blocked('attuned') }" :data-tip="blocked('attuned')" :disabled="ro || !!blocked('attuned')" @click="toggle('attuned')">{{ l.attuned ? 'Attuned' : 'Attune' }}</button>
   </template>
 </template>

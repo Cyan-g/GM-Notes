@@ -3,6 +3,7 @@
 // weapon's showing its base weapon's damage, properties and mastery as defaults, armor's AC only for real armor.
 // Below, side by side: what it gives (when it works, then its effects, spells & charges and features, each with
 // what it's for; empty ones fold into + buttons) and what it needs (attunement, and who can use it, step by step).
+import ItemPresetStats from './ItemPresetStats.vue'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Regain } from '../../model/types'
@@ -10,7 +11,7 @@ import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
 import { changed, setField, toggleField } from '../../edit'
 import { formatMoney, listOptions } from '../../store'
 import { parseRegain, worksWhileOf } from '../../items'
-import { mainCoin, rule } from '../../rules'
+import { anyPresetHas, mainCoin } from '../../rules'
 import { itemNamed } from '../../lookup'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{ entry: Entry }>()
 const f = computed(() => byKey(props.entry.fields))
 const shown = (d: FieldDef) => !d.when || d.when.is.includes(String(f.value[d.when.field] ?? ''))
 // an item's inventory slots only matter while the Ruleset counts slots
-const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && d.key !== 'summary' && d.kind !== 'recipe' && (d.key !== 'slots' || rule('carryingCapacity') === 'slots')))
+const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && d.key !== 'summary' && d.kind !== 'recipe' && (d.key !== 'slots' || anyPresetHas('carryingCapacity', 'slots'))))
 const fieldOf = (k: string) => fields.value.find(d => d.key === k)
 
 /** What it gives, each with what it's for. */
@@ -208,6 +209,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
       <div class="ff-col ff-needs">
         <h4>What it needs</h4>
         <ItemNeeds :e="entry" />
+        <ItemPresetStats :entry="entry" />
       </div>
     </div>
   </div>

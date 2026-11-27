@@ -3,6 +3,7 @@
 // and "to pick" windows (FeatureChoices): the proficiencies it gives, with a way to swap one; the ability its spells are
 // cast with; spells it gives that may be swapped; its choice (TraitChoicePicker); and under it what its picked options
 // ask for in turn (`subs`: Agonizing Blast's cantrip, Pact of the Tome's cantrips).
+import { profFor } from '../rules'
 import Dropdown from './Dropdown.vue'
 import TraitChoicePicker from './TraitChoicePicker.vue'
 import SkillGrid from './SkillGrid.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?:
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 /** The skill grid's numbers: the proficiency bonus, and where each skill comes from. */
-const prof = computed(() => profBonus(totalLevel(props.pc)))
+const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
 const sources = computed(() => skillSources(props.pc, props.s))
 function swapOptions(g: TraitGrant & { was?: string }) {
   const opts = grantOptions(g.kind)

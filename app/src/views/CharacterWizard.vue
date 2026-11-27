@@ -8,13 +8,14 @@
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
 import { computed, ref, watch } from 'vue'
-import { draftEmpty, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
+import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
 import { subclassLevelOf } from '../classRules'
 import { levelCap } from '../rules'
 import { playerMode } from '../store'
 import { setCurrent } from '../sheet'
 import { go, hrefEntry } from '../router'
 import AppIcon from '../components/AppIcon.vue'
+import WzRulesStep from '../components/wizard/WzRulesStep.vue'
 import WzClassStep from '../components/wizard/WzClassStep.vue'
 import WzSubclassStep from '../components/wizard/WzSubclassStep.vue'
 import WzSpeciesStep from '../components/wizard/WzSpeciesStep.vue'
@@ -73,7 +74,7 @@ function startOver() { if (confirm('Clear everything chosen so far?')) resetWiza
 // ---- the start page ----
 const starting = computed(() => !wizard.started && draftEmpty(d.value))
 const blankName = ref('')
-function startGuide() { wizard.started = true; wizard.step = 'class' }
+function startGuide() { wizard.started = true; wizard.step = steps(wizard.d)[0].id }
 function makeBlank() {
   const e = makeBlankCharacter(blankName.value)
   if (playerMode.value) setCurrent(e.id)
@@ -131,7 +132,7 @@ function makeBlank() {
         <div class="wizard-head">
           <h2>{{ step.label }}</h2>
           <label class="wz-head-level" title="The character's level: what the class gives, its spells, feats and hit points follow it">Level
-            <input type="number" min="1" :max="levelCap()" :value="d.level" @change="wizard.d.level = Math.min(levelCap(), Math.max(1, Number(($event.target as HTMLInputElement).value) || 1))" /></label>
+            <input type="number" min="1" :max="levelCap(draftRules())" :value="d.level" @change="wizard.d.level = Math.min(levelCap(draftRules()), Math.max(1, Number(($event.target as HTMLInputElement).value) || 1))" /></label>
           <span v-if="step.open.length" class="wz-head-open small" :title="`Still to choose here: ${step.open.join(', ')}`">Still to choose: {{ step.open.join(', ') }}</span>
           <span class="wz-nav">
             <button v-if="step.open.length" type="button" class="link-btn wz-next-open" :title="`Still to choose here: ${step.open.join(', ')}`" @click="nextOpen">Next open pick ↓</button>
@@ -145,7 +146,8 @@ function makeBlank() {
         <div class="wz-main" :class="{ 'with-stats': stats }">
         <div ref="area" class="wz-area">
 
-        <WzClassStep v-if="step.id === 'class'" />
+        <WzRulesStep v-if="step.id === 'rules'" />
+        <WzClassStep v-else-if="step.id === 'class'" />
         <WzSubclassStep v-else-if="step.id === 'subclass'" />
         <WzSpeciesStep v-else-if="step.id === 'species'" />
         <WzSubraceStep v-else-if="step.id === 'subrace'" />

@@ -1,12 +1,13 @@
 // Describes every entry type: its label, fields and dropdown options.
 // Forms and pages are generated from this, so adding a field here is enough.
 import type {
+  PresetStats,
   Abilities, AbilityBonus, CharacterSheet, ClassBasics, Equipment, Regain, SpellArea, Speeds, ClassLine, Copper, GearEffect, ItemSpell, SpellRoll, Trait, MapRoute, MapScale, Requirements, EncounterLine, EntryType, Id, Pin, RankLine, RecipeLine, RelationKind, Statblock, StockLine, WorldDate,
 } from './types'
 
 export type FieldKind =
   | 'text' | 'longtext' | 'number' | 'bool' | 'select' | 'list' | 'money' | 'weight'
-  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'statblock' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea'
+  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'statblock' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats'
   // A picture in the data folder (its path), copied along when the entry is exported or published.
   | 'image'
 
@@ -45,7 +46,8 @@ const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan']
 const ABILITY = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']
 export const DAMAGE = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning', 'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder']
 const SPELL_LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-const CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard']
+/** The classes the app has built-in SRD tables for (classRules.ts); a class entry's "Built-in rules" picks one. */
+export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'] as const
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
 export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Flask', 'Other']
@@ -159,6 +161,8 @@ export const SCHEMA = [
   },
   {
     type: 'race', label: 'Race', plural: 'Races', icon: '🧬', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       // A subrace is a race of its own that names its main race here (Hill Dwarf: Subrace of Dwarf).
       { key: 'parent', label: 'Subrace of', kind: 'ref', to: ['race'] },
       // Left out of the character wizard (a monster race, a lost people); a main race takes its subraces with it.
@@ -182,6 +186,8 @@ export const SCHEMA = [
     // A character's background (2024 rules): what it may add to ability scores and its starting equipment are kept
     // for the character creation wizard; its skills, tool and features count on the sheet (species.ts).
     type: 'background', label: 'Background', plural: 'Backgrounds', icon: '🎒', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'abilityIncrease', label: 'Ability scores', kind: 'abilityBonus' },
       { key: 'originFeat', label: 'Origin feat', kind: 'ref', to: ['feat'] },
       // Which version of the feat, if it has several ("Cleric" for Magic Initiate).
@@ -260,6 +266,8 @@ export const SCHEMA = [
       // What it does to whoever wears, wields or attunes it (items.ts, effects.ts); not for consumables and ingredients.
       // Who can use it (requirements.ts): checked when it's equipped, or attuned if it needs attunement.
       { key: 'requirements', label: 'Requirements', kind: 'requires', when: GEAR },
+      // Its numbers under other rule presets, by preset id (items.ts itemFor): only what differs.
+      { key: 'presetStats', label: 'Under other rule presets', kind: 'presetStats' },
       { key: 'effects', label: 'Effects', kind: 'effects', when: GEAR },
       // Spells it lets its user cast, and the charges they cost (items.ts).
       { key: 'charges', label: 'Charges', kind: 'number', when: GEAR },
@@ -282,6 +290,8 @@ export const SCHEMA = [
   },
   {
     type: 'spell', label: 'Spell', plural: 'Spells', icon: '🔮', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'level', label: 'Level', kind: 'select', options: SPELL_LEVELS, fixed: SPELL_LEVELS },
       { key: 'school', label: 'School', kind: 'select', options: ['Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'] },
       { key: 'castingTime', label: 'Casting time', kind: 'text' },
@@ -296,7 +306,7 @@ export const SCHEMA = [
       { key: 'material', label: 'Material', kind: 'text', group: 'Components' },
       { key: 'spellType', label: 'Type', kind: 'select', options: ['Attack', 'Saving throw', 'Healing', 'Buff', 'Debuff', 'Utility', 'Control', 'Summoning'], fixed: ['Attack', 'Saving throw'] },
       { key: 'savingThrow', label: 'Saving throw', kind: 'select', options: ABILITY, list: 'ability', fixed: ABILITY },
-      { key: 'classes', label: 'Classes', kind: 'list', options: CLASSES, list: 'class' },
+      { key: 'classes', label: 'Classes', kind: 'refs', to: ['class'] },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       // What it rolls (spells.ts): damage, healing, temporary hit points, with how it grows; shown in the Spellbook.
       { key: 'rolls', label: 'Damage & healing', kind: 'spellRolls' },
@@ -309,6 +319,8 @@ export const SCHEMA = [
   },
   {
     type: 'feat', label: 'Feat', plural: 'Feats', icon: '🎖️', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'category', label: 'Kind', kind: 'select', options: ['Origin Feat', 'General Feat', 'Fighting Style', 'Epic Boon', 'Other'] },
       { key: 'level', label: 'Level needed', kind: 'number' },
       { key: 'requires', label: 'Needs feats', kind: 'refs', to: ['feat'] },
@@ -325,10 +337,12 @@ export const SCHEMA = [
     ],
   },
   {
-    // A class's features (species.ts applies them by the character's level in that class). `class` is the class it
-    // describes, from the Classes list; one entry per class.
+    // A class's features (species.ts applies them by the character's level in that class). Characters, subclasses and
+    // spells link to it by its id. `srd`: the app's built-in SRD table it starts from (classRules.ts), if any.
     type: 'class', label: 'Class', plural: 'Classes', icon: '⚔️', fields: [
-      { key: 'class', label: 'Class', kind: 'select', options: CLASSES, list: 'class' },
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
+      { key: 'srd', label: 'Built-in rules', kind: 'srdClass' },
       // Hit die, saves, proficiencies, spellcasting and the rest: what it sets wins over the built-in SRD values.
       { key: 'basics', label: 'Class basics', kind: 'classBasics' },
       { key: 'speciesTraits', label: 'Features', kind: 'speciesTraits' },
@@ -336,7 +350,9 @@ export const SCHEMA = [
   },
   {
     type: 'subclass', label: 'Subclass', plural: 'Subclasses', icon: '📜', fields: [
-      { key: 'class', label: 'Class', kind: 'select', options: CLASSES, list: 'class' },
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
+      { key: 'class', label: 'Class', kind: 'ref', to: ['class'] },
       // A line under its name (the SRD's "Make a Deal with the Lower Planes"); the wizard shows it with the subclass.
       { key: 'tagline', label: 'Tagline', kind: 'text' },
       // Its features, by the character's level in the class.
@@ -414,7 +430,7 @@ export interface KindValue {
   money: Copper; weight: number; ref: Id; refs: Id[]; date: WorldDate
   recipe: RecipeLine[]; stock: StockLine[]; statblock: Statblock; abilities: Abilities
   combatants: EncounterLine[]; pins: Pin[]; ranks: RankLine[]; sheet: CharacterSheet; classes: ClassLine[]; effects: GearEffect[]; itemSpells: ItemSpell[]; requires: Requirements; mapData: MapScale | MapRoute[]
-  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea
+  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea; srdClass: string; presets: string[]; presetStats: Record<string, PresetStats>
   image: string
 }
 type Defs = (typeof SCHEMA)[number]['fields'][number]

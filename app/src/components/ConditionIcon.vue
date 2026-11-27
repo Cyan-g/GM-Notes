@@ -3,9 +3,11 @@
 import { computed } from 'vue'
 import { CONDITION_SVG } from '../icons/conditions'
 import { conditionIcon } from '../conditionList'
+import type { RulesFor } from '../rules'
 
-const props = defineProps<{ name: string }>()
-const svg = computed(() => CONDITION_SVG[conditionIcon(props.name) ?? ''])
+/** `who`: the character whose preset's conditions it is (none: the world's default). */
+const props = defineProps<{ name: string; who?: RulesFor }>()
+const svg = computed(() => CONDITION_SVG[conditionIcon(props.name, props.who) ?? ''])
 </script>
 
 <template>

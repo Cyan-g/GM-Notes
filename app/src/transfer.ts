@@ -23,6 +23,7 @@ import { LIST_BY_KEY, LISTS, listKeyOf, type ListOption } from './model/lists'
 import { addRelation, newId } from './edit'
 import { RELATION_KINDS, TYPES } from './model/schema'
 import { mapRefs, refsOf } from './model/refs'
+import { addImportedPresets, presets, type RulePreset } from './rules'
 import { checkEntry, checkField } from './validate'
 import { hasSecrets, stripSecrets } from './model/text'
 import { DATA_VERSION, OLDEST_VERSION, upgradeEntries } from './migrations'
@@ -62,6 +63,9 @@ export interface Bundle {
   /** False when the DM-only text was left out. */
   dmText?: boolean
   world?: WorldPart
+  /** A rule preset's file (Ruleset → Export): the presets, with the entries tagged with them in `entries`. Imported by
+   * id only: a preset or entry this world already has stays as it is. */
+  presets?: RulePreset[]
 }
 
 const DATA_PATH = /\]\(<?((?:images|files)\/[^)>]+)>?\)/g
@@ -114,6 +118,8 @@ export interface ExportPlan {
   /** How many of the entries are hidden from the players (with hidden ones taken along). */
   hiddenCount: number
   opts: ExportOptions
+  /** A rule preset's export: the preset (the entries are those tagged with it, and what they point at). */
+  preset?: RulePreset
 }
 
 /** What an export holds: from an entry, everything it points at, recursively; from the world, every entry. */
@@ -142,6 +148,27 @@ export function planExport(start: Id | null, opts: ExportOptions): ExportPlan | 
   const relations = d.relations.filter(r => ids.has(r.a) && ids.has(r.b) && (opts.hidden || r.visibility === 'known'))
   const hiddenCount = (opts.hidden ? entries : collect(opts.skip, true)).filter(e => e.id !== start && e.visibility !== 'known').length
   return { start: first, entries, relations, counts, hiddenCount, opts }
+}
+
+/** A rule preset's export: the preset, the rules entries tagged with it, and what they point at (spells, items,
+ * classes…), hidden ones and DM text too (it moves between the DM's worlds); never characters, campaigns or the like. */
+export function planPresetExport(p: RulePreset): ExportPlan {
+  const opts: ExportOptions = { dmText: true, hidden: true, textLinks: false, skip: [...NEVER, 'pc', 'npc', 'campaign', 'organization', 'place', 'event', 'note', 'writing'] }
+  const all = new Map<Id, Entry>()
+  const queue = Object.values(db().entries).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(p.id))
+  for (const e of queue) all.set(e.id, e)
+  while (queue.length) {
+    for (const id of refsOf(queue.shift()!, false)) {
+      const e = get(id)
+      if (e && !all.has(id) && canExport(e) && !opts.skip.includes(e.type)) { all.set(id, e); queue.push(e) }
+    }
+  }
+  const entries = [...all.values()]
+  const counts: ExportPlan['counts'] = {}
+  for (const e of entries) counts[e.type] = (counts[e.type] ?? 0) + 1
+  const ids = new Set(entries.map(e => e.id))
+  const relations = db().relations.filter(r => ids.has(r.a) && ids.has(r.b))
+  return { start: null, entries, relations, counts, hiddenCount: entries.filter(e => e.visibility !== 'known').length, opts, preset: p }
 }
 
 const toDataUrl = (b: Blob) => new Promise<string>((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => fail(r.error); r.readAsDataURL(b) })
@@ -182,7 +209,7 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
 
 export async function buildExport(plan: ExportPlan): Promise<{ blob: Blob; name: string }> {
   const bundle = await bundleOf(plan)
-  const base = plan.start ? plan.start.name : `${db().meta.title || 'World'} (world)`
+  const base = plan.preset ? `${plan.preset.name} (rule preset)` : plan.start ? plan.start.name : `${db().meta.title || 'World'} (world)`
   return { blob: new Blob([JSON.stringify(bundle, null, 1)], { type: 'application/json' }), name: `${base.replace(/[\\/:*?"<>|]+/g, '')}.dndesk.json` }
 }
 
@@ -205,10 +232,11 @@ export async function bundleOf(plan: ExportPlan): Promise<Bundle> {
     entries,
     relations: plan.relations.map(r => clone(r)),
     files,
-    options: plan.start ? optionsUsed(entries) : Object.fromEntries(LISTS.map(l => [l.key, listOptions(l.key)])),
+    options: plan.start || plan.preset ? optionsUsed(entries) : Object.fromEntries(LISTS.map(l => [l.key, listOptions(l.key)])),
     names,
     dmText: plan.opts.dmText,
-    world: plan.start ? undefined : clone({ calendar: meta.calendar, eventCategories: meta.eventCategories, today: meta.today }),
+    world: plan.start || plan.preset ? undefined : clone({ calendar: meta.calendar, eventCategories: meta.eventCategories, today: meta.today }),
+    ...(plan.preset ? { presets: [clone(plan.preset)] } : {}),
   }
   return bundle
 }
@@ -228,7 +256,6 @@ function optionsUsed(entries: Entry[]): Record<string, ListOption[]> {
     }
     const p = e.type === 'pc' ? e.fields.sheet?.proficiencies : undefined
     if (p) for (const l of LISTS) if (l.sheet) for (const id of p[l.sheet] ?? []) put(l.key, id)
-    if (e.type === 'pc') for (const l of e.fields.classLevels ?? []) put('class', l.class)
   }
   return out
 }
@@ -268,6 +295,8 @@ export interface ImportPlan {
   writes: [string, string][]
   /** What the data check found in the file: these are left out. */
   warnings: string[]
+  /** A rule preset's file: the presets it brings that this world lacks (made on import), and those it has already. */
+  presets?: { add: RulePreset[]; kept: RulePreset[] }
   bundle: Bundle
 }
 
@@ -296,7 +325,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   let known = b.entries.filter(e => isObj(e) && typeof e.id === 'string' && typeof e.name === 'string' && isObj(e.fields) && TYPES[e.type])
   // Entries saved by an older version are brought up to date first, as a world would be.
   if (fileVersion < DATA_VERSION) {
-    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined)
+    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined, Object.values(d.entries))
     known = u.entries.filter(e => TYPES[e.type])
     if (u.lists) b.options = u.lists
   }
@@ -314,6 +343,10 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   const mapOnly = b.version === 1 ? [...TYPES.place.fields.map(f => f.key).filter(k => k !== 'map'), 'body'] : []
 
   // ---- where each entry ends up: the same one here (by id, else by type and name), else a new id ----
+  // A rule preset's file goes by id only; and an entry never takes over one of the same name for other presets (a
+  // Shadowdark Wizard isn't the 5e one).
+  const presetFile = Array.isArray(b.presets) && b.presets.length > 0
+  const tagsOf = (e: Entry) => stable([...(Array.isArray(e.fields.presets) ? e.fields.presets : [])].sort())
   const map = new Map<Id, Id>()
   const here = new Map<Id, Entry>()
   const claimed = new Set<Id>()
@@ -326,8 +359,8 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   }
   for (const e of ok) { const h = d.entries[e.id]; if (!map.has(e.id) && !fresh.has(e.id) && h && h.type === e.type && !claimed.has(h.id)) claim(e, h) }
   for (const e of ok) {
-    if (map.has(e.id) || fresh.has(e.id)) continue
-    const same = Object.values(d.entries).filter(h => h.type === e.type && !claimed.has(h.id))
+    if (map.has(e.id) || fresh.has(e.id) || presetFile) continue
+    const same = Object.values(d.entries).filter(h => h.type === e.type && !claimed.has(h.id) && tagsOf(h) === tagsOf(e))
     const h = same.find(h => norm(h.name) === norm(e.name)) ?? same.find(h => h.aliases.some(a => norm(a) === norm(e.name)))
     if (h) claim(e, h)
   }
@@ -352,6 +385,8 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     const l = isObj(b.options) ? b.options[key] : undefined
     return Array.isArray(l) ? l.find(o => o?.id === id)?.label : undefined
   }
+  /** A class named in an old file's class text, as this world's class entry of that name (else the name). */
+  const classNamed = (name: string): string => Object.values(d.entries).find(e => e.type === 'class' && norm(e.name) === norm(name))?.id ?? name
   /** A choice from the file as this world's option: same id, else same label, else a new option. */
   function opt(key: string, id: string): string {
     const m = optIds.get(key) ?? new Map<string, string>()
@@ -415,7 +450,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     const fields = c.fields as Record<string, unknown>
     // A character from before multiclassing: its class text becomes class lines.
     if (c.type === 'pc' && typeof fields.class === 'string') {
-      if (fields.class.trim() && !Array.isArray(fields.classLevels)) { fields.classLevels = parseClassText(fields.class, fields.level, n => opt('class', n)); delete fields.level }
+      if (fields.class.trim() && !Array.isArray(fields.classLevels)) { fields.classLevels = parseClassText(fields.class, fields.level, n => classNamed(n)); delete fields.level }
       delete fields.class
     }
     for (const [k, v] of Object.entries(fields)) {
@@ -426,7 +461,6 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     }
     // References to the file's entries go to where they land; to anything else, to the same entry here if there is one.
     const lost = mapRefs(c, id => map.get(id) ?? (d.entries[id] ? id : null), id => (typeof b.names?.[id] === 'string' ? b.names[id] : id.replace(/-/g, ' ')))
-    if (c.type === 'pc' && Array.isArray(c.fields.classLevels)) c.fields.classLevels = c.fields.classLevels.map(l => ({ ...l, class: opt('class', String(l.class)) }))
     const p = c.type === 'pc' ? c.fields.sheet?.proficiencies : undefined
     if (p) for (const k of ['armor', 'weapons', 'languages'] as const) if (Array.isArray(p[k])) p[k] = [...new Set(p[k].map(id => prof(k, String(id))))]
     // Pictures and files at their path here.
@@ -451,7 +485,8 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     c.updated = now
     const status: ImportItem['status'] = !h ? 'new' : stable(content(c)) === stable(content(h)) ? 'same' : 'changed'
     if (h && status === 'same') c.updated = h.updated
-    return { entry: e, ready: c, here: h, status, take: true }
+    // a preset's file leaves the entries this world has as they are (unless picked to update)
+    return { entry: e, ready: c, here: h, status, take: !presetFile }
   })
 
   // ---- connections between the entries: matched by their two ends and kind ----
@@ -478,9 +513,20 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     world = { part, changed, take: changed }
   }
 
+  // ---- a rule preset's file: its presets, by id ----
+  let presetPlan: ImportPlan['presets']
+  if (presetFile) {
+    const mine = presets.value
+    const good = b.presets!.filter(p => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && isObj(p.values))
+    presetPlan = {
+      add: good.filter(p => !mine.some(x => x.id === p.id)).map(p => ({ id: p.id, name: p.name, values: Object.fromEntries(Object.entries(p.values).filter(([, v]) => typeof v === 'string')) })),
+      kept: good.filter(p => mine.some(x => x.id === p.id)),
+    }
+  }
+
   return {
     from: String(b.from ?? ''), exported: String(b.exported ?? ''), main: b.main,
-    items, relations, world, writes, warnings,
+    items, relations, world, writes, warnings, presets: presetPlan,
     lists: { changed: Object.fromEntries([...changedLists].map(k => [k, work.get(k)!])), added, renamed },
     bundle: b,
   }
@@ -492,7 +538,7 @@ const content = (e: Entry) => ({ type: e.type, name: e.name, aliases: e.aliases,
 /** Whether importing the plan would change anything. */
 export const importChanges = (p: ImportPlan) =>
   p.items.some(i => i.status === 'new' || (i.status === 'changed' && i.take)) || p.relations.add.length + p.relations.change.length > 0
-  || Object.keys(p.lists.changed).length > 0 || !!p.world?.take
+  || Object.keys(p.lists.changed).length > 0 || !!p.world?.take || !!p.presets?.add.length
 
 /** Bring the file's contents into this world. Returns the id of the main entry here, if the file has one. */
 export async function applyImport(plan: ImportPlan): Promise<Id | undefined> {
@@ -513,6 +559,7 @@ export async function applyImport(plan: ImportPlan): Promise<Id | undefined> {
     if (mine) { for (const k of ['role', 'note', 'from', 'to'] as const) delete mine[k]; Object.assign(mine, clone(to)) }
   }
   if (plan.world?.take) Object.assign(d.meta, clone(plan.world.part))
+  if (plan.presets?.add.length) addImportedPresets(clone(plan.presets.add))
   touch()
   return plan.items.find(i => i.entry.id === plan.main)?.ready.id
 }

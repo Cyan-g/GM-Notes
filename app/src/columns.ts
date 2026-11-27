@@ -52,7 +52,7 @@ const concRitual = (e: Entry) => [e.fields.concentration && 'C', e.fields.ritual
 const encCount = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (l.count || 1), 0) : 0)
 const encXp = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (lineInfo(l).xp ?? 0) * (l.count || 1), 0) : 0)
 const CASTER: Record<string, string> = { full: 'Full', half: 'Half', third: 'Third', pact: 'Pact magic', artificer: 'Half (Artificer)', none: '' }
-const clsOf = (e: Entry) => (e.type === 'class' && e.fields.class ? basicsOf(String(e.fields.class)) : undefined)
+const clsOf = (e: Entry) => (e.type === 'class' ? basicsOf(e.id) : undefined)
 
 const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   // an encounter: how many creatures, and the XP they're worth
@@ -75,7 +75,7 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@leader': { label: 'Led by', value: e => (e.type === 'organization' ? leadersOf(e) : []), sort: e => nameOf(e.type === 'organization' ? leadersOf(e)[0] : undefined), kind: 'ids' },
   '@worships': { label: 'Worships', value: e => current(e, 'worships', true), sort: e => nameOf(current(e, 'worships', true)[0]), kind: 'ids' },
   '@members': { label: 'Members', value: e => current(e, 'member', false).length, sort: e => -current(e, 'member', false).length, kind: 'text' },
-  '@classes': { label: 'Classes', value: e => classText(e, state.db?.meta, id => get(id)?.name), sort: e => classText(e, state.db?.meta).toLowerCase() || '~', kind: 'text' },
+  '@classes': { label: 'Classes', value: e => classText(e, id => get(id)?.name), sort: e => classText(e, id => get(id)?.name).toLowerCase() || '~', kind: 'text' },
   // a campaign at a glance: how many sessions, the last one's date in the world, its characters
   '@sessions': { label: 'Sessions', value: e => (e.type === 'campaign' ? sessionsOf(e.id).length : ''), sort: e => (e.type === 'campaign' ? -sessionsOf(e.id).length : 0), kind: 'text' },
   '@lastPlayed': { label: 'Last session', value: e => (e.type === 'campaign' ? formatDate(sessionsOf(e.id).at(-1)?.fields.date) : ''), sort: e => (e.type === 'campaign' ? -(sessionsOf(e.id).length) : 0), kind: 'text' },

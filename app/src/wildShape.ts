@@ -7,10 +7,10 @@ import { statsOf } from './encounter'
 import { byType } from './store'
 import { scaleAt, spendUse, type ActiveTrait } from './species'
 import { score } from './sheet'
-import { classLevel, featureNamed } from './classHelpers'
+import { srdClassLevel, featureNamed } from './classHelpers'
 
 export const wildShapeOf = (pc: Entry, s: CharacterSheet | undefined) => featureNamed(pc, s, 'Wild Shape')
-export const druidLevel = (pc: Entry) => classLevel(pc, 'Druid')
+export const druidLevel = (pc: Entry) => srdClassLevel(pc, 'Druid')
 
 export interface FormRules { count: number; cr: number; crText: string; fly: boolean }
 /** How many forms, up to which CR, and whether with a Fly Speed: the feature's scale ("4, CR 1/4, no fly"), else the table. */

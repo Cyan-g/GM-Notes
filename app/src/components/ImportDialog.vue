@@ -42,9 +42,16 @@ const close = () => { plan.value = null }
   <div v-if="plan" class="qs-backdrop" @mousedown.self="close" @keydown.esc="close">
     <form class="qs transfer" @submit.prevent="run">
       <h3 v-if="main">Import <TypeIcon :type="main.entry.type" /> {{ main.entry.name }}</h3>
+      <h3 v-else-if="plan.presets">Import the rule preset{{ plan.bundle.presets!.length > 1 ? 's' : '' }} {{ plan.bundle.presets!.map(p => `“${p.name}”`).join(', ') }}</h3>
       <h3 v-else>Import the world “{{ plan.from }}”</h3>
-      <p class="muted small">From “{{ plan.from }}”<template v-if="when(plan.exported)">, exported {{ when(plan.exported) }}</template>.
+      <p v-if="plan.presets" class="muted small">From “{{ plan.from }}”<template v-if="when(plan.exported)">, exported {{ when(plan.exported) }}</template>.
+        Matched by id only: entries this world already has stay as they are unless you tick them below; the rest are added.</p>
+      <p v-else class="muted small">From “{{ plan.from }}”<template v-if="when(plan.exported)">, exported {{ when(plan.exported) }}</template>.
         Entries you already have (the same one, or the same type and name) are updated; the rest are added.</p>
+      <p v-if="plan.presets" class="small">
+        <template v-if="plan.presets.add.length">New rule preset{{ plan.presets.add.length > 1 ? 's' : '' }}: <b>{{ plan.presets.add.map(p => p.name).join(', ') }}</b>. </template>
+        <template v-if="plan.presets.kept.length">Already here, left as {{ plan.presets.kept.length > 1 ? 'they are' : 'it is' }}: {{ plan.presets.kept.map(p => p.name).join(', ') }}.</template>
+      </p>
 
       <table class="grid transfer-table">
         <thead><tr><th></th><th>New</th><th>Updated</th><th>Already the same</th></tr></thead>

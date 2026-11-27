@@ -3,6 +3,8 @@
 // and how many skills), what the species and background give, then the skills, tools and languages to pick. The
 // skills sit under their abilities with the numbers they come to (as the sheet works them out), and what picking one
 // would make it.
+import { draftRules } from '../../wizard'
+import { rule } from '../../rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { languageRule, pickedLanguages, wizard } from '../../wizard'
@@ -20,7 +22,9 @@ import { signed, type Ability } from '../../model/dnd'
 
 const { d, r, granted, grantedSkills } = useDraft()
 const skillFrom = computed(() => (r.value?.skills.from.length ? r.value.skills.from : SKILLS.map(s => s.name)))
-const skillCount = computed(() => (r.value ? r.value.skills.count : d.value.ownSkillCount))
+/** No skills where the draft's preset has none. */
+const noSkills = computed(() => rule('skills', draftRules(d.value)) === 'none')
+const skillCount = computed(() => (noSkills.value ? 0 : r.value ? r.value.skills.count : d.value.ownSkillCount))
 function toggleSkill(k: string) {
   const l = d.value.skills
   wizard.d.skills = l.includes(k) ? l.filter(x => x !== k) : l.length < skillCount.value ? [...l, k] : l
@@ -76,10 +80,12 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
     <div class="wz-row"><label>Skills to pick <input type="number" min="0" max="8" class="wz-small" :value="d.ownSkillCount" @change="wizard.d.ownSkillCount = num($event)" /></label></div>
   </template>
   <p v-if="granted.length" class="small"><b>From the species and background:</b>{{ ' ' }}<template v-for="(g, i) in granted" :key="i"><template v-if="i">, </template>{{ grantOptions(g.kind).find(o => o.id === g.id)?.label ?? g.id }} <span class="muted">({{ g.from }})</span></template></p>
+  <template v-if="!noSkills">
   <h3>Skills <span class="muted small">{{ d.skills.length }} of {{ skillCount }} picked</span></h3>
   <p class="small muted">○ not proficient · ● proficient · ◉ expertise. Proficiency adds {{ signed(prof) }} to the ability's modifier. Pick {{ skillCount }} from the class's list (the ones you can click, with → what proficiency makes them).</p>
   <!-- the skills as the sheet shows them, under their abilities: ○ ● ◉ and the numbers they come to -->
   <SkillGrid :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
+  </template>
   <template v-if="r?.toolChoice">
     <h3>{{ r.toolChoice.count }} {{ r.toolChoice.what }} <span class="muted small">{{ d.tools.length }} of {{ r.toolChoice.count }}</span></h3>
     <ProfChips :class="{ 'wz-todo': d.tools.length < r.toolChoice.count }" :values="d.tools" :suggest="toolItems" :create="(x: string) => x" placeholder="Add one, or type a name…" @change="v => wizard.d.tools = v.slice(0, r!.toolChoice!.count)" />

@@ -12,7 +12,7 @@ import ArcaneRecovery from './ArcaneRecovery.vue'
 import { restLengths } from '../rules'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long' }>()
-const title = computed(() => `${props.kind === 'long' ? 'Long' : 'Short'} rest (${props.kind === 'long' ? restLengths().long : restLengths().short})`)
+const title = computed(() => `${props.kind === 'long' ? 'Long' : 'Short'} rest (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
 const emit = defineEmits<{ close: [] }>()
 const con = computed(() => mod(score(props.s, 'con')))
 const pools = computed(() => hitDiceOf(props.pc, props.s).map(p => ({ ...p, left: p.total - p.spent })))

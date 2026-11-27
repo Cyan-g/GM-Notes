@@ -8,10 +8,11 @@
 // player for another of the same kind (an overlap with the class's skills, a DM's ruling).
 // A character's classes and subclasses count the same way too: their Features, each from a level in that class, with
 // uses that can grow by level (Rage), scaling values (Sneak Attack), and picks (Fighting Style, Expertise, Metamagic).
+import { fitsPreset, rule, type RulesFor } from './rules'
 import type { AbilityBonus, CharacterSheet, Entry, GearEffect, Id, SpeciesState, Speeds, Trait, TraitChoice, TraitGrant, TraitOption, TraitSpell } from './model/types'
 import { computed } from 'vue'
 import { classesOf, totalLevel, withoutClass } from './model/classes'
-import { classEntry, classLabel } from './classRules'
+import { classEntry, classLabel, className } from './classRules'
 import { byType, entries, get, listOptions, state } from './store'
 import { sheetOf } from './sheetData'
 import { ABILITY_KEYS, SKILLS, mod, ord, profBonus, type Ability } from './model/dnd'
@@ -151,7 +152,7 @@ function itemsWithFeatures(s: CharacterSheet | undefined): Entry[] {
   const out = new Map<string, Entry>()
   for (const l of s?.inventory ?? []) {
     const item = get(l.item)
-    if (item?.type === 'item' && traitsOf(item).length && (inUse(l, item) || !isWearable(item))) out.set(item.id, item)
+    if (item?.type === 'item' && traitsOf(item).length && (inUse(l, item, s) || !isWearable(item))) out.set(item.id, item)
   }
   return [...out.values()]
 }
@@ -169,7 +170,10 @@ export function featBonusFor(f: Entry | undefined, saves: string[]): AbilityBonu
 export const featOfFeature = (f: { name: string }): Entry | undefined => entryNamed('feat', f.name, { qualified: true })
 /** The character's Origin feat: the one the sheet names (or none), else the background's. */
 export function originFeatOf(pc: Entry | undefined, s?: CharacterSheet): Entry | undefined {
-  const own = (s ?? (pc?.fields.sheet as CharacterSheet | undefined))?.originFeat
+  const sheet = s ?? (pc?.fields.sheet as CharacterSheet | undefined)
+  // none with the preset's "No Origin feat"
+  if (rule('originFeat', sheet ?? pc) === 'none') return undefined
+  const own = sheet?.originFeat
   if (own === null) return undefined
   const f = get(own ?? backgroundOf(pc)?.fields.originFeat)
   return f?.type === 'feat' ? f : undefined
@@ -234,7 +238,7 @@ export function sourceTag(a: ActiveTrait): string {
   const lv = a.trait.level ?? 1
   // class features count the class's level; a subclass's count its class's level too ("The Dusk Prince · Warlock Lv 6")
   if (a.race.type === 'class') return `${a.race.name} · Lv ${lv}`
-  if (a.race.type === 'subclass') return `${withoutClass(a.race.name, String(a.race.fields.class ?? '')) ?? a.race.name} · ${classLabel(a.race)} Lv ${lv}`
+  if (a.race.type === 'subclass') return `${withoutClass(a.race.name, classLabel(a.race)) ?? a.race.name} · ${classLabel(a.race)} Lv ${lv}`
   if (a.race.type === 'feat' && a.trait.name === a.race.name) return 'feat'
   return a.race.name
 }
@@ -470,7 +474,7 @@ export function swappableSpells(a: ActiveTrait, s?: CharacterSheet): { key: stri
   return lists.flatMap(([base, list, from]) => (list ?? []).flatMap((x, k) => {
     if (!x.swap || (x.from ?? 1) > a.level) return []
     const key = `${base}.s${k}`, level = x.swap.level ?? get(x.spell)?.fields.level
-    const candidates = spellsMatching({ classes: x.swap.classes, level: level as string | undefined, how: x.how })
+    const candidates = spellsMatching({ classes: x.swap.classes, level: level as string | undefined, how: x.how }, s)
     return [{ key, given: x.spell, id: swaps[key] ?? x.spell, from, candidates }]
   }))
 }
@@ -493,7 +497,7 @@ export function classSpellsFrom(pc: Entry | undefined, how: 'list' | 'book', cls
 export function classSpellList(pc: Entry, cls: string, maxLevel: number, s?: CharacterSheet): { cantrips: Entry[]; spells: Entry[] } {
   const lists = new Set([cls, ...speciesTraits(pc, s).filter(a => a.active && isClassOrigin(a.race) && a.race.fields.class === cls).flatMap(a => a.trait.spellLists ?? [])])
   const extra = new Set([...classSpellsFrom(pc, 'list', cls, s), ...classSpellsFrom(pc, 'book', cls, s)].map(x => x.spell))
-  const ofClass = entries.value.filter(e => e.type === 'spell' && ((e.fields.classes ?? []).some(c => lists.has(c)) || extra.has(e.id)))
+  const ofClass = entries.value.filter(e => e.type === 'spell' && fitsPreset(e, pc) && ((e.fields.classes ?? []).some(c => lists.has(c)) || extra.has(e.id)))
     .sort((a, b) => a.name.localeCompare(b.name))
   const lvl = (e: Entry) => (e.fields.level === 'Cantrip' ? 0 : Number(e.fields.level) || 0)
   return { cantrips: ofClass.filter(e => lvl(e) === 0), spells: ofClass.filter(e => lvl(e) >= 1 && lvl(e) <= maxLevel) }
@@ -585,14 +589,14 @@ export function grantOptions(kind: TraitGrant['kind']): { id: string; label: str
   }
 }
 /** What a choice can take: its `among` list, else everything of its kind (skills for Expertise, Fighting Style feats…). */
-export function choiceCandidates(c: TraitChoice): { id: string; label: string }[] {
+export function choiceCandidates(c: TraitChoice, who?: RulesFor): { id: string; label: string }[] {
   let all: { id: string; label: string }[]
   if (c.kind === 'option') return (c.options ?? []).map(o => ({ id: o.id, label: o.name }))
   if (c.kind === 'expertise') all = grantOptions('skill')
   else if (c.kind === 'mastery') all = listOptions('item.baseWeapon')
   else if (c.kind === 'skillTool') all = [...grantOptions('skill'), ...grantOptions('tool')]
-  else if (c.kind === 'spell') all = spellsMatching(c.spell).map(e => ({ id: e.id, label: e.name }))
-  else if (c.kind === 'feat') all = Object.values(state.db?.entries ?? {}).filter(e => e.type === 'feat' && (!c.category || e.fields.category === c.category))
+  else if (c.kind === 'spell') all = spellsMatching(c.spell, who).map(e => ({ id: e.id, label: e.name }))
+  else if (c.kind === 'feat') all = Object.values(state.db?.entries ?? {}).filter(e => e.type === 'feat' && fitsPreset(e, who) && (!c.category || e.fields.category === c.category))
     .map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
   else all = grantOptions(c.kind)
   // a tool choice's list naming particular items ("Elmar's Lyre") offers their kinds (Lyre), each once
@@ -603,7 +607,9 @@ export function choiceCandidates(c: TraitChoice): { id: string; label: string }[
 }
 /** What a character has, for filtering and marking a choice's options: skills they're proficient in, weapon
  * proficiencies (categories or base weapons), languages. */
-export interface HaveNow { skills: string[]; weapons: string[]; languages: string[]; /** Their classes (lower case): a feat for one class only (Blessed Warrior) is offered to it alone. */ classes: string[]
+export interface HaveNow { skills: string[]; weapons: string[]; languages: string[]; /** Their classes (class ids): a feat for one class only (Blessed Warrior) is offered to it alone. */ classes: string[]
+  /** Whose rules: only spells and feats of the character's preset are offered. */
+  who?: RulesFor
   /** The spells they have (spellbook and features), for a "one they have" spell choice; unknown: any matching spell. */
   spells?: string[] }
 /** Languages only a class teaches (Thieves' Cant, Druidic): never offered by a free language pick. */
@@ -615,7 +621,7 @@ const RANGED_WEAPON = /bow|crossbow|sling|blowgun|dart|musket|pistol|net/i
  * they don't speak yet, and no class secret one. What's already picked always stays.
  */
 export function choiceOffer(c: TraitChoice, have: HaveNow | undefined, picked: string[], catOf: (w: string) => string | undefined, masteryOf: (w: string) => string | undefined): { id: string; label: string }[] {
-  const all = choiceCandidates(c)
+  const all = choiceCandidates(c, have?.who)
   if (!have || c.among?.length) return all
   const keep = (o: { id: string }) => picked.includes(o.id)
   if (c.kind === 'expertise') return all.filter(o => keep(o) || have.skills.includes(o.id))
@@ -623,7 +629,7 @@ export function choiceOffer(c: TraitChoice, have: HaveNow | undefined, picked: s
     && (have.weapons.includes(o.id) || have.weapons.includes(catOf(o.id) ?? '-'))))
   if (c.kind === 'language') return all.filter(o => keep(o) || (!have.languages.includes(o.id) && !SECRET_LANGUAGES.includes(o.id)))
   if (c.kind === 'spell' && c.spell?.how === 'known' && have.spells) return all.filter(o => keep(o) || have.spells!.includes(o.id))
-  if (c.kind === 'feat') return all.filter(o => { const need = get(o.id)?.fields.requirements?.classes ?? []; return keep(o) || !need.length || need.some(x => have.classes.includes(x.toLowerCase())) })
+  if (c.kind === 'feat') return all.filter(o => { const need = get(o.id)?.fields.requirements?.classes ?? []; return keep(o) || !need.length || need.some(x => have.classes.includes(x)) })
   return all
 }
 /** Every feature name in the world (classes, subclasses, species, backgrounds, feats, and their options: Fighting Style,
@@ -638,10 +644,10 @@ const allFeatureNames = computed(() => {
   return [...names].sort((a, b) => a.localeCompare(b)).map(n => ({ id: n, label: n }))
 })
 /** The world's spells a spell choice can take: of its level, on one of its classes' lists (any, if none), rituals if asked. */
-export function spellsMatching(f: TraitChoice['spell']): Entry[] {
+export function spellsMatching(f: TraitChoice['spell'], who?: RulesFor): Entry[] {
   const classes = f?.classes ?? []
   const schools = f?.schools ?? []
-  return entries.value.filter(e => e.type === 'spell' && (!f?.level || e.fields.level === f.level)
+  return entries.value.filter(e => e.type === 'spell' && fitsPreset(e, who) && (!f?.level || e.fields.level === f.level)
     && (!classes.length || (e.fields.classes ?? []).some(x => classes.includes(x))) && (!f?.ritual || !!e.fields.ritual)
     && (!schools.length || schools.includes(String(e.fields.school ?? '')))
     && (!f?.damaging || (e.fields.rolls ?? []).some(r => r.kind === 'damage')))
@@ -653,7 +659,7 @@ export function spellChoiceWords(c: TraitChoice, plural: boolean): string {
   const schools = f?.schools?.length ? `${f.schools.join(' or ')} ` : ''
   const kind = f?.level === 'Cantrip' ? `${schools}cantrip${s}` : `${f?.level ? `level ${f.level} ` : ''}${f?.ritual ? 'ritual ' : ''}${schools}spell${s}`
   const dmg = f?.damaging ? ` that deal${plural ? '' : 's'} damage` : ''
-  return `${f?.classes?.length ? f.classes.join(' or ') + ' ' : ''}${kind}${f?.classes?.length || schools ? '' : ' from any class'}${dmg}`
+  return `${f?.classes?.length ? f.classes.map(className).join(' or ') + ' ' : ''}${kind}${f?.classes?.length || schools ? '' : ' from any class'}${dmg}`
 }
 /** What a choice picks, in words: "skill" / "skills", "Wizard cantrip". */
 export const choiceWords = (c: TraitChoice, n: number) => (c.kind === 'spell' ? spellChoiceWords(c, n !== 1) : CHOICE_WORDS[c.kind][n === 1 ? 0 : 1])

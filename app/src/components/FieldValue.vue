@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import TraitList from './TraitList.vue'
 import { classLabel } from '../classRules'
+import { presetNames } from '../rules'
+import { presetStatsText } from '../items'
+import type { PresetStats } from '../model/types'
 import { abilityBonusText } from '../abilityBonus'
 // Shows one schema field of an entry, read-only.
 import AppIcon from './AppIcon.vue'
@@ -54,6 +57,9 @@ const stock = computed(() => {
   <template v-else-if="def.kind === 'bool'">{{ value ? 'Yes' : 'No' }}</template>
   <template v-else-if="def.kind === 'date'">{{ formatDate(value as WorldDate) }}</template>
   <template v-else-if="def.kind === 'select'">{{ fieldLabel(def, value) }}</template>
+  <template v-else-if="def.kind === 'srdClass'">{{ value }} (SRD 5.2.1)</template>
+  <template v-else-if="def.kind === 'presets'">{{ presetNames(value as string[]) }}</template>
+  <template v-else-if="def.kind === 'presetStats'">{{ presetStatsText(value as Record<string, PresetStats>) }}</template>
   <template v-else-if="def.kind === 'list' && listed">
     <span class="chips"><span v-for="(v, i) in (def.key === 'classes' ? [...(value as string[])].sort((a, b) => fieldLabel(def, a).localeCompare(fieldLabel(def, b))) : (value as string[]))" :key="i" class="chip" :class="{ tip: noteIn(state.db?.meta, listKeyOf(def), v) }" :data-tip="noteIn(state.db?.meta, listKeyOf(def), v)">{{ fieldLabel(def, v) }}</span></span>
   </template>

@@ -9,12 +9,12 @@ import { MARTIAL_WEAPONS, MASTERY_OF, SIMPLE_WEAPONS } from './model/schema'
 import { optionsIn } from './model/lists'
 import { db, get, listOptions, state, touch } from './store'
 import { advOf, breakdown, gearTotals, scoreWith, sum, type Part } from './effects'
-import { dexCap, isShield, isWearable, isWeaponOrArmor, restItems, type RegainRoll } from './items'
+import { dexCap, isShield, isWearable, isWeaponOrArmor, itemFor, needsAttunement, restItems, type RegainRoll } from './items'
 import { overflowOf, slotsOn } from './gear'
 import { unmet } from './requirements'
 import { setConditions } from './conditions'
-import { longRestHeals, rule } from './rules'
-import { castingOf, hitDicePools } from './classRules'
+import { longRestHeals, profFor, rule, type RulesFor } from './rules'
+import { castingOf, hitDicePools, srdOf } from './classRules'
 import { restSpecies, speciesExpertise, speciesGrants, speciesSize, speciesSkills, speciesSpeed, speciesSpeeds, speciesSpells, speciesTraits, toolKindOf, type HaveNow } from './species'
 import { blankProfs, emptyBook, onSheetEdit, ownerOf, profsToEdit, sheetOf, sheetOrBlank, sheetToEdit, stackItem } from './sheetData'
 import { SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
@@ -237,7 +237,7 @@ export function haveNow(s: CharacterSheet): HaveNow {
   const pc = ownerOf(s)
   // the spells they have, for a "one they have" spell choice: the spellbook's and what features give
   const spells = [...(s.spellbook?.known ?? []), ...(pc ? speciesSpells(pc, s).map(x => x.spell.spell) : [])]
-  return { skills: SKILLS.filter(x => skillLevel(s, x.name) > 0).map(x => x.name), weapons: p.weapons, languages: p.languages, classes: pc ? classesOf(pc).map(l => l.class.toLowerCase()) : [], spells }
+  return { skills: SKILLS.filter(x => skillLevel(s, x.name) > 0).map(x => x.name), weapons: p.weapons, languages: p.languages, classes: pc ? classesOf(pc).map(l => l.class) : [], spells, who: s }
 }
 /**
  * What features add to a spell's damage rolls (Agonizing Blast to Eldritch Blast, Elemental Affinity to fire spells):
@@ -260,7 +260,7 @@ export const passivePerception = (s: CharacterSheet, prof: number) => passiveOf(
 
 /** A character at a glance, for the DM's party overview: AC, max HP, the passives, spell save DC, languages. */
 export function partyLine(pc: Entry) {
-  const s = sheetOrBlank(pc), prof = profBonus(levelOf(pc)), gt = gearTotals(s)
+  const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(s)
   const cast = castingAbility(pc, s)
   const langs = profsOf(s).languages, names = listOptions('language')
   return {
@@ -283,7 +283,7 @@ export function castingAbility(pc: Entry, s: CharacterSheet): Ability | undefine
     const a = castingOf(l.class)
     if (a) return a
     // a Fighter or Rogue who casts through their subclass (Eldritch Knight, Arcane Trickster): Wizard spells, with INT
-    if ((l.class === 'Fighter' || l.class === 'Rogue') && THIRD.test(get(l.subclass)?.name ?? '')) return 'int'
+    if (['Fighter', 'Rogue'].includes(srdOf(l.class) ?? '') && THIRD.test(get(l.subclass)?.name ?? '')) return 'int'
   }
   return undefined
 }
@@ -297,7 +297,7 @@ export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: 
   const a = ability ?? castingAbility(pc, s)
   if (!a) return undefined
   const t = gearTotals(s)
-  const p = profBonus(levelOf(pc)), m = mod(scoreWith(s, a, t))
+  const p = profFor(levelOf(pc), pc), m = mod(scoreWith(s, a, t))
   return { attack: p + m + sum(t.spellAttack), dc: 8 + p + m + sum(t.spellDC), ability: a }
 }
 
@@ -308,7 +308,7 @@ export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: 
 const equipped = (s: CharacterSheet) => {
   const over = overflowOf(s)
   return s.inventory.filter((l, i) => l.equipped && !over.has(i))
-    .map(l => { const e = get(l.item); return e && l.label ? { ...e, name: l.label } : e }).filter((e): e is Entry => !!e)
+    .map(l => { const e = itemFor(get(l.item), s); return e && l.label ? { ...e, name: l.label } : e }).filter((e): e is Entry => !!e)
 }
 
 /**
@@ -332,7 +332,7 @@ export function armorClass(s: CharacterSheet): { ac: number; from: string; untra
     // a shield is one however its AC is given (a number, or an AC effect like the world's Roundshield)
     if (isShield(e)) {
       shield = true
-      if (proficientWith(s, e) === false && rule('untrainedShield') !== '2014') { shieldOff.add(e.name); parts.push(`${e.name}: no AC without shield training`); continue }
+      if (proficientWith(s, e) === false && rule('untrainedShield', s) !== '2014') { shieldOff.add(e.name); parts.push(`${e.name}: no AC without shield training`); continue }
       if (typeof n === 'number') { extra += n; parts.push(`+${n} ${e.name}`) }
       continue
     }
@@ -385,7 +385,8 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
   const pc = ownerOf(s)
   const str = mod(scoreWith(s, 'str', t)), dex = mod(scoreWith(s, 'dex', t))
   // the base weapons the character masters (Weapon Mastery picks)
-  const mastered = new Set(speciesTraits(pc, s).filter(a => a.active && a.trait.choice?.kind === 'mastery').flatMap(a => a.picks))
+  // (none where the preset has no weapon mastery)
+  const mastered = new Set(rule('weaponMastery', pc) === 'off' ? [] : speciesTraits(pc, s).filter(a => a.active && a.trait.choice?.kind === 'mastery').flatMap(a => a.picks))
   const masteryOf = (e: Entry) => String(e.fields.mastery ?? MASTERY_OF[String(e.fields.baseWeapon ?? '')] ?? '')
   const ruleOf = (m: string) => optionsIn(state.db?.meta, 'weaponMastery').find(o => o.id === m)?.note
   const propsOf = (e: Entry) => ((e.fields.properties) ?? []).map(p => p.toLowerCase())
@@ -430,7 +431,7 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
     // the off-hand weapon is held in one hand, and so is any weapon with a shield on: a versatile one's one-handed damage only
     let dieList = dice.split('/').slice(0, offhand || shieldOn ? 1 : undefined)
     // with gear slots, a versatile weapon deals the damage of how it's held: in two hands (gear.ts) or one
-    const held = slotsOn() && dieList.length > 1 ? (s.inventory.some(l => l.item === e.id && l.equipped && l.twoHands) ? 1 : 0) : -1
+    const held = slotsOn(s) && dieList.length > 1 ? (s.inventory.some(l => l.item === e.id && l.equipped && l.twoHands) ? 1 : 0) : -1
     if (held >= 0) dieList = [dieList[held]]
     const damage = !dice ? '—' : held >= 0
       ? `${dieList[0].trim()}${plus(held ? twoHandDmg : dmg)}${hands[held]}`
@@ -500,12 +501,13 @@ export function trackerStats(pc: Entry) {
 
 /** Weapons and armor can be equipped, and anything else used for its effects, spells or charges (a ring, boots, a horn)
  * unless it needs attunement (it's attuned instead). */
-export const canEquip = (l: InventoryLine) => {
+export const canEquip = (l: InventoryLine, who?: RulesFor) => {
   const e = get(l.item)
-  return !!e && isWearable(e) && (isWeaponOrArmor(e) || !e.fields.attunement)
+  return !!e && isWearable(e) && (isWeaponOrArmor(e) || !needsAttunement(e, who))
 }
-/** Attunement: only items marked "Requires attunement" (and anything already attuned, so it can be taken off). */
-export const canAttune = (l: InventoryLine) => !!l.attuned || !!get(l.item)?.fields.attunement
+/** Attunement: only items marked "Requires attunement" (and anything already attuned, so it can be taken off); none
+ * where the character's preset has no attunement. */
+export const canAttune = (l: InventoryLine, who?: RulesFor) => !!l.attuned || needsAttunement(get(l.item), who)
 
 /**
  * Why a character can't equip (or attune, for an item that needs attunement) an inventory line's item now, from
@@ -514,7 +516,7 @@ export const canAttune = (l: InventoryLine) => !!l.attuned || !!get(l.item)?.fie
 export function blockedFor(pc: Entry, l: InventoryLine, key: 'equipped' | 'attuned'): string | undefined {
   const e = get(l.item), s = sheetOf(pc)
   if (!e || !s) return undefined
-  if (key !== (e.fields.attunement ? 'attuned' : 'equipped')) return undefined
+  if (key !== (needsAttunement(e, pc) ? 'attuned' : 'equipped')) return undefined
   const why = unmet(pc, s, e, a => score(s, a as Ability), !!castingAbility(pc, s))
   return why.length ? `${e.name} ${why.join(', ')}` : undefined
 }
@@ -578,7 +580,7 @@ export function shortRest(pc: Entry): RegainRoll[] {
 export function longRest(pc: Entry): RegainRoll[] {
   const s = sheetToEdit(pc)
   const max = maxHpOf(s)
-  s.hp = longRestHeals() ? max : Math.max(1, s.hp ?? max ?? 1)
+  s.hp = longRestHeals(pc) ? max : Math.max(1, s.hp ?? max ?? 1)
   delete s.tempHp
   restSlots(s.spellbook, 'long')
   const rolls = restItems(s, 'long')
@@ -594,7 +596,7 @@ export function longRest(pc: Entry): RegainRoll[] {
     setConditions(pc, s, lv > 0 ? s.conditions : s.conditions.filter(x => x !== 'Exhaustion'), lv > 0 ? lv : 0)
   }
   // Hit Dice back: all of them (2024) or half the character's level (2014), as the ruleset says
-  let back = rule('hitDiceLongRest') === 'half' ? Math.max(1, Math.floor(totalLevel(pc) / 2)) : Infinity
+  let back = rule('hitDiceLongRest', pc) === 'half' ? Math.max(1, Math.floor(totalLevel(pc) / 2)) : Infinity
   const m = { ...(s.hitDiceSpent ?? {}) }
   for (const p of hitDiceOf(pc, s)) {
     const n = Math.min(back, p.spent)
@@ -603,7 +605,7 @@ export function longRest(pc: Entry): RegainRoll[] {
   }
   if (Object.keys(m).length) s.hitDiceSpent = m; else delete s.hitDiceSpent
   // Heroic Inspiration after each long rest (Resourceful)
-  if (gearTotals(s).restInspiration && rule('inspiration') !== 'off') s.inspiration = true
+  if (gearTotals(s).restInspiration && rule('inspiration', pc) !== 'off') s.inspiration = true
   changed(pc)
   return rolls
 }

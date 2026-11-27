@@ -15,7 +15,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharacterSheet, ClassLine, DeathSaveState, Entry, Feature, Id, Proficiencies } from '../model/types'
 import { byType, get, listOptions, setList, state } from '../store'
 import { CLASS_DIE, DICE, classText, classesOf } from '../model/classes'
-import { dieOf } from '../classRules'
+import { builtInDie, classOptionsFor, dieOf } from '../classRules'
 import { changed } from '../edit'
 import { hrefEntry, hrefTab } from '../router'
 import {
@@ -35,7 +35,7 @@ import FeatureList from './FeatureList.vue'
 import MarkdownView from './MarkdownView.vue'
 import EntryLink from './EntryLink.vue'
 import UsesCard from './UsesCard.vue'
-import { levelCap, longRestHeals, restLengths, rule } from '../rules'
+import { alignmentsFor, fitsPreset, term, levelCap, longRestHeals, profFor, restLengths, rule } from '../rules'
 import ActiveSpellsCard from './ActiveSpellsCard.vue'
 import ConditionsBar from './ConditionsBar.vue'
 import DeathSaves from './DeathSaves.vue'
@@ -63,7 +63,13 @@ const locked = computed(() => !build.value)
 /** The stored sheet, or a blank one until the first change stores it. */
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const level = computed(() => levelOf(props.pc))
-const prof = computed(() => profBonus(level.value))
+const prof = computed(() => profFor(level.value, props.pc))
+/** What the character's preset leaves out: the proficiency bonus, skills, saving throws. */
+const noProf = computed(() => rule('proficiency', props.pc) === 'off')
+const noSkills = computed(() => rule('skills', props.pc) === 'none')
+const noSaves = computed(() => rule('saves', props.pc) === 'plain')
+/** The preset's alignments (none: no alignment on the sheet). */
+const alignments = computed(() => alignmentsFor(props.pc))
 const ac = computed(() => armorClass(s.value))
 const atks = computed(() => attacks(s.value, prof.value))
 const cast = computed(() => castingAbility(props.pc, s.value))
@@ -116,7 +122,7 @@ function editShared(fn: (s: CharacterSheet) => void) {
 const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || undefined
 /** What inspiration does under the world's rules (Ruleset), for the star's tooltip. */
-const inspirationTip = computed(() => (rule('inspiration') === 'classic' ? 'Inspiration: spend it for advantage on one attack roll, saving throw or ability check' : 'Heroic Inspiration: spend it to reroll any one die right after rolling it'))
+const inspirationTip = computed(() => (rule('inspiration', props.pc) === 'classic' ? 'Inspiration: spend it for advantage on one attack roll, saving throw or ability check' : 'Heroic Inspiration: spend it to reroll any one die right after rolling it'))
 /** Feet typed as "35" or "35 ft"; nothing typed (or no number) is none. */
 const feet = (ev: Event) => { const m = (ev.target as HTMLInputElement).value.match(/\d+/); return m ? Number(m[0]) : undefined }
 /** The typed speed as shown: "35 ft". */
@@ -130,7 +136,7 @@ function setLevel(ev: Event) {
 
 // ---- classes: each with its level, subclass and (for a class without a standard one) hit die ----
 const classes = computed(() => classesOf(props.pc))
-const classLabel = computed(() => classText(props.pc, state.db?.meta, id => get(id)?.name))
+const classLabel = computed(() => classText(props.pc, id => get(id)?.name))
 function setClasses(fn: (l: ClassLine[]) => void) {
   if (locked.value) return
   const l: ClassLine[] = JSON.parse(JSON.stringify(classes.value))
@@ -138,8 +144,8 @@ function setClasses(fn: (l: ClassLine[]) => void) {
   if (l.length) { props.pc.fields.classLevels = l; delete props.pc.fields.level } else delete props.pc.fields.classLevels
   changed(props.pc)
 }
-const classOptions = (cur: string) => listOptions('class').filter(o => o.id === cur || !classes.value.some(l => l.class === o.id))
-const subclassesOf = (cls: string) => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls)
+const classOptions = (cur: string) => classOptionsFor(props.pc).filter(o => o.id === cur || !classes.value.some(l => l.class === o.id))
+const subclassesOf = (cls: string) => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls && fitsPreset(e, props.pc))
 function addClass() {
   const free = classOptions('')[0]
   if (!free) return
@@ -149,7 +155,7 @@ function addClass() {
 const setClass = (i: number, cls: string) => setClasses(l => { l[i] = { class: cls, level: l[i].level } })
 const setClassLevel = (i: number, v: number | undefined) => setClasses(l => { l[i].level = Math.min(20, Math.max(1, Math.round(v ?? 1))) })
 const setSubclass = (i: number, id: string) => setClasses(l => { if (id) l[i].subclass = id; else delete l[i].subclass })
-const setDie = (i: number, die: string) => setClasses(l => { if (die && die !== CLASS_DIE[l[i].class]) l[i].die = die; else delete l[i].die })
+const setDie = (i: number, die: string) => setClasses(l => { if (die && die !== builtInDie(l[i].class)) l[i].die = die; else delete l[i].die })
 const levelOver = computed(() => classes.value.reduce((n, l) => n + (Number(l.level) || 0), 0) > 20)
 
 // ---- hit dice: one pool per die size ----
@@ -218,7 +224,7 @@ function hit(ev: Event) {
       if (massive) noteUndo(massive)
       hp = Math.max(0, hp - dmg)
       // still standing and concentrating: a CON save to keep it
-      if ((hp > 0 || !maxHp.value) && x.conditions?.includes('Concentrating')) concDc.value = concentrationDc(-n, rule('concentrationCap') === '2014' ? Infinity : 30)
+      if ((hp > 0 || !maxHp.value) && x.conditions?.includes('Concentrating')) concDc.value = concentrationDc(-n, rule('concentrationCap', props.pc) === '2014' ? Infinity : 30)
     } else {
       // three failed death saves: dead; healing brings them back only if the player or DM says so (a revivify)
       if (isDead(x.deathSaves) && !window.confirm(`${props.pc.name} is dead (three failed death saves). Heal them anyway?`)) return
@@ -250,7 +256,7 @@ function restNow(kind: 'short' | 'long') {
   noteUndo(what, () => { restoreSheet(props.pc, before)(); rolls.value = []; resting.value = '' })
   // a short rest (and a long one that heals no hit points by itself): the panel for spending Hit Dice, with what came back
   restKind.value = kind
-  if (kind === 'short' || !longRestHeals()) resting.value = what
+  if (kind === 'short' || !longRestHeals(props.pc)) resting.value = what
 }
 const restKind = ref<'short' | 'long'>('short')
 /** The short-rest panel, open with what the rest gave back. */
@@ -298,8 +304,8 @@ const choosing = ref(false)
 /** The "＋ Feat" window (Edit page). */
 const addingFeat = ref(false)
 /** Level up from the Level tile: a character of one's own, below 20, not while editing; with XP, "ready" shows. */
-const canLevelUp = computed(() => !ro.value && !build.value && !isShared(props.pc) && classes.value.length > 0 && level.value < levelCap())
-const levelReady = computed(() => canLevelUp.value && rule('experience') === 'xp' && (s.value.xp ?? 0) >= (XP_AT[level.value] ?? Infinity))
+const canLevelUp = computed(() => !ro.value && !build.value && !isShared(props.pc) && classes.value.length > 0 && level.value < levelCap(props.pc))
+const levelReady = computed(() => canLevelUp.value && rule('experience', props.pc) === 'xp' && (s.value.xp ?? 0) >= (XP_AT[level.value] ?? Infinity))
 // Level up is in the Edit button's menu (EntryHeader): it asks for this character's dialog
 watch(() => ui.levelUp, id => { if (id && id === props.pc.id) { leveling.value = true; ui.levelUp = null } }, { immediate: true })
 const SKILL_LEVEL: Record<number, string> = { 1: 'Proficient', 2: 'Expertise' }
@@ -340,10 +346,10 @@ onBeforeUnmount(() => {
         </Dropdown>
         <label class="small">Level <input type="number" min="1" max="20" :value="l.level" @change="setClassLevel(i, num($event))" /></label>
         <Dropdown :value="l.subclass ?? ''" :aria-label="`Subclass of class ${i + 1}`" :disabled="!subclassesOf(l.class).length && !l.subclass" @change="setSubclass(i, ($event.target as HTMLSelectElement).value)">
-          <option value="">{{ subclassesOf(l.class).length ? 'Subclass…' : 'No subclasses' }}</option>
+          <option value="">{{ subclassesOf(l.class).length ? `${term('subclass', pc)}…` : `No ${term('subclass', pc, 'plural')}` }}</option>
           <option v-for="sc in subclassesOf(l.class)" :key="sc.id" :value="sc.id">{{ sc.name }}</option>
         </Dropdown>
-        <Dropdown v-if="!CLASS_DIE[l.class]" :value="dieOf(l)" title="This class's hit die" @change="setDie(i, ($event.target as HTMLSelectElement).value)">
+        <Dropdown v-if="!builtInDie(l.class)" :value="dieOf(l)" title="This class's hit die" @change="setDie(i, ($event.target as HTMLSelectElement).value)">
           <option v-for="d in DICE" :key="d" :value="d">{{ d }}</option>
         </Dropdown>
         <span v-else class="muted small" title="The class's hit die">{{ dieOf(l) }}</span>
@@ -362,7 +368,7 @@ onBeforeUnmount(() => {
     <!-- building: what the sheet works out, in one line; below it, what's set by hand -->
     <div v-if="build" class="cs-build">
       <p class="cs-summary small">
-        <span>Level <b>{{ level }}</b></span><span>Proficiency <b>{{ signed(prof) }}</b></span><span>AC <b>{{ ac.ac }}</b></span><span>Speed <b>{{ speedOf(s) ?? '30 ft' }}</b></span><span>Initiative <b>{{ signed(initTotal) }}</b></span><span>Passive Perception <b>{{ passivePerception(s, prof) }}</b></span><span v-if="cast">Spell save DC <b>{{ spellDC }}</b></span>
+        <span>Level <b>{{ level }}</b></span><span v-if="!noProf">Proficiency <b>{{ signed(prof) }}</b></span><span>AC <b>{{ ac.ac }}</b></span><span>Speed <b>{{ speedOf(s) ?? '30 ft' }}</b></span><span>Initiative <b>{{ signed(initTotal) }}</b></span><span v-if="!noSkills">Passive Perception <b>{{ passivePerception(s, prof) }}</b></span><span v-if="cast">Spell save DC <b>{{ spellDC }}</b></span>
       </p>
       <div class="cs-set">
         <label v-if="!classes.length"><span>Level</span><input type="number" min="1" max="20" :value="pc.fields.level ?? ''" placeholder="1" @change="setLevel" /></label>
@@ -380,13 +386,15 @@ onBeforeUnmount(() => {
       <label v-if="!classes.length" class="cs-stat"><span>Level</span><input type="number" min="1" max="20" :value="pc.fields.level ?? ''" placeholder="1" :disabled="locked" @change="setLevel" /></label>
       <div v-else class="cs-stat" :title="classLabel"><span>Level</span><b v-flash.neutral="level">{{ level }}</b>
         <button v-if="canLevelUp" type="button" class="chip-btn cs-levelup" :class="{ primary: levelReady }" :title="levelReady ? 'Enough XP for the next level' : 'Class, hit points, new features, choices, feat and spells'" @click="leveling = true">Level up</button></div>
-      <div class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
+      <div v-if="!noProf" class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
+      <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
       <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — not proficient with ${ac.untrained.join(', ')}: disadvantage on STR and DEX rolls, no spellcasting` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
         <input v-if="build" class="cs-mini" type="number" :value="s.acOverride ?? ''" placeholder="auto" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></div>
       <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="locked ? speedOf(s) : s.speed" :value="(locked ? speedOf(s) : ft(s.speed)) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" :disabled="locked" @change="edit(x => x.speed = feet($event))" /><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
       <label v-if="build && sizes.length > 1" class="cs-stat" title="The species lets the player pick its size"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
-      <label v-if="rule('experience') === 'xp'" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
-      <button v-if="!build && rule('inspiration') !== 'off'" class="cs-stat cs-insp" :class="{ on: s.inspiration }" :disabled="ro" :title="inspirationTip" @click="edit(x => x.inspiration = !x.inspiration || undefined)"><span>{{ rule('inspiration') === 'heroic' ? 'Heroic Inspiration' : 'Inspiration' }}</span><b><AppIcon ui="star" :class="{ off: !(s.inspiration) }" /></b></button>
+      <label v-if="rule('experience', pc) === 'xp'" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
+      <label v-if="!build && rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens</span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>
+      <button v-else-if="!build && rule('inspiration', pc) !== 'off'" class="cs-stat cs-insp" :class="{ on: s.inspiration }" :disabled="ro" :title="inspirationTip" @click="edit(x => x.inspiration = !x.inspiration || undefined)"><span>{{ rule('inspiration', pc) === 'heroic' ? 'Heroic Inspiration' : 'Inspiration' }}</span><b><AppIcon ui="star" :class="{ off: !(s.inspiration) }" /></b></button>
     </div>
 
     <div v-if="!build" class="cs-hp-cards">
@@ -434,13 +442,13 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="!build" class="cs-rests">
-        <button class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths().short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="short">Short rest</button>
+        <button class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths(pc).short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="short">Short rest</button>
         <div v-if="rolls.length" class="cs-regain">
           <div v-for="r in rolls" :key="r.i" class="cs-regain-row small">Roll <b>{{ r.dice }}</b> for {{ r.name }}'s charges:
             <input type="number" min="0" class="effect-value" placeholder="?" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
             <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)">×</button></div>
         </div>
-        <button class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths().long}): ${longRestHeals() ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest') === 'half' ? 'half your' : 'all'} Hit Dice and one exhaustion level back`" @click="rest">Long rest</button>
+        <button class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest') === 'half' ? 'half your' : 'all'} Hit Dice and one exhaustion level back`" @click="rest">Long rest</button>
       </div>
     </div>
     <!-- in play: the limited uses of features, to tick off without scrolling -->
@@ -452,7 +460,7 @@ onBeforeUnmount(() => {
     <div class="cs-grid">
       <!-- one card per ability: score, modifier, saving throw and the skills that use it (SkillGrid, as everywhere);
            editing, any skill cycles ○ → ● → ◉ (the free frame) -->
-      <SkillGrid :s="s" :prof="prof" :frame="sheetFrame" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(s, n))"
+      <SkillGrid :s="s" :prof="prof" :frame="sheetFrame" :no-skills="noSkills" :no-saves="noSaves" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(s, n))"
                  :bonus-tip="n => (gt.skill[n]?.length ? tipOf(skillBonus(s, n, prof), gt.skill[n] ?? []) : undefined)">
         <template #mod="{ a }"><b v-flash="mod(scoreOf(a))" class="cs-mod" :class="{ 'gear-mod': scoreTip(a), tip: scoreTip(a) }" :data-tip="scoreTip(a)">{{ signed(mod(scoreOf(a))) }}</b></template>
         <template #score="{ a }"><input v-flash="scoreOf(a)" class="cs-score" type="number" min="1" max="30" :value="locked ? scoreOf(a) : s.abilities[a]" :disabled="locked" :title="scoreTip(a) ? undefined : `${ABILITY_NAME[a]} score`" @change="edit(x => x.abilities[a] = num($event) ?? 10)" /></template>
@@ -465,7 +473,7 @@ onBeforeUnmount(() => {
         <!-- what else scales with it, at the bottom: initiative (DEX), passive perception (WIS) -->
         <template #foot="{ a }">
           <div v-if="a === 'dex'" class="cs-foot tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative</span><i v-if="initAdv.tip" class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
-          <div v-else-if="a === 'wis'" class="cs-foot" title="Passive perception: 10 + Perception"><span>Passive perception</span><b v-flash="passivePerception(s, prof)">{{ passivePerception(s, prof) }}</b></div>
+          <div v-else-if="a === 'wis' && !noSkills" class="cs-foot" title="Passive perception: 10 + Perception"><span>Passive perception</span><b v-flash="passivePerception(s, prof)">{{ passivePerception(s, prof) }}</b></div>
         </template>
       </SkillGrid>
 
@@ -505,7 +513,7 @@ onBeforeUnmount(() => {
 
     <!-- features and traits: in play right below the abilities, the uses on them clicked often -->
     <section ref="featuresRef" class="cs-features">
-      <h4>Features &amp; traits <button v-if="build" class="link-btn" title="A feat of the world, with its ability increases" @click="addingFeat = true">＋ Feat</button> <button v-if="build" class="link-btn" title="Anything else, typed: a boon, a homebrew feature" @click="addFeature">＋ Other</button>
+      <h4>Features &amp; traits <button v-if="build && rule('feats', pc) !== 'none'" class="link-btn" title="A feat of the world, with its ability increases" @click="addingFeat = true">＋ {{ term('feat', pc) }}</button> <button v-if="build" class="link-btn" title="Anything else, typed: a boon, a homebrew feature" @click="addFeature">＋ Other</button>
         <!-- building: the picks still to make are in their features' lines below; this jumps to the first -->
         <button v-if="build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="toFirstPick">{{ openChoices }} to pick ↓</button>
         <button v-if="!build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="choosing = true">{{ openChoices }} to pick ✎</button></h4>

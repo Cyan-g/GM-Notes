@@ -24,9 +24,9 @@ const emit = defineEmits<{ close: [] }>()
 const level = computed(() => totalLevel(props.pc))
 const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.s))
 /** Every feat, Epic Boons too (a DM can give one at any level), by kind. */
-const groups = computed(() => featGroups(true, true))
+const groups = computed(() => featGroups(true, true, props.pc))
 /** The Ruleset allows the Ability Score Improvement only: said, not enforced (the editor decides). */
-const asiOnly = computed(() => !featsAllowed())
+const asiOnly = computed(() => !featsAllowed(props.pc))
 const lacks = (f: Entry) => featLacks(props.pc, props.s, f, level.value, a => scoreNow(a))
 const note = (f: Entry) => (lacks(f) ? ` (${lacks(f)})` : '')
 const feat = ref('')

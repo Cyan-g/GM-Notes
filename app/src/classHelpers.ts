@@ -6,6 +6,7 @@ import type { CharacterSheet, Entry } from './model/types'
 import { speciesTraits, spendUse, usesLeft, usesMax, type ActiveTrait } from './species'
 import { activeSpellbook, score } from './sheet'
 import { classesOf } from './model/classes'
+import { srdOf } from './classRules'
 import { editSheet, sheetOf } from './sheetData'
 import { slotRows, type SlotRow } from './slots'
 
@@ -14,7 +15,8 @@ export function featureNamed(pc: Entry, s: CharacterSheet | undefined, name: str
   const n = name.toLowerCase()
   return speciesTraits(pc, s).find(a => a.active && !!a.trait.uses && a.trait.name.trim().toLowerCase() === n)
 }
-export const classLevel = (pc: Entry, cls: string) => classesOf(pc).filter(l => l.class === cls).reduce((n, l) => n + l.level, 0)
+/** The character's levels in classes built on one of the SRD's ("Wizard": every class whose built-in rules are the Wizard's). */
+export const srdClassLevel = (pc: Entry, srd: string) => classesOf(pc).filter(l => srdOf(l.class) === srd).reduce((n, l) => n + l.level, 0)
 /** Uses of a feature left and in all. */
 export function usesOf(pc: Entry, a: ActiveTrait) {
   const s = sheetOf(pc)
@@ -25,7 +27,7 @@ export function usesOf(pc: Entry, a: ActiveTrait) {
 export const slotsOf = (pc: Entry): SlotRow[] => slotRows(activeSpellbook(pc), pc)
 
 // ---- Arcane Recovery: spent slots worth up to half the Wizard level (rounded up), none of level 6 or higher ----
-export const arcaneBudget = (pc: Entry) => Math.ceil(classLevel(pc, 'Wizard') / 2)
+export const arcaneBudget = (pc: Entry) => Math.ceil(srdClassLevel(pc, 'Wizard') / 2)
 /** Get back `picks` (slot level → how many), spending the feature's use. */
 export function arcaneRecover(pc: Entry, a: ActiveTrait, picks: Record<number, number>) {
   editSheet(pc, x => {

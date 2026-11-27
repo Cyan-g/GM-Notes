@@ -2,16 +2,17 @@
 // Beside the creator's steps: the character so far, in short. Scores and modifiers, HP, AC, speed, initiative,
 // proficiency bonus and passive Perception, the skills it's proficient in, and its spells. In a narrow window it's
 // a one-line strip (`strip`) that opens to the full panel.
+import { className } from '../../classRules'
 import { computed, ref } from 'vue'
 import { ABILITY_SHORT, signed } from '../../model/dnd'
 import { get } from '../../store'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 defineProps<{ strip?: boolean }>()
-const { d, prof, abilities, skills, hp, ac, init, speed, passive, spell, casting, spells } = useDraftSheet()
+const { d, prof, abilities, skills, hp, ac, init, speed, passive, spell, casting, spells, lacks } = useDraftSheet()
 const proficient = computed(() => skills.value.filter(x => x.level > 0))
 const open = ref(false)
-const title = computed(() => [get(d.value.race)?.name, d.value.cls ? `${d.value.cls} ${d.value.level}` : '', get(d.value.background)?.name].filter(Boolean).join(' · '))
+const title = computed(() => [get(d.value.race)?.name, d.value.cls ? `${className(d.value.cls)} ${d.value.level}` : '', get(d.value.background)?.name].filter(Boolean).join(' · '))
 const anySpells = computed(() => spells.value.cantrips.length + spells.value.prepared.length + spells.value.book.length + spells.value.other.length > 0)
 </script>
 
@@ -29,7 +30,7 @@ const anySpells = computed(() => spells.value.cantrips.length + spells.value.pre
     <div class="wz-stats-abs">
       <div v-for="x in abilities" :key="x.a" class="wz-stats-ab" :title="`Saving throw ${signed(x.save)}${x.saveProf ? ' (proficient)' : ''}`">
         <small>{{ ABILITY_SHORT[x.a].toUpperCase() }}</small><b>{{ signed(x.mod) }}</b><span>{{ x.score }}</span>
-        <i class="wz-stats-save" :class="{ on: x.saveProf }">save {{ signed(x.save) }}</i>
+        <i v-if="!lacks.saves" class="wz-stats-save" :class="{ on: x.saveProf }">save {{ signed(x.save) }}</i>
       </div>
     </div>
     <dl class="wz-stats-nums">
@@ -37,15 +38,15 @@ const anySpells = computed(() => spells.value.cantrips.length + spells.value.pre
       <div><dt>AC</dt><dd>{{ ac }}</dd></div>
       <div><dt>Speed</dt><dd>{{ speed }}</dd></div>
       <div><dt>Initiative</dt><dd>{{ signed(init) }}</dd></div>
-      <div><dt>Proficiency</dt><dd>{{ signed(prof) }}</dd></div>
-      <div><dt>Passive Perc.</dt><dd>{{ passive }}</dd></div>
+      <div v-if="!lacks.prof"><dt>Proficiency</dt><dd>{{ signed(prof) }}</dd></div>
+      <div v-if="!lacks.skills"><dt>Passive Perc.</dt><dd>{{ passive }}</dd></div>
       <template v-if="spell"><div><dt>Spell DC</dt><dd>{{ spell.dc }}</dd></div><div><dt>Spell attack</dt><dd>{{ signed(spell.attack) }}</dd></div></template>
     </dl>
-    <h4>Skills <span class="muted small">{{ proficient.length }}</span></h4>
-    <ul v-if="proficient.length" class="wz-stats-skills">
+    <h4 v-if="!lacks.skills">Skills <span class="muted small">{{ proficient.length }}</span></h4>
+    <ul v-if="proficient.length && !lacks.skills" class="wz-stats-skills">
       <li v-for="x in proficient" :key="x.name"><span>{{ x.name }}<small v-if="x.level === 2" class="muted"> expertise</small></span><b>{{ signed(x.bonus) }}</b></li>
     </ul>
-    <p v-else class="muted small">None yet.</p>
+    <p v-else-if="!lacks.skills" class="muted small">None yet.</p>
     <template v-if="casting || anySpells">
       <h4>Spells</h4>
       <p v-if="!anySpells" class="muted small">None yet.</p>

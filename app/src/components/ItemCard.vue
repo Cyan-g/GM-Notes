@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // A magic-item style card: what it is, what it does, what it's worth.
+import { presetStatsText } from '../items'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { describe } from '../describe'
@@ -38,6 +39,7 @@ const rows = computed(() => ([
   ['Ingredient type', L('category')],
   ['Weight', f.value.weight != null ? `${f.value.weight} lb` : ''],
   ['Value', formatMoney(f.value.value)],
+  ['Other presets', presetStatsText(f.value.presetStats)],
 ] as [string, string][]).filter(([, v]) => v))
 /** A weapon's (or an ingredient's) properties as their list options, with descriptions. */
 const propList = computed(() => {

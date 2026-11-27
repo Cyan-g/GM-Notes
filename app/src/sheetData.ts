@@ -28,7 +28,10 @@ let beforeEdit: ((s: CharacterSheet) => void) | undefined
 export const onSheetEdit = (fn: (s: CharacterSheet) => void) => { beforeEdit = fn }
 /** A PC's stored sheet for changing: created, or completed, as needed. */
 export function sheetToEdit(pc: Entry): CharacterSheet {
+  const fresh = !pc.fields.sheet
   const s = (pc.fields.sheet ??= {} as CharacterSheet) as Partial<CharacterSheet>
+  // a sheet filled in for the first time plays by the world's default preset from now on
+  if (fresh && pc.type === 'pc') s.rules = state.db?.meta.rules?.active ?? 'standard'
   const blank = blankSheet() as unknown as Record<string, unknown>
   for (const k of ['abilities', 'saves', 'skills', 'inventory', 'features']) if ((s as Record<string, unknown>)[k] == null) (s as Record<string, unknown>)[k] = blank[k]
   const out = own(s as CharacterSheet, pc)

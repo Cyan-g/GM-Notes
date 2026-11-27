@@ -1,10 +1,10 @@
 // Items: what they do while in use (their effects, spells and charges, and when they count), what's carried and its
 // weight, where an item is (the characters carrying it, the shops selling it) and what a shop asks for it.
-import { currency, rule } from './rules'
+import { currency, presetFor, presets, rule, ruleNumber, type RulesFor } from './rules'
 import { coinCount } from './money'
 import { gearPlacement, wornFree } from './gear'
-import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Regain, StockLine } from './model/types'
-import { byType, get } from './store'
+import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
+import { byType, formatMoney, get } from './store'
 import { ord } from './model/dnd'
 
 /** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
@@ -67,26 +67,46 @@ export const isWeaponOrArmor = (item: Entry) => ['Weapon', 'Armor'].includes(Str
 export const isWearable = (item: Entry) => isWeaponOrArmor(item) || !!item.fields.attunement
   || !!(effectsOf(item).length || spellsOf(item).length || item.fields.charges)
 
+// ---- an item under a character's rule preset ----
+/** The item as a character of a preset sees it: its numbers for that preset where it has some (presetStats). */
+export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
+  if (!e || !e.fields.presetStats) return e
+  const b = e.fields.presetStats[presetFor(who).id]
+  if (!b || !Object.keys(b).length) return e
+  return { ...e, fields: { ...e.fields, ...b } } as E
+}
+/** An item's preset numbers in words, for its page ("Shadowdark: AC 13, 2 slots"). */
+export function presetStatsText(v: Record<string, PresetStats> | undefined): string {
+  return Object.entries(v ?? {}).map(([id, b]) => {
+    const parts = [b.armorClass != null && `AC ${b.armorClass}`, b.armorType, b.stealthDis && 'stealth disadvantage', b.damage, b.range, b.properties?.join(', '),
+      b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
+    return `${presets.value.find(p => p.id === id)?.name ?? id}: ${parts.join(', ') || 'as it is'}`
+  }).join(' · ')
+}
+/** Whether an item needs attunement for a character: it says so, and the character's preset has attunement slots
+ * (0: no attunement, such items work while worn). */
+export const needsAttunement = (item: Entry | undefined, who?: RulesFor) => !!item?.fields.attunement && ruleNumber('attunementSlots', who) > 0
 /** When an item's effects and features count: what its "Works while" says, else attuned if it needs attunement,
- * equipped if it can be worn or wielded, else carried (a flask, a pearl). */
-export function worksWhileOf(item: Entry): 'carried' | 'equipped' | 'attuned' {
+ * equipped if it can be worn or wielded, else carried (a flask, a pearl). `who`: whose rules (attunement). */
+export function worksWhileOf(item: Entry, who?: RulesFor): 'carried' | 'equipped' | 'attuned' {
   const w = item.fields.worksWhile
+  if (w === 'attuned' && !needsAttunement({ ...item, fields: { ...item.fields, attunement: true } } as Entry, who)) return 'equipped'
   if (w === 'carried' || w === 'equipped' || w === 'attuned') return w
-  if (item.fields.attunement) return 'attuned'
+  if (needsAttunement(item, who)) return 'attuned'
   // a ring, an amulet or a cloak works while worn
   if (['Ring', 'Accessory'].includes(String(item.fields.kind ?? ''))) return 'equipped'
   return isWearable(item) ? 'equipped' : 'carried'
 }
 /** Whether an inventory line's item is in use, by when it works (worksWhileOf): carried while there's any left,
  * attuned once attuned, equipped once worn, wielded or attuned. */
-export const inUse = (l: InventoryLine, item: Entry | undefined) => {
+export const inUse = (l: InventoryLine, item: Entry | undefined, who?: RulesFor) => {
   if (!item) return false
-  const w = worksWhileOf(item)
+  const w = worksWhileOf(item, who)
   return w === 'carried' ? l.qty > 0 : w === 'attuned' ? !!l.attuned : !!l.equipped || !!l.attuned
 }
 /** The items in use, with their place in the inventory. */
 export function itemsInUse(s: CharacterSheet | undefined): { l: InventoryLine; i: number; item: Entry }[] {
-  return (s?.inventory ?? []).map((l, i) => ({ l, i, item: get(l.item)! })).filter(x => inUse(x.l, x.item))
+  return (s?.inventory ?? []).map((l, i) => ({ l, i, item: get(l.item)! })).filter(x => inUse(x.l, x.item, s))
 }
 /** The items whose effects count now. */
 export function activeGear(s: CharacterSheet | undefined): { item: Entry; effects: GearEffect[] }[] {
@@ -202,12 +222,12 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
 /** The inventory lines that count toward weight and inventory slots: all, but what sits in a gear slot while the
  * Ruleset's "Worn gear weight" says it doesn't count (gear.ts). The treasury never counts. */
 const counted = (s: CharacterSheet) => {
-  if (!wornFree()) return s.inventory
+  if (!wornFree(s)) return s.inventory
   const worn = gearPlacement(s).slotOf
   return s.inventory.filter((_, i) => !worn.has(i))
 }
-export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(get(l.item)?.fields.weight) || 0) * (l.qty || 0), 0)
-  + (rule('coinWeight') === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
+export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
+  + (rule('coinWeight', s) === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
 /** The inventory slots one of an item takes (the Ruleset's inventory slots): its own number; else an item under a
  * pound takes its weight (20 arrows of 0.05 lb share one slot), an ingredient in the crafting pouch none, and the rest 1. */
 export function slotsOfItem(e: Entry | undefined): number {
@@ -218,5 +238,5 @@ export function slotsOfItem(e: Entry | undefined): number {
 }
 /** The slots a character's gear takes: each item's slots times how many, rounded up; with coin weight on, every 100
  * coins after the first 100 take one. */
-export const slotsUsed = (s: CharacterSheet) => Math.ceil(counted(s).reduce((n, l) => n + slotsOfItem(get(l.item)) * (l.qty || 0), 0)
-  + (rule('coinWeight') === 'on' ? Math.max(0, Math.ceil((coinCount(s.money ?? 0, currency()) - 100) / 100)) : 0))
+export const slotsUsed = (s: CharacterSheet) => Math.ceil(counted(s).reduce((n, l) => n + slotsOfItem(itemFor(get(l.item), s)) * (l.qty || 0), 0)
+  + (rule('coinWeight', s) === 'on' ? Math.max(0, Math.ceil((coinCount(s.money ?? 0, currency()) - 100) / 100)) : 0))

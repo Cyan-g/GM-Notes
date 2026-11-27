@@ -11,7 +11,7 @@ import { pickFrame } from '../skillFrames'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../model/types'
 import { classesOf, totalLevel } from '../model/classes'
-import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry } from '../classRules'
+import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className } from '../classRules'
 import { bonusApplied, bonusOpen, type BonusChoice } from '../abilityBonus'
 import { byType, entries, get, listOptions } from '../store'
 import { castingAbility, maxHpOf, skillLevel, spellStats } from '../sheet'
@@ -21,7 +21,7 @@ import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../sheetData'
 import { SKILLS, mod, signed, ABILITY_KEYS, ORD, profBonus } from '../model/dnd'
 import { itemNamed } from '../lookup'
-import { featsAllowed, isAsiFeat, levelCap, rule } from '../rules'
+import { featsAllowed, fitsPreset, isAsiFeat, levelCap, rule } from '../rules'
 import { gearTotals, scoreWith } from '../effects'
 import { backgroundOf, choiceOpen, featBonusFor, featGivesSave, featOfFeature, speciesTraits, isToolKind } from '../species'
 import { traitsOf } from '../model/traits'
@@ -41,8 +41,8 @@ const main = computed(() => [...lines.value].sort((a, b) => b.level - a.level)[0
 const cls = ref<string>(main.value?.class ?? '')
 const line = computed<ClassLine | undefined>(() => lines.value.find(l => l.class === cls.value))
 // a new class only when the ruleset allows multiclassing (or the character has no class yet)
-const others = computed(() => (lines.value.length && rule('multiclassing') === 'off' ? [] : listOptions('class').filter(o => !lines.value.some(l => l.class === o.id))))
-const label = (id: string) => listOptions('class').find(o => o.id === id)?.label ?? id
+const others = computed(() => (lines.value.length && rule('multiclassing', props.pc) === 'off' ? [] : classOptionsFor(props.pc).filter(o => !lines.value.some(l => l.class === o.id))))
+const label = (id: string) => className(id)
 const newLevel = computed(() => (line.value?.level ?? 0) + 1)
 
 // ---- hit points ----
@@ -52,10 +52,10 @@ const con = computed(() => mod(scoreWith(props.s, 'con', gearTotals(props.s))))
 /** The roll (HitDieChoice): undefined the average, null rolled but not typed yet. */
 const roll = ref<number | null | undefined>(undefined)
 /** What the level adds, as the Ruleset counts it (hitPoints.ts); null while a roll is missing. */
-const gain = computed(() => hpGain(hpMode(), roll.value, size.value, con.value))
+const gain = computed(() => hpGain(hpMode(props.pc), roll.value, size.value, con.value))
 
 // ---- subclass and features ----
-const subclasses = computed(() => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls.value).sort((a, b) => a.name.localeCompare(b.name)))
+const subclasses = computed(() => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls.value && fitsPreset(e, props.pc)).sort((a, b) => a.name.localeCompare(b.name)))
 const needsSub = computed(() => newLevel.value === subclassLevelOf(cls.value) && !line.value?.subclass && subclasses.value.length > 0)
 const sub = ref('')
 const subId = computed(() => line.value?.subclass ?? (needsSub.value ? sub.value : ''))
@@ -63,12 +63,12 @@ const features = computed(() => [classEntry(cls.value), get(subId.value || undef
 
 // ---- feat ----
 const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 16, 19])
-const featDue = computed(() => featLevels.value.includes(newLevel.value))
+const featDue = computed(() => rule('feats', props.pc) !== 'none' && featLevels.value.includes(newLevel.value))
 const boon = computed(() => newLevel.value === EPIC_BOON_LEVEL)
 /** Why a feat can't be taken now (feats.ts): the level it needs, the feats it needs, already taken, the scores. */
 const lacks = (f: Entry) => featLacks(props.pc, props.s, f, total.value + 1, a => scoreNow(a))
 /** The feats on offer, by kind (Epic Boons at 19). */
-const featGroups = computed(() => featGroups_(boon.value))
+const featGroups = computed(() => featGroups_(boon.value, false, props.pc))
 const featNote = (f: Entry) => (lacks(f) ? ` (${lacks(f)})` : f.fields.prerequisite ? ` (${f.fields.prerequisite})` : '')
 const feat = ref('')
 const choice = ref<BonusChoice>({ picks: [] })
@@ -86,7 +86,7 @@ const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[nu
 const needText = (c: string) => { const m = multiclassOf(c); return m ? `${label(c)} ${m.primary.map(a => a.toUpperCase()).join(m.any ? ' or ' : ' + ')} 13` : '' }
 /** What the classes ask for and the character lacks: "Wizard: INT 13 (has 10)". */
 const prereqs = computed(() => {
-  if (!isNew.value || rule('multiclassing') === 'free') return []
+  if (!isNew.value || rule('multiclassing', props.pc) === 'free') return []
   const need = (c: string) => {
     const m = multiclassOf(c)
     if (!m) return ''
@@ -166,7 +166,7 @@ const open = computed(() => [
 ].filter(Boolean) as string[])
 
 function apply() {
-  if (open.value.length || total.value >= levelCap()) return
+  if (open.value.length || total.value >= levelCap(props.pc)) return
   const pc = props.pc
   // what was picked, taken before the class line changes (the dialog's numbers follow the class level)
   const hp = gain.value!, takeFeat = featDue.value && feat.value ? get(feat.value) : undefined, epic = boon.value
@@ -250,11 +250,11 @@ function apply() {
             <ul><li v-for="p in prereqs" :key="p">{{ p }}</li></ul>
             <label><input v-model="allowAnyway" type="checkbox" /> The DM allows it anyway</label>
           </div>
-          <p v-else-if="rule('multiclassing') !== 'free'" class="small muted">Meets the multiclassing scores ({{ [cls, ...lines.map(l => l.class)].map(needText).filter(Boolean).join(', ') }}).</p>
+          <p v-else-if="rule('multiclassing', pc) !== 'free'" class="small muted">Meets the multiclassing scores ({{ [cls, ...lines.map(l => l.class)].map(needText).filter(Boolean).join(', ') }}).</p>
           <p v-if="!multiclassOf(cls)" class="small muted">{{ label(cls) }} has no multiclassing rules here; add its proficiencies on the Edit page.</p>
           <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
           <div v-if="mc?.skills" class="lu-pick">
-            <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ cls }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
+            <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
             <SkillGrid compact no-saves :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
           </div>
           <div v-if="mc?.instruments" class="lu-pick">
@@ -269,7 +269,7 @@ function apply() {
 
       <section>
         <h3>Hit points</h3>
-        <HitDieChoice v-model="roll" :die="die" :con="con" />
+        <HitDieChoice v-model="roll" :die="die" :con="con" :mode="hpMode(pc)" />
       </section>
 
       <section v-if="needsSub">

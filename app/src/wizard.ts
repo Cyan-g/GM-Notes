@@ -16,7 +16,7 @@ import { PROFS_TRAIT } from './model/traits'
 import { byType, entries, get } from './store'
 import { isShield } from './items'
 import { currentCampaign } from './sessions'
-import { bonusSources, rule, ruleNumber, scoreMethods } from './rules'
+import { activePreset, bonusSources, fitsPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
 import { slotsOn } from './gear'
 import { dieAverage, dieCounted, hpFirstMode, hpMode, type HpMode } from './hitPoints'
 import { changed, createEntry } from './edit'
@@ -30,8 +30,8 @@ export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
 /** Point buy: what each score costs (16 and 17 only where the Ruleset lets point buy go past 15). */
 export const POINT_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9, 16: 11, 17: 13 }
 /** Point buy's points to spend and its highest score, as the Ruleset sets them (27 and 15 standard). */
-export const pointBudget = () => ruleNumber('pointBuy')
-export const pointMax = () => Math.min(17, Math.max(15, Number(rule('pointBuyMax')) || 15))
+export const pointBudget = () => ruleNumber('pointBuy', draftRules())
+export const pointMax = () => Math.min(17, Math.max(15, Number(rule('pointBuyMax', draftRules())) || 15))
 
 /** A feat taken at a level (an Ability Score Improvement is a feat too), with its ability bonus's picks. */
 export interface FeatPick { level: number; feat?: Id; choice: BonusChoice }
@@ -87,11 +87,18 @@ export interface Draft {
   player: string
   looks: Record<'gender' | 'age' | 'hair' | 'eyes' | 'skin' | 'clothing', string>
   story: string
+  /** The rule preset the character is made under (its id; rules.ts), fixed once it's made. */
+  rules?: string
+  /** One of the preset's alignments. */
+  alignment?: string
 }
 
-export const newDraft = (): Draft => ({
-  cls: '', level: 1, ownSaves: [], ownArmor: [], ownWeapons: [], ownSkillCount: 2,
-  method: scoreMethods()[0], base: {}, bonusFrom: bonusSources()[0], bonusChoice: { picks: [] }, custom: {},
+/** A preset by its id (the default for one the world doesn't have). */
+const presetById = (id: string | undefined) => presets.value.find(p => p.id === id) ?? activePreset.value
+/** A new draft; `rulesId`: the preset picked (none: the world's default, whichever it is when the character is made). */
+export const newDraft = (rulesId?: string): Draft => ({
+  ...(rulesId ? { rules: rulesId } : {}), cls: '', level: 1, ownSaves: [], ownArmor: [], ownWeapons: [], ownSkillCount: 2,
+  method: scoreMethods(presetById(rulesId))[0], base: {}, bonusFrom: bonusSources(presetById(rulesId))[0], bonusChoice: { picks: [] }, custom: {},
   skills: [], tools: [], languages: ['Common'], species: {}, feats: [], hpRolls: [], classKit: 0, bgKit: 'items',
   cantrips: [], spells: [], book: [], name: '', player: '',
   looks: { gender: '', age: '', hair: '', eyes: '', skin: '', clothing: '' }, story: '',
@@ -100,10 +107,12 @@ export const newDraft = (): Draft => ({
 /** The draft in progress (kept while the app is open, so leaving the wizard and coming back keeps it). */
 /** `started`: the guide was picked on the start page (an empty draft shows the start page until then). */
 export const wizard = reactive<{ d: Draft; step: string; featTab?: string; started?: boolean }>({ d: newDraft(), step: 'class' })
+/** The rule preset a draft is made under: every step follows it (the default, until another is picked). */
+export const draftRules = (d: Draft = wizard.d) => presetById(d.rules)
 /** Whether the player picks the Origin feat (the rule), rather than taking the background's. */
-export const pickOrigin = () => rule('originFeat') === 'any'
-/** The draft's Origin feat: the one picked (the rule allowing it), else the background's. */
-export const originOf = (d: Draft): Id | undefined => (pickOrigin() && d.originFeat ? d.originFeat : (get(d.background)?.fields.originFeat as Id | undefined) || undefined)
+export const pickOrigin = (d: Draft = wizard.d) => rule('originFeat', draftRules(d)) === 'any'
+/** The draft's Origin feat: the one picked (the rule allowing it), else the background's; none with "No Origin feat". */
+export const originOf = (d: Draft): Id | undefined => rule('originFeat', draftRules(d)) === 'none' ? undefined : (pickOrigin(d) && d.originFeat ? d.originFeat : (get(d.background)?.fields.originFeat as Id | undefined) || undefined)
 export function resetWizard() { wizard.d = newDraft(); wizard.step = 'class'; wizard.started = false }
 /** Nothing chosen in the draft yet: the creator opens on its start page (the guide, or a blank sheet). */
 export const draftEmpty = (d: Draft) => !d.cls && !d.race && !d.background && !d.name.trim()
@@ -123,7 +132,7 @@ export function draftPc(d: Draft, sheet?: CharacterSheet): Entry {
   const classLevels: ClassLine[] = d.cls ? [{ class: d.cls, level: d.level, ...(d.subclass ? { subclass: d.subclass } : {}), ...(d.die ? { die: d.die } : {}) }] : []
   const pc = {
     id: '__draft', type: 'pc', name: d.name || 'New character', aliases: [], tags: [], body: '', visibility: 'known',
-    fields: { classLevels, ...(d.race ? { race: d.race } : {}), ...(d.background ? { background: d.background } : {}), sheet: sheet ?? { ...blankSheet(), species: d.species, ...originSheet(d) } },
+    fields: { classLevels, ...(d.race ? { race: d.race } : {}), ...(d.background ? { background: d.background } : {}), sheet: sheet ?? { ...blankSheet(), rules: draftRules(d).id, species: d.species, ...originSheet(d) } },
     created: '', updated: '',
   } as unknown as Entry
   own(pc.fields.sheet as CharacterSheet, pc)
@@ -131,7 +140,7 @@ export function draftPc(d: Draft, sheet?: CharacterSheet): Entry {
 }
 
 /** The sheet's Origin feat for a draft: set only when the player picks it (else the background's counts). */
-const originSheet = (d: Draft) => (pickOrigin() ? { originFeat: originOf(d) ?? null } : {})
+const originSheet = (d: Draft) => (pickOrigin(d) ? { originFeat: originOf(d) ?? null } : {})
 
 /** What the draft has so far, for a choice's options: the skills, weapon proficiencies and languages picked or given. */
 export function draftHave(d: Draft): HaveNow {
@@ -183,6 +192,8 @@ export const bonusAdds = (d: Draft): Partial<Abilities> => (d.bonusFrom === 'cus
 
 /** The levels this character takes a feat at, with whether it's an Epic Boon. */
 export function featLevels(d: Draft): { level: number; boon: boolean }[] {
+  // none with the preset's "No feats"
+  if (rule('feats', draftRules(d)) === 'none') return []
   const at = rules(d)?.featLevels ?? [4, 8, 12, 16, 19]
   return at.filter(l => l <= d.level).map(level => ({ level, boon: level === EPIC_BOON_LEVEL }))
 }
@@ -208,16 +219,17 @@ export const pointsSpent = (d: Draft) => ABILITY_KEYS.reduce((n, a) => n + (POIN
 export function hpOf(d: Draft): number {
   const die = dieSize(dieOfDraft(d)) || 8, con = mod(finalScores(d).con)
   const level = (mode: HpMode, roll: number | null | undefined) => Math.max(1, (dieCounted(mode, roll, die) ?? dieAverage(die)) + con)
-  let hp = level(hpFirstMode(), d.hpFirst)
-  for (let l = 2; l <= d.level; l++) hp += level(hpMode(), d.hpRolls[l - 2])
+  const who = draftRules(d)
+  let hp = level(hpFirstMode(who), d.hpFirst)
+  for (let l = 2; l <= d.level; l++) hp += level(hpMode(who), d.hpRolls[l - 2])
   return Math.max(1, hp)
 }
 /** The levels whose roll is still missing ("the roll for level 3"). */
 export function hpOpen(d: Draft): string[] {
   const die = dieSize(dieOfDraft(d)) || 8
   return [
-    ...(dieCounted(hpFirstMode(), d.hpFirst, die) == null ? ['the roll for level 1'] : []),
-    ...Array.from({ length: Math.max(0, d.level - 1) }, (_, i) => (dieCounted(hpMode(), d.hpRolls[i], die) == null ? [`the roll for level ${i + 2}`] : [])).flat(),
+    ...(dieCounted(hpFirstMode(draftRules(d)), d.hpFirst, die) == null ? ['the roll for level 1'] : []),
+    ...Array.from({ length: Math.max(0, d.level - 1) }, (_, i) => (dieCounted(hpMode(draftRules(d)), d.hpRolls[i], die) == null ? [`the roll for level ${i + 2}`] : [])).flat(),
   ]
 }
 
@@ -355,12 +367,14 @@ export const pickedLanguages = (d: Draft) => {
 export interface Step { id: string; label: string; open: string[]; chosen?: string }
 /** Each step with what it still needs (an empty list: done). */
 export function steps(d: Draft): Step[] {
-  const r = rules(d), pc = draftPc(d)
+  const r = rules(d), pc = draftPc(d), who = draftRules(d)
   const s: Step[] = []
   const cls = classEntry(d.cls)
+  // the rule preset first, once the world has more than one: every other step follows it
+  if (presets.value.length > 1) s.push({ id: 'rules', label: 'Rules', open: [], chosen: who.name })
   s.push({ id: 'class', label: 'Class', open: [!d.cls && 'a class'].filter(Boolean) as string[], chosen: d.cls ? `${cls ? classLabel(cls) : d.cls} ${d.level}` : '' })
   // the subclass, once the level reaches it: a step of its own, its details beside the list
-  if (d.cls && d.level >= subclassLevelOf(d.cls)) s.push({ id: 'subclass', label: 'Subclass', open: [!d.subclass && subclassesOf(d.cls).length ? 'a subclass' : ''].filter(Boolean) as string[], chosen: get(d.subclass)?.name ?? '' })
+  if (d.cls && d.level >= subclassLevelOf(d.cls) && subclassesOf(d.cls).length) s.push({ id: 'subclass', label: term('subclass', who), open: [!d.subclass && subclassesOf(d.cls).length ? 'a subclass' : ''].filter(Boolean) as string[], chosen: get(d.subclass)?.name ?? '' })
   // species, subrace (when the species has them) and background: a step each, with their traits' open choices
   // (an Origin feat's with the background)
   const kindOf = (a: ReturnType<typeof speciesTraits>[number]) => (a.race.type !== 'race' ? 'background' : a.race.fields.parent ? 'subrace' : 'species')
@@ -369,9 +383,9 @@ export function steps(d: Draft): Step[] {
   const originOpen = (kind: string) => speciesTraits(pc).filter(a => !isClassOrigin(a.race) && a.active && choiceOpen(a) && !inFeats(a) && kindOf(a) === kind)
     .map(a => (a.trait.name === a.race.name ? a.trait.name : `${a.trait.name} (${a.race.name})`))
   const main = mainRace(d.race), sub = d.race && main && d.race !== main.id ? get(d.race) : undefined
-  s.push({ id: 'species', label: 'Species', open: [!d.race && 'a species', ...originOpen('species')].filter(Boolean) as string[], chosen: main?.name ?? '' })
+  s.push({ id: 'species', label: term('species', who), open: [!d.race && `a ${term('species', who, 'lower')}`, ...originOpen('species')].filter(Boolean) as string[], chosen: main?.name ?? '' })
   if (main && subracesOf(main.id).length) s.push({ id: 'subrace', label: 'Subrace', open: [!sub && 'a subrace', ...originOpen('subrace')].filter(Boolean) as string[], chosen: sub?.name ?? '' })
-  s.push({ id: 'background', label: 'Background', open: [!d.background && backgrounds().length ? 'a background' : '', ...originOpen('background')].filter(Boolean) as string[], chosen: get(d.background)?.name ?? '' })
+  s.push({ id: 'background', label: term('background', who), open: [!d.background && backgrounds().length ? `a ${term('background', who, 'lower')}` : '', ...originOpen('background')].filter(Boolean) as string[], chosen: get(d.background)?.name ?? '' })
   const unset = ABILITY_KEYS.filter(a => d.base[a] == null).length
   const fin = finalScores(d)
   s.push({ id: 'scores', label: 'Ability scores', open: [
@@ -379,7 +393,8 @@ export function steps(d: Draft): Step[] {
     d.method === 'pointbuy' && pointsSpent(d) > pointBudget() ? 'too many points spent' : '',
     d.bonusFrom !== 'custom' && bonusOpen(bonusOf(d), d.bonusChoice) ? 'the bonus\'s picks' : '',
   ].filter(Boolean) as string[], chosen: unset ? '' : ABILITY_KEYS.map(a => fin[a]).join(' ') })
-  const skillCount = r ? r.skills.count : d.ownSkillCount
+  // (none where the preset has no skills)
+  const skillCount = rule('skills', who) === 'none' ? 0 : r ? r.skills.count : d.ownSkillCount
   s.push({ id: 'profs', label: 'Proficiencies', open: [
     d.skills.length < skillCount ? `${skillCount - d.skills.length} skill${skillCount - d.skills.length === 1 ? '' : 's'}` : '',
     r?.toolChoice && d.tools.length < r.toolChoice.count ? `${r.toolChoice.count - d.tools.length} ${r.toolChoice.what}` : '',
@@ -392,8 +407,8 @@ export function steps(d: Draft): Step[] {
   // the Feats step: the Origin feat, the feats a trait gives (Versatile), and a feat at each level that gives one
   const featTraits = speciesTraits(pc).filter(a => !isClassOrigin(a.race) && a.active && inFeats(a))
   const origin = originOf(d)
-  if (featLevels(d).length || origin || pickOrigin() || featTraits.length) s.push({ id: 'feats', label: 'Feats', open: [
-    pickOrigin() && !origin ? 'an Origin feat' : '',
+  if (featLevels(d).length || origin || pickOrigin(d) || featTraits.length) s.push({ id: 'feats', label: term('feat', who, 'Plural'), open: [
+    pickOrigin(d) && !origin ? 'an Origin feat' : '',
     ...featTraits.filter(choiceOpen).map(a => (a.trait.choice?.kind === 'feat' ? `a feat for ${a.trait.name}` : a.trait.name === a.race.name ? a.trait.name : `${a.trait.name} (${a.race.name})`)),
     ...featLevels(d).flatMap(({ level }) => {
       const f = d.feats.find(x => x.level === level)
@@ -403,7 +418,7 @@ export function steps(d: Draft): Step[] {
   ].filter(Boolean), chosen: [get(origin)?.name, ...featTraits.filter(a => a.trait.choice?.kind === 'feat').flatMap(a => a.picks.map(id => get(id)?.name)), ...d.feats.map(f => get(f.feat)?.name)].filter(Boolean).join(', ') })
   // Hit points as the Ruleset counts them: a level (or level 1) to be rolled without its roll typed in is still open.
   // Level 1 alone at its maximum has nothing to choose (the summary shows it).
-  if (d.level > 1 || hpFirstMode() === 'rolled') s.push({ id: 'hp', label: 'Hit points', open: hpOpen(d), chosen: d.cls ? `${hpOf(d)} HP` : '' })
+  if (d.level > 1 || hpFirstMode(who) === 'rolled') s.push({ id: 'hp', label: 'Hit points', open: hpOpen(d), chosen: d.cls ? `${hpOf(d)} HP` : '' })
   s.push({ id: 'gear', label: 'Equipment', open: [], chosen: [classKitsOf(d.cls).length > 1 ? `kit ${String.fromCharCode(65 + d.classKit)}` : '', backgroundKit(d) || backgroundGold(d) ? (d.bgKit === 'items' ? 'background gear' : 'background gold') : ''].filter(Boolean).join(' · ') })
   if (d.cls && casts(d)) {
     const c = spellCounts(d)
@@ -418,12 +433,12 @@ export function steps(d: Draft): Step[] {
   return s
 }
 
-export const subclassesOf = (cls: string) => entries.value.filter(e => e.type === 'subclass' && e.fields.class === cls).sort((a, b) => a.name.localeCompare(b.name))
-export const backgrounds = () => entries.value.filter(e => e.type === 'background').sort((a, b) => a.name.localeCompare(b.name))
+export const subclassesOf = (cls: string) => entries.value.filter(e => e.type === 'subclass' && e.fields.class === cls && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
+export const backgrounds = () => entries.value.filter(e => e.type === 'background' && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
 /** The playable main races (no "Subrace of"), by name. */
-export const species = () => entries.value.filter(e => e.type === 'race' && !get(e.fields.parent as Id | undefined) && isPlayable(e)).sort((a, b) => a.name.localeCompare(b.name))
+export const species = () => entries.value.filter(e => e.type === 'race' && !get(e.fields.parent as Id | undefined) && isPlayable(e) && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
 /** A race's playable subraces, by name. */
-export const subracesOf = (id: Id | undefined) => (id ? entries.value.filter(e => e.type === 'race' && e.fields.parent === id && isPlayable(e)).sort((a, b) => a.name.localeCompare(b.name)) : [])
+export const subracesOf = (id: Id | undefined) => (id ? entries.value.filter(e => e.type === 'race' && e.fields.parent === id && isPlayable(e) && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name)) : [])
 /** The main race of a race (itself if it has none). */
 export const mainRace = (id: Id | undefined): Entry | undefined => raceChain(id, true).at(-1)
 
@@ -433,14 +448,14 @@ export const mainRace = (id: Id | undefined): Entry | undefined => raceChain(id,
  * What a new character wears and holds from the kits: the first body armor, a shield, and the weapons (a two-handed
  * one stays in the pack when there's a shield). The rest stays in the pack.
  */
-export function equipStarting(lines: InventoryLine[]) {
+export function equipStarting(lines: InventoryLine[], who?: RulesFor) {
   const of = (l: InventoryLine) => get(l.item)
   const armor = lines.find(l => { const e = of(l); return e?.fields.kind === 'Armor' && !isShield(e) && e.fields.armorType !== 'Clothing' })
   const shield = lines.find(l => { const e = of(l); return !!e && isShield(e) })
   if (armor) armor.equipped = true
   if (shield) shield.equipped = true
   // with gear slots, the weapons fill the free hands (a two-handed one takes both), the others stay in the pack
-  let hands = slotsOn() ? (shield ? 1 : 2) : Infinity
+  let hands = slotsOn(who) ? (shield ? 1 : 2) : Infinity
   for (const l of lines) {
     const e = of(l)
     if (e?.fields.kind !== 'Weapon') continue
@@ -465,6 +480,8 @@ export function defaultCampaigns(): Id[] {
 /** The finished sheet (also what checks on the draft read: scores, proficiencies). */
 export function draftSheet(d: Draft): CharacterSheet {
   const r = rules(d), s = blankSheet()
+  s.rules = draftRules(d).id
+  if (d.alignment) s.alignment = d.alignment
   Object.assign(s, originSheet(d))
   s.abilities = finalScores(d)
   s.saves = r ? [...r.saves] : [...d.ownSaves]
@@ -496,13 +513,13 @@ export function draftSheet(d: Draft): CharacterSheet {
     if (same) same.qty += qty
     else inventory.push({ item: id, qty })
   }
-  equipStarting(inventory)
+  equipStarting(inventory, draftRules(d))
   s.inventory = inventory
   if (kits.money) s.money = kits.money
   // The Origin feat and the feats taken at their levels.
   const feats: Feature[] = []
   const origin = originOf(d)
-  if (pickOrigin()) s.originFeat = origin ?? null
+  if (pickOrigin(d)) s.originFeat = origin ?? null
   const featLine = (id: Id | undefined, note?: string) => {
     const f = get(id)
     // An Ability Score Improvement is all in the scores; nothing to list.

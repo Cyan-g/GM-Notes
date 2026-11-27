@@ -62,7 +62,7 @@ const characters = computed(() => list('pc').sort(byName).map(p => {
   const s = sheetOf(p)
   // AC and HP once the sheet is filled in (a max HP, something worn or a typed AC); the level only when it adds something.
   const filled = !!s && (s.maxHp != null || s.acOverride != null || s.inventory.some(l => l.equipped))
-  const cls = classText(p, db().meta)
+  const cls = classText(p, id => db().entries[id]?.name)
   return {
     p, cls: cls && classesOf(p).length > 1 ? `${cls} · Lv ${totalLevel(p)}` : cls || `Lv ${totalLevel(p)}`,
     hp: s?.maxHp != null ? `${s.hp ?? maxHpOf(s)} / ${maxHpOf(s)} HP` : '', ac: filled ? `AC ${armorClass(s!).ac}` : '',

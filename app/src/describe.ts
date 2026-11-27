@@ -1,4 +1,5 @@
 // One-line descriptions and short excerpts of entries, for headers, previews and search.
+import { classLabel } from './classRules'
 import type { Entry, Statblock, WorldDate } from './model/types'
 import { TYPES, byKey } from './model/schema'
 import { fieldLabel, formatDate, get, state } from './store'
@@ -22,7 +23,7 @@ export function describe(e: Entry, { parent = true } = {}): string {
       const b = byKey(f), party = ((b.partyOf as string[] | undefined) ?? []).map(name).filter(Boolean)
       return join(party.length && `Party · ${party.join(', ')}`, b.playedBy && `played by ${b.playedBy}`, f.occupation, name(f.race), f.gender, ageText(e))
     }
-    case 'pc': return join(classText(e, state.db?.meta, id => name(id)) || `level ${totalLevel(e)}`, f.player && `played by ${f.player}`)
+    case 'pc': return join(classText(e, id => name(id)) || `level ${totalLevel(e)}`, f.player && `played by ${f.player}`)
     case 'organization': return join(L(e, 'orgType'), parent && f.parent && `part of ${name(f.parent)}`, f.seat && `seat: ${name(f.seat)}`)
     case 'place': return join(L(e, 'placeType'), parent && f.parent && `in ${name(f.parent)}`)
     case 'item': return join([L(e, 'rarity'), f.magical && !f.rarity ? 'magical' : '', f.subtype || L(e, 'kind')].filter(Boolean).join(' '), focusText(e).toLowerCase(), f.attunement && 'requires attunement')
@@ -35,7 +36,7 @@ export function describe(e: Entry, { parent = true } = {}): string {
     case 'feat': return join(L(e, 'category'), f.level && `level ${f.level}+`, name(f.source) && `from ${name(f.source)}`)
     case 'class': case 'subclass': {
       const n = (f.speciesTraits as unknown[] | undefined)?.length
-      return join(e.type === 'subclass' && L(e, 'class') && `${L(e, 'class')} subclass`, n && `${n} feature${n === 1 ? '' : 's'}`)
+      return join(e.type === 'subclass' && e.fields.class && `${classLabel(e)} subclass`, n && `${n} feature${n === 1 ? '' : 's'}`)
     }
     case 'background': return join(f.originFeat && name(f.originFeat), (f.skillProfs as string[] | undefined)?.join(', '))
     case 'race': return join(f.parent ? `subrace of ${name(f.parent)}` : '', [L(e, 'size'), ...((f.otherSizes as string[] | undefined) ?? [])].filter(Boolean).join(' or '), (f.speeds as { walk?: number } | undefined)?.walk && `speed ${(f.speeds as { walk: number }).walk} ft`, abilityBonusText(f.abilityIncrease))

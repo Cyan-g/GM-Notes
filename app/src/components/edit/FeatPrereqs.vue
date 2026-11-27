@@ -2,6 +2,7 @@
 // A feat's prerequisites on its Edit page, step by step: first whether it has any; then whether they're only written
 // (shown on the card, not checked) or checked by the app (level-up greys the feat out); then, when checked, each
 // check added on its own — a level, feats it needs, minimum scores, spellcasting, a feature, a class, a race, a skill.
+import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Requirements } from '../../model/types'
@@ -124,7 +125,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
             </template>
             <span v-else-if="c.id === 'spellcaster'" class="small">The character can cast spells (a Spellcasting or Pact Magic feature).</span>
             <ProfChips v-else-if="c.id === 'features'" :values="req.features ?? []" :suggest="featureNames()" :create="(x: string) => x" placeholder="e.g. Fighting Style…" @change="v => putReq({ features: v })" />
-            <ProfChips v-else-if="c.id === 'classes'" :values="req.classes ?? []" :suggest="listOptions('class')" placeholder="Add a class…" @change="v => putReq({ classes: v })" />
+            <ProfChips v-else-if="c.id === 'classes'" :values="req.classes ?? []" :suggest="classOptions" placeholder="Add a class…" @change="v => putReq({ classes: v })" />
             <template v-else-if="c.id === 'races'">
               <span v-for="id in req.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="putReq({ races: (req.races ?? []).filter(x => x !== id) })">×</button></span>
               <EntryPicker add :types="['race']" :exclude="req.races ?? []" placeholder="Add a race (subraces count)…" @pick="id => putReq({ races: [...(req.races ?? []), id] })" />

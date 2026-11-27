@@ -228,7 +228,7 @@ export function applyHp(c: Combatant, input: string) {
     const massive = isParty(c) ? massiveDamage(c.name, hp ?? 0, dmg, s.maxHp) : ''
     if (massive) noteUndo(massive)
     hp = Math.max(0, (hp ?? 0) - dmg)
-    if (c.conditions.includes('Concentrating') && hp > 0) c.concChecks = [...(c.concChecks ?? []), concentrationDc(n, rule('concentrationCap') === '2014' ? Infinity : 30)]
+    if (c.conditions.includes('Concentrating') && hp > 0) c.concChecks = [...(c.concChecks ?? []), concentrationDc(n, rule('concentrationCap', get(c.entry)) === '2014' ? Infinity : 30)]
     if (wasDown && isParty(c)) addDeathSave(c, false)
   }
   setHp(c, hp, temp)

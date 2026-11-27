@@ -3,7 +3,7 @@
 // disadvantage on saves and skills, speed 0), and hints for the rest (attack rolls, attacks against them).
 import type { CharacterSheet, DeathSaveState, Entry } from './model/types'
 import type { GearTotals } from './effects'
-import { rule } from './rules'
+import { rule, type RulesFor } from './rules'
 import { db, get, state, touch } from './store'
 import { sheetToEdit } from './sheetData'
 import { speciesTraits } from './species'
@@ -15,9 +15,9 @@ import { conditionDef, isIncapacitating } from './conditionList'
 const EXHAUSTION_2014 = ['Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attack rolls and saving throws', 'Hit point maximum halved', 'Speed 0', 'Death']
 
 /** What a character's exhaustion level does, in words, under the active ruleset. */
-export function exhaustionText(level: number): string {
+export function exhaustionText(level: number, who?: RulesFor): string {
   if (!level) return ''
-  if (rule('exhaustion') === '2014') return EXHAUSTION_2014.slice(0, level).join('; ')
+  if (rule('exhaustion', who) === '2014') return EXHAUSTION_2014.slice(0, level).join('; ')
   return level >= 6 ? 'Death' : `−${2 * level} to D20 tests (attack rolls, ability checks, saves), −${5 * level} ft speed`
 }
 
@@ -28,7 +28,7 @@ export function exhaustionText(level: number): string {
 export function applyConditions(s: CharacterSheet, t: GearTotals) {
   const list = s.conditions ?? []
   for (const c of list) {
-    const r = conditionDef(c)
+    const r = conditionDef(c, s)
     if (!r) continue
     if (r.checks === 'dis') for (const { name: sk } of SKILLS) (t.skillAdv[sk] ??= []).push({ mode: 'dis', from: c })
     if (r.saves) for (const a of r.saves.abilities) (t.saveAdv[a] ??= []).push({ mode: r.saves.mode, from: c })
@@ -38,7 +38,7 @@ export function applyConditions(s: CharacterSheet, t: GearTotals) {
   const level = list.includes('Exhaustion') ? Math.max(1, Math.min(6, s.exhaustion ?? 1)) : 0
   if (!level) return
   const from = `Exhaustion ${level}`
-  if (rule('exhaustion') === '2014') {
+  if (rule('exhaustion', s) === '2014') {
     if (level >= 1) for (const { name: sk } of SKILLS) (t.skillAdv[sk] ??= []).push({ mode: 'dis', from })
     if (level >= 2) t.speedHalf ??= from
     if (level >= 3) { for (const a of ABILITY_KEYS) (t.saveAdv[a] ??= []).push({ mode: 'dis', from }); (t.attackMode ??= []).push({ mode: 'dis', from }) }
@@ -56,7 +56,7 @@ export function applyConditions(s: CharacterSheet, t: GearTotals) {
 /** Set a character's conditions (and exhaustion level); their combatants in the tracker get the same. */
 export function setConditions(pc: Entry, s: CharacterSheet, list: string[], exhaustion?: number) {
   // incapacitated: features that end then are switched off (Rage)
-  if (list.some(isIncapacitating) && s.species?.on?.length) {
+  if (list.some(x => isIncapacitating(x, pc)) && s.species?.on?.length) {
     const ends = new Set(speciesTraits(pc, s).filter(a => a.trait.endsIncapacitated).map(a => a.key))
     s.species.on = s.species.on.filter(k => !ends.has(k))
     if (!s.species.on.length) delete s.species.on

@@ -410,7 +410,7 @@ import { conditionIds, conditionName } from '../../conditionList'
         <TokenField :model-value="sb.immunities" :suggestions="[...DAMAGE, NONMAGICAL]" placeholder="Add a damage type…" @update:model-value="v => set('immunities', v)" />
       </div>
       <div class="sf-field"><span class="sf-label">Condition immunities</span>
-        <TokenField :model-value="sb.conditionImmunities" :suggestions="conditionIds.map(conditionName)" placeholder="Add a condition…" @update:model-value="v => set('conditionImmunities', v)" />
+        <TokenField :model-value="sb.conditionImmunities" :suggestions="conditionIds.map(x => conditionName(x))" placeholder="Add a condition…" @update:model-value="v => set('conditionImmunities', v)" />
       </div>
     </section>
 

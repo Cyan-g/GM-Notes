@@ -2,8 +2,8 @@
 // character, and what several steps show (the classes, the scores, the skills already given, the kits taken).
 // Each is worked out only when a step reads it.
 import { computed } from 'vue'
-import { draftPc, finalScores, kitsOf, rules, wizard } from '../wizard'
-import { classEntry } from '../classRules'
+import { draftPc, draftRules, finalScores, kitsOf, rules, wizard } from '../wizard'
+import { classEntry, classOptionsFor } from '../classRules'
 import { speciesGrants } from '../species'
 import { listOptions } from '../store'
 
@@ -11,7 +11,8 @@ export function useDraft() {
   const d = computed(() => wizard.d)
   const r = computed(() => rules(d.value))
   const pc = computed(() => draftPc(d.value))
-  const classes = computed(() => listOptions('class'))
+  // the classes of the draft's rule preset
+  const classes = computed(() => classOptionsFor(draftRules(d.value)))
   /** The class entry picked, for its page under the choices. */
   const classPage = computed(() => classEntry(d.value.cls))
   const scores = computed(() => finalScores(d.value))

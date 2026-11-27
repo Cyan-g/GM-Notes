@@ -3,6 +3,8 @@
 // background, the species or typed by hand, and what the feats add. With guidance: what each method means, which
 // scores the class leans on, and beside each score what it feeds now (ScoreTable: its save and skills, HP, AC,
 // initiative, the spell DC), worked out as the sheet will.
+import { draftRules } from '../../wizard'
+import { className } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, watchEffect } from 'vue'
 import type { Id } from '../../model/types'
@@ -42,7 +44,7 @@ const buy = (a: keyof typeof ABILITY_NAME, by: number) => {
   if (by > 0 && pointsSpent(d.value) - (POINT_COST[d.value.base[a] ?? 8] ?? 0) + POINT_COST[n] > POINTS.value) return
   setBase(a, n)
 }
-const sources = computed(() => bonusSources())
+const sources = computed(() => bonusSources(draftRules()))
 /** The species' increase in words: each race of the chain with its own ("Dwarf: +2 Con · Mountain Dwarf: +2 Str"). */
 const speciesBonusText = computed(() => {
   const chain = [...raceChain(d.value.race, true)].reverse().filter(x => x.fields.abilityIncrease)
@@ -61,7 +63,7 @@ function setBonusFrom(f: typeof wizard.d.bonusFrom) {
 // a source the Ruleset no longer offers: the first one it does
 watchEffect(() => { if (!sources.value.includes(d.value.bonusFrom)) setBonusFrom(sources.value[0]) })
 // the methods the Ruleset offers; a draft on one it no longer offers moves to the first that is
-const methods = computed(() => scoreMethods())
+const methods = computed(() => scoreMethods(draftRules()))
 const METHOD: Record<string, string> = { array: 'Standard array', pointbuy: 'Point buy', typed: 'Typed in' }
 watchEffect(() => { if (!methods.value.includes(d.value.method)) setMethod(methods.value[0]) })
 const LABEL: Record<string, string> = { background: "Background's", species: "Species'", subrace: "Subrace's only", custom: 'Typed in' }
@@ -75,7 +77,7 @@ const priorities = computed(() => {
   if (!d.value.cls || !p.length) return ''
   const names = p.map(a => ABILITY_NAME[a]).join(primary.value.any ? ' or ' : ' and ')
   const why = casting.value && p.includes(casting.value) ? ` (${ABILITY_NAME[casting.value]} is its spellcasting: spell save DC and spell attacks)` : ''
-  return `${d.value.cls}: ${names} first${why}.`
+  return `${className(d.value.cls)}: ${names} first${why}.`
 })
 const bonusLeft = computed(() => d.value.bonusFrom !== 'custom' && !!bonus.value && bonusOpen(bonus.value, d.value.bonusChoice) > 0)
 // ---- the bonus, placed point by point in the table (background's or species'), or typed in ----

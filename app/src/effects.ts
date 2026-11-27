@@ -93,7 +93,7 @@ export function describeEffects(list: GearEffect[]): string[] {
  * Undefined while the rule is off.
  */
 export function loadOf(s: CharacterSheet, t?: GearTotals): { carried: number; capacity: number; state: 'ok' | 'over' | 'encumbered' | 'heavy'; light?: number; heavy?: number; unit: 'lb' | 'slots' } | undefined {
-  const mode = rule('carryingCapacity')
+  const mode = rule('carryingCapacity', s)
   if (mode === 'off') return undefined
   const str = t ? scoreWith(s, 'str', t) : s.abilities.str
   // inventory slots: as many as the Strength score, at least 10

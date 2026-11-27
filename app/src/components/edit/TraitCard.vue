@@ -4,6 +4,7 @@
 // proficiencies, spells), then the parts only a feature has, each shown only when used — the player's choice
 // (TraitChoiceSection), limited uses (TraitUsesSection), a scaling value, a switch, how it's listed on the sheet, its
 // casting ability, extra spell lists — and an Add chip for each one it doesn't use.
+import { classOptions } from '../../classRules'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
 import StepsInput from './StepsInput.vue'
@@ -119,7 +120,7 @@ function dropLists() { listsOpen.value = false; patch({ spellLists: undefined })
       <!-- more spell lists for its class (Magical Secrets) -->
       <TraitSection v-if="showLists" title="Extra spell lists" :summary="(t.spellLists ?? []).join(', ') || 'none picked yet'" @remove="dropLists">
         <p class="small muted">Its class can also take spells from these lists (Magical Secrets).</p>
-        <ProfChips :values="t.spellLists ?? []" :suggest="listOptions('class')" placeholder="Add a class's list…" @change="v => patch({ spellLists: v.length ? v : undefined })" />
+        <ProfChips :values="t.spellLists ?? []" :suggest="classOptions" placeholder="Add a class's list…" @change="v => patch({ spellLists: v.length ? v : undefined })" />
       </TraitSection>
     </template>
 

@@ -15,7 +15,7 @@ import type { Database, Entry, Follow, Id, PlayerShare, Relation } from './model
 import { LISTS, type ListOption } from './model/lists'
 import { mapRefs } from './model/refs'
 import { backupNow, db, listOptions, save, state, touch } from './store'
-import { DATA_VERSION, upgradeEntries } from './migrations'
+import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from './migrations'
 import { finish, stage, tick } from './progress'
 import type { RulesMeta } from './rules'
 import type { TravelMode } from './travel'
@@ -43,7 +43,7 @@ export interface Published {
   /** Names of entries referenced but not shared. */
   names: Record<Id, string>
   /** The ruleset is null when the DM keeps the standard rules (missing in publishes from before it was shared). */
-  world: { calendar: unknown; eventCategories: unknown; today: unknown; rules?: RulesMeta | null; travelModes?: TravelMode[] | null }
+  world: { calendar: unknown; eventCategories: unknown; today: unknown; rules?: RulesMeta | null; currency?: string | null; travelModes?: TravelMode[] | null }
   /** Data path → file name in files/. */
   files: Record<string, string>
   /** The characters among the entries (as NPCs), with the player's world each came from: theirs stays out there. */
@@ -103,7 +103,7 @@ export async function planPublish(since: PublishTarget = 'publish'): Promise<Pub
   const plan = planExport(null, { dmText: false, hidden: false, textLinks: false, skip: ['pc'], exclude: e => playerIndex.value.has(e.id) })!
   // the party, as NPCs for the other players
   const party = partyMembers()
-  plan.entries.push(...party.map(p => partyNpc(p, classText(p, db().meta, id => db().entries[id]?.name) || `Level ${totalLevel(p)}`, partyCampaigns(p))))
+  plan.entries.push(...party.map(p => partyNpc(p, classText(p, id => db().entries[id]?.name) || `Level ${totalLevel(p)}`, partyCampaigns(p))))
   const { entries, names } = outgoingEntries(plan)
   const ids = new Set(entries.map(e => e.id))
   const files: Record<string, string> = {}
@@ -121,7 +121,7 @@ export async function planPublish(since: PublishTarget = 'publish'): Promise<Pub
     published: new Date().toISOString(),
     entries, relations: plan.relations.filter(r => ids.has(r.a) && ids.has(r.b)).map(clone),
     options: Object.fromEntries(LISTS.map(l => [l.key, listOptions(l.key)])),
-    names, world: clone({ calendar: m.calendar, eventCategories: m.eventCategories, today: m.today, rules: m.rules ?? null, travelModes: m.travelModes ?? null }), files,
+    names, world: clone({ calendar: m.calendar, eventCategories: m.eventCategories, today: m.today, rules: m.rules ?? null, currency: m.currency ?? null, travelModes: m.travelModes ?? null }), files,
     party: party.map(p => ({ id: p.id, ...(playerIndex.value.get(p.id) ? { player: playerIndex.value.get(p.id)!.player } : {}) })),
   }
   const removals = Object.fromEntries(Object.entries(m.fromPlayers ?? {}).map(([w, p]) => [w, removalsOf(p)]).filter(([, r]) => r))
@@ -339,9 +339,12 @@ export async function syncNow(): Promise<SyncResult | null> {
     lists[key] = [...clone(opts), ...own]
   }
   d.meta.lists = lists
-  const { rules, travelModes, ...world } = clone(pub.world)
+  const { rules, currency, travelModes, ...world } = clone(pub.world)
   Object.assign(d.meta, world)
   if (rules !== undefined) d.meta.rules = rules ?? undefined
+  // the world's coins (a publish from before data v32 has them on its presets: taken from there)
+  if (currency !== undefined) d.meta.currency = currency ?? undefined
+  else if (rules) { delete d.meta.currency; upgradeRulesTo32({ meta: d.meta, entries: {} } as unknown as Database) }
   if (travelModes !== undefined) d.meta.travelModes = travelModes ?? undefined
 
   d.follow = { worldId: pub.worldId, title: pub.title, published: pub.published, ids: [...newIds], relations: [...pubRel], files: { ...pub.files } }

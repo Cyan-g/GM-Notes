@@ -2,6 +2,7 @@
 // The parts a species trait and each option of its choice share: name, text, effects (as on gear), the proficiencies
 // and languages it grants, and the spells it gives. Only the parts in use show, each as a TraitSection; the others are
 // chips in the Add row at the bottom, which the feature's own parts (TraitsInput: choice, uses…) join through slots.
+import { classOptions } from '../../classRules'
 import TextWithTables from './TextWithTables.vue'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
@@ -134,7 +135,7 @@ function drop(part: 'effects' | 'grants' | 'spells', label: string) {
           <label class="check-chip small" title="The player may swap it for another spell of its level from a class's list (High Elf: a Wizard cantrip)"><input type="checkbox" :checked="!!x.swap" @change="setSpell(i, { swap: ($event.target as HTMLInputElement).checked ? {} : undefined })" /> swappable</label>
           <Dropdown v-if="x.swap" :value="x.swap.classes?.[0] ?? ''" aria-label="For a spell of which list" @change="setSpell(i, { swap: val($event) ? { classes: [val($event)] } : {} })">
             <option value="">any list</option>
-            <option v-for="o in listOptions('class')" :key="o.id" :value="o.id">{{ o.label }} list</option>
+            <option v-for="o in classOptions" :key="o.id" :value="o.id">{{ o.label }} list</option>
           </Dropdown>
         </div>
         <EntryPicker v-if="!byLevel" add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="Add a spell…" @pick="addSpell" />

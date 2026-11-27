@@ -29,7 +29,6 @@ function usersOf(l: ListDef): Map<string, Entry[]> {
       const v = byKey(e.fields)[def.key]
       for (const id of Array.isArray(v) ? v : [v]) add(id, e)
     }
-    if (l.key === 'class' && e.type === 'pc') for (const c of e.fields.classLevels ?? []) add(c.class, e)
     // a weapon that names no mastery of its own has its base weapon's (a longsword: Sap)
     if (l.key === 'weaponMastery' && e.type === 'item' && !e.fields.mastery) add(MASTERY_OF[String(e.fields.baseWeapon ?? '')], e)
     const p = l.sheet && e.type === 'pc' ? e.fields.sheet?.proficiencies : undefined

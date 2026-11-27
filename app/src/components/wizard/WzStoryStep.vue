@@ -3,7 +3,9 @@
 import LinkTextarea from '../edit/LinkTextarea.vue'
 import { computed } from 'vue'
 import { byType, get, playerMode } from '../../store'
-import { defaultCampaigns, wizard } from '../../wizard'
+import { defaultCampaigns, draftRules, wizard } from '../../wizard'
+import { alignmentsFor } from '../../rules'
+import Dropdown from '../Dropdown.vue'
 import ProfChips from '../ProfChips.vue'
 import { useDraft } from '../../composables/useDraft'
 import { inputValue as val } from '../../dom'
@@ -14,12 +16,15 @@ const chosen = computed(() => d.value.campaigns ?? defaultCampaigns())
 /** Every campaign, as on the character's Details card: toggle chips up to 6, else chips plus a box. */
 const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(c => ({ id: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label)))
 const setCampaigns = (ids: string[]) => { wizard.d.campaigns = ids }
+/** The preset's alignments (none: no alignment). */
+const alignments = computed(() => alignmentsFor(draftRules(d.value)))
 </script>
 
 <template>
   <!-- who: the name big, with player and campaign beside it; then looks and story side by side -->
   <div class="wz-who">
     <label class="wz-name"><span>Name</span><input :class="{ 'wz-todo': !d.name.trim() }" :value="d.name" placeholder="The character's name" @input="wizard.d.name = val($event)" /></label>
+    <label v-if="alignments.length" class="wz-player"><span>Alignment</span><Dropdown :value="d.alignment ?? ''" @change="wizard.d.alignment = ($event.target as HTMLSelectElement).value || undefined"><option value="">—</option><option v-for="a in alignments" :key="a" :value="a">{{ a }}</option></Dropdown></label>
     <label v-if="!playerMode" class="wz-player"><span>Player</span><input :value="d.player" @input="wizard.d.player = val($event)" /></label>
     <div class="wz-campaigns"><span>Campaign</span>
       <ProfChips v-if="campaignOptions.length <= 6" :values="chosen" :toggles="campaignOptions" @change="setCampaigns" />

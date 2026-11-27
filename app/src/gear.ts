@@ -2,16 +2,17 @@
 // gearSlots.ts), swapping what's there, holding a versatile weapon in two hands, and the treasury — what the character
 // keeps elsewhere, not carried, weighed or worn. Attunement stays as it is: an item that needs it only works attuned,
 // and putting it in a slot attunes it too while there's an attunement slot free.
+import { needsAttunement } from './items'
 import type { CharacterSheet, InventoryLine } from './model/types'
 import { get } from './store'
-import { rule, ruleNumber } from './rules'
+import { rule, ruleNumber, type RulesFor } from './rules'
 import { setInUse as rawSetInUse } from './sheetData'
 import { isTwoHanded, isVersatile, pickSlot, placeGear, slotsFor, takes, type GearSlot, type PlaceLine } from './gearSlots'
 
 /** Whether the Ruleset limits gear by slot. */
-export const slotsOn = () => rule('gearSlots') === 'on'
+export const slotsOn = (who?: RulesFor) => rule('gearSlots', who) === 'on'
 /** Whether gear in slots weighs nothing and takes no inventory slots (the Ruleset's "Worn gear weight"). */
-export const wornFree = () => slotsOn() && rule('wornWeight') === 'free'
+export const wornFree = (who?: RulesFor) => slotsOn(who) && rule('wornWeight', who) === 'free'
 
 const fieldsOf = (l: InventoryLine) => get(l.item)?.fields
 /** The slots a line's item fits (none: other gear). */
@@ -24,13 +25,13 @@ const placeLine = (l: InventoryLine): PlaceLine | undefined => {
 /** Where the character's equipped lines sit (by their index in the inventory). */
 export const gearPlacement = (s: CharacterSheet | undefined) => placeGear((s?.inventory ?? []).map(placeLine))
 /** Equipped lines that find no free slot (worn but not counted), while gear slots are on. */
-export const overflowOf = (s: CharacterSheet | undefined): Set<number> => (slotsOn() && s ? new Set(gearPlacement(s).overflow) : new Set())
+export const overflowOf = (s: CharacterSheet | undefined): Set<number> => (slotsOn(s) && s ? new Set(gearPlacement(s).overflow) : new Set())
 
 /** Attune a line that needs it, while there's an attunement slot free; why not, otherwise. */
 function attuneIfNeeded(s: CharacterSheet, l: InventoryLine): string {
   const e = get(l.item)
-  if (!e?.fields.attunement || l.attuned) return ''
-  const used = s.inventory.filter(x => x.attuned).length, max = ruleNumber('attunementSlots')
+  if (!e || !needsAttunement(e, s) || l.attuned) return ''
+  const used = s.inventory.filter(x => x.attuned).length, max = ruleNumber('attunementSlots', s)
   if (used >= max) return `${e.name} is equipped but not attuned: all ${max} attunement slots are taken.`
   l.attuned = true
   return ''
@@ -45,7 +46,7 @@ export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attun
   const line = s.inventory[i]
   if (!line) return ''
   const pl: PlaceLine = { twoHands: line.twoHands, fits: fitsOf(line), twoHanded: isTwoHanded(fieldsOf(line)) }
-  if (!slotsOn() || !pl.fits.length) {
+  if (!slotsOn(s) || !pl.fits.length) {
     const j = rawSetInUse(s, i, 'equipped', true)
     return attune ? attuneIfNeeded(s, s.inventory[j]) : ''
   }

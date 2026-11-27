@@ -61,7 +61,7 @@ export interface StatProblem { key: string; text: string; fix: string; apply: (s
 /** The closest condition to a misspelt one ("Grapple4d" → Grappled), if one is close. */
 function closestCondition(w: string): string | undefined {
   const s = w.toLowerCase().replace(/[^a-z]/g, '')
-  return conditionIds.value.map(conditionName).find(c => c.toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
+  return conditionIds.value.map(x => conditionName(x)).find(c => c.toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
 }
 export function statProblems(sb: Statblock): StatProblem[] {
   const out: StatProblem[] = []

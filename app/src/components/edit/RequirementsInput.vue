@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An item's requirements (requirements.ts): minimum scores, classes or any spellcaster, races, skill
 // proficiencies and a note. Empty parts are left out, and nothing at all clears the field.
+import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { Requirements } from '../../model/types'
@@ -24,7 +25,7 @@ function put(patch: Partial<Requirements>) {
 }
 const scores = computed(() => r.value.scores ?? [])
 const setScore = (i: number, patch: Partial<NonNullable<Requirements['scores']>[number]>) => put({ scores: scores.value.map((x, k) => (k === i ? { ...x, ...patch } : x)) })
-const classOptions = computed(() => listOptions('class'))
+
 const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
 </script>
 

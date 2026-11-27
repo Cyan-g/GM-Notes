@@ -1444,6 +1444,17 @@ h1 .icon svg.gi { color: var(--accent); }
 .rs-presets select { width: auto; }
 .rs-actions { display: inline-flex; gap: .6rem; align-items: center; margin-left: auto; }
 .rs-search { width: 100%; margin-bottom: .6rem; }
+.item-preset-stats { margin-top: .8rem; }
+.ips-block { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
+.ips-head { display: flex; align-items: center; gap: .5rem; }
+.ips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .4rem .8rem; margin-top: .3rem; }
+.ips-grid label { display: flex; flex-direction: column; gap: .15rem; }
+.ips-wide { grid-column: 1 / -1; }
+.preset-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.rs-files { flex-basis: 100%; justify-content: flex-end; }
+.rs-naming { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.rs-naming input { width: 18rem; max-width: 100%; }
+.rs-why { flex-basis: 100%; margin: 0; text-align: right; }
 .atk-mastery { font-size: 11px; margin-left: .3rem; }
 .tag-ritual { font-size: 10px; padding: 0 .35rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .atk-sub td, .atk-cantrip td { font-size: 13px; }
@@ -2841,6 +2852,7 @@ select.dd option:is(:hover, :focus-visible)::before {
 .feat-edit .lt-wrap { grid-column: 1 / -1; }
 .rs-number { display: flex; align-items: center; gap: .6rem; margin-top: .4rem; }
 .rs-number input { width: 6rem; }
+.rs-number input[type=text] { width: 24rem; max-width: 100%; }
 
 /* ---- a feature on its Edit page (TraitsInput, TraitOptionFields, TraitSection) ---- */
 .fhead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0 .4rem; }

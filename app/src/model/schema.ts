@@ -261,6 +261,8 @@ export const SCHEMA = [
       { key: 'mastery', label: 'Mastery', kind: 'select', options: MASTERIES, list: 'weaponMastery', when: W, group: 'Weapon' },
       { key: 'traits', label: 'Properties', kind: 'list', options: [], list: 'ingredientProperty', when: ING, group: 'Ingredient' },
       { key: 'armorType', label: 'Armor type', kind: 'select', options: ARMOR_TYPES, fixed: ARMOR_TYPES, when: A, group: 'Armor' },
+      // a magic armor's plain one (Wraith Chain: Mithral Chainmail): training in that armor covers this one too
+      { key: 'baseArmor', label: 'Base armor', kind: 'ref', to: ['item'], pick: { field: 'kind', is: ['Armor'] }, when: A, group: 'Armor' },
       // A number (data version 31; text before): body armor's base AC, to which the armor type adds Dex (light: all,
       // medium: up to 2, heavy: none), or what a shield adds.
       { key: 'armorClass', label: 'Armor class', kind: 'number', when: A, group: 'Armor' },

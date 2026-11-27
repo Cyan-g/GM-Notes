@@ -274,6 +274,15 @@ export const RULES: RuleDef[] = [
     default: '2024', keywords: 'shield armor class ac proficiency untrained',
   },
   {
+    id: 'armorStrength', group: 'Equipment', label: 'Armor Strength requirements',
+    text: 'Whether an armor’s Strength requirement counts (5e: Chain Mail STR 13, Plate STR 15). Shadowdark armor asks for none.',
+    options: [
+      { id: 'on', label: 'They count', text: 'The sheet says when the Strength is too low, and heavy armor worn without it costs 10 ft of speed.' },
+      { id: 'off', label: 'None', text: 'Armor asks for no Strength score (Shadowdark).' },
+    ],
+    default: 'on', keywords: 'armor strength requirement heavy speed str shadowdark',
+  },
+  {
     id: 'restLength', group: 'Resting', label: 'Rest lengths',
     text: 'How long a short and a long rest take.',
     options: [

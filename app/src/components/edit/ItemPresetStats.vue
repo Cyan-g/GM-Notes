@@ -23,7 +23,8 @@ const addable = computed(() => presets.value.filter(p => !blocks.value[p.id]))
 
 function put(id: string, patch: Partial<PresetStats>) {
   const next = { ...blocks.value, [id]: { ...(blocks.value[id] ?? {}), ...patch } }
-  for (const k of Object.keys(next[id]) as (keyof PresetStats)[]) if (next[id][k] === undefined || next[id][k] === '' || (Array.isArray(next[id][k]) && !(next[id][k] as unknown[]).length)) delete next[id][k]
+  // what was just emptied goes back to "as above"; an empty Properties list set before (none here) stays
+  for (const k of Object.keys(patch) as (keyof PresetStats)[]) if (next[id][k] === undefined || next[id][k] === '' || (Array.isArray(next[id][k]) && !(next[id][k] as unknown[]).length)) delete next[id][k]
   props.entry.fields.presetStats = next
   changed(props.entry)
 }
@@ -53,11 +54,14 @@ const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || unde
         <template v-if="kind === 'Weapon'">
           <label>Damage <input :value="b.damage ?? ''" :placeholder="String(entry.fields.damage ?? '')" @change="put(String(id), { damage: text($event) })" /></label>
           <label>Range <input :value="b.range ?? ''" :placeholder="String(entry.fields.range ?? '')" @change="put(String(id), { range: text($event) })" /></label>
-          <div class="ips-wide"><span>Properties</span><ProfChips :values="b.properties ?? []" :suggest="listOptions('weaponProperty')" placeholder="as above; add one to replace them…" @change="v => put(String(id), { properties: v })" /></div>
+          <div class="ips-wide"><span>Properties</span><ProfChips :values="b.properties ?? []" :suggest="listOptions('weaponProperty')" placeholder="as above; add one to replace them…" @change="v => put(String(id), { properties: v })" />
+            <small v-if="Array.isArray(b.properties) && !b.properties.length" class="muted">none under this preset</small></div>
         </template>
         <label>Value <MoneyInput :model-value="b.value" @update:model-value="v => put(String(id), { value: v ?? undefined })" /></label>
         <label>Weight <input type="number" min="0" step="0.1" :value="b.weight ?? ''" :placeholder="String(entry.fields.weight ?? '')" @change="put(String(id), { weight: num($event) })" /></label>
         <label>Inventory slots <input type="number" min="0" step="1" :value="b.slots ?? ''" :placeholder="String(entry.fields.slots ?? '')" @change="put(String(id), { slots: num($event) })" /></label>
+        <!-- what it does under this preset, shown to its characters in place of the short description above -->
+        <label class="ips-wide">Description <textarea rows="2" :value="b.summary ?? ''" placeholder="as above" @change="put(String(id), { summary: text($event) })" /></label>
       </div>
     </div>
     <label v-if="addable.length" class="ips-add">

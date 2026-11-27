@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { byType, get, listOptions } from '../store'
+import { armorItemOptions } from '../items'
 import { attacks, castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
 import { sheetOrBlank } from '../sheetData'
 import { ORD, critDamage, mod, profBonus, signed, type Ability } from '../model/dnd'
@@ -134,7 +135,7 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
 
     <h3>Proficiencies &amp; languages</h3>
     <div class="cs-profs">
-      <ProfChips label="Armor" :values="profs.armor" :toggles="armorTypes" disabled />
+      <ProfChips label="Armor" :values="profs.armor" :toggles="armorTypes" :suggest="armorItemOptions()" disabled />
       <ProfChips label="Weapons" :values="profs.weapons" :toggles="listOptions('item.weaponCategory')" :suggest="listOptions('item.baseWeapon')" disabled />
       <ProfChips label="Tools" :values="profs.tools" :suggest="tools" disabled />
       <ProfChips label="Languages" :values="profs.languages" :suggest="listOptions('language')" disabled />

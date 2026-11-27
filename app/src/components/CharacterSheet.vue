@@ -26,7 +26,7 @@ import { profsToEdit, sheetOrBlank, sheetToEdit } from '../sheetData'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { ABILITIES, ABILITY_NAME, SKILLS, concentrationDc, dieSize, mod, profBonus, signed, type Ability } from '../model/dnd'
 import { advOf, breakdown, concentrationAdv, deathSaveAdv, gearTotals, scoreBreakdown, scoreWith, sum, type Part } from '../effects'
-import { chargesLeft, setCharges, type RegainRoll } from '../items'
+import { armorItemOptions, chargesLeft, setCharges, type RegainRoll } from '../items'
 import ProfChips from './ProfChips.vue'
 import ItemModal from './ItemModal.vue'
 import GearToggles from './GearToggles.vue'
@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
         <template v-if="build">
         <h4>Proficiencies &amp; languages</h4>
         <div class="cs-profs">
-          <ProfChips label="Armor" :values="profs.armor" :given="givenOf('armor')" :toggles="armorTypes" :disabled="locked" @change="setProfs('armor', $event)" />
+          <ProfChips label="Armor" :values="profs.armor" :given="givenOf('armor')" :toggles="armorTypes" :suggest="armorItemOptions()" placeholder="Add an armor…" :disabled="locked" @change="setProfs('armor', $event)" />
           <ProfChips label="Weapons" :values="profs.weapons" :given="givenOf('weapon')" :toggles="listOptions('item.weaponCategory')" :suggest="listOptions('item.baseWeapon')" placeholder="Add a weapon…" :disabled="locked" @change="setProfs('weapons', $event)" />
           <ProfChips label="Tools" :values="profs.tools" :given="givenOf('tool')" :suggest="tools" placeholder="Add a tool…" :disabled="locked" @change="setProfs('tools', $event)" />
           <ProfChips label="Languages" :values="profs.languages" :given="givenOf('language')" :suggest="listOptions('language')" :create="newLanguage" placeholder="Add a language…" :disabled="locked" @change="setProfs('languages', $event)" />

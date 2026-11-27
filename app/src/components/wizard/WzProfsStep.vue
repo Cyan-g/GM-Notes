@@ -11,6 +11,7 @@ import { languageRule, pickedLanguages, wizard } from '../../wizard'
 import { ABILITY_KEYS, ABILITY_NAME, ABILITY_SHORT, SKILLS, ABILITY_UPPER } from '../../model/dnd'
 import { grantOptions, isToolKind } from '../../species'
 import { entries, listOptions } from '../../store'
+import { armorTrainingLabel } from '../../items'
 import { useDraft } from '../../composables/useDraft'
 import { inputNumber as num } from '../../dom'
 import ProfChips from '../ProfChips.vue'
@@ -68,7 +69,7 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
 <template>
   <template v-if="r">
     <p class="small"><b>From the class:</b> saves {{ r.saves.map(a => ABILITY_NAME[a]).join(' and ') }};
-      armor {{ r.armor.join(', ') || 'none' }}; weapons {{ r.weapons.join(', ') }}<template v-if="r.tools.length">; {{ r.tools.join(', ') }}</template>.</p>
+      armor {{ r.armor.map(armorTrainingLabel).join(', ') || 'none' }}; weapons {{ r.weapons.join(', ') }}<template v-if="r.tools.length">; {{ r.tools.join(', ') }}</template>.</p>
   </template>
   <template v-else-if="d.cls">
     <div class="wz-row"><span>Saving throws</span>

@@ -64,7 +64,8 @@ export function categoryOf(weapon: string): 'Simple' | 'Martial' | undefined {
 }
 
 /**
- * Whether a character is proficient with an item: a weapon by its category or its base weapon, armor by its type,
+ * Whether a character is proficient with an item: a weapon by its category or its base weapon, armor by its type or
+ * by the armor itself (or the plain armor it's made from),
  * a Tool item by being that tool. Undefined when the item needs no proficiency or doesn't say which it needs.
  */
 export function proficientWith(s: CharacterSheet | undefined, e: Entry): boolean | undefined {
@@ -76,6 +77,9 @@ export function proficientWith(s: CharacterSheet | undefined, e: Entry): boolean
     return p.weapons.includes(cat) || (!!base && p.weapons.includes(base))
   }
   if (e.fields.kind === 'Armor') {
+    // training in this armor itself, or in the plain armor it's made from (Shadowdark's thief: only leather and mithral)
+    const base = e.fields.baseArmor as string | undefined
+    if (p.armor.includes(e.id) || (base && p.armor.includes(base))) return true
     const t = e.fields.armorType
     return !t || t === 'Clothing' ? undefined : p.armor.includes(t)
   }

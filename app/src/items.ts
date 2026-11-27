@@ -67,6 +67,15 @@ export const isWeaponOrArmor = (item: Entry) => ['Weapon', 'Armor'].includes(Str
 export const isWearable = (item: Entry) => isWeaponOrArmor(item) || !!item.fields.attunement
   || !!(effectsOf(item).length || spellsOf(item).length || item.fields.charges)
 
+// ---- armor training by the armor itself (a Shadowdark thief: leather armor and mithral chainmail) ----
+/** The world's plain armor (not magical, no base armor of its own), as options beside the armor types. */
+export function armorItemOptions(): { id: string; label: string }[] {
+  return (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Armor' && !e.fields.magical && !e.fields.baseArmor && ['Light', 'Medium', 'Heavy', 'Shield'].includes(String(e.fields.armorType ?? '')))
+    .map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
+}
+/** An armor training in words: a type ("Light") or an armor's name. */
+export const armorTrainingLabel = (x: string) => get(x)?.name ?? x
+
 // ---- an item under a character's rule preset ----
 /** The item as a character of a preset sees it: its numbers for that preset where it has some (presetStats). */
 export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
@@ -77,8 +86,9 @@ export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
 }
 /** An item's preset numbers in words, for its page ("Shadowdark: AC 13, 2 slots"). */
 export function presetStatsText(v: Record<string, PresetStats> | undefined): string {
-  return Object.entries(v ?? {}).map(([id, b]) => {
-    const parts = [b.armorClass != null && `AC ${b.armorClass}`, b.armorType, b.stealthDis && 'stealth disadvantage', b.damage, b.range, b.properties?.join(', '),
+  // a block with only a description has no numbers to list (the item card shows its text)
+  return Object.entries(v ?? {}).filter(([, b]) => Object.keys(b).some(k => k !== 'summary')).map(([id, b]) => {
+    const parts = [b.armorClass != null && `AC ${b.armorClass}`, b.armorType, b.stealthDis && 'stealth disadvantage', b.damage, b.range, b.properties && (b.properties.length ? b.properties.join(', ') : 'no properties'),
       b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
     return `${presets.value.find(p => p.id === id)?.name ?? id}: ${parts.join(', ') || 'as it is'}`
   }).join(' · ')

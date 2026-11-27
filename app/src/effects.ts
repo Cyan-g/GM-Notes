@@ -350,7 +350,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   for (const { item } of itemsInUse(s)) {
     if (item.fields.stealthDis) (t.skillAdv.Stealth ??= []).push({ mode: 'dis', from: item.name })
     for (const x of requirementsOf(item)?.scores ?? []) {
-      if (isHeavyStrength(item, x.ability) && scoreWith(s!, 'str', t) < x.min) t.speed.push({ label: `${item.name} (needs STR ${x.min})`, n: -10 })
+      if (isHeavyStrength(item, x.ability) && rule('armorStrength', s) !== 'off' && scoreWith(s!, 'str', t) < x.min) t.speed.push({ label: `${item.name} (needs STR ${x.min})`, n: -10 })
     }
   }
   return t

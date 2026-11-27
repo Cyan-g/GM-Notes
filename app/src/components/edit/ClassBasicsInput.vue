@@ -14,6 +14,7 @@ import { entries, get, listOptions } from '../../store'
 import { itemNamed } from '../../lookup'
 import { isToolKind } from '../../species'
 import ProfChips from '../ProfChips.vue'
+import { armorItemOptions } from '../../items'
 import ClassKitsInput from './ClassKitsInput.vue'
 import { SKILLS, ABILITY_KEYS, ABILITY_NAME, ABILITY_UPPER } from '../../model/dnd'
 
@@ -42,6 +43,7 @@ const CASTERS: { id: NonNullable<ClassBasics['caster']>; label: string }[] = [
 ]
 // the world's armor types, weapon categories and weapons (the Lists page)
 const ARMOR = computed(() => listOptions('item.armorType').map(o => o.id))
+const ARMOR_TOGGLES = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
 const WEAPONS = computed(() => listOptions('item.weaponCategory').map(o => o.id))
 const WEAPON_TOGGLES = computed(() => listOptions('item.weaponCategory').map(o => ({ id: o.id, label: `${o.label} weapons` })))
 /** Single weapons a class can be proficient with (a Rogue's Rapier), besides Simple and Martial ones. */
@@ -101,7 +103,8 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : base.value[k] !== undefined ? 's
 
     <h4>Proficiencies <span class="cb-tag" :class="isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor')">{{ isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor') }}</span>
       <button v-if="isOwn('armor') || isOwn('weapons') || isOwn('tools')" type="button" class="link-btn small" @click="reset('armor'); reset('weapons'); reset('tools')">Reset</button></h4>
-    <div class="cb-line"><span class="muted small">Armor</span><div class="chip-toggles"><button class="chip-toggle" v-for="x in ARMOR" :key="x" type="button" :class="{ on: cur.armor?.includes(x) }" @click="set('armor', toggle(cur.armor, x))">{{ x }}</button></div></div>
+    <!-- the armor types, or single armors (a Shadowdark thief: leather armor and mithral chainmail) -->
+    <div class="cb-line"><span class="muted small">Armor</span><ProfChips :values="cur.armor ?? []" :toggles="ARMOR_TOGGLES" :suggest="armorItemOptions()" placeholder="Add an armor…" @change="v => set('armor', v)" /></div>
     <div class="cb-line"><span class="muted small">Weapons</span><ProfChips :values="cur.weapons ?? []" :toggles="WEAPON_TOGGLES" :suggest="WEAPON_NAMES" :create="(x: string) => x" placeholder="Add a weapon…" @change="v => set('weapons', v)" /></div>
     <div class="cb-line"><span class="muted small">Tools</span><ProfChips :values="toolIds(cur.tools)" :suggest="toolItems" :create="(x: string) => x" placeholder="Add a tool…" @change="v => set('tools', v)" /></div>
 

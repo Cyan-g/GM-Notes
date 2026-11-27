@@ -183,8 +183,11 @@ export interface SpellRoll {
 /** An item's numbers under one rule preset, where they differ from its own (items.ts itemFor). */
 export interface PresetStats {
   armorClass?: number; armorType?: string; stealthDis?: boolean
+  /** An empty list: no properties under this preset (Shadowdark's longsword), where none means "as the item's". */
   damage?: string; range?: string; properties?: string[]
   value?: Copper; weight?: number; slots?: number
+  /** What it does under this preset, in place of the item's short description (Shadowdark's oil: 1d4 fire, 4 rounds). */
+  summary?: string
 }
 /** One of a character's classes: an option of the "class" list, its level, a subclass entry, a hit die for a class without a standard one. */
 export interface ClassLine { class: string; level: number; subclass?: Id; die?: string }

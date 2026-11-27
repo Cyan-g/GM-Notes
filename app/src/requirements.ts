@@ -5,6 +5,7 @@
 import { className } from './classRules'
 import type { CharacterSheet, Entry, Id, Requirements } from './model/types'
 import { get } from './store'
+import { rule } from './rules'
 import { classesOf } from './model/classes'
 import { ABILITY_UPPER } from './model/dnd'
 import { raceChain, speciesGrants, speciesSkills } from './species'
@@ -67,7 +68,9 @@ export function unmet(pc: Entry, s: CharacterSheet, e: Entry, score: (a: string)
   }
   const r = requirementsOf(e)
   if (!r) return out
-  const low = (r.scores ?? []).filter(x => !isHeavyStrength(e, x.ability) && score(x.ability) < x.min)
+  // an armor's Strength counts only under rules that have it (not Shadowdark); heavy armor's costs speed instead (effects.ts)
+  const armorStr = (x: { ability: string }) => e.fields.kind === 'Armor' && x.ability === 'str' && rule('armorStrength', pc) === 'off'
+  const low = (r.scores ?? []).filter(x => !isHeavyStrength(e, x.ability) && !armorStr(x) && score(x.ability) < x.min)
   // "Strength or Dexterity 13": one of them is enough
   if (r.anyScore && (r.scores?.length ?? 0) > 1) { if (low.length === r.scores!.length) out.push(`needs ${orList(r.scores!.map(x => `${ABILITY_SHORT[x.ability] ?? x.ability} ${x.min}`))}`) }
   else for (const x of low) out.push(`needs ${ABILITY_SHORT[x.ability] ?? x.ability} ${x.min} (has ${score(x.ability)})`)

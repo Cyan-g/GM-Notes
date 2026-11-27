@@ -8,6 +8,7 @@ import type { Entry, Trait } from '../model/types'
 import { basicsOf, ownBasics } from '../classRules'
 import { classSlotsAt } from '../slots'
 import { byType, get, playerMode, state } from '../store'
+import { armorTrainingLabel } from '../items'
 import { traitsOf } from '../model/traits'
 import { ABILITY_SHORT, ORD, profBonus } from '../model/dnd'
 import { newBlankEntry } from '../ui'
@@ -29,7 +30,7 @@ const noPb = computed(() => (tags.value.length ? tags.value : [undefined]).every
 const basicsLine = computed(() => [
   `Hit die ${b.value.hitDie}`,
   b.value.saves?.length && `Saves ${b.value.saves.map(a => ABILITY_SHORT[a]).join(', ')}`,
-  b.value.armor?.length && `Armor ${b.value.armor.join(', ')}`,
+  b.value.armor?.length && `Armor ${b.value.armor.map(armorTrainingLabel).join(', ')}`,
   b.value.weapons?.length && `Weapons ${b.value.weapons.join(', ')}`,
   b.value.tools?.length && `Tools ${b.value.tools.map(t => get(t)?.name ?? t).join(', ')}`,
   !!b.value.skills?.count && `Skills: ${b.value.skills.count} ${b.value.skills.from.length ? `from ${b.value.skills.from.join(', ')}` : 'of any'}`,

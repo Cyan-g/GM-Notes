@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // A magic-item style card: what it is, what it does, what it's worth.
 import { presetStatsText } from '../items'
+import { presets } from '../rules'
+import type { PresetStats } from '../model/types'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { describe } from '../describe'
@@ -21,6 +23,10 @@ import { itemNamed } from '../lookup'
 
 const props = defineProps<{ e: Entry; /** On its own page, under the kind badge. */ inPage?: boolean }>()
 const f = computed(() => props.e.fields)
+/** What it does under other presets, where their block says (Shadowdark's oil), unless it's the text shown already. */
+const presetTexts = computed(() => Object.entries((f.value.presetStats ?? {}) as Record<string, PresetStats>)
+  .filter(([, b]) => b.summary && b.summary !== f.value.summary)
+  .map(([id, b]) => ({ id, name: presets.value.find(p => p.id === id)?.name ?? id, text: String(b.summary) })))
 /** A choice field's value as its option's label. */
 /** Its damage, or its base weapon's (a +1 Longsword written without its own dice). */
 const damage = computed(() => f.value.damage || (f.value.kind === 'Weapon' && f.value.baseWeapon ? itemNamed(String(f.value.baseWeapon))?.fields.damage : undefined))
@@ -71,6 +77,7 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
         <!-- a DM-only part of the description shows as its own block (players' copies never have it) -->
         <div v-if="f.summary && hasSecrets(String(f.summary))" class="ic-summary field-md" v-html="renderMarkdown(String(f.summary))" />
         <p v-else-if="f.summary" class="ic-summary" v-html="renderInline(f.summary)" />
+        <p v-for="t in presetTexts" :key="t.id" class="ic-summary ic-preset-text"><b>{{ t.name }}.</b> <span v-html="renderInline(t.text)" /></p>
         <p v-if="f.effect" class="ic-effect"><b>Effect.</b> <span v-html="renderInline(f.effect)" /></p>
         <div v-if="propList.length" class="chips"><span v-for="p in propList" :key="p.id" class="chip" :class="{ tip: 'note' in p && p.note }" :data-tip="'note' in p ? p.note : undefined">{{ p.label }}</span></div>
         <!-- What it does while in use: its effects, then the spells it casts, one per line. -->

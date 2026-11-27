@@ -12,6 +12,8 @@ export interface Storage {
   remove(path: string): Promise<void>
   /** A URL an <img> can show. */
   fileUrl(path: string): Promise<string | null>
+  /** A URL of the picture scaled down to about `width` pixels, for small tiles (the picture itself where there are no previews). */
+  previewUrl?(path: string, width: number): Promise<string | null>
 }
 
 // ---------- dev server (npm run dev) ----------

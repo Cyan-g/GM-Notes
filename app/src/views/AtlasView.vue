@@ -123,7 +123,7 @@ const seat = (o: Entry) => o.fields.seat
         <h3>Maps <span class="muted small">{{ maps.length }}</span></h3>
         <div class="map-gallery">
           <a v-for="m in maps" :key="m.p.id" class="map-tile" :href="hrefMap(m.p.id)" :title="`Open the map of ${m.p.name}`">
-            <DataImage v-if="m.p.fields.map" :path="m.p.fields.map" :alt="m.p.name" />
+            <DataImage v-if="m.p.fields.map" :path="m.p.fields.map" :alt="m.p.name" :preview="480" />
             <span v-else class="map-tile-none muted small">no picture</span>
             <span class="map-tile-text">
               <b>{{ m.p.name }}</b>

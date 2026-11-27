@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('dndesk', {
   read: (root, rel) => ipcRenderer.invoke('fs:read', root, rel),
+  previewRead: (root, rel, width) => ipcRenderer.invoke('fs:preview-read', root, rel, width),
+  previewWrite: (root, rel, width, bytes) => ipcRenderer.invoke('fs:preview-write', root, rel, width, bytes),
   write: (root, rel, bytes) => ipcRenderer.invoke('fs:write', root, rel, bytes),
   list: (root, rel) => ipcRenderer.invoke('fs:list', root, rel),
   remove: (root, rel) => ipcRenderer.invoke('fs:remove', root, rel),

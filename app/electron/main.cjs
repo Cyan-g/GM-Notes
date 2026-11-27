@@ -79,7 +79,30 @@ ipcMain.handle('fs:read', async (_e, root, rel) => {
   // A followed world comes from the DM's live session while it can be reached, else from the shared folder.
   if (root === 'shared') { const b = await live.read(String(rel)); if (b !== undefined) return b }
   const f = inside(root, rel)
-  try { return fs.readFileSync(f) } catch (err) { if (err.code === 'ENOENT') return null; throw err }
+  // read without blocking: a big picture on a slow drive (a USB stick) would otherwise freeze the whole app meanwhile
+  try { return await fs.promises.readFile(f) } catch (err) { if (err.code === 'ENOENT') return null; throw err }
+})
+// Small previews of big pictures (the Atlas's map tiles), made by the page and kept on this computer, in the app's own
+// folder: never in the world, so nothing is written to its drive or synced. Named by the picture's path, size and
+// date, so a changed picture gets a new one. Only for the world's own data folder.
+async function previewFile(root, rel, width) {
+  if (root !== 'data') return null
+  const f = inside(root, rel)
+  const st = await fs.promises.stat(f).catch(() => null)
+  if (!st) return null
+  const key = crypto.createHash('sha1').update(`${f}|${st.size}|${st.mtimeMs}|${Number(width)}`).digest('hex')
+  return path.join(app.getPath('userData'), 'previews', `${key}.webp`)
+}
+ipcMain.handle('fs:preview-read', async (_e, root, rel, width) => {
+  const p = await previewFile(root, rel, width)
+  return p ? fs.promises.readFile(p).catch(() => null) : null
+})
+ipcMain.handle('fs:preview-write', async (_e, root, rel, width, bytes) => {
+  const p = await previewFile(root, rel, width)
+  if (!p) return false
+  await fs.promises.mkdir(path.dirname(p), { recursive: true })
+  await fs.promises.writeFile(p, Buffer.from(bytes))
+  return true
 })
 ipcMain.handle('fs:write', async (_e, root, rel, bytes) => {
   const f = inside(root, rel)

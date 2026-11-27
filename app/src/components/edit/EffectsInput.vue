@@ -30,7 +30,7 @@ function put(i: number, patch: Partial<GearEffect>) {
   const k = kindOf(f)
   for (const [n, key] of Object.entries(FIELD_OF) as [EffectNeed, keyof GearEffect][]) if (!k?.needs?.some(x => FIELD_OF[x] === key)) delete f[key]
   if (!k?.canSet) { delete f.set; delete f.force }
-  if (f.on !== 'spellDamage') delete f.picked
+  if (!['spellDamage', 'spellAdv', 'attack', 'damage', 'ac'].includes(f.on)) delete f.picked
   if (k?.noValue) delete f.value
   // spell damage often adds only an ability (Agonizing Blast: + CHA), so it starts without a number
   else if (f.value == null && f.on !== 'spellDamage') f.value = f.on === 'sense' ? 60 : f.set ? 19 : 1
@@ -78,6 +78,8 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       <EntryPicker v-if="needs(f, 'spell') && !f.picked" class="effect-spell" :model-value="f.spell ?? null" :types="['spell']" no-create placeholder="any spell" @update:model-value="v => put(i, { spell: v ?? undefined })" />
       <!-- in an option with a "one they have" spell choice: the spell the player picks there (Agonizing Blast's cantrip) -->
       <label v-if="needs(f, 'spell')" class="check-chip small effect-check" title="The spell the player picks with this option (add a spell choice 'one they have' to the option)"><input type="checkbox" :checked="!!f.picked" @change="put(i, { picked: ($event.target as HTMLInputElement).checked || undefined, spell: undefined })" /> the picked spell</label>
+      <!-- with a weapon or armor choice: only the weapon type or armor picked there (Weapon Mastery, a talent's armor) -->
+      <label v-if="['attack', 'damage', 'ac'].includes(f.on)" class="check-chip small effect-check" :title="f.on === 'ac' ? 'Only while the armor picked with it is worn (add a choice of armor)' : 'Only with the weapon type picked with it (add a choice of weapon types)'"><input type="checkbox" :checked="!!f.picked" @change="put(i, { picked: ($event.target as HTMLInputElement).checked || undefined })" /> {{ f.on === 'ac' ? 'the picked armor' : 'the picked weapon' }}</label>
       <input v-if="needs(f, 'dice')" class="effect-value" :value="f.dice ?? ''" placeholder="2 or 1d6" aria-label="Extra damage" @change="put(i, { dice: val($event).trim() })" />
       <Dropdown compact v-if="needs(f, 'type')" :value="f.type ?? ''" aria-label="Damage type" @change="put(i, { type: val($event) || undefined })">
         <option value="">—</option>

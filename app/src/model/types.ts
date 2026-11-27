@@ -84,8 +84,10 @@ export interface GearEffect {
     | 'halfProf' | 'spellDamage' | 'initiativeAdv' | 'cantrips' | 'restInspiration'
     // weapon attacks score a critical hit on this roll or higher (Champion: 19, then 18)
     | 'critRange'
-    // one more pick of a feature's choice, by the feature's name in `text` (a Human's extra talent)
-    | 'choicePicks'
+    // one more pick of a feature's choice, by the feature's name in `text` (a Human's extra talent); gear slots (a
+    // Fighter's Hauler: the CON modifier, if positive); spells known of any tier (a check caster's extra spell);
+    // advantage on casting a spell (the one picked with it)
+    | 'choicePicks' | 'carrySlots' | 'spellsKnown' | 'spellAdv'
   value?: number
   set?: boolean
   force?: boolean
@@ -106,6 +108,10 @@ export interface GearEffect {
   emptyDice?: string
   /** `spellDamage`: only this spell's damage (else every spell's of `type`, or every spell's). */
   spell?: Id
+  /** Attack and damage: only with these base weapons; AC: only while one of these armor items is worn (what a weapon
+   * or armor choice picked, for an effect marked `picked`: Weapon Mastery, a talent's armor). */
+  weapons?: string[]
+  armors?: Id[]
   /** `spellDamage` in a choice's option: the spell the player picked with that option (its "one they have" spell
    * choice: Agonizing Blast's cantrip) instead of a set one. */
   picked?: boolean
@@ -415,7 +421,7 @@ export interface TraitOption {
  * world's spells that match `spell`.
  */
 export interface TraitChoice {
-  kind: 'skill' | 'language' | 'tool' | 'skillTool' | 'option' | 'expertise' | 'feat' | 'mastery' | 'spell'
+  kind: 'skill' | 'language' | 'tool' | 'skillTool' | 'option' | 'expertise' | 'feat' | 'mastery' | 'spell' | 'weapon' | 'armor'
   /** What it's called when it comes with an option ("Cantrips"); the option's name goes before it. */
   label?: string
   /** For a spell choice: which spells (any class's list, if `classes` is empty), and how the picked ones are cast. */

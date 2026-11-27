@@ -343,6 +343,9 @@ const byChecks = computed(() => checkLines.value.length > 0 && checkLines.value.
 /** Spells known per tier now, by the classes' tables (index 0 is tier 1). */
 const tierMax = computed(() => [0, 1, 2, 3, 4].map(i => checkLines.value.reduce((n, l) => n + (knownTiersAt(l.class, l.level)[i] ?? 0), 0)))
 const tierHave = (t: number) => book.value.known.filter(id => { const e = get(id); return e?.type === 'spell' && spellLevel(e) === t }).length
+/** More spells known of any tier (a talent's), and the spells cast with advantage (a talent's pick). */
+const extraKnown = computed(() => (owner.value ? sum(gearTotals(sheetOf(owner.value)).spellsKnown) : 0))
+const advSpells = computed(() => new Set(owner.value ? gearTotals(sheetOf(owner.value)).spellAdv.map(x => x.spell) : []))
 /** What each natural 1 rolls on: the classes' mishap or penance entries. */
 const mishaps = computed(() => [...new Set(checkLines.value.map(l => basicsOf(l.class).mishap).filter((x): x is Id => !!x))])
 const isLost = (id: Id) => !!book.value.lost?.includes(id)
@@ -441,7 +444,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
           <label><span>Save DC</span><input type="number" :value="book.saveDC" @change="setNum('saveDC', ($event.target as HTMLInputElement).value)" /></label>
         </template>
         <label v-if="!byChecks"><span>Prepared</span><b v-flash.neutral="preparedCount" :class="{ over: full }">{{ preparedCount }}</b> / <input type="number" min="0" :value="book.preparedMax" :placeholder="preparedLimit != null ? String(preparedLimit) : ''" @change="setNum('preparedMax', ($event.target as HTMLInputElement).value)" /></label>
-        <label v-if="byChecks" class="sbk-focus" title="Spells known by tier, as the class's table has them at this level"><span>Known</span><span><template v-for="t in [1, 2, 3, 4, 5]" :key="t"><template v-if="tierMax[t - 1] || tierHave(t)"><b :class="{ over: tierHave(t) > tierMax[t - 1] }">Tier {{ t }}: {{ tierHave(t) }}/{{ tierMax[t - 1] }}</b>{{ ' ' }}</template></template></span></label>
+        <label v-if="byChecks" class="sbk-focus" title="Spells known by tier, as the class's table has them at this level"><span>Known</span><span><template v-for="t in [1, 2, 3, 4, 5]" :key="t"><template v-if="tierMax[t - 1] || tierHave(t)"><b :class="{ over: tierHave(t) > tierMax[t - 1] && [1, 2, 3, 4, 5].reduce((n, x) => n + Math.max(0, tierHave(x) - tierMax[x - 1]), 0) > extraKnown }">Tier {{ t }}: {{ tierHave(t) }}/{{ tierMax[t - 1] }}</b>{{ ' ' }}</template></template><b v-if="extraKnown" title="Spells known of any tier the character knows, from talents">+ {{ extraKnown }} of any tier</b></span></label>
         <label v-if="cantripsMax && !byChecks"><span>Cantrips</span><b :class="{ over: cantripsKnown > cantripsMax }">{{ cantripsKnown }}</b> / {{ cantripsMax }}</label>
         <!-- the focus the classes can use instead of materials without a cost, and the ones carried -->
         <label v-if="focusTypes.length" class="sbk-focus"><span>Focus</span><b class="tip" :class="{ muted: !focuses.length }" :data-tip="`${focusTypes.map(focusWords).join(' or ')} (or a component pouch): held instead of a spell's materials that have no cost`">{{ focuses.length ? focuses.map(x => x.name).join(', ') : `no ${focusTypes.map(focusWords).join(' or ')}` }}</b></label>
@@ -518,7 +521,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
               <td class="sbk-actions">
                 <span v-if="freeKnown.has(e.id)" class="muted small" :title="`In the spellbook for free, from ${freeKnown.get(e.id)}`">{{ freeKnown.get(e.id) }}</span>
                 <template v-if="byChecks">
-                  <span class="small" :class="{ muted: isLost(e.id) }" :title="`Spellcasting check: d20 ${fromSheet ? (fromSheet.attack >= 0 ? '+' : '') + fromSheet.attack : ''} against ${10 + spellLevel(e)}`">DC {{ 10 + spellLevel(e) }}</span>
+                  <span class="small" :class="{ muted: isLost(e.id) }" :title="`Spellcasting check: d20 ${fromSheet ? (fromSheet.attack >= 0 ? '+' : '') + fromSheet.attack : ''} against ${10 + spellLevel(e)}${advSpells.has(e.id) ? ', with advantage' : ''}`">DC {{ 10 + spellLevel(e) }}<template v-if="advSpells.has(e.id)"> adv.</template></span>
                   <button class="chip-btn small" :class="{ on: isLost(e.id) }" :aria-pressed="isLost(e.id)" :title="isLost(e.id) ? 'Lost to a failed check: back after a long rest. Click if it came back' : 'Mark it lost: the check failed (back after a long rest)'" @click="toggleLost(e.id)">{{ isLost(e.id) ? 'Lost' : 'Ready' }}</button>
                 </template>
                 <span v-else-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>

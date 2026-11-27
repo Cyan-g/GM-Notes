@@ -11,7 +11,8 @@ export type Uses = NonNullable<Trait['uses']>
 export const CHOICE_KINDS: { id: TraitChoice['kind']; label: string }[] = [
   { id: 'skill', label: 'Pick skills' }, { id: 'language', label: 'Pick languages' },
   { id: 'tool', label: 'Pick tools' }, { id: 'skillTool', label: 'Pick skills or tools' }, { id: 'expertise', label: 'Pick skills for Expertise' }, { id: 'feat', label: 'Pick feats' },
-  { id: 'mastery', label: 'Pick weapons to master' }, { id: 'spell', label: 'Pick spells' }, { id: 'option', label: 'Pick options' },
+  { id: 'mastery', label: 'Pick weapons to master' }, { id: 'weapon', label: 'Pick weapon types' }, { id: 'armor', label: 'Pick kinds of armor' },
+  { id: 'spell', label: 'Pick spells' }, { id: 'option', label: 'Pick options' },
 ]
 /** A new choice of a kind: one pick; a spell choice of a cantrip at will; an option choice with two options to fill. */
 export function newChoice(k: TraitChoice['kind']): TraitChoice {

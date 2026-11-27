@@ -16,7 +16,7 @@ import { totalLevel } from './model/classes'
 import { activeGear, itemsInUse, slotsUsed, weightOf } from './items'
 
 /** One contribution to a number: what it comes from and how much. */
-export interface Part { label: string; n: number; when?: GearEffect['when'] }
+export interface Part { label: string; n: number; when?: GearEffect['when']; /** Only with these base weapons (Weapon Mastery). */ weapons?: string[]; /** Only while one of these armor items is worn. */ armors?: Id[] }
 
 /** What an effect needs besides a number, in the editor. */
 export type EffectNeed = 'ability' | 'skill' | 'type' | 'text' | 'mode' | 'note' | 'dice' | 'proficient' | 'sense' | 'condition' | 'pb' | 'plusAbility' | 'abilities' | 'noShield' | 'when' | 'speedType' | 'emptyDice' | 'monkWeapons' | 'spell'
@@ -44,6 +44,9 @@ export const EFFECT_KINDS: { on: GearEffect['on']; label: string; needs?: Effect
   { on: 'spellDamage', label: 'Spell damage', needs: ['spell', 'type', 'plusAbility'] },
   { on: 'initiativeAdv', label: 'Initiative: advantage / disadvantage', needs: ['mode'], noValue: true },
   { on: 'cantrips', label: 'More cantrips known' },
+  { on: 'carrySlots', label: 'Gear slots', needs: ['plusAbility'] },
+  { on: 'spellsKnown', label: 'Spells known of any tier' },
+  { on: 'spellAdv', label: 'Advantage on casting a spell', needs: ['spell'], noValue: true },
   { on: 'restInspiration', label: 'Heroic Inspiration on each long rest', noValue: true },
   { on: 'critRange', label: 'Critical hit on a roll of at least' },
   { on: 'choicePicks', label: 'More picks of a feature\'s choice (by its name)', needs: ['text'] },
@@ -98,7 +101,8 @@ export function loadOf(s: CharacterSheet, t?: GearTotals): { carried: number; ca
   if (mode === 'off') return undefined
   const str = t ? scoreWith(s, 'str', t) : s.abilities.str
   // inventory slots: as many as the Strength score, at least 10
-  if (mode === 'slots') { const carried = slotsUsed(s), capacity = Math.max(10, str); return { carried, capacity, unit: 'slots', state: carried > capacity ? 'over' : 'ok' } }
+  // (and what features add: Hauler)
+  if (mode === 'slots') { const carried = slotsUsed(s), capacity = Math.max(10, str) + (t ? sum(t.carrySlots) : 0); return { carried, capacity, unit: 'slots', state: carried > capacity ? 'over' : 'ok' } }
   const k = sizeLoad(s)
   const carried = weightOf(s), capacity = str * 15 * k
   if (mode === 'capacity') return { carried, capacity, unit: 'lb', state: carried > capacity ? 'over' : 'ok' }
@@ -121,6 +125,9 @@ export function describeEffect(f: GearEffect): string {
     case 'spellDamage': return `${v ? signed(v) : ''}${f.ability ? `${v ? ' ' : ''}+ ${ABILITY_SHORT[f.ability] ?? f.ability} modifier` : ''} to the damage of ${f.picked ? 'the spell picked with it' : f.spell ? (get(f.spell)?.name ?? f.spell) : f.type ? `${f.type.toLowerCase()} spells` : 'spells'}`.trim()
     case 'initiativeAdv': return `${MODE[f.mode ?? 'adv']} on Initiative`
     case 'cantrips': return `${signed(v)} cantrip${Math.abs(v) === 1 ? '' : 's'} known`
+    case 'carrySlots': return `${v ? signed(v) : ''}${f.ability ? `${v ? ' ' : ''}+ ${ABILITY_SHORT[f.ability] ?? f.ability} modifier (if positive)` : ''} gear slots`.trim()
+    case 'spellsKnown': return `${signed(v)} spell${Math.abs(v) === 1 ? '' : 's'} known of any tier`
+    case 'spellAdv': return `Advantage on casting ${f.picked ? 'the spell picked with it' : f.spell ? (get(f.spell)?.name ?? f.spell) : 'a spell'}`
     case 'restInspiration': return 'Heroic Inspiration after each long rest'
     case 'critRange': return `Critical hit on ${v}–20 with weapons`
     case 'choicePicks': return `${signed(v)} pick${Math.abs(v) === 1 ? '' : 's'} of ${f.text || 'a feature'}`
@@ -179,6 +186,12 @@ export interface GearTotals {
   initiativeAdv: { mode: 'adv' | 'dis'; from: string }[]
   /** More cantrips known (Magician), by what gives them. */
   cantrips: Part[]
+  /** More gear slots (Hauler). */
+  carrySlots: Part[]
+  /** More spells known of any tier (a check caster's extra spell). */
+  spellsKnown: Part[]
+  /** Spells cast with advantage (a talent's pick). */
+  spellAdv: { spell: Id; from: string }[]
   /** Heroic Inspiration on each long rest (Resourceful), by what gives it. */
   restInspiration?: string
   /** The lowest roll that's a critical hit with weapons (Improved Critical: 19), with what gives it. */
@@ -241,7 +254,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   const t: GearTotals = {
     setAbility: {}, forceAbility: {}, addAbility: {}, save: {}, saves: [], skill: {}, ac: [], acBase: [], acMin: [], speed: [], initiative: [], hitDice: [], maxHp: [], spellAttack: [], spellDC: [],
     attackAll: [], damageAll: [], attackOf: {}, damageOf: {}, resistances: [], features: [], speedTypes: [],
-    skillAdv: {}, saveAdv: {}, extraOf: {}, extraAll: [], senses: [], immunities: [], damageImmunities: [], spellDamage: [], initiativeAdv: [], cantrips: [],
+    skillAdv: {}, saveAdv: {}, extraOf: {}, extraAll: [], senses: [], immunities: [], damageImmunities: [], spellDamage: [], initiativeAdv: [], cantrips: [], carrySlots: [], spellsKnown: [], spellAdv: [],
   }
   const pc = ownerOf(s)
   const level = pc ? totalLevel(pc) : 1
@@ -255,10 +268,12 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   ]
   /** Parts that add an ability's modifier too (Sanguine expert), worked out once every ability effect is counted. */
   const plusMod: { part: Part; ability: Ability }[] = []
+  /** Gear slots that add an ability's modifier, if positive (Hauler: CON). */
+  const slotMod: { part: Part; ability: Ability }[] = []
   for (const { item, name, isWeapon, effects } of sources) {
     for (const f of effects) {
       const n = Number(f.value) || 0
-      const p: Part = { label: name, n, ...(f.when ? { when: f.when } : {}) }
+      const p: Part = { label: name, n, ...(f.when ? { when: f.when } : {}), ...(f.weapons ? { weapons: f.weapons } : {}), ...(f.armors ? { armors: f.armors } : {}) }
       switch (f.on) {
         case 'ac': t.ac.push(p); break
         case 'acBase': t.acBase.push({ label: name, n, abilities: f.abilities ?? [], ...(f.noShield ? { noShield: true } : {}) }); break
@@ -268,6 +283,9 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
         case 'spellDamage': t.spellDamage.push({ ...(f.spell ? { spell: f.spell } : {}), ...(f.type ? { type: f.type } : {}), n, ...(f.ability ? { ability: f.ability } : {}), from: name }); break
         case 'initiativeAdv': t.initiativeAdv.push({ mode: f.mode ?? 'adv', from: name }); break
         case 'cantrips': t.cantrips.push(p); break
+        case 'carrySlots': t.carrySlots.push(p); if (f.ability) slotMod.push({ part: p, ability: f.ability }); break
+        case 'spellsKnown': t.spellsKnown.push(p); break
+        case 'spellAdv': if (f.spell) t.spellAdv.push({ spell: f.spell, from: name }); break
         case 'restInspiration': t.restInspiration = name; break
         case 'critRange': if (n && (!t.critRange || n < t.critRange.n)) t.critRange = { n, from: name }; break
         case 'offhandMod': t.offhandMod = name; break
@@ -317,6 +335,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
     }
   }
   for (const { part, ability } of plusMod) part.n += Math.max(1, mod(scoreWith(s!, ability, t)))
+  for (const { part, ability } of slotMod) part.n += Math.max(0, mod(scoreWith(s!, ability, t)))
   // the character's conditions (and exhaustion, as the ruleset says)
   if (s) applyConditions(s, t)
   // the active ruleset: variant encumbrance slows the character and, heavily encumbered, gives disadvantage

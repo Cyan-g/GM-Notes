@@ -353,7 +353,10 @@ export function armorClass(s: CharacterSheet): { ac: number; from: string; untra
     }
   }
   if (from === 'unarmored') from = `${base} unarmored (10 + DEX)`
+  // (an AC bonus for one armor only, a talent's, while that armor or shield is worn)
+  const worn = new Set(equipped(s).map(e => e.id))
   for (const p of t.ac) {
+    if (p.armors && !p.armors.some(id => worn.has(id))) continue
     if (p.when === 'armored' && !armored) continue
     if (p.when === 'unarmored' && (armored || shield)) continue
     if (shieldOff.has(p.label)) continue
@@ -416,8 +419,10 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
     const props = propsOf(e), ranged = isRanged(e), finesse = props.includes('finesse')
     const monk = !!ma && isMonkWeapon(e)
     const m = finesse || monk ? Math.max(str, dex) : ranged ? dex : str
-    const hitParts = [...(t.attackOf[e.id] ?? []), ...t.attackAll].filter(p => fits(p.when, ranged, finesse, e))
-    const allDmg = [...(t.damageOf[e.id] ?? []), ...t.damageAll]
+    // (a bonus for one weapon type only, Weapon Mastery's, with that type)
+    const forWeapon = (p: Part) => !p.weapons || p.weapons.includes(String(e.fields.baseWeapon ?? ''))
+    const hitParts = [...(t.attackOf[e.id] ?? []), ...t.attackAll].filter(p => fits(p.when, ranged, finesse, e) && forWeapon(p))
+    const allDmg = [...(t.damageOf[e.id] ?? []), ...t.damageAll].filter(forWeapon)
     const dmgParts = allDmg.filter(p => fits(p.when, ranged, finesse, e))
     // a Monk weapon's own die, or the Martial Arts die when that's bigger ("1d6/1d8" for a versatile one, each)
     const ownDice = String(e.fields.damage ?? '').trim()
@@ -475,7 +480,7 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
   }
   // the unarmed strike, always there (grapple and shove too): 1 + STR bludgeoning, or a feature's die with STR or DEX
   const u = t.unarmed, um = u?.dex ? Math.max(str, dex) : str
-  const uHit = t.attackAll.filter(p => fits(p.when, false, !!u?.dex)), uDmg = t.damageAll.filter(p => fits(p.when, false, !!u?.dex))
+  const uHit = t.attackAll.filter(p => !p.weapons && fits(p.when, false, !!u?.dex)), uDmg = t.damageAll.filter(p => !p.weapons && fits(p.when, false, !!u?.dex))
   // a bigger die with no weapon or shield in hand (Unarmed Fighting)
   const empty = !weapons.length && !equipped(s).some(isShield)
   const uDice = empty && u?.emptyDice ? u.emptyDice : u?.dice && /d/.test(u.dice) ? u.dice : undefined

@@ -92,8 +92,8 @@ const left = (a: ActiveTrait) => usesLeft(props.pc, props.s, a, score)
 /** The source tag: the class (with its level) or subclass, the race, the background. */
 const tag = sourceTag
 /** Weapons to master and other plain picks, by name. */
-const pickNames = (a: ActiveTrait) => (a.trait.choice && a.trait.choice.kind === 'mastery'
-  ? a.picks.map(id => `${choiceCandidates(a.trait.choice!).find(o => o.id === id)?.label ?? id}${MASTERY_OF[id] ? ` (${MASTERY_OF[id]})` : ''}`) : [])
+const pickNames = (a: ActiveTrait) => (a.trait.choice && (a.trait.choice.kind === 'mastery' || a.trait.choice.kind === 'weapon' || a.trait.choice.kind === 'armor')
+  ? a.picks.map(id => `${choiceCandidates(a.trait.choice!).find(o => o.id === id)?.label ?? id}${a.trait.choice!.kind === 'mastery' && MASTERY_OF[id] ? ` (${MASTERY_OF[id]})` : ''}`) : [])
 /** The masteries of the weapons picked to master, with their rules (the Lists page's notes). */
 const masteries = (a: ActiveTrait) => (a.trait.choice?.kind === 'mastery'
   ? [...new Set(a.picks.map(id => MASTERY_OF[id]).filter(Boolean))].map(m => ({ name: m, rule: optionsIn(state.db?.meta, 'weaponMastery').find(o => o.id === m)?.note }))

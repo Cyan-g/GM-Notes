@@ -73,8 +73,9 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
   }
   delete l[key]
   // back in the pack: onto the stack of the same item, if any
-  if (!l.equipped && !l.attuned && l.item && !l.label && !l.note && l.charges == null && !l.used?.length) {
-    const j = s.inventory.findIndex((x, k) => k !== i && x.item === l.item && !x.equipped && !x.attuned && !x.label && !x.note && x.charges == null)
+  if (!l.equipped && !l.attuned && l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.id) {
+    // (in the same place: the pack, or the same container)
+    const j = s.inventory.findIndex((x, k) => k !== i && x.item === l.item && !x.equipped && !x.attuned && !x.label && !x.note && x.charges == null && !x.id && x.inside === l.inside)
     if (j >= 0) { s.inventory[j].qty += l.qty; s.inventory.splice(i, 1); return j > i ? j - 1 : j }
   }
   return i
@@ -93,7 +94,7 @@ export function editSheet(pc: Entry, fn: (s: CharacterSheet) => void) {
  * it is), else as a new line. A negative n takes some off that line instead, and never adds one.
  */
 export function stackItem(s: CharacterSheet, id: Id, n: number) {
-  const l = s.inventory.find(x => x.item === id && !x.equipped)
+  const l = s.inventory.find(x => x.item === id && !x.equipped && !x.inside)
   if (l) l.qty = (l.qty || 0) + n
   else if (n > 0) s.inventory.push({ item: id, qty: n })
 }

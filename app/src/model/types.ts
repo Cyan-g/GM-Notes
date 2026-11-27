@@ -519,6 +519,13 @@ export interface InventoryLine {
   charges?: number
   /** The item's spells (by their place in its list) already used since the last rest. */
   used?: number[]
+  /** A container's own id (a Bag of Holding, a mule), given when something first goes in. */
+  id?: string
+  /** The container line (by its id) this one is in: it fills the container's slots, not the character's. A container
+   * that's gone leaves it in the pack. */
+  inside?: string
+  /** A typed line's own room (a mule, a floating disk): it holds this many slots and takes none itself. */
+  holds?: number
 }
 
 export interface Statblock {

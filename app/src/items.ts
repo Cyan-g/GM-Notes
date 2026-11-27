@@ -6,6 +6,7 @@ import { gearPlacement, wornFree } from './gear'
 import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
 import { byType, formatMoney, get } from './store'
 import { ord } from './model/dnd'
+import { coinSlots, stackSlots } from './inventorySlots'
 
 /** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
 export function shopPrice(shop: Entry, line: StockLine): number | undefined {
@@ -232,9 +233,9 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
 /** The inventory lines that count toward weight and inventory slots: all, but what sits in a gear slot while the
  * Ruleset's "Worn gear weight" says it doesn't count (gear.ts). The treasury never counts. */
 const counted = (s: CharacterSheet) => {
-  if (!wornFree(s)) return s.inventory
-  const worn = gearPlacement(s).slotOf
-  return s.inventory.filter((_, i) => !worn.has(i))
+  const worn = wornFree(s) ? gearPlacement(s).slotOf : undefined
+  // what's in a container fills its slots, not the character's
+  return s.inventory.filter((l, i) => !worn?.has(i) && !containerOf(s, l))
 }
 export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
   + (rule('coinWeight', s) === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
@@ -246,7 +247,22 @@ export function slotsOfItem(e: Entry | undefined): number {
   const w = Number(e?.fields.weight)
   return w > 0 && w < 1 ? w : 1
 }
-/** The slots a character's gear takes: each item's slots times how many, rounded up; with coin weight on, every 100
- * coins after the first 100 take one. */
-export const slotsUsed = (s: CharacterSheet) => Math.ceil(counted(s).reduce((n, l) => n + slotsOfItem(itemFor(get(l.item), s)) * (l.qty || 0), 0)
-  + (rule('coinWeight', s) === 'on' ? Math.max(0, Math.ceil((coinCount(s.money ?? 0, currency()) - 100) / 100)) : 0))
+/** The slots one inventory line takes, its stack counted on its own (Shadowdark: 21 arrows take 2 slots); a typed
+ * container (a mule, a floating disk) none. */
+export const lineSlots = (l: InventoryLine, s?: CharacterSheet) => (!l.item && holdsOf(l) > 0 ? 0 : stackSlots(l.qty || 0, slotsOfItem(itemFor(get(l.item), s))))
+
+// ---- containers in a slot inventory: a Bag of Holding's 10 slots, a mule's ----
+/** The slots a line holds as a container: its item's Holds, or a typed line's own. */
+export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holds) || 0 : Number(l.holds) || 0)
+/** The container line a line is in; none in the pack (also when its container is gone or no longer one). */
+export function containerOf(s: CharacterSheet, l: InventoryLine): InventoryLine | undefined {
+  if (!l.inside) return undefined
+  const c = s.inventory.find(x => x.id === l.inside)
+  return c && c !== l && holdsOf(c) > 0 ? c : undefined
+}
+/** The lines in a container. */
+export const contentsOf = (s: CharacterSheet, c: InventoryLine) => (c.id ? s.inventory.filter(l => l.inside === c.id && l !== c) : [])
+/** The slots the coins take while they count (the Ruleset's Coin weight): 100 a slot, the first 100 free. */
+export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinCount(s.money ?? 0, currency())) : 0)
+/** The slots a character's gear takes: each line's stack, and the coins. */
+export const slotsUsed = (s: CharacterSheet) => counted(s).reduce((n, l) => n + lineSlots(l, s), 0) + coinSlotsOf(s)

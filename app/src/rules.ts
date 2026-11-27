@@ -46,7 +46,7 @@ export const RULES: RuleDef[] = [
       { id: 'off', label: 'Not tracked', text: 'Weight is shown, nothing is checked.' },
       { id: 'capacity', label: 'Capacity', text: 'Up to Strength × 15 lb (× 30 for Large, × 7.5 for Tiny); more than that is flagged.' },
       { id: 'encumbrance', label: 'Encumbrance (variant)', text: 'Over Strength × 5 lb: −10 ft speed. Over Strength × 10 lb: −20 ft speed and disadvantage on ability checks, attack rolls and Strength, Dexterity and Constitution saves.' },
-      { id: 'slots', label: 'Inventory slots', text: 'Items take slots instead of weight: 1 each, an item under a pound its weight (20 arrows share a slot), unless its page says otherwise. As many slots as the Strength score, at least 10; more than that is flagged.' },
+      { id: 'slots', label: 'Inventory slots', text: 'Items take slots instead of weight: 1 each, an item under a pound its weight (20 arrows share a slot), unless its page says otherwise; each stack rounds up on its own. As many slots as the Strength score, at least 10; more than that is flagged.' },
     ],
     default: 'off', keywords: 'weight encumbered load heavy slots gear shadowdark',
   },

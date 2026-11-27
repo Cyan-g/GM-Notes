@@ -2,7 +2,7 @@
 // gearSlots.ts), swapping what's there, holding a versatile weapon in two hands, and the treasury — what the character
 // keeps elsewhere, not carried, weighed or worn. Attunement stays as it is: an item that needs it only works attuned,
 // and putting it in a slot attunes it too while there's an attunement slot free.
-import { needsAttunement } from './items'
+import { contentsOf, holdsOf, needsAttunement } from './items'
 import type { CharacterSheet, InventoryLine } from './model/types'
 import { get } from './store'
 import { rule, ruleNumber, type RulesFor } from './rules'
@@ -45,6 +45,8 @@ function attuneIfNeeded(s: CharacterSheet, l: InventoryLine): string {
 export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attune = true): string {
   const line = s.inventory[i]
   if (!line) return ''
+  // put to use: out of the container it was in (slot inventory)
+  delete line.inside
   const pl: PlaceLine = { twoHands: line.twoHands, fits: fitsOf(line), twoHanded: isTwoHanded(fieldsOf(line)) }
   if (!slotsOn(s) || !pl.fits.length) {
     const j = rawSetInUse(s, i, 'equipped', true)
@@ -80,8 +82,23 @@ export function unequip(s: CharacterSheet, i: number, attuned = false): number {
   return rawSetInUse(s, j, 'equipped', false)
 }
 
+/** A new line's id (a container's, so what's put in it can say where it is). */
+export const newLineId = () => Math.random().toString(36).slice(2, 9)
+
+/** Move inventory line `i` to just before line `before` (none: to the end), as the slot grid's drag and drop does; the
+ * index it lands on. Nothing keeps a line's place, so the order is only the inventory's (and the grid's). */
+export function moveLine(s: CharacterSheet, i: number, before?: number): number {
+  const l = s.inventory[i]
+  if (!l || i === before) return i
+  s.inventory.splice(i, 1)
+  const at = before == null ? s.inventory.length : before > i ? before - 1 : before
+  s.inventory.splice(at, 0, l)
+  return at
+}
+
 /** The sheet's equip and attune toggles (GearToggles, the Equipped card): equipping goes through the slots. */
 export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attuned', on: boolean): string {
+  if (on) delete s.inventory[i]?.inside
   if (key === 'equipped' && on) return equipInto(s, i, undefined, false)
   if (key === 'equipped' && !on) { unequip(s, i); return '' }
   rawSetInUse(s, i, key, on)
@@ -102,11 +119,12 @@ export function setTwoHands(s: CharacterSheet, i: number, on: boolean) {
 
 // ---- the treasury ----
 /** A line nothing sets apart from another of the same item (no label, note, charges or spells used). */
-const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned
+const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned && !l.id
 /** Put `qty` of line `l` onto `list`: onto a stack of the same plain item, else on a line of its own. */
 function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryLine {
   const copy: InventoryLine = { ...l, qty }
-  delete copy.equipped; delete copy.attuned; delete copy.slot; delete copy.twoHands
+  // moved on its own, it leaves the container it was in (a container itself moves with its contents: toTreasury)
+  delete copy.equipped; delete copy.attuned; delete copy.slot; delete copy.twoHands; delete copy.inside
   const same = plain(copy) ? list.find(x => x !== l && plain(x) && x.item === copy.item) : undefined
   if (same) { same.qty += qty; return same }
   list.push(copy)
@@ -116,6 +134,15 @@ function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryL
 export function toTreasury(s: CharacterSheet, i: number, qty?: number) {
   const l = s.inventory[i]
   if (!l) return
+  // a container (slot inventory) goes as it is, with what's in it
+  const inside = holdsOf(l) > 0 ? contentsOf(s, l) : []
+  if (inside.length) {
+    const moved = [l, ...inside]
+    for (const x of moved) { delete x.equipped; delete x.attuned; delete x.slot; delete x.twoHands }
+    s.inventory = s.inventory.filter(x => !moved.includes(x))
+    ;(s.treasury ??= []).push(...moved)
+    return
+  }
   const n = Math.max(1, Math.min(l.qty, qty ?? l.qty))
   addTo(s.treasury ??= [], l, n)
   if (n >= l.qty) s.inventory.splice(i, 1); else l.qty -= n
@@ -124,6 +151,14 @@ export function toTreasury(s: CharacterSheet, i: number, qty?: number) {
 export function fromTreasury(s: CharacterSheet, j: number, qty?: number): number {
   const l = s.treasury?.[j]
   if (!l) return -1
+  // a container comes back with what's in it
+  const inside = l.id && holdsOf(l) > 0 ? s.treasury!.filter(x => x !== l && x.inside === l.id) : []
+  if (inside.length) {
+    s.treasury = s.treasury!.filter(x => x !== l && !inside.includes(x))
+    if (!s.treasury.length) delete s.treasury
+    s.inventory.push(l, ...inside)
+    return s.inventory.indexOf(l)
+  }
   const n = Math.max(1, Math.min(l.qty, qty ?? l.qty))
   const to = addTo(s.inventory, l, n)
   if (n >= l.qty) s.treasury!.splice(j, 1); else l.qty -= n

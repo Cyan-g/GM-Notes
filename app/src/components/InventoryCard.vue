@@ -2,6 +2,8 @@
 // A character's inventory: gear, the ingredient pouch (what the Workbench crafts with) and money.
 // Items open in a pop-up; they can be dragged onto the Equipped card, and dropping one back here unequips it.
 // `side`: the narrow version beside the sheet (player mode), with equip and attune left to the pop-up and dragging.
+// With the Ruleset's inventory slots (Shadowdark's gear slots) the gear is a grid of slots instead (SlotGrid): each item
+// a box over the slots it takes; a box opens the pop-up, which holds the quantity the rows had.
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, nextTick, ref } from 'vue'
 import { optionLabel } from '../store'
@@ -12,11 +14,12 @@ import { addToInventory, editSheet, sheetOrBlank } from '../sheetData'
 import { fromTreasury, toTreasury, unequip, wornFree } from '../gear'
 import EntryPicker from './edit/EntryPicker.vue'
 import { capacityOf, gearTotals, loadOf } from '../effects'
-import { focusText, weightOf } from '../items'
+import { containerOf, contentsOf, focusText, holdsOf, weightOf } from '../items'
 import MoneyInput from './edit/MoneyInput.vue'
 import ItemModal from './ItemModal.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import GearToggles from './GearToggles.vue'
+import SlotGrid from './SlotGrid.vue'
 
 const props = defineProps<{ pc: Entry; side?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
@@ -32,6 +35,8 @@ const noWeight = computed(() => [...new Set(s.value.inventory.map(l => get(l.ite
 /** The Carrying capacity rule's view (rules.ts): carried against capacity, while the rule is on. */
 const load = computed(() => loadOf(s.value, gearTotals(s.value)))
 const round = (n: number) => Math.round(n * 10) / 10
+/** The grid of gear slots instead of the rows (the Ruleset counts inventory slots). */
+const slotMode = computed(() => load.value?.unit === 'slots')
 const loadTip = computed(() => (load.value?.unit === 'slots' ? 'Inventory slots: as many as the Strength score, at least 10; each item takes 1 unless its page says otherwise' : load.value?.light != null ? `Encumbered over ${round(load.value.light)} lb, heavily over ${round(load.value.heavy!)} lb (Strength × 5 and × 10)` : 'Carrying capacity: Strength × 15 lb'))
 const itemOf = (i: number) => get(s.value.inventory[i]?.item)
 // Ingredients are the crafting pouch: listed apart, under the gear.
@@ -45,6 +50,7 @@ const addItem = (id: string) => addToInventory(props.pc, id)
 const root = ref<HTMLElement | null>(null)
 async function addNamed() {
   edit(x => { x.inventory.push({ qty: 1 }) })
+  if (slotMode.value) typed.value = s.value.inventory.length - 1
   await nextTick()
   root.value?.querySelector<HTMLInputElement>(`input[data-line="${s.value.inventory.length - 1}"]`)?.focus()
 }
@@ -67,6 +73,19 @@ const addText = (name: string) => edit(x => { x.inventory.push({ name, qty: 1 })
 // ---- the pop-up ----
 const shown = ref<number | null>(null)
 const shownLine = computed(() => (shown.value != null ? s.value.inventory[shown.value] : undefined))
+// ---- the slot grid: a box opens its item; a line of its own (no item) opens a small editor under the grid ----
+const typed = ref<number | null>(null)
+const typedLine = computed(() => (typed.value != null && !s.value.inventory[typed.value]?.item ? s.value.inventory[typed.value] : undefined))
+function openLine(i: number) { if (s.value.inventory[i]?.item) { shown.value = i; typed.value = null } else typed.value = i }
+function removeLine(i: number) {
+  const l = s.value.inventory[i], inside = l ? contentsOf(s.value, l) : []
+  // a container's contents go back to the pack
+  if (inside.length && !confirm(`Remove ${l!.label || get(l!.item)?.name || l!.name || 'this container'}? The ${inside.length} item${inside.length === 1 ? '' : 's'} in it go back to the pack.`)) return
+  edit(x => { for (const c of contentsOf(x, x.inventory[i])) delete c.inside; x.inventory.splice(i, 1) })
+  shown.value = null; typed.value = null
+}
+/** Containers in the pack (a Bag of Holding, a mule): each with its own grid under the character's. */
+const containers = computed(() => s.value.inventory.map((l, i) => ({ l, i })).filter(x => holdsOf(x.l) > 0 && !containerOf(s.value, x.l)).map(x => x.i))
 
 // ---- dropping something from the Equipped card back here takes it off; from the treasury, takes it out ----
 const over = ref(false)
@@ -89,9 +108,22 @@ function onDrop(ev: DragEvent) {
   <section ref="root" class="cs-inventory card" :class="{ 'cs-inv-side': side, 'drop-over': over }"
            @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <component :is="'h3'">Inventory <span v-flash.neutral="weight" class="muted small" :title="load ? loadTip : 'Carrying capacity: Strength × 15 lb (the Ruleset does not check it)'">{{ load ? `${round(load.carried)} / ${round(load.capacity)} ${load.unit}` : `${round(weight)} of ${round(capacityOf(s, gearTotals(s)))} lb, ${wornFree() ? 'not counting what’s in gear slots' : 'with what’s equipped'}` }}</span>
-      <span v-if="noWeight.length" class="muted small tip" :data-tip="`No weight given for ${noWeight.join(', ')}: they count as 0 lb`"> · {{ noWeight.length }} without a weight</span></component>
+      <span v-if="noWeight.length && !slotMode" class="muted small tip" :data-tip="`No weight given for ${noWeight.join(', ')}: they count as 0 lb`"> · {{ noWeight.length }} without a weight</span></component>
     <p v-if="load && load.state !== 'ok'" class="warn-note small">{{ load.state === 'over' ? (load.unit === 'slots' ? `More than ${load.capacity} slots: something has to be left behind.` : `Over the carrying capacity (${round(load.capacity)} lb): the DM decides what that means.`) : load.state === 'encumbered' ? `Encumbered (over ${round(load.light!)} lb): −10 ft speed.` : `Heavily encumbered (over ${round(load.heavy!)} lb): −20 ft speed, disadvantage on ability checks, attack rolls and STR, DEX and CON saves.` }}</p>
-    <table class="cs-inv">
+    <template v-if="slotMode">
+      <SlotGrid :pc="pc" :s="s" :side="side" @open="openLine" />
+      <SlotGrid v-for="c in containers" :key="`container-${s.inventory[c].id ?? c}`" :pc="pc" :s="s" :side="side" :container="c" @open="openLine" />
+      <!-- a line of its own (a bundle of letters): its name and how many, here -->
+      <div v-if="typedLine" class="sg-typed small">
+        <input :data-line="typed" :value="typedLine.name ?? ''" placeholder="Name" :disabled="ro" @change="nameOther(typed!, $event)" />
+        <label>× <input type="number" min="0" :value="typedLine.qty" :disabled="ro" @change="edit(x => x.inventory[typed!].qty = num($event) ?? 0)" /></label>
+        <!-- a mule or a floating disk: room of its own, taking none of the character's -->
+        <label title="A container of its own (a mule, a floating disk): what's dragged into it takes these slots">holds <input type="number" min="0" :value="typedLine.holds ?? ''" placeholder="0" :disabled="ro" @change="edit(x => { const v = num($event); if (v) x.inventory[typed!].holds = v; else delete x.inventory[typed!].holds })" /> slots</label>
+        <button v-if="!ro" type="button" class="link-btn" @click="removeLine(typed!)">Remove</button>
+        <button type="button" class="link-btn" @click="dropEmpty(typed!); typed = null">Done</button>
+      </div>
+    </template>
+    <table v-else class="cs-inv">
       <tr v-for="{ l, i, e } in gear" :key="i" :draggable="!ro && !!e"
           @dragstart="startDrag($event, pc, i, 'inventory')" @dragend="endDrag">
         <td class="cs-qty"><input v-flash="l.qty" type="number" min="0" :value="l.qty" :disabled="ro" @change="edit(x => x.inventory[i].qty = num($event) ?? 0)" /></td>
@@ -106,7 +138,8 @@ function onDrop(ev: DragEvent) {
         <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))">✕</button></td>
       </tr>
     </table>
-    <p v-if="!gear.length && !pouch.length" class="muted small">Nothing carried yet: add items below. Weapons, armor and other gear go onto Equipped with their Equip and Attune buttons, or by dragging.</p>
+    <p v-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; weapons and armor go onto Equipped with their Equip button, or by dragging.</p>
+    <p v-else-if="!slotMode && !gear.length && !pouch.length" class="muted small">Nothing carried yet: add items below. Weapons, armor and other gear go onto Equipped with their Equip and Attune buttons, or by dragging.</p>
     <template v-if="pouch.length">
       <h5 class="cs-sub">Ingredient pouch</h5>
       <table class="cs-inv">
@@ -126,10 +159,11 @@ function onDrop(ev: DragEvent) {
 
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
       <template #actions>
-        <span class="muted small">× {{ shownLine.qty }}</span>
+        <label class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
         <GearToggles :pc="pc" :i="shown!" />
         <button v-if="usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
         <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>
+        <button v-if="!ro && slotMode" class="chip-toggle" title="Take it out of the inventory" @click="removeLine(shown!)">Remove</button>
       </template>
       <!-- the character's own copy: a name and a note of theirs (the world's item stays as it is) -->
       <template #own>

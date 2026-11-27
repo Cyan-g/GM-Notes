@@ -22,11 +22,11 @@ function toggle(id: string) {
 </script>
 
 <template>
-  <div v-if="shown" class="preset-tags" title="The rule presets this is for: characters of other presets aren't offered it. None picked: every preset.">
+  <div v-if="shown" class="preset-tags" :title="e.type === 'encounter' ? 'The rules it’s fought under: its creatures’ stat blocks, morale and dying (the first picked). None: as the party plays.' : 'The rule presets this is for: characters of other presets aren’t offered it. None picked: every preset.'">
     <span>Rule presets</span>
     <span class="chip-toggles">
       <button v-for="p in all" :key="p.id" type="button" class="chip-toggle" :class="{ on: picked.includes(p.id) }" :disabled="disabled" @click="toggle(p.id)">{{ p.name }}</button>
     </span>
-    <span class="muted small">{{ picked.length ? '' : 'none picked: every preset' }}</span>
+    <span class="muted small">{{ picked.length ? '' : e.type === 'encounter' ? 'none picked: as the party plays' : 'none picked: every preset' }}</span>
   </div>
 </template>

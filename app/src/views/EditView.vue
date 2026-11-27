@@ -20,6 +20,7 @@ import BodyEditor from '../components/edit/BodyEditor.vue'
 import CharacterSheet from '../components/CharacterSheet.vue'
 import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
+import ShortStatsEdit from '../components/edit/ShortStatsEdit.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
@@ -55,7 +56,7 @@ const shown = (f: FieldDef) => !f.when || f.when.is.includes(String(byKey(e.valu
 // A character's sheet is the main column of its Edit page.
 const BIG = ['recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
 /** Rules entries: their rule presets are picked in the header (PresetTags). */
-const RULE_TYPES: EntryType[] = ['class', 'subclass', 'race', 'background', 'feat', 'spell']
+const RULE_TYPES: EntryType[] = ['class', 'subclass', 'race', 'background', 'feat', 'spell', 'encounter']
 const npc = computed(() => e.value?.type === 'npc')
 const deity = computed(() => e.value?.type === 'deity')
 /** Types whose text gets the "Add a section" buttons (the headings the others of the type use) and grows with it. */
@@ -72,7 +73,7 @@ const groups = computed(() => {
   for (const f of def.value?.fields ?? []) {
     // a subclass's class and tagline are at the top of its main column (SubclassInfo)
     // a race's ability score increase has its own section in the main column
-    if (BIG.includes(f.kind) || f.kind === 'presets' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
+    if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'shortStats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
     const g = f.kind === 'statblock' ? 'Stats' : f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue
     if (e.value?.type === 'organization' && ORG_FORM.includes(f.key)) continue
@@ -213,6 +214,7 @@ function remove() {
           <h2>{{ f.label }}</h2>
           <FieldInput :def="f" :entry="e" />
         </section>
+        <ShortStatsEdit v-if="e.type === 'npc' || e.type === 'creature'" :e="e" />
         <section v-if="e.type === 'class'" class="edit-text">
           <h2>Text</h2>
           <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />

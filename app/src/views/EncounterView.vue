@@ -2,6 +2,7 @@
 // An encounter is something you prepare and then run, so it has one page that is both view and editor:
 // where and when, who fights on the party's side, the creatures (with how hard they are for the party), and notes
 // (tactics, terrain, treasure). No picture or relations.
+import { presets } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
@@ -33,8 +34,10 @@ function useCampaignParty() {
 // ---- totals ----
 const lines = computed(() => (e.value?.fields.creatures) ?? [])
 const count = computed(() => lines.value.reduce((s, l) => s + l.count, 0))
-const xp = computed(() => lines.value.reduce((s, l) => s + (lineInfo(l).xp ?? 0) * l.count, 0))
-const unknownXp = computed(() => lines.value.some(l => lineInfo(l).xp == null))
+/** The preset it's fought under: tagged, else the world's default. */
+const encRules = computed(() => presets.value.find(p => p.id === e.value?.fields.presets?.[0]))
+const xp = computed(() => lines.value.reduce((s, l) => s + (lineInfo(l, encRules.value).xp ?? 0) * l.count, 0))
+const unknownXp = computed(() => lines.value.some(l => lineInfo(l, encRules.value).xp == null))
 /** How hard it is for the party: its own, else the campaign's (2024 XP budgets). */
 const partyPcs = computed(() => (party.value.length ? party.value.map(id => get(id)).filter((p): p is NonNullable<typeof p> => !!p) : campaignParty.value))
 const hard = computed(() => difficulty(xp.value, partyPcs.value.map(p => levelOf(p))))

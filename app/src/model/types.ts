@@ -465,6 +465,9 @@ export interface Trait extends TraitOption {
    * counts (proficiencies, spells, numbers) is left out. 'show' or 'hide' decides it instead.
    */
   onSheet?: 'show' | 'hide'
+  /** Shown on the rest screen, to read and spend its uses then (Song of Rest on a short rest): which rests, or
+   * 'never'. Unset: when its text says it's used during or at the end of such a rest. */
+  restUse?: 'short' | 'long' | 'both' | 'never'
   /** Switched on and off in play (Rage): its effects only count while it's on. */
   toggle?: boolean
   choice?: TraitChoice
@@ -547,6 +550,15 @@ export interface Statblock {
   legendaryResistanceLair?: number
   /** Lair actions (initiative 20). */
   lair?: Feature[]
+}
+/** A short stat block (Shadowdark's): level, AC, HP, the attacks and movement as written, the six modifiers,
+ * alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset id). */
+export interface ShortStatblock {
+  level?: number; ac?: number; acNote?: string; hp?: number
+  attacks?: string; movement?: string
+  mods?: Partial<Abilities>
+  alignment?: string
+  traits?: Feature[]
 }
 /** An action that's an attack: the line written from it (creatures.ts) with the creature's ability and proficiency. */
 export interface StatAttack {
@@ -650,15 +662,24 @@ export interface Combatant {
   /** Legendary actions used since the start of its last turn. */
   legendaryUsed?: number
   note?: string
+  /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
+  morale?: boolean
 }
 
 export interface Tracker {
   encounter?: Id
+  /** The rule preset the fight goes by (picked on the tracker); none: the encounter's, the party's, the default. */
+  rules?: string
+  /** Light sources burning in real time (Shadowdark's torches): when each goes out, or what's left while paused. */
+  lights?: LightSource[]
   round: number
   /** Index into the sorted combatants; -1 before combat starts. */
   turn: number
   combatants: Combatant[]
 }
+
+/** A light source with its time (tracker.ts): `endsAt` while burning (ms since 1970), `leftMs` while paused. */
+export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number }
 
 /** What one player sent the DM: their characters and the entries those use, kept here read-only. */
 export interface PlayerShare {

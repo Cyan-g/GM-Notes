@@ -284,6 +284,15 @@ export const RULES: RuleDef[] = [
     default: 'standard', keywords: 'rest short long gritty heroic time',
   },
   {
+    id: 'rations', group: 'Resting', label: 'Rations on a long rest',
+    text: 'Whether the rest screen reminds to eat a ration on a long rest (Shadowdark: a rest needs one), with a button that takes one from the inventory.',
+    options: [
+      { id: 'off', label: 'Not tracked', text: 'No reminder.' },
+      { id: 'on', label: 'Eat a ration', text: 'The long rest screen asks for a ration and takes one on request.' },
+    ],
+    default: 'off', keywords: 'rations food rest long shadowdark supplies',
+  },
+  {
     id: 'longRestHp', group: 'Resting', label: 'Hit points on a long rest',
     text: 'What a long rest does for hit points.',
     options: [
@@ -328,6 +337,42 @@ export const RULES: RuleDef[] = [
       { id: 'tiers', label: 'Tiers (Shadowdark)', text: '“Tier 3”: the same Level field, 1 to 5.' },
     ],
     default: 'levels', keywords: 'spell level tier shadowdark',
+  },
+  {
+    id: 'death', group: 'Conditions', label: 'At 0 hit points',
+    text: 'What a character at 0 HP does until healed.',
+    options: [
+      { id: 'saves', label: 'Death saving throws', text: 'Three successes: stable; three failures: dead.' },
+      { id: 'timer', label: 'Dying timer (Shadowdark)', text: 'Dying for d4 + CON rounds (the player rolls; the tracker counts down); a natural 20 on a d20 on their turn brings them back with 1 HP; out of rounds: dead.' },
+    ],
+    default: 'saves', keywords: 'death saves dying timer 0 hp unconscious shadowdark',
+  },
+  {
+    id: 'morale', group: 'Combat', label: 'Morale',
+    text: 'Whether the tracker says when an enemy should check its morale.',
+    options: [
+      { id: 'off', label: 'Not tracked', text: '' },
+      { id: 'on', label: 'Morale checks (Shadowdark)', text: 'When an enemy drops to half its HP, or half of a group of the same creature is down: “Morale check: DC 15 WIS”.' },
+    ],
+    default: 'off', keywords: 'morale flee rout shadowdark',
+  },
+  {
+    id: 'distances', group: 'Core', label: 'Distances',
+    text: 'How speeds read on the sheet: in feet, or with Shadowdark’s distances beside them (close: 5 ft, near: up to 30 ft, far: beyond).',
+    options: [
+      { id: 'feet', label: 'Feet', text: '“30 ft”.' },
+      { id: 'bands', label: 'Close / near / far (Shadowdark)', text: '“30 ft (near)”.' },
+    ],
+    default: 'feet', keywords: 'distance range speed close near far feet shadowdark',
+  },
+  {
+    id: 'statblocks', group: 'Combat', label: 'Stat blocks',
+    text: 'Which stat block NPCs and creatures use in fights under this preset (an entry can have both).',
+    options: [
+      { id: '5e', label: '5e stat blocks', text: 'Scores, saves, CR, actions.' },
+      { id: 'short', label: 'Short stat blocks (Shadowdark)', text: 'AC, HP, attacks, movement, modifiers, alignment, level.' },
+    ],
+    default: '5e', keywords: 'stat block monster creature npc shadowdark',
   },
   {
     id: 'proficiency', group: 'Core', label: 'Proficiency bonus',
@@ -433,6 +478,8 @@ export function usesTiers(who?: RulesFor): boolean {
   }
   return rule('spellLevels', who) === 'tiers'
 }
+/** A distance in Shadowdark's words: close (5 ft), near (up to 30 ft), twice near (up to 60 ft), far (beyond). */
+export const distanceBand = (ft: number) => (ft <= 5 ? 'close' : ft <= 30 ? 'near' : ft <= 60 ? 'near ×2' : 'far')
 /** The alignments a character of a preset picks from (none: no alignment on the sheet). */
 export const alignmentsFor = (who?: RulesFor) => rule('alignments', who).split(',').map(s => s.trim()).filter(Boolean)
 /** Whether a rules entry (class, spell, ancestry…) is for a character's preset: tagged with it, or with none (every preset). */

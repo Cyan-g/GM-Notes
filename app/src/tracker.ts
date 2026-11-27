@@ -1,14 +1,14 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
-import type { Combatant, DeathSaveState, Entry, Id, Tracker } from './model/types'
+import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from './model/types'
 import { byType, db, get, touch } from './store'
-import { combatantsFrom, newCombatantId, playerCombatant, statsOf } from './encounter'
+import { combatantsFrom, fightNumbers, newCombatantId, playerCombatant, statsOf } from './encounter'
 import { concentrationDc, mod } from './model/dnd'
 import { armorClass, initiative, maxHpOf } from './sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from './effects'
 import { sheetOf, sheetToEdit } from './sheetData'
 import { changed } from './edit'
 import { fromPlayer, isShared } from './sync'
-import { rule } from './rules'
+import { activePreset, presetFor, presets, rule, type RulePreset } from './rules'
 import { membersOf } from './sessions'
 import { deathSaveFromDamage, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from './conditions'
 import { noteUndo } from './undoNote'
@@ -65,8 +65,13 @@ export function setHp(c: Combatant, hp: number | undefined, temp: number | undef
     delete c.concChecks
     if (c.rounds) delete c.rounds.Concentrating
     if (isParty(c) && !c.conditions.includes('Unconscious')) c.conditions = [...c.conditions, 'Unconscious']
+    // the dying timer (Shadowdark): its rounds are the player's roll, typed on the card
+    if (isParty(c) && dyingTimer(c) && !c.conditions.includes('Dying')) c.conditions = [...c.conditions, 'Dying']
   }
-  if (wasDown && (hp ?? 0) > 0) c.conditions = c.conditions.filter(x => x !== 'Unconscious')
+  if (wasDown && (hp ?? 0) > 0) {
+    c.conditions = c.conditions.filter(x => x !== 'Unconscious' && x !== 'Dying')
+    if (c.rounds) { delete c.rounds.Dying; if (!Object.keys(c.rounds).length) delete c.rounds }
+  }
   if (pc && before.hpFromSheet) {
     const s = sheetToEdit(pc)
     s.hp = hp
@@ -81,11 +86,68 @@ export function setHp(c: Combatant, hp: number | undefined, temp: number | undef
 }
 const isDown = (c: Combatant) => { const s = fighterStats(c); return s.hp != null && s.hp <= 0 && !!s.maxHp }
 
+// ---- the rules a fight goes by ----
+/** The preset a fight goes by: the tracker's pick, else the encounter's, else the one all the party's characters play
+ * by, else the world's default. Creatures show and count that preset's stat block (a short one under Shadowdark). */
+export function fightPreset(t: Tracker = tracker()): RulePreset {
+  const pick = presets.value.find(p => p.id === t.rules)
+  if (pick) return pick
+  const enc = get(t.encounter), tag = enc?.fields.presets?.find(id => presets.value.some(p => p.id === id))
+  if (tag) return presets.value.find(p => p.id === tag)!
+  const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
+  const ids = new Set(pcs.map(p => presetFor(p).id))
+  return ids.size === 1 ? presetFor(pcs[0]) : activePreset.value
+}
+/** Pick the fight's preset (none: as it follows by itself). Creatures not hurt yet take that preset's numbers (a short
+ * stat block's under Shadowdark); hurt ones keep theirs. */
+export function setFightRules(id: string | undefined) {
+  const t = tracker()
+  if (id) t.rules = id; else delete t.rules
+  const p = fightPreset(t)
+  for (const c of t.combatants) {
+    const e = get(c.entry)
+    if (c.isPlayer || !e || (c.hp != null && c.hp !== c.maxHp)) continue
+    const n = fightNumbers(e, p)
+    if (n.hp != null) { c.hp = n.hp; c.maxHp = n.hp }
+    if (n.ac != null) c.ac = n.ac
+    if (c.init == null) c.initMod = n.initMod
+  }
+  touch()
+}
+
+// ---- light sources in real time (Shadowdark's torches) ----
+const lightId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+export function addLight(name: string, minutes: number) {
+  const t = tracker()
+  t.lights = [...(t.lights ?? []), { id: lightId(), name: name.trim() || 'Light', minutes, endsAt: Date.now() + minutes * 60_000 }]
+  touch()
+}
+/** Milliseconds left of a light (at `now`). */
+export const lightLeft = (l: LightSource, now = Date.now()) => Math.max(0, l.endsAt != null ? l.endsAt - now : l.leftMs ?? 0)
+export function pauseLight(id: string) {
+  const l = tracker().lights?.find(x => x.id === id)
+  if (!l || l.endsAt == null) return
+  l.leftMs = lightLeft(l); delete l.endsAt; touch()
+}
+export function resumeLight(id: string) {
+  const l = tracker().lights?.find(x => x.id === id)
+  if (!l || l.endsAt != null) return
+  l.endsAt = Date.now() + (l.leftMs ?? 0); delete l.leftMs; touch()
+}
+export function removeLight(id: string) {
+  const t = tracker()
+  t.lights = (t.lights ?? []).filter(x => x.id !== id)
+  if (!t.lights.length) delete t.lights
+  touch()
+}
+
 export function loadEncounter(id: Id, replace = true) {
   const e = get(id)
   if (!e) return
   const t = tracker()
-  const monsters = combatantsFrom((e.fields.creatures) ?? [])
+  t.encounter = id
+  if (replace) delete t.rules
+  const monsters = combatantsFrom((e.fields.creatures) ?? [], fightPreset(t))
   if (replace) {
     // The encounter's own party if it has one (keeping the HP of those already in the tracker), else whoever is there.
     const fresh = (c: Combatant): Combatant => ({ ...c, init: null, conditions: c.conditions.filter(x => x === 'Exhaustion'), rounds: undefined, concChecks: undefined })
@@ -118,9 +180,10 @@ export function addEntryToTracker(id: Id) {
   const e = get(id)
   if (!e) return
   if (e.type === 'pc') { addPlayers([e]); return }
-  const sb = statsOf(e)
+  // the numbers of the fight's preset (a short stat block's under Shadowdark)
+  const n = fightNumbers(e, fightPreset())
   const same = tracker().combatants.filter(c => c.entry === id).length
-  addCombatant({ id: newCombatantId(), name: same ? `${e.name} ${same + 1}` : e.name, entry: id, isPlayer: false, init: null, initMod: mod(sb?.abilities?.dex), hp: sb?.hp, maxHp: sb?.hp, ac: sb?.ac, conditions: [] })
+  addCombatant({ id: newCombatantId(), name: same ? `${e.name} ${same + 1}` : e.name, entry: id, isPlayer: false, init: null, initMod: n.initMod, hp: n.hp, maxHp: n.hp, ac: n.ac, conditions: [] })
 }
 
 export function removeCombatant(id: string) {
@@ -177,6 +240,8 @@ function endTurn(c: Combatant) {
   if (!c.rounds) return
   for (const [x, n] of Object.entries(c.rounds)) {
     if (n > 1) c.rounds[x] = n - 1
+    // out of time on the dying timer: dead
+    else if (x === 'Dying') { delete c.rounds[x]; c.conditions = [...c.conditions.filter(y => y !== 'Dying'), 'Dead']; noteUndo(`${c.name} ran out of rounds on the dying timer: dead.`) }
     else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x) }
   }
   if (!Object.keys(c.rounds).length) delete c.rounds
@@ -229,10 +294,25 @@ export function applyHp(c: Combatant, input: string) {
     if (massive) noteUndo(massive)
     hp = Math.max(0, (hp ?? 0) - dmg)
     if (c.conditions.includes('Concentrating') && hp > 0) c.concChecks = [...(c.concChecks ?? []), concentrationDc(n, rule('concentrationCap', get(c.entry)) === '2014' ? Infinity : 30)]
-    if (wasDown && isParty(c)) addDeathSave(c, false)
+    if (wasDown && isParty(c) && !dyingTimer(c)) addDeathSave(c, false)
+    // morale (Shadowdark): an enemy at half its HP, or half of its group down
+    if (!isParty(c) && rule('morale', fightPreset()) === 'on') moraleAfter(c, s.hp, hp, s.maxHp)
   }
   setHp(c, hp, temp)
   return true
+}
+
+/** Whether a party combatant goes by the dying timer at 0 HP (its character's preset), not death saves. */
+export const dyingTimer = (c: Combatant) => rule('death', get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset()) === 'timer'
+/** After damage to an enemy: a morale check when it drops to half its HP, or when half of its group (the same
+ * creature) is down; flagged on the card until dismissed. */
+function moraleAfter(c: Combatant, before: number | undefined, after: number, max: number | undefined) {
+  if (max && before != null && before > max / 2 && after <= max / 2 && after > 0) c.morale = true
+  if (!c.entry || before == null || before <= 0 || after > 0) return
+  const group = tracker().combatants.filter(x => x.entry === c.entry && !isParty(x))
+  if (group.length < 2) return
+  const down = group.filter(x => x.id === c.id || isDown(x)).length
+  if (down >= group.length / 2 && down - 1 < group.length / 2) for (const x of group) if (x.id !== c.id && !isDown(x)) x.morale = true
 }
 
 /** A death saving throw: three successes and the character is stable, three failures and they die. */

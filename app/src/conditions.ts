@@ -130,11 +130,13 @@ export function hpChanged(pc: Entry, s: CharacterSheet, before: number, after: n
   if (after <= 0 && before > 0) {
     if (s.concentrating || list.includes('Concentrating')) { dropConcentration(s); list = list.filter(x => x !== 'Concentrating') }
     if (!list.includes('Unconscious')) list = [...list, 'Unconscious']
+    // the dying timer (Shadowdark): dying, for the rounds the player rolls (counted on the tracker)
+    if (rule('death', s) === 'timer' && !list.includes('Dying')) list = [...list, 'Dying']
     setConditions(pc, s, list)
   } else if (after <= 0 && damaged) {
-    s.deathSaves = deathSaveFromDamage(s.deathSaves)
+    if (rule('death', s) !== 'timer') s.deathSaves = deathSaveFromDamage(s.deathSaves)
   } else if (after > 0) {
     delete s.deathSaves
-    if (before <= 0 && list.includes('Unconscious')) setConditions(pc, s, list.filter(x => x !== 'Unconscious'))
+    if (before <= 0 && list.some(x => x === 'Unconscious' || x === 'Dying')) setConditions(pc, s, list.filter(x => x !== 'Unconscious' && x !== 'Dying'))
   }
 }

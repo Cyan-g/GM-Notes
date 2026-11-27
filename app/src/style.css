@@ -1450,6 +1450,28 @@ h1 .icon svg.gi { color: var(--accent); }
 .ips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .4rem .8rem; margin-top: .3rem; }
 .ips-grid label { display: flex; flex-direction: column; gap: .15rem; }
 .ips-wide { grid-column: 1 / -1; }
+.sr-feature { margin: .3rem 0; }
+.sr-feature .sr-text { margin: .1rem 0 0; }
+.sr-ration.warn { color: var(--warn, var(--accent)); }
+.light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
+.light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
+.lt-title { font-variant: small-caps; color: var(--accent); }
+.lt-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 999px; }
+.lt-chip.low { border-color: var(--accent); }
+.lt-chip.out { opacity: .6; text-decoration: line-through; }
+.lt-chip.paused { border-style: dashed; }
+.tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
+.tr-rules select { width: auto; }
+.short-statblock .ssb-line { margin: .2rem 0; }
+.short-statblock .ssb-trait { margin: .35rem 0 0; }
+.short-stats-edit .sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .short-stats-edit .sse-grid { grid-template-columns: 1fr; } }
+.sse-row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin-bottom: .4rem; }
+.sse-row label { display: flex; flex-direction: column; gap: .1rem; font-size: .9em; }
+.sse-row input { width: 4.5rem; }
+.sse-row .sse-wide input { width: 12rem; }
+.sse-line { display: flex; flex-direction: column; gap: .1rem; margin-bottom: .4rem; font-size: .9em; }
+.sse-trait { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; gap: .4rem; margin-bottom: .3rem; align-items: start; }
 .preset-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .rs-files { flex-basis: 100%; justify-content: flex-end; }
 .rs-naming { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

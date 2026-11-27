@@ -131,6 +131,16 @@ export function speciesTraits(pc: Entry | undefined, s?: CharacterSheet): Active
   if (more.size) for (const a of all) { const n = a.trait.choice && !a.parent ? more.get(a.trait.name.trim().toLowerCase()) : undefined; if (n) a.extra = n }
   return all
 }
+/** Whether a feature is used during a rest of this kind: its "Rest screen" setting, else what its text says ("during a
+ * short rest", "at the end of the short rest"; not "when you finish a rest", which a Spellcasting feature or uses that
+ * come back say too: such a feature gets the setting on its Edit page). */
+export function usedOnRest(t: Trait, kind: 'short' | 'long'): boolean {
+  if (t.restUse) return t.restUse === 'both' || t.restUse === kind
+  return new RegExp(`\\b(during|as part of|at the end of) (an?|the|your) ${kind} rest\\b`, 'i').test(String(t.text ?? ''))
+}
+/** The character's features for the rest screen: active, used during this kind of rest (Arcane Recovery has its own). */
+export const restFeatures = (pc: Entry, s: CharacterSheet | undefined, kind: 'short' | 'long') =>
+  speciesTraits(pc, s).filter(a => a.active && !a.parent && !/^arcane recovery$/i.test(a.trait.name.trim()) && usedOnRest(a.trait, kind))
 /** The choices that come with an option picked in a trait (Pact of the Tome's cantrips; Agonizing Blast's cantrip), from
  * the list `speciesTraits` gave; all of a trait's picked options' when `option` is left out. */
 export const subsOf = (all: ActiveTrait[], a: ActiveTrait, option?: string) =>

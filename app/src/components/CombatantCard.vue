@@ -13,7 +13,8 @@ import { signed } from '../model/dnd'
 import { conditionIdsFor, conditionName, conditionText } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
-import { applyHp, deathSavesOf, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves } from '../tracker'
+import { applyHp, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves } from '../tracker'
+import { shortStatsOf } from '../encounter'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean; compact?: boolean; /** Say how to give it stats (the first one without, not every one). */ hint?: boolean }>()
@@ -48,7 +49,7 @@ function setNum(key: 'init' | 'ac' | 'maxHp', raw: string) {
 
 // ---- conditions: the ones in effect as chips, more from the menu ----
 /** Whose rules its conditions follow: a character's own preset, else the world's default. */
-const who = computed(() => get(c.value.entry))
+const who = computed(() => { const e = get(c.value.entry); return e?.type === 'pc' ? e : fightPreset() })
 const missing = computed(() => conditionIdsFor(who.value).filter(x => !c.value.conditions.includes(x)))
 function add(ev: Event) {
   const sel = ev.target as HTMLSelectElement
@@ -96,10 +97,12 @@ const ds = computed(() => deathSavesOf(c.value))
 const rollNotes = computed(() => saveRollNotes(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
 const sb = computed(() => (c.value.isPlayer ? undefined : statsOf(get(c.value.entry))))
+/** Its short stat block under the fight's preset (Shadowdark), if it has one. */
+const short = computed(() => (c.value.isPlayer ? undefined : shortStatsOf(get(c.value.entry), fightPreset())))
 const legendary = computed(() => (c.value.inLair && sb.value?.legendaryLair ? sb.value.legendaryLair : sb.value?.legendaryUses ?? 0))
 function toggleLair() { if (c.value.inLair) delete c.value.inLair; else c.value.inLair = true; touch() }
 /** A creature or NPC with nothing to fight with: no statblock, no HP, no AC. */
-const noStats = computed(() => !c.value.isPlayer && !sb.value && c.value.maxHp == null && c.value.ac == null)
+const noStats = computed(() => !c.value.isPlayer && !sb.value && !short.value && c.value.maxHp == null && c.value.ac == null)
 function useLegendary(n: number) { const used = c.value.legendaryUsed ?? 0; c.value.legendaryUsed = used >= n ? n - 1 : n; if (!c.value.legendaryUsed) delete c.value.legendaryUsed; touch() }
 
 /** Clicking into a box selects its number, so typing replaces it. */
@@ -151,7 +154,9 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <label v-if="sb?.legendaryLair" class="muted" title="In its lair it has more legendary actions"><input type="checkbox" :checked="!!c.inLair" @change="toggleLair" /> in its lair</label>
     </div>
     <p v-if="noStats && hint" class="small muted cc-nostats" @click.stop>No stats: type its HP and AC here, or give it a statblock on its page (or one from the SRD).</p>
-    <DeathSaves v-if="dying" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
+    <p v-if="dying && dyingTimer(c)" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button></p>
+    <p v-if="c.morale" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()">×</button></p>
+    <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
       <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>

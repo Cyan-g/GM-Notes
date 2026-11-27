@@ -1,5 +1,6 @@
 // Encounter maths: XP by challenge rating, and turning encounter lines into tracker combatants.
-import type { Combatant, EncounterLine, Entry, Statblock } from './model/types'
+import type { Combatant, EncounterLine, Entry, ShortStatblock, Statblock } from './model/types'
+import { presetFor, rule, type RulesFor } from './rules'
 import { get } from './store'
 import { withSrd } from './srd'
 import { trackerStats } from './sheet'
@@ -24,20 +25,35 @@ export function statsOf(e?: Entry, depth = 0): Statblock | undefined {
   return { ...base, ...own }
 }
 
+/** An NPC's or creature's short stat block under a preset that uses them (Shadowdark); none under 5e. */
+export function shortStatsOf(e: Entry | undefined, who?: RulesFor): ShortStatblock | undefined {
+  if (!e || rule('statblocks', who) !== 'short') return undefined
+  const b = (e.fields.shortStats as Record<string, ShortStatblock> | undefined)?.[presetFor(who).id]
+  return b && Object.keys(b).length ? b : undefined
+}
+/** What a fight needs of a creature under a preset: its short block's numbers there, else its 5e block's. */
+export function fightNumbers(e: Entry | undefined, who?: RulesFor): { hp?: number; ac?: number; initMod: number; cr?: string } {
+  const short = shortStatsOf(e, who)
+  if (short) return { hp: short.hp, ac: short.ac, initMod: short.mods?.dex ?? 0 }
+  const sb = statsOf(e)
+  return { hp: sb?.hp, ac: sb?.ac, initMod: mod(sb?.abilities?.dex), cr: sb?.cr }
+}
+
 /** The creature a line typed by name stands for: the world's creature with exactly that name (a "Mummy" line). */
 export const creatureByName = (l: EncounterLine) => (!l.creature && l.name ? entryNamed('creature', l.name) : undefined)
 
-export function lineInfo(l: EncounterLine) {
+export function lineInfo(l: EncounterLine, who?: RulesFor) {
   const e = get(l.creature) ?? creatureByName(l)
-  const sb = statsOf(e)
+  // the numbers under the fight's preset (a short stat block's under Shadowdark)
+  const n = fightNumbers(e, who)
   return {
     name: e?.name ?? l.name ?? '?',
     entry: e,
-    hp: l.hp ?? sb?.hp,
-    ac: l.ac ?? sb?.ac,
-    initMod: l.init ?? mod(sb?.abilities?.dex),
-    cr: sb?.cr,
-    xp: xpFor(sb?.cr),
+    hp: l.hp ?? n.hp,
+    ac: l.ac ?? n.ac,
+    initMod: l.init ?? n.initMod,
+    cr: n.cr,
+    xp: xpFor(n.cr),
   }
 }
 
@@ -45,10 +61,10 @@ let seq = 0
 export const newCombatantId = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`
 
 /** One combatant per creature: "Mummy 1", "Mummy 2", … */
-export function combatantsFrom(lines: EncounterLine[]): Combatant[] {
+export function combatantsFrom(lines: EncounterLine[], who?: RulesFor): Combatant[] {
   const out: Combatant[] = []
   for (const l of lines) {
-    const info = lineInfo(l)
+    const info = lineInfo(l, who)
     for (let i = 1; i <= Math.max(1, l.count); i++) {
       out.push({
         id: newCombatantId(), name: l.count > 1 ? `${info.name} ${i}` : info.name, entry: info.entry?.id,

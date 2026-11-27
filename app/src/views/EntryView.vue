@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ShortStatblockView from '../components/ShortStatblock.vue'
+import { presets } from '../rules'
+import type { ShortStatblock } from '../model/types'
 import AppIcon from '../components/AppIcon.vue'
 import TypeIcon from '../components/TypeIcon.vue'
 import { NOTE_TYPES, fromPlayer, isShared } from '../sync'
@@ -146,6 +149,9 @@ const canTick = computed(() => !state.readOnly && !shared.value)
 const setPart = (p: BodyPart, md: string) => { if (e.value) setBodyPart(e.value, p, md) }
 const scrollSpell = computed(() => (e.value?.type === 'item' && e.value.fields.kind === 'Scroll' ? get(e.value.fields.spell) : undefined))
 const statblock = computed(() => statsOf(e.value))
+/** Its short stat blocks (Shadowdark's), by rule preset. */
+const shortBlocks = computed(() => Object.entries((e.value?.fields.shortStats ?? {}) as Record<string, ShortStatblock>).filter(([, b]) => Object.keys(b).length))
+const presetName = (id: string) => presets.value.find(p => p.id === id)?.name ?? id
 
 /** An item's breadcrumb follows the top-bar menu its table is in: "Crafting › Potions & poisons", "Archive › Weapons". */
 const ITEM_HOME: Record<string, [string, string, string]> = {
@@ -236,6 +242,7 @@ const journalOf = computed(() => {
 
         <CharacterSheet v-if="e.type === 'pc'" :pc="e" />
         <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" class="wide" />
+        <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
         <AddToTracker v-if="statblock && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
         <p v-if="!statblock && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to fill in the statblock</template>.</p>
         <FeatCard v-if="e.type === 'feat'" :e="e" source />
@@ -302,6 +309,7 @@ const journalOf = computed(() => {
         <NpcRoleplay v-if="e.type === 'npc'" :e="e" />
         <TextLinks v-if="e.type === 'deity' || e.type === 'organization'" :e="e" />
         <StatblockView v-if="statblock && e.type !== 'creature'" :sb="statblock" :name="e.name" />
+        <template v-if="e.type !== 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" /></template>
         <AddToTracker v-if="statblock && e.type === 'npc' && !state.readOnly && !playerMode" :id="e.id" />
 
         <MembersCard v-if="e.type === 'organization'" :org="e" />

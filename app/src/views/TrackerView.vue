@@ -9,11 +9,15 @@ import { byType, get, playerMode, touch } from '../store'
 import { newCombatantId, statsOf } from '../encounter'
 import { currentCampaign } from '../sessions'
 import { rule } from '../rules'
-import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, tracker } from '../tracker'
+import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, setFightRules, tracker } from '../tracker'
 import { hrefEntry } from '../router'
 import EntryLink from '../components/EntryLink.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
 import StatblockView from '../components/Statblock.vue'
+import ShortStatblockView from '../components/ShortStatblock.vue'
+import LightTimers from '../components/LightTimers.vue'
+import { presets } from '../rules'
+import { shortStatsOf } from '../encounter'
 import CombatantCard from '../components/CombatantCard.vue'
 
 const t = computed(() => tracker())
@@ -97,13 +101,19 @@ const stripCols = computed(() => {
 const pinned = ref<string | null>(null)
 const panelC = computed(() => {
   const now = t.value.combatants[t.value.turn]
-  if (now && !isParty(now) && statsOf(get(now.entry))) return now
+  if (now && !isParty(now) && hasStats(now)) return now
   return t.value.combatants.find(c => c.id === pinned.value) ?? null
 })
 const panelStats = computed(() => statsOf(get(panelC.value?.entry)) as Statblock | undefined)
+// ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), and the short stat
+// blocks it shows under Shadowdark ----
+const fight = computed(() => fightPreset(t.value))
+const shortOf = (c: Combatant | null | undefined) => (c && !isParty(c) ? shortStatsOf(get(c.entry), fight.value) : undefined)
+const panelShort = computed(() => shortOf(panelC.value))
+const hasStats = (c: Combatant) => !!shortOf(c) || !!statsOf(get(c.entry))
 /** A card's name: its statblock beside the cards on a wide screen, in a pop-up on a narrow one. */
 function showStats(c: Combatant) {
-  if (window.matchMedia('(min-width: 1200px)').matches && statsOf(get(c.entry))) pinned.value = c.id
+  if (window.matchMedia('(min-width: 1200px)').matches && hasStats(c)) pinned.value = c.id
   else shown.value = c.id
 }
 // a new turn: the acting one's card comes into view
@@ -161,6 +171,11 @@ import { conditionName } from '../conditionList'
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="count">round {{ t.round }}</span></h1>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
+      <label v-if="presets.length > 1" class="small tr-rules" title="The rules this fight goes by: the stat blocks it shows, its morale and dying rules. Unpicked: the encounter's, else the one the party plays by, else the default">Rules
+        <Dropdown :value="t.rules ?? ''" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
+          <option value="">{{ t.rules ? 'as the party' : `${fight.name} (as the party)` }}</option>
+          <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </Dropdown></label>
       <span class="spacer" />
       <button v-if="t.combatants.length" :aria-pressed="compact" :class="{ on: compact }" title="One row per fighter, so the whole fight fits on the screen" @click="toggleCompact">Compact</button>
       <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative')] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
@@ -171,6 +186,7 @@ import { conditionName } from '../conditionList'
       </div>
     </header>
 
+    <LightTimers />
     <!-- a fight left from before, with characters from outside the current campaign: said, with a way to start over -->
     <div v-if="oldFight" class="card old-fight small">
       <span>This fight is left from earlier<template v-if="encounter"> ({{ encounter.name }})</template><template v-if="t.round">, round {{ t.round }}</template>,
@@ -240,13 +256,14 @@ import { conditionName } from '../conditionList'
         </div>
       </section>
       <!-- the statblock of whoever's acting (or was looked at last), beside the cards -->
-      <aside v-if="panelStats && panelC" class="side-col stat-panel card">
+      <aside v-if="(panelShort || panelStats) && panelC" class="side-col stat-panel card">
         <header class="stat-panel-head">
           <h2 class="side-title">{{ panelC.name }} <span v-if="current(panelC)" class="muted small">acting</span></h2>
           <a v-if="panelC.entry" class="small" :href="hrefEntry(panelC.entry)">Open page</a>
           <button v-if="!current(panelC)" type="button" class="x" title="Close" @click="pinned = null">×</button>
         </header>
-        <StatblockView :sb="panelStats" :name="panelC.name" />
+        <ShortStatblockView v-if="panelShort" :sb="panelShort" :name="panelC.name" :preset="fight.name" />
+        <StatblockView v-else-if="panelStats" :sb="panelStats" :name="panelC.name" />
       </aside>
     </div>
 
@@ -258,7 +275,8 @@ import { conditionName } from '../conditionList'
           <a v-if="shownC.entry" class="button" :href="hrefEntry(shownC.entry)" @click="shown = null">Open page</a>
           <button class="x" title="Close (Esc)" @click="shown = null">×</button>
         </header>
-        <StatblockView v-if="shownStats" :sb="shownStats" :name="shownC.name" />
+        <ShortStatblockView v-if="shortOf(shownC)" :sb="shortOf(shownC)!" :name="shownC.name" :preset="fight.name" />
+        <StatblockView v-else-if="shownStats" :sb="shownStats" :name="shownC.name" />
         <p v-else class="muted small">No statblock for this one.</p>
       </div>
     </div>

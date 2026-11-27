@@ -244,8 +244,9 @@ const journalOf = computed(() => {
         <CharacterSheet v-if="e.type === 'pc'" :pc="e" />
         <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" class="wide" />
         <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
-        <AddToTracker v-if="statblock && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
-        <p v-if="!statblock && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to fill in the statblock</template>.</p>
+        <!-- a creature with only a short block (one of Shadowdark's) goes into fights too -->
+        <AddToTracker v-if="(statblock || shortBlocks.length) && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
+        <p v-if="!statblock && !shortBlocks.length && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to fill in the statblock</template>.</p>
         <FeatCard v-if="e.type === 'feat'" :e="e" source />
         <FeatInfo v-if="e.type === 'feat'" :e="e" />
         <SubclassInfo v-if="e.type === 'subclass'" :e="e" />

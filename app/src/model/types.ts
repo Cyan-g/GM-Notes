@@ -557,9 +557,11 @@ export interface Statblock {
   /** Lair actions (initiative 20). */
   lair?: Feature[]
 }
-/** A short stat block (Shadowdark's): level, AC, HP, the attacks and movement as written, the six modifiers,
- * alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset id). */
+/** A short stat block (Shadowdark's): what it looks like, level, AC, HP, the attacks and movement as written, the six
+ * modifiers, alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset
+ * id); the description is that system's (a 5e creature's page text stays its own). */
 export interface ShortStatblock {
+  description?: string
   level?: number; ac?: number; acNote?: string; hp?: number
   attacks?: string; movement?: string
   mods?: Partial<Abilities>

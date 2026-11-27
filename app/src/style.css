@@ -1471,6 +1471,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .lt-chip.paused { border-style: dashed; }
 .tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
 .tr-rules select { width: auto; }
+.short-statblock .ssb-desc { margin: .2rem 0 .35rem; font-style: italic; white-space: pre-line; }
 .short-statblock .ssb-line { margin: .2rem 0; }
 .short-statblock .ssb-trait { margin: .35rem 0 0; }
 .short-stats-edit .sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }

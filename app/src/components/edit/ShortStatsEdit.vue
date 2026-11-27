@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // An NPC's or creature's short stat blocks on its Edit page: one per rule preset that uses them (Shadowdark), beside
-// the 5e block. Level, AC (and what it is), HP, the attacks and movement lines, the six modifiers, alignment and
+// the 5e block. A description, level, AC (and what it is), HP, the attacks and movement lines, the six modifiers, alignment and
 // traits; a preview beside it. Shown once a preset uses short stat blocks, or when the entry already has one.
 import { computed } from 'vue'
 import type { Entry, ShortStatblock } from '../../model/types'
@@ -42,6 +42,7 @@ const dropTrait = (id: string, i: number) => { const l = traits(id).filter((_, j
     <h2>{{ nameOf(id) }} stats <span class="muted small">a short stat block, for fights under these rules</span></h2>
     <div class="sse-grid">
       <div class="sse-form">
+        <label class="sse-line">Description <textarea rows="2" :value="blocks[id]?.description ?? ''" placeholder="What it looks like, in a sentence or two" @change="put(id, { description: text($event) })" /></label>
         <div class="sse-row">
           <label>Level <input type="number" min="0" :value="blocks[id]?.level ?? ''" @change="put(id, { level: num($event) })" /></label>
           <label>AC <input type="number" min="0" :value="blocks[id]?.ac ?? ''" @change="put(id, { ac: num($event) })" /></label>

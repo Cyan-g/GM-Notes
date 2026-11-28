@@ -187,7 +187,7 @@ async function remove() {
             <FeatForm v-else-if="e.type === 'feat'" :entry="e" />
             <!-- The description closes the card, the way it ends a spell or item card. -->
             <div v-if="showDesc" class="sheet-desc">
-              <span class="sf-label" title="What it says: shown on its card, in pop-ups and printed cards">Card text</span>
+              <h4 class="field-label" title="What it says: shown on its card, in pop-ups and printed cards">Card text</h4>
               <BodyEditor compact :model-value="String(e.fields.summary ?? '')" :hint="e.name" @update:model-value="setSummary" />
             </div>
           </section>
@@ -226,7 +226,7 @@ async function remove() {
         </section>
         <ShortStatsEdit v-if="e.type === 'npc' || e.type === 'creature'" :e="e" />
         <section v-if="e.type === 'class'" class="edit-text">
-          <h2>Text</h2>
+          <h4 class="field-label">Text</h4>
           <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
         </section>
       </div>

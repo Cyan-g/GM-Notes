@@ -7,7 +7,7 @@
 .journal-where { white-space: nowrap; }
 .book { --page: color-mix(in srgb, var(--panel) 86%, #c8a46e); position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: stretch;
   height: calc(100vh - var(--bar-h, 52px) - 10rem); min-height: 30rem; }
-.book-edge { border: none; background: transparent; box-shadow: none; padding: 0; font-size: 2.2rem; line-height: 1; color: var(--muted); }
+.book-edge { border: none; background: transparent; box-shadow: none; padding: 0; font-size: var(--fs-h1); line-height: 1; color: var(--muted); }
 .book-edge:hover:not(:disabled) { color: var(--accent); }
 .book-edge:disabled { opacity: .2; cursor: default; }
 /* (the viewpoint well below the book's foot: a page turning over comes up toward the viewer and lifts off the book
@@ -26,7 +26,7 @@
 /* a page: its text scrolls within it, the page number stays at its foot */
 .jpage { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--page); color: var(--ink); }
 .jbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.6rem 2.1rem 1rem; }
-.jfoot { flex: none; text-align: center; padding: .3rem 0 .7rem; font-size: 13px; color: var(--muted); font-variant-numeric: oldstyle-nums; letter-spacing: .05em; }
+.jfoot { flex: none; text-align: center; padding: .3rem 0 .7rem; font-size: var(--fs-small); color: var(--muted); font-variant-numeric: oldstyle-nums; letter-spacing: .05em; }
 .jleft .jfoot { text-align: left; padding-left: 2.1rem; }
 .jright .jfoot { text-align: right; padding-right: 2.1rem; }
 .jleft { border-radius: 10px 0 0 10px; box-shadow: inset -22px 0 26px -22px rgb(0 0 0 / .3); }
@@ -37,7 +37,7 @@
 .book.single .jfoot { text-align: center; padding: .3rem 0 .7rem; }
 .jpage-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .jpage-no { font-variant: small-caps; letter-spacing: .06em; color: var(--accent); font-weight: 600; margin: 0; }
-.jpage-title { margin: .2rem 0 .8rem; font-size: 1.6rem; }
+.jpage-title { margin: .2rem 0 .8rem; font-size: var(--fs-h2); }
 .jpen { position: sticky; top: -1.6rem; z-index: 1; display: flex; justify-content: flex-end; margin: -.6rem 0 .2rem; }
 .jempty { margin-top: 2rem; }
 .jdetails { margin-top: .4rem; }
@@ -46,7 +46,7 @@
 .journal .jpage .card::before, .journal .jpage .card::after { display: none !important; }
 .jcover { padding: 1rem 0 1.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .6rem; }
 .jcover-kicker { font-variant: small-caps; letter-spacing: .12em; color: var(--muted); margin: 0; }
-.jcover-title { font-size: 2.4rem; margin: 0; }
+.jcover-title { font-size: var(--fs-h1); margin: 0; }
 .jcover-img { max-width: 70%; max-height: 45%; object-fit: contain; border-radius: var(--r-md); }
 .jnext { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
 /* a page turning over: the open page swings around the spine; the one it uncovers fades in behind it */
@@ -335,6 +335,6 @@
   background: linear-gradient(90deg, rgb(0 0 0 / .18), transparent 30%, transparent 70%, rgb(0 0 0 / .18)), color-mix(in srgb, var(--accent) 80%, #5a0e0e);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); box-shadow: 0 2px 4px rgb(0 0 0 / .3); }
 .fx[data-fx="wax"] .journal .book.single .binding::after { display: none; }
-.fx[data-fx="wax"] .journal .jnum { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 .3em; border-radius: 50%; font-size: 11px; font-weight: 600;
+.fx[data-fx="wax"] .journal .jnum { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 .3em; border-radius: 50%; font-size: var(--fs-small); font-weight: 600;
   color: color-mix(in srgb, var(--page) 90%, #fff); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff) 0 18%, color-mix(in srgb, var(--accent) 85%, #4a0c0c) 60%);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, #2a0606), 0 1px 2px rgb(0 0 0 / .35); }

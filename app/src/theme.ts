@@ -58,11 +58,13 @@ export const FONTS = [
 const SANS = '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
 /** Text fonts: the system's own, then shipped ones made for reading. */
 export const TEXT_FONTS = [
-  { id: 'system', name: 'System', css: SANS },
-  { id: 'atkinson', name: 'Atkinson Hyperlegible', css: `"Atkinson Hyperlegible", ${SANS}` },
-  { id: 'alegreya', name: 'Alegreya', css: `"Alegreya", ${SERIF}` },
-  { id: 'crimson-pro', name: 'Crimson Pro', css: `"Crimson Pro", ${SERIF}` },
-  { id: 'lora', name: 'Lora', css: `"Lora", ${SERIF}` },
+  // `scale`: a correction for a small x-height (measured at 100 px: Segoe, Atkinson and Lora 50, Alegreya 46, Crimson
+  // Pro 42), so every text font reads about as large at the same size (the --fs-k of styles/app/base.css)
+  { id: 'system', name: 'System', css: SANS, scale: 1 },
+  { id: 'atkinson', name: 'Atkinson Hyperlegible', css: `"Atkinson Hyperlegible", ${SANS}`, scale: 1 },
+  { id: 'alegreya', name: 'Alegreya', css: `"Alegreya", ${SERIF}`, scale: 1.08 },
+  { id: 'crimson-pro', name: 'Crimson Pro', css: `"Crimson Pro", ${SERIF}`, scale: 1.15 },
+  { id: 'lora', name: 'Lora', css: `"Lora", ${SERIF}`, scale: 1 },
 ]
 
 /** Decorative styles: how frames, heading rules, fields and HP bars are drawn. */
@@ -165,6 +167,7 @@ export function applyTheme() {
   root.style.setProperty('--serif', font.css)
   const text = TEXT_FONTS.find(f => f.id === s.textFont) ?? TEXT_FONTS[0]
   root.style.setProperty('--sans', text.css)
+  root.style.setProperty('--fs-k', String(text.scale))
   // the decorative style (styles/): class "fx" and data-fx="<style>" on <html>; Plain has neither. The style gallery
   // (#/styles) shows every style in boxes of its own, so the window stays plain while it's open.
   const gallery = location.hash.startsWith('#/styles')

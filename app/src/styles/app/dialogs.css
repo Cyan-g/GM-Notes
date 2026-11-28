@@ -4,7 +4,7 @@
 .modal.theme-dialog { width: min(980px, 100%); }
 .theme-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.6rem; }
 @media (max-width: 760px) { .theme-cols { grid-template-columns: 1fr; } }
-.theme-dialog h4 { display: flex; justify-content: space-between; align-items: baseline; font: 600 1rem var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); margin: .9rem 0 .45rem; }
+.theme-dialog h4 { display: flex; justify-content: space-between; align-items: baseline; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); margin: .9rem 0 .45rem; }
 .theme-dialog section > h4:first-child { margin-top: .2rem; }
 .style-pick { grid-template-columns: 1fr; }
 .theme-sample { display: flex; flex-direction: column; gap: .45rem; margin: .2rem 0 .6rem; box-shadow: none; }
@@ -12,11 +12,11 @@
 .theme-sample p { margin: 0; }
 .theme-sample-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .6rem; margin-top: .2rem; }
 .pips-inline { display: inline-flex; gap: .1rem; }
-.theme-sample .small-btn { font-size: 13px; padding: .3em .8em; margin-left: auto; }
+.theme-sample .small-btn { font-size: var(--fs-small); padding: .3em .8em; margin-left: auto; }
 
 /* ---------- My devices: syncing a world with the user's other computers ---------- */
 .devices-dialog { width: min(640px, 100%); }
-.devices-dialog h4 { font: 600 1rem var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); margin: 1rem 0 .4rem; }
+.devices-dialog h4 { font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); margin: 1rem 0 .4rem; }
 .dev-me input { width: 16em; margin-left: .3rem; }
 .dev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .dev-list li { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: var(--r-md); }
@@ -25,11 +25,11 @@
 .dev-dot.connected { background: var(--good); }
 .dev-dot.connecting { background: color-mix(in srgb, var(--accent) 60%, var(--muted)); }
 .dev-pairing { padding: .6rem .8rem; border: 1px dashed var(--accent); border-radius: 10px; }
-.dev-code { font: 700 2rem ui-monospace, Consolas, monospace; letter-spacing: .12em; margin: .3rem 0; user-select: all; color: var(--accent); }
+.dev-code { font: 700 var(--fs-h1) ui-monospace, Consolas, monospace; letter-spacing: .12em; margin: .3rem 0; user-select: all; color: var(--accent); }
 .dev-join label { display: flex; align-items: center; gap: .4rem; margin: .25rem 0; }
 .dev-found { display: flex; flex-direction: column; }
 .dev-code-input { font-family: ui-monospace, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; width: 10em; }
-.sync-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: 12px; padding: .2em .65em; border-radius: var(--r-pill); color: var(--muted); white-space: nowrap; min-width: 0; max-width: 10rem; }
+.sync-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--fs-small); padding: .2em .65em; border-radius: var(--r-pill); color: var(--muted); white-space: nowrap; min-width: 0; max-width: 10rem; }
 /* a long device name is cut short (it's whole in the chip's tooltip) */
 .sync-label { overflow: hidden; text-overflow: ellipsis; }
 .sync-chip.live { color: var(--ink); border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
@@ -41,8 +41,8 @@
 /* ---------- the style gallery (#/styles) ---------- */
 .sg-pick { display: flex; gap: 1rem; margin: .5rem 0 1rem; }
 .sg-grid { display: grid; gap: .8rem; align-items: start; }
-.sg-col { font: 600 1rem var(--sans); color: var(--accent); }
-.sg-row { display: flex; flex-direction: column; font: 600 1rem var(--sans); padding-top: .6rem; }
+.sg-col { font: 600 var(--fs-body) var(--sans); color: var(--accent); }
+.sg-row { display: flex; flex-direction: column; font: 600 var(--fs-body) var(--sans); padding-top: .6rem; }
 .sg-cell { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; border-radius: 10px; min-width: 0; }
 .sg-card { display: flex; flex-direction: column; gap: .5rem; }
 .sg-card .md h2 { margin: 0; }
@@ -50,7 +50,7 @@
 .sg-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .sg-line input:not([type=checkbox]) { flex: 1; min-width: 6rem; }
 .sg-hp { height: 26px; flex: none; }
-.sg-hp .hp-text { font-size: 13px; }
+.sg-hp .hp-text { font-size: var(--fs-small); }
 .sg-pips, .sg-ds .ds-row { display: inline-flex; align-items: center; gap: .15rem; }
 .sg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
 .sg-static { position: relative !important; z-index: 0 !important; }
@@ -62,8 +62,8 @@
    The same text, height, arrow and open list everywhere; `compact` for dense rows. The list is drawn by the page
    (customizable select) in Plain too, so it matches the search pickers' lists; the styles add their touches
    (styles/base.css: field and picker). styles/selects.ts keeps each one as wide as its longest option. */
-select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 15px/1.35 var(--sans); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
-select.dd.compact { font-size: 13px; padding: .2em .4em .2em .5em; border-radius: var(--r-sm); }
+select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 var(--fs-list)/1.35 var(--sans); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
+select.dd.compact { font-size: var(--fs-small); padding: .2em .4em .2em .5em; border-radius: var(--r-sm); }
 select.dd::picker-icon { color: var(--muted); font-size: .8em; transition: rotate .15s; }
 select.dd:open::picker-icon { rotate: 180deg; }
 select.dd:disabled { cursor: default; }
@@ -76,12 +76,12 @@ select.dd::picker(select) {
   outline: var(--fx-panel-outline, none); outline-offset: var(--fx-panel-outline-offset, 0);
   box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .22);
 }
-select.dd option { position: relative; padding: .32rem .6rem .32rem .5rem; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-size: 14px; }
-select.dd.compact option { font-size: 13px; padding: .25rem .5rem .25rem .45rem; }
+select.dd option { position: relative; padding: .32rem .6rem .32rem .5rem; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-size: var(--fs-ui); }
+select.dd.compact option { font-size: var(--fs-small); padding: .25rem .5rem .25rem .45rem; }
 select.dd option::checkmark { color: var(--accent); }
 select.dd option:checked { color: var(--ink); font-weight: 600; }
 select.dd option:disabled { color: var(--muted); }
-select.dd optgroup { font-weight: 600; color: var(--muted); font-size: 12px; }
+select.dd optgroup { font-weight: 600; color: var(--muted); font-size: var(--fs-small); }
 select.dd option:is(:hover, :focus-visible) { background: var(--fx-row-paint, var(--chip)); box-shadow: var(--fx-row-shadow, none); color: var(--ink); outline: none; }
 select.dd option:is(:hover, :focus-visible)::before {
   content: var(--fx-row-mark, none); position: absolute; left: var(--fx-row-mark-left, 0); top: var(--fx-row-mark-top, 4px); bottom: var(--fx-row-mark-bottom, auto);
@@ -89,10 +89,10 @@ select.dd option:is(:hover, :focus-visible)::before {
 }
 
 /* ---------- the search pickers (EntryPicker): typed into, but they look like the dropdown ---------- */
-.picker-value, .picker input { font: 400 15px/1.35 var(--sans); }
+.picker-value, .picker input { font: 400 var(--fs-list)/1.35 var(--sans); }
 .picker-value { display: inline-flex; align-items: center; gap: .4em; }
 .picker-value::after { content: '▾'; margin-left: auto; padding-left: .4em; color: var(--muted); font-size: .8em; }
-.picker-list li { font-size: 14px; }
+.picker-list li { font-size: var(--fs-ui); }
 
 /* ---------- an entry's Edit button with its menu (EntryHeader): level up, history, export, copy to ---------- */
 .split-btn { position: relative; display: inline-flex; }
@@ -113,7 +113,7 @@ select.dd option:is(:hover, :focus-visible)::before {
 .saved-theme { position: relative; cursor: pointer; }
 .saved-actions { position: absolute; top: 2px; right: 4px; display: none; gap: .1rem; }
 .saved-theme:hover .saved-actions, .saved-theme:focus-within .saved-actions { display: flex; }
-.saved-name-input { font: 600 13px var(--sans); padding: .1em .3em; min-width: 0; }
+.saved-name-input { font: 600 var(--fs-small) var(--sans); padding: .1em .3em; min-width: 0; }
 .saved-buttons { display: inline-flex; gap: .7rem; font-variant: normal; letter-spacing: 0; }
 .saved-new { display: flex; gap: .4rem; margin: 0 0 .5rem; }
 .saved-new input { flex: 1; }
@@ -121,7 +121,7 @@ select.dd option:is(:hover, :focus-visible)::before {
 /* ---------- the "are you sure" dialog (AskDialog.vue, ask.ts): above every other dialog ---------- */
 .ask-back { z-index: 80; }
 .ask-modal { width: min(460px, 100%); padding: 1.1rem 1.3rem 1rem; }
-.ask-title { margin: 0 0 .55rem; font: 700 1.15rem/1.35 var(--sans); color: var(--ink); }
+.ask-title { margin: 0 0 .55rem; font: 700 var(--fs-lead)/1.35 var(--sans); color: var(--ink); }
 .ask-text p { margin: 0 0 .55rem; color: var(--ink-2); line-height: 1.45; }
 .ask-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 button.ask-danger { background: var(--bad); border-color: var(--bad); color: var(--on-bad); font-weight: 600; }

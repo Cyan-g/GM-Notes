@@ -45,7 +45,7 @@ const deities = computed(() => { const l = deitiesFor(d.value), cur = get(d.valu
     </section>
     <section class="card wz-story">
       <h3>Story</h3>
-      <LinkTextarea :value="d.story" placeholder="Where they come from, what they want… (Markdown)" aria-label="Story" @input="wizard.d.story = val($event)" />
+      <LinkTextarea :value="d.story" placeholder="Where they come from, what they want…" aria-label="Story" @input="wizard.d.story = val($event)" />
     </section>
   </div>
 </template>

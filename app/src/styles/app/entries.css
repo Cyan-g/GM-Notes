@@ -11,7 +11,7 @@
 .npc-part textarea { resize: none; overflow: hidden; min-height: 2.2rem; }
 .npc-part.npc-secret textarea { background: var(--secret-bg); border: 1px dashed var(--secret-line); }
 .npc-add { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-.npc-add .chip-btn { font-size: 13px; }
+.npc-add .chip-btn { font-size: var(--fs-small); }
 .body-sections { margin-top: .5rem; }
 /* an NPC's attitude in the theme's own good and bad colours (tinted, so the text stays the ink) */
 .seg button.att-friendly.on, .badge.att-friendly { background: color-mix(in srgb, var(--good) 22%, var(--panel)); border-color: var(--good); color: var(--ink); }
@@ -32,21 +32,21 @@
 .npc-play .npc-traits { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
 .npc-play dl { margin: 0; }
 .npc-play dd { white-space: pre-line; }
-.npc-secret-view { margin: .6rem 0 0; font-size: 14px; white-space: pre-line; }
+.npc-secret-view { margin: .6rem 0 0; font-size: var(--fs-ui); white-space: pre-line; }
 
 .rel-edit > .rel-add { grid-template-columns: minmax(0, 1fr); margin-bottom: .8rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
 table.grid tr.group-row td { background: var(--panel-2); font-family: var(--serif); font-weight: 600; color: var(--accent); padding-top: .5rem; }
 .npc-form + .field-label { margin-top: 1.2rem; }
 /* ---- character editor: worked-out numbers in a line, what's set by hand in a row ---- */
-.cs-hp-row .cs-hp-now::placeholder { font: 400 .9rem var(--sans); }
+.cs-hp-row .cs-hp-now::placeholder { font: 400 var(--fs-ui) var(--sans); }
 .cs-build { display: grid; gap: .6rem; margin-bottom: .8rem; }
 .cs-summary { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0; padding: .5rem .8rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--muted); }
 .cs-summary b { color: var(--ink); }
 .cs-set { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
-.cs-set label { display: flex; flex-direction: column; gap: .2rem; font-size: 12px; color: var(--muted); }
+.cs-set label { display: flex; flex-direction: column; gap: .2rem; font-size: var(--fs-small); color: var(--muted); }
 .cs-set input { width: 6.5rem; }
 .cs-set-hp { display: flex; flex-direction: column; gap: .15rem; }
-.cs-set-hp small { font-size: 12px; }
+.cs-set-hp small { font-size: var(--fs-small); }
 .prof-chip.given, .chip-toggle.given { opacity: .72; border-style: dashed; cursor: default; }
 .chip-toggle.given:disabled { opacity: .72; }
 
@@ -59,14 +59,14 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .deity-symbol { display: grid; gap: .4rem; }
 .deity-glance { margin-bottom: 1.2rem; }
 .deity-glance dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
-.deity-glance dt { color: var(--muted); font-size: 13px; padding-top: .15rem; }
+.deity-glance dt { color: var(--muted); font-size: var(--fs-small); padding-top: .15rem; }
 .deity-glance dd { margin: 0; }
 .deity-glance .chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
 .deity-symbol-view { display: flex; align-items: center; gap: .6rem; }
 .deity-symbol-img { width: 3rem; height: 3rem; object-fit: contain; border-radius: var(--r-sm); }
 .deity-link-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; padding: .35rem 0; border-top: 1px solid var(--line); }
 .deity-link-btns { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
-.deity-link-btns .chip-btn { font-size: 12px; }
+.deity-link-btns .chip-btn { font-size: var(--fs-small); }
 .si-patron { margin: .2rem 0 .6rem; }
 /* ---- organizations: members by rank, the party's renown, a character's standing ---- */
 .org-form + .field-label { margin-top: 1.2rem; }
@@ -80,20 +80,20 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .org-goals { margin: 0; white-space: pre-line; }
 /* ---- places: roll tables, the outline, the party, residents, shops ---- */
 .roll-pick { display: flex; justify-content: flex-end; margin: .4rem 0 -.2rem; }
-.roll-pick label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+.roll-pick label { font-size: var(--fs-small); color: var(--muted); display: flex; align-items: center; gap: .4rem; }
 .roll-pick input { width: 4.5rem; padding: .15rem .4rem; }
 .md tr.rolled td { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); }
 .md table.roll-table td:first-child { white-space: nowrap; }
 .outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; max-height: 22rem; overflow: auto; }
-.outline-list li.sub { padding-left: 1rem; font-size: 13px; }
+.outline-list li.sub { padding-left: 1rem; font-size: var(--fs-small); }
 .outline-list .link-btn { text-align: left; }
 .party-here.on { border-color: var(--accent); }
 .party-here select { width: 100%; margin-top: .4rem; }
 .party-at { margin: .3rem 0; }
 .sub-places .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .5rem; }
-.residents-card .badge.small { font-size: 11px; margin-left: .3rem; }
+.residents-card .badge.small { font-size: var(--fs-small); margin-left: .3rem; }
 .stock-table tr.sold-out td { opacity: .72; }
-.stock-table .chip-btn { font-size: 12px; white-space: nowrap; }
+.stock-table .chip-btn { font-size: var(--fs-small); white-space: nowrap; }
 /* ---- items: charges on one line, spells as a table, pictures on cards, where it is ---- */
 .if-charges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-bottom: .5rem; }
 .if-charges label { display: flex; align-items: center; gap: .3rem; }
@@ -107,7 +107,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .if-spell-top { display: flex; align-items: center; gap: .3rem; }
 .if-spell-top > .if-spell-name { flex: 1; min-width: 0; }
 .if-spell-how { display: flex; flex-wrap: wrap; gap: .35rem .7rem; margin-top: .3rem; }
-.if-spell-how label { display: inline-flex; align-items: center; gap: .3rem; font-size: 12px; color: var(--muted); }
+.if-spell-how label { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--fs-small); color: var(--muted); }
 .if-spell-how input.effect-value { width: 3.4rem; }
 .item-spells > .picker:last-child { margin-top: .4rem; }
 .if-written .link-btn { margin-left: .4rem; }
@@ -115,7 +115,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .pcard header.pc-has-pic { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2mm; }
 .pcard header.pc-has-pic > :not(.pc-pic) { grid-column: 1; }
 .pcard .pc-pic { grid-column: 2; grid-row: 1 / span 2; width: 13mm; height: 13mm; object-fit: cover; border-radius: 1.5mm; }
-.item-where .iw-sub { margin: .4rem 0 .2rem; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.item-where .iw-sub { margin: .4rem 0 .2rem; font-size: var(--fs-small); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .item-where .chip-btn { margin-top: .5rem; }
 /* the entry picker's list floats over the page (EntryPicker): fixed at its input, above dialogs too */
 .picker-caret { position: absolute; right: .6rem; top: 50%; translate: 0 -50%; color: var(--muted); font-size: .8em; pointer-events: none; }
@@ -127,7 +127,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .wz-page-head { display: flex; align-items: baseline; gap: .8rem; margin: 0 0 .6rem; }
 .wz-page-head a { font-family: var(--sans); font-weight: 400; }
 
-.wz-page .class-table-wrap > summary h2 { font-size: 1.1rem; }
+.wz-page .class-table-wrap > summary h2 { font-size: var(--fs-lead); }
 
 .wz-subraces.open { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 

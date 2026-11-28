@@ -56,12 +56,12 @@
 }
 
 /* ---------- heading: headings and rules in notes ---------- */
-.fx[data-fx] :is(.md h1, .md h2, .entry-main h2) { border-bottom: none; padding-bottom: 0; }
-.fx[data-fx] :is(.md h1, .md h2, .entry-main h2)::after, .fx[data-fx] .md hr {
+.fx[data-fx] :is(.md h1, .entry-main h2:not(.md *)) { border-bottom: none; padding-bottom: 0; }
+.fx[data-fx] :is(.md h1, .entry-main h2:not(.md *))::after, .fx[data-fx] .md hr {
   content: ''; display: block; width: var(--fx-rule-width, auto); height: var(--fx-rule-height); margin-top: var(--fx-rule-gap, .3rem); border: none;
   background: var(--fx-rule-paint); -webkit-mask: var(--fx-rule-mask, none); mask: var(--fx-rule-mask, none); clip-path: var(--fx-rule-clip, none);
 }
-.fx[data-fx] :is(.md h1, .md h2, .entry-main h2)::after { opacity: var(--fx-rule-opacity, 1); }
+.fx[data-fx] :is(.md h1, .entry-main h2:not(.md *))::after { opacity: var(--fx-rule-opacity, 1); }
 .fx[data-fx] .md hr { margin: var(--fx-hr-margin, 1.5rem 0); opacity: var(--fx-hr-opacity, 1); }
 
 /* ---------- field: text fields, dropdowns, text areas ---------- */

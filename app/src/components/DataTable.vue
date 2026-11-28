@@ -126,6 +126,8 @@ function sortBy(k: string) {
   if (sortKey.value === k) sortDir.value *= -1
   else { sortKey.value = k; sortDir.value = 1 }
 }
+/** A column of numbers (money, weight, a number field): right-aligned, header too, in figures of one width. */
+const isNumCol = (c: { kind?: string; field?: { kind: string } }) => c.kind === 'money' || ['money', 'weight', 'number'].includes(c.field?.kind ?? '')
 const arrow = (k: string) => (sortKey.value === k ? (sortDir.value > 0 ? '▲' : '▼') : '')
 
 // ---- every shown spell or item as a printed card, in the order shown (the filters pick) ----
@@ -197,7 +199,7 @@ defineExpose({ count: computed(() => shown.value.length) })
         <thead>
           <tr>
             <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow">{{ arrow('name') }}</span></th>
-            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: c.kind === 'money' || c.field?.kind === 'money' }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow">{{ arrow(c.key) }}</span></th>
+            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow">{{ arrow(c.key) }}</span></th>
             <th v-if="spells" class="book-col" />
             <th v-if="knownCol" class="known-col" :title="allKnown ? 'All shown are known to players; untick to make them DM only' : 'Tick to make every row shown known to players'">
               <label><input type="checkbox" :checked="allKnown" :indeterminate="someKnown && !allKnown" :aria-label="'Known to players: every row shown'" @change="setAllKnown(($event.target as HTMLInputElement).checked, $event)" /> Players see</label>
@@ -210,7 +212,7 @@ defineExpose({ count: computed(() => shown.value.length) })
           <tr v-for="{ e, depth, kids } in (grouped ? g.rows.map(e => ({ e, depth: 0, kids: 0 })) : tableRows)" :key="e.id" :class="{ 'tree-child': depth }">
             <td class="name" :style="tree ? { paddingLeft: `${0.6 + depth * 1.3}rem` } : undefined" @click.capture="open($event, e)"><button v-if="tree" type="button" class="tree-toggle" :class="{ none: !kids }" :disabled="!kids"
                 :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)">{{ kids ? (collapsed.has(e.id) ? '▸' : '▾') : '' }}</button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
-            <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: c.kind === 'money' || c.field?.kind === 'money', clip: c.field?.kind === 'longtext' }]">
+            <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), clip: c.field?.kind === 'longtext' }]">
               <template v-if="isEmpty(c.value(e))" />
               <FieldValue v-else-if="c.field" :def="c.field" :value="c.value(e)" :entry="e" />
               <span v-else-if="c.kind === 'ids'" class="chips"><EntryLink v-for="id in (c.value(e) as string[])" :key="id" :id="id" class="chip" /></span>

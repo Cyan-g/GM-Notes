@@ -39,7 +39,7 @@ const dropTrait = (id: string, i: number) => { const l = traits(id).filter((_, j
 
 <template>
   <section v-for="id in shown" :key="id" class="card short-stats-edit">
-    <h2>{{ nameOf(id) }} stats <span class="muted small">a short stat block, for fights under these rules</span></h2>
+    <h3>{{ nameOf(id) }} stats <span class="muted small">a short stat block, for fights under these rules</span></h3>
     <div class="sse-grid">
       <div class="sse-form">
         <label class="sse-line">Description <textarea rows="2" :value="blocks[id]?.description ?? ''" placeholder="What it looks like, in a sentence or two" @change="put(id, { description: text($event) })" /></label>

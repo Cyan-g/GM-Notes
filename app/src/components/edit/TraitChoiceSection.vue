@@ -2,6 +2,7 @@
 // The choice a feature asks of the player, on its Edit page: what's picked (skills, a language, feats, spells, one of
 // several options) and how many (ChoiceFields). Options (invocations, maneuvers) fold to one row each, filterable when
 // there are many; each is edited like a feature (TraitOptionFields), with what it needs first and choices of its own.
+import { ask } from '../../ask'
 import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
@@ -17,7 +18,7 @@ import { inputValue as val } from '../../dom'
 const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string; /** What it's on, for the questions asked ("Eldritch Invocations"). */ name: string }>()
 const emit = defineEmits<{ update: [TraitChoice | undefined] }>()
 const set = (p: Partial<TraitChoice>) => emit('update', { ...props.choice, ...p })
-function remove() { if (confirm(`Take the player’s choice off “${props.name || 'this'}”?`)) emit('update', undefined) }
+async function remove() { if (await ask({ title: `Take the player’s choice off “${props.name || 'this'}”?`, yes: 'Take it off', danger: true })) emit('update', undefined) }
 
 // ---- options ----
 const options = computed(() => props.choice.options ?? [])
@@ -28,7 +29,7 @@ function addOption() {
   set({ options: [...options.value, { id, name: `Option ${options.value.length + 1}` }] })
   openOption.value = id
 }
-function removeOption(k: number) { if (confirm(`Remove the option “${options.value[k].name}”?`)) set({ options: options.value.filter((_, n) => n !== k) }) }
+async function removeOption(k: number) { if (await ask({ title: `Remove the option “${options.value[k].name}”?`, yes: 'Remove option', danger: true })) set({ options: options.value.filter((_, n) => n !== k) }) }
 /** A choice that comes with an option (Pact of the Tome: cantrips): set, added or (undefined) removed. */
 function setSubChoice(k: number, n: number, c: TraitChoice | undefined) {
   const o = options.value[k], l = [...(o.choices ?? [])]

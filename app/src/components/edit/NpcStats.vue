@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An NPC's stats: none until asked for. Then the creature form (based on one of the world's creatures or an SRD
 // monster, or its own), with the finished statblock beside it; folded to one line once written.
+import { ask } from '../../ask'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
 import { changed } from '../../edit'
@@ -21,8 +22,8 @@ const line = computed(() => {
   const base = own?.base ? get(own.base)?.name : own?.srd ? `${srdMonster(own.srd)?.name ?? own.srd} (SRD)` : ''
   return [base && `based on ${base}`, s.cr && `CR ${s.cr}`, s.ac != null && `AC ${s.ac}`, s.hp != null && `HP ${s.hp}`].filter(Boolean).join(' · ')
 })
-function remove() {
-  if (!confirm(`Remove ${props.entry.name}'s stats?`)) return
+async function remove() {
+  if (!(await ask({ title: `Remove ${props.entry.name}'s stats?`, yes: 'Remove stats', danger: true }))) return
   delete props.entry.fields.statblock
   editing.value = false
   changed(props.entry)

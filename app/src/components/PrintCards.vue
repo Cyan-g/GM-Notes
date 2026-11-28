@@ -117,6 +117,12 @@ async function layout() {
 // fonts and size change the layout; colours, paper and the rest don't
 watch([set, paper, () => style.value.size, () => style.value.headFont, () => style.value.textFont, () => style.value.show.facts], layout)
 onMounted(layout)
+// the cards print edge to edge (their pages carry their own margins): this @page holds only while they're open, so a
+// page printed otherwise (printPage.ts) keeps its margins
+const pageRule = document.createElement('style')
+pageRule.textContent = '@media print { @page { margin: 0; } }'
+onMounted(() => document.head.appendChild(pageRule))
+onUnmounted(() => pageRule.remove())
 
 // ---- zoom: the preview only (the layout is measured at 100 %) ----
 const zoom = ref(0.62)

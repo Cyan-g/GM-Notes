@@ -36,6 +36,7 @@ import SheetStrip from './sheet/SheetStrip.vue'
 import HitDiceRests from './sheet/HitDiceRests.vue'
 import SkillGrid from './SkillGrid.vue'
 import AbilityCard from './AbilityCard.vue'
+import AttacksCard from './AttacksCard.vue'
 import { freeFrame } from '../skillFrames'
 import WildShapeCard from './WildShapeCard.vue'
 import { featOfFeature, originFeatOf, picksLeft, speciesEffects, speciesExpertise, speciesGrants, speciesSizes, speciesTraits } from '../species'
@@ -264,6 +265,9 @@ onBeforeUnmount(() => {
     <ActiveSpellsCard :pc="pc" :s="s" />
     <WildShapeCard :pc="pc" :s="s" />
     </div>
+    <!-- attacks and spellcasting: in the side column, but on a narrow window (where that column drops below the whole
+         sheet) this copy shows here, right under HP and the uses (styles: .atk-narrow) -->
+    <AttacksCard v-if="!build" class="atk-narrow" :pc="pc" />
     <!-- abilities, then attacks, spellcasting and proficiencies, in the same column -->
     <div class="cs-grid">
       <!-- one card per ability: score, modifier, saving throw and the skills that use it (SkillGrid, as everywhere);

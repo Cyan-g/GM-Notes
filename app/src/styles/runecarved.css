@@ -50,8 +50,6 @@
   --fx-hp-track: var(--rc-cut);
   --fx-hp-mini-height: 8px;
   --fx-hp-mini-track: var(--rc-cut);
-  --fx-hp-fill: var(--accent);
-  --fx-hp-bloodied: color-mix(in srgb, var(--accent) 60%, var(--rc-cut));
   --fx-hp-marks: '';
   --fx-hp-marks-paint: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--panel) calc(10% - 2px) 10%);
 

@@ -3,6 +3,7 @@
 // each, a class's grouped under its levels, with a level's "+ Feature here". Folded, a card shows its level, name and
 // what it does in chips; opened, it's a TraitCard. This component keeps the list: adding, ordering (a class's within its
 // level), copying and removing features.
+import { ask } from '../../ask'
 import { computed, ref } from 'vue'
 import type { Trait } from '../../model/types'
 import { newTraitId } from '../../species'
@@ -62,7 +63,7 @@ function duplicate(i: number) {
   save(l)
   opened.value = id
 }
-function remove(i: number) { if (confirm(`Remove the ${word.value} “${list.value[i].name}”? Characters lose its choices and uses.`)) save(list.value.filter((_, k) => k !== i)) }
+async function remove(i: number) { if (await ask({ title: `Remove the ${word.value} “${list.value[i].name}”?`, text: 'Characters lose its choices and uses.', yes: `Remove ${word.value}`, danger: true })) save(list.value.filter((_, k) => k !== i)) }
 /** The other features, for "cast like another feature". */
 const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({ id: x.id, name: x.name }))
 </script>

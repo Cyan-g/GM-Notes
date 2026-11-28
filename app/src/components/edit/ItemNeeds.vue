@@ -3,6 +3,7 @@
 // or only some characters, each check added on its own (a class or any spellcaster, a species, minimum scores, a
 // skill) with a note for anything else. A character who doesn't fit can't equip it, or attune to it if it needs
 // attunement (requirements.ts); heavy armor's Strength only slows (it's set with the armor).
+import { ask } from '../../ask'
 import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
@@ -30,9 +31,9 @@ function putReq(p: Partial<Requirements>) {
   if (Object.keys(n).length) f.value.requirements = n; else delete f.value.requirements
   changed(props.e)
 }
-function setRestricted(on: boolean) {
+async function setRestricted(on: boolean) {
   if (!on && someone.value) {
-    if (!confirm(`Let anyone use it (removes: ${describeRequirements(props.e)})?`)) return
+    if (!(await ask({ title: 'Let anyone use it?', text: `What it needs is removed: ${describeRequirements(props.e)}.`, yes: 'Let anyone use it', danger: true }))) return
     const str = (req.value.scores ?? []).filter(x => f.value.armorType === 'Heavy' && x.ability === 'str')
     putReq({ classes: undefined, spellcaster: undefined, races: undefined, skills: undefined, note: undefined, scores: str })
   }

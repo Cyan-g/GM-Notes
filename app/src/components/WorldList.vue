@@ -2,10 +2,11 @@
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the DM's live session on this network) and online (the DM's shared
 // folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
+import { ask, tell } from '../ask'
 import AppIcon from './AppIcon.vue'
 import LiveJoin from './LiveJoin.vue'
 import DeviceJoin from './DeviceJoin.vue'
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { forgetWorld, joinLive, joinWorld, loadWorlds, moveWorld, newWorld, openWorldFolder, switchWorld, worlds } from '../worlds'
 import { desktop } from '../storage/desktop'
 import { FORMAT as EXPORT_FORMAT } from '../transfer'
@@ -13,6 +14,9 @@ import { keepWorldFile } from '../pendingFile'
 
 const emit = defineEmits<{ done: [] }>()
 const naming = ref(false)
+/** The new world's name box: it has the focus as soon as it shows. */
+const nameBox = ref<HTMLInputElement>()
+watch(naming, on => { if (on) void nextTick(() => nameBox.value?.focus()) })
 const name = ref('')
 onMounted(loadWorlds)
 const when = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleDateString() }
@@ -24,9 +28,9 @@ const joiningLive = ref(false)
 const joiningDevice = ref(false)
 const busy = ref('')
 async function moving(w: import('../worlds').KnownWorld) {
-  if (!confirm(`Move “${w.title}” into GM Notes' own folder?\n\nIt's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.`)) return
+  if (!(await ask({ title: `Move “${w.title}” into GM Notes' own folder?`, text: "It's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.", yes: 'Move it' }))) return
   busy.value = `Moving ${w.title}…`
-  try { await moveWorld(w) } catch (e) { alert((e as Error).message) } finally { busy.value = '' }
+  try { await moveWorld(w) } catch (e) { void tell(`“${w.title}” couldn't be moved`, (e as Error).message) } finally { busy.value = '' }
 }
 async function create() {
   if (!name.value.trim()) return
@@ -74,10 +78,10 @@ async function fromFile(ev: Event) {
     <section class="world-section">
       <h5>Offline world</h5>
       <form v-if="naming" class="world-new" @submit.prevent="create">
-        <input v-model="name" placeholder="Name of the new world" aria-label="Name of the new world" />
+        <input ref="nameBox" v-model="name" placeholder="Name of the new world" aria-label="Name of the new world" />
         <button type="submit" class="primary" :disabled="!name.trim()">Create</button>
         <button type="button" @click="naming = false">Cancel</button>
-        <p class="muted small">It's kept in GM Notes' own folder{{ worlds.worldsDir ? ` (${worlds.worldsDir})` : '' }}; ⚙ → Data shows it.</p>
+        <p class="muted small" :title="worlds.worldsDir || undefined">It's kept in GM Notes' own folder (⚙ → Data shows where).</p>
       </form>
       <DeviceJoin v-else-if="joiningDevice" @cancel="joiningDevice = false" />
       <template v-else>

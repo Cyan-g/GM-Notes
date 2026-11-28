@@ -49,9 +49,9 @@
 .pc-foot { display: flex; justify-content: space-between; gap: 1mm; margin-top: 1mm; padding-top: .7mm; border-top: .2mm solid #ddd; font-size: 5.8pt; color: #666; }
 .pc-credit { white-space: nowrap; }
 @media print {
-  @page { margin: 0; }
   html, body { background: #fff !important; }
-  body > :not(.print-root) { display: none !important; }
+  /* while the cards are open, only they print */
+  body:has(> .print-root) > :not(.print-root) { display: none !important; }
   .print-root { position: static; display: block; background: none; }
   .print-chrome { display: none; }
   .print-body, .print-scroll { display: block; overflow: visible; }
@@ -168,3 +168,36 @@ button.live-tag { cursor: pointer; }
 
 .trait-options-edit { margin: .3rem 0 .3rem .5rem; }
 .trait-among .seg { margin-top: .3rem; }
+
+/* ---------- printing a page (printPage.ts: ⚙ → Print this page, Ctrl+P): ink on white whatever the theme, no menus,
+   buttons or ornaments; the side column below the main one ---------- */
+@media print {
+  /* the theme's colours are set on the page itself (theme.ts), so these need !important to win */
+  :root {
+    --bg: #fff !important; --panel: #fff !important; --panel-2: #f2f2f2 !important; --ink: #141414 !important; --ink-2: #333 !important;
+    --muted: #595959 !important; --line: #c4c4c4 !important; --accent: #1f1f1f !important; --accent-2: #3a3a3a !important; --link: #141414 !important;
+    --on-accent: #fff !important; --chip: #f0f0f0 !important; --secret-bg: #f5f5f5 !important; --secret-line: #9a9a9a !important; --warn: #fff6dc !important;
+    --sb-bg: #fff !important; --sb-line: #1f1f1f !important; --good: #2f7d3f !important; --bad: #b3261e !important; --caution: #8a5a00 !important;
+    --info: #2f62b3 !important; --shadow: none !important; color-scheme: light !important;
+    /* the decorative styles' corner ornaments and card marks */
+    --fx-frame-ornament: none !important; --fx-mark: none !important;
+  }
+  body:not(:has(> .print-root)) { font-size: 10.5pt; background: #fff !important; }
+  /* the app's chrome and what's only there to change things */
+  :is(.topbar, .save-banner, .undo-note, .tip-layer, .link-preview, .sync-notice, .progress-toast, .qs-backdrop, .modal-back,
+      .fav-btn, .edit-btn, .head-actions, .tabs, .picker, .add-parts, .rel-add, .cast-wrap, .sbk-actions, .hp-amount, .hp-btn, .cs-hp-change,
+      .cond-add, .cs-rests, .pc-portrait-empty, :is(h3, h4) .link-btn) { display: none !important; }
+  .main, .shell { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  /* ornaments and shadows off, cards as plain boxes that don't break across pages */
+  :where(.fx[data-fx]) :where(.card, .item-card, .spell-card, .cs-stat, .cs-ability)::before,
+  :where(.fx[data-fx]) :where(.card, .item-card, .spell-card)::after { display: none !important; }
+  .card, .item-card, .spell-card, .cs-stat, .cs-ability { box-shadow: none !important; background: #fff !important; border-color: #c4c4c4 !important; break-inside: avoid; }
+  /* the side column after the main one, in two columns */
+  .entry-grid { display: block !important; }
+  .entry-side { columns: 2; column-gap: 1rem; margin-top: 1rem; }
+  a { color: inherit !important; text-decoration: none !important; }
+  input, select, textarea { border: none !important; background: none !important; box-shadow: none !important; }
+  input::placeholder, textarea::placeholder { color: transparent !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  img { max-width: 100% !important; break-inside: avoid; }
+}

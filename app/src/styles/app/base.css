@@ -54,6 +54,8 @@ html, body { margin: 0; }
 html { scrollbar-gutter: stable; }
 body {
   color: var(--ink); font: 15px/1.55 var(--sans);
+  /* lining figures: an old-style 0 reads as an o, and numbers line up (Alegreya, Book and Uncial default to old-style) */
+  font-variant-numeric: lining-nums;
   /* A faint parchment glow in the middle and darker edges, built from the theme colours. */
   background:
     radial-gradient(ellipse 120% 90% at 50% 0%, color-mix(in srgb, var(--panel) 55%, transparent), transparent 70%) fixed,
@@ -69,6 +71,8 @@ button {
   padding: .45em .9em; border-radius: var(--r-md); cursor: pointer;
 }
 button:hover { border-color: var(--accent-2); }
+/* checkboxes, radios and progress bars in the theme's accent, not the system's blue */
+:where(input[type=checkbox], input[type=radio], input[type=range], progress) { accent-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 input, select, textarea {
   font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
@@ -151,7 +155,7 @@ ul.rel.nested { padding-left: 1.6rem; width: 100%; }
 
 /* ---------- entry ---------- */
 /* Where the entry sits (Places › Eldoria › Ardenvale › …): the only place the hierarchy is spelled out, so it reads clearly. */
-.crumbs { font: 500 15px var(--serif); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: .2rem .45rem; align-items: center; }
+.crumbs { font: 500 15px var(--sans); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: .2rem .45rem; align-items: center; }
 .crumbs a { color: var(--link); }
 .crumbs .crumb-root { color: var(--muted); }
 .crumbs .sep { color: var(--accent); opacity: .7; font-size: 1.1em; }

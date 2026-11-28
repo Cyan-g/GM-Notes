@@ -76,9 +76,6 @@
 /* ---------- hp: HP bars in the tracker and on the sheet ---------- */
 .fx[data-fx] .hp-bar { border-color: var(--fx-hp-edge); border-radius: var(--fx-hp-radius); background: var(--fx-hp-track, color-mix(in srgb, var(--ink) 10%, var(--panel))); clip-path: var(--fx-hp-clip, none); }
 .fx[data-fx] .cs-hp-bar { position: relative; height: var(--fx-hp-mini-height); border-radius: var(--fx-hp-radius); background: var(--fx-hp-mini-track); clip-path: var(--fx-hp-mini-clip, none); }
-.fx[data-fx] :is(.hp-fill, .cs-hp-bar i) { background: var(--fx-hp-fill); }
-.fx[data-fx] .hp-bar.bloodied .hp-fill { background: var(--fx-hp-bloodied); }
-.fx[data-fx] .hp-bar.down .hp-fill { background: var(--muted); }
 /* marks over the bar (quarters, notches): only when the style gives them */
 .fx[data-fx] :is(.hp-bar, .cs-hp-bar)::after { content: var(--fx-hp-marks, none); position: absolute; inset: 0; pointer-events: none; background: var(--fx-hp-marks-paint, none); }
 
@@ -112,7 +109,6 @@
 :where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input):checked::after { transform: var(--fx-tick-on, scale(1)); }
 :where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input):focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
 :where(.fx[data-fx]) input[type=checkbox]:disabled { opacity: .5; cursor: default; }
-:where(.fx[data-fx]) input[type=radio] { accent-color: var(--accent); }
 
 /* ---------- panel and row: menus, pick lists, the search box, link previews; the row under the mouse ---------- */
 :where(.fx[data-fx]) :where(.menu-panel, .settings-list, .picker-list, .qs, .link-preview) {

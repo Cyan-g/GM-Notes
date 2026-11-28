@@ -5,6 +5,7 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+import { ask, tell } from '../ask'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
@@ -68,13 +69,13 @@ async function exportPreset() {
   try {
     const { blob, name } = await withProgress('Exporting the preset', () => buildExport(planPresetExport(p.value)))
     download(blob, name)
-  } catch (e) { alert((e as Error).message) }
+  } catch (e) { void tell("The preset couldn't be exported", (e as Error).message) }
 }
-function remove() {
+async function remove() {
   if (whyNot.value) return
   const r = presetRefs(p.value.id)
   const also = [r.tagged ? `${r.tagged} entr${r.tagged === 1 ? 'y is' : 'ies are'} tagged for it (an entry tagged only for it is then for every preset)` : '', r.blocks ? `${r.blocks} entr${r.blocks === 1 ? 'y holds' : 'ies hold'} numbers or a stat block for it (removed)` : ''].filter(Boolean)
-  if (confirm(`Remove the preset “${p.value.name}”? Its settings are lost; no character plays by it.${also.length ? `\n\n${also.join('; ')}.` : ''}`)) deletePreset(p.value.id)
+  if (await ask({ title: `Remove the preset “${p.value.name}”?`, text: `Its settings are lost; no character plays by it.${also.length ? `\n\n${also.join('; ')}.` : ''}`, yes: 'Remove preset', danger: true })) deletePreset(p.value.id)
 }
 /** A typed number, kept in the rule's range; 0 counts (Attunement slots: 0), an empty or unreadable box is the standard. */
 function setNumber(r: { id: string; default: string; number?: { min: number; max: number } }, typed: string) {

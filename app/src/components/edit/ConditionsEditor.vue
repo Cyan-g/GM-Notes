@@ -3,6 +3,7 @@
 // and what it does on the sheet; open a row to change its name, rule text, icon and effects. New ones are added at the
 // end; the ones the app itself works with (exhaustion, 0 HP, concentration) can be changed but not removed. A removed
 // condition stays on whoever has it, as plain text.
+import { ask, tell } from '../../ask'
 import Dropdown from '../Dropdown.vue'
 import ConditionIcon from '../ConditionIcon.vue'
 import { computed, ref } from 'vue'
@@ -46,7 +47,7 @@ function change(id: string, patch: Partial<ConditionDef>) {
 const nameTaken = (name: string, id?: string) => conditionDefs.value.some(c => c.id !== id && (c.name.toLowerCase() === name.toLowerCase() || c.id.toLowerCase() === name.toLowerCase()))
 function rename(c: ConditionDef, ev: Event) {
   const el = ev.target as HTMLInputElement, name = el.value.trim()
-  if (!name || nameTaken(name, c.id)) { if (name) alert(`There's already a condition called “${name}”.`); el.value = c.name; return }
+  if (!name || nameTaken(name, c.id)) { if (name) void tell(`There's already a condition called “${name}”.`); el.value = c.name; return }
   change(c.id, { name })
 }
 function toggleSave(c: ConditionDef, a: Ability) {
@@ -60,20 +61,20 @@ const newName = ref('')
 function add() {
   const name = newName.value.trim()
   if (!name) return
-  if (nameTaken(name)) { alert(`There's already a condition called “${name}”.`); return }
+  if (nameTaken(name)) { void tell(`There's already a condition called “${name}”.`); return }
   saveConditions([...conditionDefs.value, { id: name, name, text: '' }])
   open.value = name
   newName.value = ''
   adding.value = false
 }
-function remove(c: ConditionDef) {
-  if (confirm(`Remove the condition “${c.name}” from this preset? Whoever has it keeps it, as plain text.`)) saveConditions(conditionDefs.value.filter(x => x.id !== c.id))
+async function remove(c: ConditionDef) {
+  if (await ask({ title: `Remove the condition “${c.name}” from this preset?`, text: 'Whoever has it keeps it, as plain text.', yes: 'Remove it', danger: true })) saveConditions(conditionDefs.value.filter(x => x.id !== c.id))
 }
 const standardOf = (id: string) => STANDARD_CONDITIONS.find(c => c.id === id)
 const isStandard = (c: ConditionDef) => JSON.stringify(c) === JSON.stringify(standardOf(c.id))
 function reset(c: ConditionDef) { const s = standardOf(c.id); if (s) saveConditions(conditionDefs.value.map(x => (x.id === c.id ? s : x))) }
-function resetAll() {
-  if (confirm('Put back the standard conditions in this preset? Changed and added conditions are lost.')) saveConditions(STANDARD_CONDITIONS)
+async function resetAll() {
+  if (await ask({ title: 'Put back the standard conditions?', text: 'Changed and added conditions in this preset are lost.', yes: 'Put them back', danger: true })) saveConditions(STANDARD_CONDITIONS)
 }
 </script>
 

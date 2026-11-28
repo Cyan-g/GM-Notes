@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A sortable, filterable table of entries. For the DM, a "Known" column switches entries between known to players
 // and DM only, one by one or every row shown at once (asking first when that's many).
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import { printable } from '../cards'
 import AppIcon from './AppIcon.vue'
@@ -157,11 +158,11 @@ function setKnown(e: Entry, known: boolean) {
   if (e.visibility !== v) { e.visibility = v; changed(e) }
 }
 /** The header's box: every row shown known to players, or all DM only. */
-function setAllKnown(known: boolean, ev: Event) {
+async function setAllKnown(known: boolean, ev: Event) {
   const list = shownShareable.value.filter(e => e.visibility !== (known ? 'known' : 'secret'))
   const one = new Set(list.map(e => e.type)).size === 1 ? TYPES[list[0].type] : undefined
   const what = list.length === 1 ? `1 ${one ? typeWord(one.type) : 'entry'}` : `${list.length} ${one ? one.plural.toLowerCase() : 'entries'}`
-  if (list.length > 20 && !confirm(known ? `Make ${what} known to players? They go to the players with your next send.` : `Make ${what} DM only? Players lose them with your next send.`)) {
+  if (list.length > 20 && !(await ask(known ? { title: `Make ${what} known to players?`, text: 'They go to the players with your next send.', yes: 'Make them known' } : { title: `Make ${what} DM only?`, text: 'Players lose them with your next send.', yes: 'Make them DM only', danger: true }))) {
     (ev.target as HTMLInputElement).checked = !known
     return
   }

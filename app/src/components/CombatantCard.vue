@@ -2,6 +2,7 @@
 // One fighter in the initiative tracker: name, AC, initiative, an HP bar with damage and healing, the conditions in
 // effect (with rounds left), concentration saves to roll and, for a party member at 0 HP, death saves.
 // A player character's AC, initiative bonus and HP are their sheet's.
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import AppIcon from './AppIcon.vue'
 import { computed, nextTick, ref } from 'vue'
@@ -33,12 +34,12 @@ const editMax = ref(false)
 const maxBox = ref<HTMLInputElement>()
 async function startMax() { editMax.value = true; await nextTick(); maxBox.value?.focus(); maxBox.value?.select() }
 function endMax(raw: string) { if (!editMax.value) return; editMax.value = false; setNum('maxHp', raw) }
-function hp(op: '-' | '+' | 't' | '') {
+async function hp(op: '-' | '+' | 't' | '') {
   const v = amount.value.trim()
   if (!v) return
   const input = /^[+\-=tT]/.test(v) || !op ? v : op + v
   // healing the dead: only on the DM's yes (a revivify)
-  if (healsTheDead(c.value, input) && !confirm(`${c.value.name} is dead (three failed death saves). Heal them anyway?`)) return
+  if (healsTheDead(c.value, input) && !(await ask({ title: `Heal ${c.value.name}?`, text: `${c.value.name} is dead (three failed death saves). Healing brings them back only if something in the game does (a revivify).`, yes: 'Heal anyway', no: 'Leave them' }))) return
   if (applyHp(c.value, input, true)) amount.value = ''
 }
 const sheetNote = computed(() => (st.value.acFromSheet ? `From ${c.value.name}'s character sheet` : ''))
@@ -136,14 +137,14 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <div class="hp-bar" :class="state" :title="(max ? `${st.hp} / ${max} HP` : 'No max HP set') + (st.hpFromSheet ? ' · shared with the character sheet' : '')">
         <div class="hp-fill" :style="{ width: pct + '%' }" />
         <div v-if="tempPct" class="hp-temp" :style="{ left: pct + '%', width: tempPct + '%' }" />
-        <span class="hp-text">
-          <b>{{ st.hp ?? '—' }}</b> /
+        <span class="hp-text"><span class="hp-plate">
+          <b class="hp-now">{{ st.hp ?? '—' }}</b> /
           <b v-if="st.hpFromSheet" class="hp-max-ro">{{ max }}</b>
           <input v-else-if="editMax" ref="maxBox" type="number" class="hp-max" :value="c.maxHp ?? ''" title="Max HP" placeholder="max" @click.stop
                  @keydown.enter="($event.target as HTMLInputElement).blur()" @keydown.esc="editMax = false" @blur="endMax(($event.target as HTMLInputElement).value)" />
           <button v-else type="button" class="hp-max-text" :class="{ unset: !max }" title="Max HP: click to change" @click.stop="startMax">{{ max || 'set max' }}</button>
           <span v-if="st.tempHp" class="hp-temp-text" title="Temporary HP">+{{ st.tempHp }}</span>
-        </span>
+        </span></span>
       </div>
       <input v-model="amount" class="hp-amount" placeholder="dmg / heal" title="Amount. Enter = damage; or type +5 heal, =20 set, t5 temporary" @click.stop @focus="selectAll" @keydown.enter="hp('')" />
       <button type="button" class="hp-btn dmg" title="Damage" @click.stop="hp('-')"><AppIcon ui="dagger" /></button>

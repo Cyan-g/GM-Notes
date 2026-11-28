@@ -2,6 +2,7 @@
 // The theme in a dialog, opened from the ⚙ menu: on the left the big choices (the theme and the decorative style), on
 // the right the fine-tuning (each colour and the heading and text fonts). Every change shows on the page at once; the
 // backdrop is light so the page behind can be judged.
+import { ask } from '../ask'
 import { computed, nextTick, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { COLOR_LABELS, FLOURISHES, FONTS, PRESETS, TEXT_FONTS, deleteSaved, effectiveColors, renameSaved, saveTheme, savedState, savedThemes, setColor, setTheme, settings, updateSaved, useSaved, type SavedTheme, type ThemeColors } from '../theme'
@@ -34,7 +35,7 @@ function finishName() {
   else if (naming.value && name.value.trim()) saveTheme(name.value)
   naming.value = false; renaming.value = ''
 }
-function remove(t: SavedTheme) { if (confirm(`Delete the theme “${t.name}”? Worlds using it keep its colours.`)) deleteSaved(t.id) }
+async function remove(t: SavedTheme) { if (await ask({ title: `Delete the theme “${t.name}”?`, text: 'Worlds using it keep its colours.', yes: 'Delete theme', danger: true })) deleteSaved(t.id) }
 function resetColor(k: keyof ThemeColors) {
   const c = { ...s.value.colors }
   delete c[k]

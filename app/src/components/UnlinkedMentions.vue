@@ -2,6 +2,7 @@
 // An entry page's "Unlinked mentions" card: the entries whose text names this one (by name or alias) without a link,
 // looked for in the background once the page is open (unlinked.ts). Link turns every plain mention in that entry
 // into a link; Link all does so in every one listed, after asking.
+import { ask } from '../ask'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { get, state } from '../store'
@@ -36,9 +37,9 @@ function link(id: Id) {
   if (m) linkMentions(m, props.e)
   found.value = found.value.filter(x => x.id !== id)
 }
-function linkAll() {
+async function linkAll() {
   const n = found.value.reduce((s, m) => s + m.count, 0)
-  if (!confirm(`Link ${n} mention${n === 1 ? '' : 's'} of “${props.e.name}” in ${found.value.length} entr${found.value.length === 1 ? 'y' : 'ies'}? Each keeps its words; an entry's history has the version before.`)) return
+  if (!(await ask({ title: `Link ${n} mention${n === 1 ? '' : 's'} of “${props.e.name}”?`, text: `In ${found.value.length} entr${found.value.length === 1 ? 'y' : 'ies'}. Each keeps its words; an entry's history has the version before.`, yes: 'Link them' }))) return
   for (const m of found.value) { const x = get(m.id); if (x) linkMentions(x, props.e) }
   found.value = []
 }

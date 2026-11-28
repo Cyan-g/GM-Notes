@@ -3,6 +3,7 @@
 // With `editable`, pins can be added, dragged, linked and removed, and the map's scale set.
 // Measure (travel.ts): click points or pins to lay a route; it shows the distance, the travel time at a pace or in
 // a vehicle and the arrival date, and can be saved by name to show on the map again.
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import AppIcon from './AppIcon.vue'
 import EntryIcon from './EntryIcon.vue'
@@ -207,8 +208,8 @@ function openRoute(r: MapRoute) {
   Object.assign(draft, { points: r.points.map(p => ({ ...p })), difficult: [...(r.difficult ?? [])], mode: r.mode ?? 'normal', id: r.id, name: r.name })
   shownRoutes.value = new Set([...shownRoutes.value].filter(x => x !== r.id))
 }
-function deleteRoute(r: MapRoute) {
-  if (!canSave.value || !confirm(`Delete the route “${r.name}”?`)) return
+async function deleteRoute(r: MapRoute) {
+  if (!canSave.value || !(await ask({ title: `Delete the route “${r.name}”?`, yes: 'Delete route', danger: true }))) return
   const list = routes.value.filter(x => x.id !== r.id)
   if (list.length) props.place.fields.routes = list; else delete props.place.fields.routes
   changed(props.place)

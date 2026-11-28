@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
+import { ask } from '../ask'
 import Dropdown from '../components/Dropdown.vue'
 import ConditionIcon from '../components/ConditionIcon.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -33,9 +34,9 @@ const encounter = computed(() => get(t.value.encounter))
 const campaigns = computed(() => byType.value.get('campaign') ?? [])
 const partyCampaign = ref<string>((encounter.value?.fields.campaign) ?? currentCampaign.value?.id ?? '')
 
-function load(id: string | null) {
+async function load(id: string | null) {
   if (!id) return
-  if (t.value.round && t.value.combatants.length && !confirm(`Replace the fight in round ${t.value.round} with ${get(id)?.name ?? 'this encounter'}?`)) return
+  if (t.value.round && t.value.combatants.length && !(await ask({ title: `Replace the fight with ${get(id)?.name ?? 'this encounter'}?`, text: `The fight in round ${t.value.round} ends: its monsters go, player characters stay.`, yes: 'Replace the fight', no: 'Keep this fight', danger: true }))) return
   loadEncounter(id)
   const c = get(id)?.fields.campaign
   if (c) partyCampaign.value = c
@@ -98,12 +99,31 @@ const stripCols = computed(() => {
   const n = (l: StripItem[]) => Math.max(0.01, l.filter(x => x.kind === 'chip').length)
   return `minmax(0, ${n(order.value.left)}fr) auto minmax(0, ${n(order.value.right)}fr)`
 })
-// ---- the statblock beside the cards: the acting creature's, else the last one looked at ----
+// ---- the statblock beside the cards: the acting creature's, else the one looked at, else the last creature that
+// acted (or the next to act), so the column stays for the whole fight and the cards don't jump on a player's turn ----
 const pinned = ref<string | null>(null)
+const lastActed = ref<string | null>(null)
+watch(() => t.value.combatants[t.value.turn]?.id, id => {
+  const c = t.value.combatants.find(x => x.id === id)
+  if (c && !isParty(c) && hasStats(c)) lastActed.value = c.id
+}, { immediate: true })
+const byId = (id: string | null) => (id ? t.value.combatants.find(c => c.id === id) : undefined)
+/** The next creature with a statblock to act after the current turn. */
+const nextCreature = computed(() => {
+  const list = t.value.combatants
+  for (let k = 1; k <= list.length; k++) { const c = list[(t.value.turn + k) % list.length]; if (c && !isParty(c) && hasStats(c)) return c }
+  return undefined
+})
 const panelC = computed(() => {
   const now = t.value.combatants[t.value.turn]
   if (now && !isParty(now) && hasStats(now)) return now
-  return t.value.combatants.find(c => c.id === pinned.value) ?? null
+  return byId(pinned.value) ?? byId(lastActed.value) ?? nextCreature.value ?? null
+})
+/** Why the panel shows who it shows, when it's not the one acting. */
+const panelWhy = computed(() => {
+  const c = panelC.value
+  if (!c || current(c) || c.id === pinned.value) return ''
+  return c.id === lastActed.value ? 'last turn' : 'acts next'
 })
 const panelStats = computed(() => statsOf(get(panelC.value?.entry)) as Statblock | undefined)
 // ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), and the short stat
@@ -172,7 +192,7 @@ function startFresh() {
   clearTracker(false)
   if (currentCampaign.value) { addPlayers(partyOf(currentCampaign.value.id)); partyCampaign.value = currentCampaign.value.id }
 }
-function clearAll() { if (confirm('Clear the tracker? The monsters go; player characters stay, keeping the HP on their sheets.')) clearTracker() }
+async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: 'The monsters go; player characters stay, keeping the HP on their sheets.', yes: 'Clear it', danger: true })) clearTracker() }
 import { conditionName } from '../conditionList'
 // the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
 const dlg = ref<HTMLElement>()
@@ -186,7 +206,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
   </div>
   <div v-else class="tracker-view">
     <header class="list-head">
-      <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="count">round {{ t.round }}</span></h1>
+      <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <label v-if="presets.length > 1" class="small tr-rules" title="The rules this fight goes by: the stat blocks it shows, its morale and dying rules. Unpicked: the encounter's, else the one the party plays by, else the default">Rules
         <Dropdown :value="t.rules ?? ''" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
@@ -275,9 +295,9 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
       <!-- the statblock of whoever's acting (or was looked at last), beside the cards -->
       <aside v-if="(panelShort || panelStats) && panelC" class="side-col stat-panel card">
         <header class="stat-panel-head">
-          <h2 class="side-title">{{ panelC.name }} <span v-if="current(panelC)" class="muted small">acting</span></h2>
+          <h2 class="side-title">{{ panelC.name }} <span v-if="current(panelC)" class="muted small">acting</span><span v-else-if="panelWhy" class="muted small">{{ panelWhy }}</span></h2>
           <a v-if="panelC.entry" class="small" :href="hrefEntry(panelC.entry)">Open page</a>
-          <button v-if="!current(panelC)" type="button" class="x" title="Close" @click="pinned = null">×</button>
+          <button v-if="!current(panelC) && panelC.id === pinned" type="button" class="x" title="Close" @click="pinned = null">×</button>
         </header>
         <ShortStatblockView v-if="panelShort" :sb="panelShort" :name="panelC.name" :preset="shortFor(panelC)!.preset" />
         <StatblockView v-else-if="panelStats" :sb="panelStats" :name="panelC.name" />

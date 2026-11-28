@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask, tell } from '../ask'
 import AppIcon from '../components/AppIcon.vue'
 import { TYPES } from '../model/schema'
 import { hrefEntry } from '../router'
@@ -51,9 +52,9 @@ const here = computed(() => worlds.list.find(w => w.current))
 const moving = ref('')
 async function moveHere() {
   const w = here.value
-  if (!w || !confirm(`Move “${w.title}” into GM Notes' own folder?\n\nIt's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.`)) return
+  if (!w || !(await ask({ title: `Move “${w.title}” into GM Notes' own folder?`, text: "It's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.", yes: 'Move it' }))) return
   moving.value = 'Moving… (a big world takes a moment)'
-  try { await moveWorld(w) } catch (e) { moving.value = ''; alert((e as Error).message) }
+  try { await moveWorld(w) } catch (e) { moving.value = ''; void tell(`“${w.title}” couldn't be moved`, (e as Error).message) }
 }
 /** Desktop: open another data folder (the app starts over with it). */
 async function changeDataFolder() {
@@ -85,7 +86,7 @@ async function run(choose: boolean) {
 }
 
 async function restore(name: string) {
-  if (!confirm(`Go back to ${name}?\n\nEverything changed since then is replaced. The current state is kept as a backup first, so this can be undone.`)) return
+  if (!(await ask({ title: `Go back to ${name}?`, text: 'Everything changed since then is replaced. The current state is kept as a backup first, so this can be undone.', yes: 'Go back to it', danger: true }))) return
   error.value = ''
   try {
     await restoreBackup(name)

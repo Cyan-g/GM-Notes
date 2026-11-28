@@ -3,6 +3,7 @@
 // device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
 // device…), which then gets a copy of the world.
+import { ask } from '../ask'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../devicesync/devices'
@@ -43,7 +44,7 @@ async function run(job: () => Promise<unknown>) {
 }
 const rename = () => run(() => setDeviceName(name.value))
 const pair = () => run(startPairing)
-const forget = (id: string, n: string) => { if (confirm(`Forget ${n}?\n\nIt stops syncing with this world until it's paired again. Its own copy of the world stays as it is.`)) void run(() => forgetDevice(id)) }
+const forget = async (id: string, n: string) => { if (await ask({ title: `Forget ${n}?`, text: "It stops syncing with this world until it's paired again. Its own copy of the world stays as it is.", yes: 'Forget it', danger: true })) void run(() => forgetDevice(id)) }
 </script>
 
 <template>

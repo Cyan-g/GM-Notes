@@ -7,6 +7,8 @@ a.button.primary { background: var(--accent); border-color: var(--accent); color
 button.danger { color: var(--accent); border-color: var(--secret-line); }
 button.danger:hover { background: var(--secret-bg); }
 button:disabled { opacity: .5; cursor: default; }
+/* a chip that's on but can't be changed here (a proficiency the character has) is shown at full strength */
+.chip-toggle.on:disabled { opacity: 1; }
 button.x { border: none; background: none; padding: 0 .3em; color: var(--muted); font-size: 16px; line-height: 1; }
 button.x:hover { color: var(--accent); }
 .link-btn { border: none; background: none; padding: 0; color: var(--link); cursor: pointer; font-size: 13px; }
@@ -62,7 +64,8 @@ textarea { width: 100%; resize: vertical; }
 .list-input:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .list-input .chip { display: inline-flex; align-items: center; }
 
-.date-input { display: inline-flex; gap: .25rem; flex-wrap: nowrap; align-items: center; }
+/* in a narrow card the date wraps (Today onto the next line) instead of spilling over the card's edge */
+.date-input { display: inline-flex; gap: .25rem; flex-wrap: wrap; align-items: center; max-width: 100%; }
 .date-input .day { width: 4.2em !important; }
 .date-input .year { width: 5.5em !important; }
 .played-on { display: flex; gap: .4rem; align-items: center; }
@@ -92,7 +95,8 @@ textarea { width: 100%; resize: vertical; }
 
 .rel-edit { display: flex; flex-direction: column; gap: .6rem; }
 /* Long relation lists scroll inside their card instead of stretching the page. */
-.rel-rows { display: flex; flex-direction: column; gap: .2rem; max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
+/* the list grows with the page (an inner scroll box caught the mouse wheel) */
+.rel-rows { display: flex; flex-direction: column; gap: .2rem; }
 ul.rel-scroll { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
 /* Unlinked mentions (UnlinkedMentions.vue): each entry with its Link button, and the words around its first mention */
 .unlinked h3 { display: flex; align-items: baseline; gap: .4rem; }
@@ -108,7 +112,10 @@ ul.unlinked-list li:last-child { border-bottom: 0; }
 .rel-group + .rel-group { margin-top: .4rem; }
 .rel-row { padding: .15rem 0; border-radius: var(--r-md); }
 .rel-row.open { background: var(--panel-2); padding: .3rem; }
-.rel-line { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto auto; gap: .3rem; align-items: center; }
+/* a relation in two lines: who, across the whole width; then role, when, DM only and remove */
+.rel-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .3rem; align-items: center; }
+.rel-line > .rel-who { grid-column: 1 / -1; }
+.rel-row + .rel-row { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: .35rem; }
 .rel-line .rel-role { padding: .3em .5em; font-size: 13px; }
 .rel-more { padding: .25em .5em; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
 .rel-more.dated { color: var(--ink-2); }

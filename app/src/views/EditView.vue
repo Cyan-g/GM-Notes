@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import { ask } from '../ask'
 import { abilitiesBeside, term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync'
 // Edit mode for one entry. Every change saves itself a moment later.
 import { computed, toRaw } from 'vue'
 import type { EntryType } from '../model/types'
-import { TYPES, byKey, type FieldDef } from '../model/schema'
+import { TYPES, byKey, typeWord, type FieldDef } from '../model/schema'
 import { backlinks, byType, fieldLabel, get, playerMode, relationsOf } from '../store'
 import RaceBonusEdit from '../components/edit/RaceBonusEdit.vue'
 import BackgroundEdit from '../components/edit/BackgroundEdit.vue'
 import { changed, deleteEntry, setField } from '../edit'
 import { hasSecrets } from '../model/text'
 import { go, hrefEntry, hrefList } from '../router'
+import { noteUndo } from '../undoNote'
 import FieldInput from '../components/edit/FieldInput.vue'
 import { statsOf } from '../encounter'
 import SubclassInfo from '../components/SubclassInfo.vue'
@@ -133,18 +135,16 @@ function setImage(p?: string) { if (p) e.value!.image = p; else delete e.value!.
 function setMap(p?: string) { if (p) e.value!.fields.map = p; else delete e.value!.fields.map; changed(e.value!) }
 function toggleSecret() { e.value!.visibility = e.value!.visibility === 'secret' ? 'known' : 'secret'; changed(e.value!) }
 
-function remove() {
+async function remove() {
   const x = e.value!
   const rels = relationsOf.value.get(x.id)?.length ?? 0
   const refs = backlinks.value.get(x.id)?.size ?? 0
-  const msg = `Delete “${x.name}”?\n\n` +
-    (rels ? `${rels} relation(s) will be removed.\n` : '') +
-    (refs ? `${refs} other entr${refs === 1 ? 'y links' : 'ies link'} to it; those links will show as missing.\n` : '') +
-    `\nThe backups in data/backups still have it if you change your mind.`
-  if (!confirm(msg)) return
-  const type = x.type
-  deleteEntry(x.id)
+  const what = [rels ? `${rels} relation${rels === 1 ? '' : 's'} go${rels === 1 ? 'es' : ''} with it.` : '', refs ? `${refs} other entr${refs === 1 ? 'y links' : 'ies link'} to it; those links show as missing.` : ''].filter(Boolean).join(' ')
+  if (!(await ask({ title: `Delete “${x.name}”?`, text: `${what ? what + '\n\n' : ''}Undo brings it back right after; later, the Data page's Deleted entries do.`, yes: `Delete ${typeWord(x.type)}`, no: 'Keep it', danger: true }))) return
+  const type = x.type, name = x.name
+  const undo = deleteEntry(x.id)
   go(hrefList(type))
+  noteUndo(`Deleted “${name}”.`, () => { undo(); go(hrefEntry(x.id)) })
 }
 </script>
 

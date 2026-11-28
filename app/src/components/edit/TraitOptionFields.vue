@@ -2,6 +2,7 @@
 // The parts a species trait and each option of its choice share: name, text, effects (as on gear), the proficiencies
 // and languages it grants, and the spells it gives. Only the parts in use show, each as a TraitSection; the others are
 // chips in the Add row at the bottom, which the feature's own parts (TraitsInput: choice, uses…) join through slots.
+import { ask } from '../../ask'
 import { newPartId } from '../../model/traits'
 import { classOptions } from '../../classRules'
 import TextWithTables from './TextWithTables.vue'
@@ -77,8 +78,8 @@ const showSpells = computed(() => spells.value.length > 0 || spellsOpen.value)
 const effectsSummary = computed(() => describeEffects(model.value.effects ?? []).join(', '))
 const grantsSummary = computed(() => grants.value.map(grantLabel).join(', '))
 const spellsSummary = computed(() => spells.value.map(x => get(x.spell)?.name ?? '?').join(', '))
-function drop(part: 'effects' | 'grants' | 'spells', label: string) {
-  if ((model.value[part]?.length ?? 0) && !confirm(`Take the ${label} off “${model.value.name || 'this'}”?`)) return
+async function drop(part: 'effects' | 'grants' | 'spells', label: string) {
+  if ((model.value[part]?.length ?? 0) && !(await ask({ title: `Take the ${label} off “${model.value.name || 'this'}”?`, yes: 'Take them off', danger: true }))) return
   if (part === 'spells') spellsOpen.value = false
   put({ [part]: undefined })
 }

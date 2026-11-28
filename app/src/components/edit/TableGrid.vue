@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A markdown table inside a text, edited as a grid (TextWithTables, BodyEditor): a field per cell, the header row bold;
 // rows and columns added and removed. Every change gives the whole table back (textTables.ts writes it as text).
+import { ask } from '../../ask'
 import type { Table } from '../../textTables'
 import { inputValue as val } from '../../dom'
 
@@ -16,7 +17,7 @@ function removeColumn(c: number) {
   if (props.table.head.length < 2) return
   const t = copy(); t.head.splice(c, 1); t.align.splice(c, 1); t.rows.forEach(r => r.splice(c, 1)); emit('update', t)
 }
-function remove() { if (confirm('Remove this table and what’s in it?')) emit('remove') }
+async function remove() { if (await ask({ title: 'Remove this table?', text: 'What’s in it goes too.', yes: 'Remove table', danger: true })) emit('remove') }
 /** Enter in a cell of the last row adds a row below; in another, goes to the cell below. */
 function onEnter(ev: KeyboardEvent, r: number, c: number) {
   ev.preventDefault()

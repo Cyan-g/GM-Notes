@@ -5,6 +5,7 @@
 // Taking a player's character out tells their app to take it out too (partySync.ts). In a campaign players know of,
 // each character shows to the other players as an NPC, unless the DM keeps it out; on a player's copy of the
 // campaign those NPCs (partyOf) are its party, as cards with their class and species.
+import { ask } from '../ask'
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { get, playerMode, state } from '../store'
@@ -42,9 +43,9 @@ function add(id: Id) {
     changed(p)
   }
 }
-function drop(p: Entry) {
+async function drop(p: Entry) {
   const c = props.campaign, theirs = !!fromPlayer(p) && (p.fields.campaigns ?? []).includes(c.id)
-  if (!confirm(`Take ${p.name} out of ${c.name}?${theirs ? ' Its player linked it; their app takes it out too (now, or when it next connects), and they can link it again.' : ''}`)) return
+  if (!(await ask({ title: `Take ${p.name} out of ${c.name}?`, text: theirs ? 'Its player linked it: their app takes it out too (now, or when it next connects), and they can link it again.' : undefined, yes: 'Take out' }))) return
   removeFromCampaign(p, c.id)
 }
 

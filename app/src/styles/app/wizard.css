@@ -322,7 +322,7 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .spread-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .4rem; max-width: 40rem; }
 .spread-cell { display: grid; justify-items: center; gap: .15rem; padding: .35rem .2rem; border: 1px solid var(--line); border-radius: var(--r-md); }
 .spread-cell.up { border-color: var(--accent); }
-.spread-cell b { font: 600 1.25rem var(--serif); }
+.spread-cell b { font: 700 1.25rem var(--sans); font-variant-numeric: lining-nums tabular-nums; }
 .spread-add { color: var(--accent); }
 .spread-btns { display: flex; gap: .25rem; }
 .spread-btns .chip-btn { min-width: 1.8rem; }

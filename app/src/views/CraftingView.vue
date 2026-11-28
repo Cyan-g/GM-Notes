@@ -3,6 +3,7 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
+import { ask } from '../ask'
 import { formatMoney } from '../rules'
 import AppIcon from '../components/AppIcon.vue'
 import { computed } from 'vue'
@@ -60,9 +61,9 @@ const carries = (tool: Id) => !!owner.value?.fields.sheet?.inventory?.some(l => 
 const enough = (e: Entry) => lines(e).every(l => have(l.item) >= (l.amount || 1))
 /** The ingredients are there (the tool proficiency is asked about, not required). */
 const canCraft = (e: Entry) => enough(e) && lines(e).length > 0
-function craft(e: Entry) {
+async function craft(e: Entry) {
   if (!canCraft(e)) return
-  if (!proficient(e) && !confirm(`${owner.value?.name ?? 'The character'} isn't proficient with ${get(String(e.fields.craftingType))?.name ?? 'the tool'}. Craft ${e.name} anyway?`)) return
+  if (!proficient(e) && !(await ask({ title: `Craft ${e.name} anyway?`, text: `${owner.value?.name ?? 'The character'} isn't proficient with ${get(String(e.fields.craftingType))?.name ?? 'the tool'}.`, yes: 'Craft anyway' }))) return
   for (const l of lines(e)) addTo('pouch', l.item, -(l.amount || 1))
   addTo('made', e.id, 1)
   // said where it's seen (the note at the bottom), with where it went

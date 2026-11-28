@@ -2,6 +2,7 @@
 // other than ×, else the dialog itself) and comes back to what had it when it closes; Tab stays inside it; Esc closes
 // it from anywhere, the topmost first; it's marked aria-modal. A click beside it (`requestClose`, on the backdrop) and
 // Esc ask first while it holds picks or typing that closing would lose (`dirty`).
+import { ask } from '../ask'
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 
 const FOCUSABLE = 'input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
@@ -21,8 +22,8 @@ export function useDialog(el: Ref<HTMLElement | null | undefined>, close: () => 
   const me = Symbol('dialog')
   let opener: HTMLElement | null = null
   /** Close, asking first while something would be lost. */
-  const requestClose = () => {
-    if (o.dirty?.() && !confirm(o.ask ?? 'Close it? What was picked or typed here is lost.')) return
+  const requestClose = async () => {
+    if (o.dirty?.() && !(await ask(o.ask ? { title: o.ask, yes: 'Close it', no: 'Keep it open', danger: true } : { title: 'Close it?', text: 'What was picked or typed here is lost.', yes: 'Close it', no: 'Keep it open', danger: true }))) return
     close()
   }
   const focusables = (node: HTMLElement) => [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement)

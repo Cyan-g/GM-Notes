@@ -4,6 +4,7 @@
 // `side`: the narrow version beside the sheet (player mode), with equip and attune left to the pop-up and dragging.
 // With the Ruleset's inventory slots (Shadowdark's gear slots) the gear is a grid of slots instead (SlotGrid): each item
 // a box over the slots it takes; a box opens the pop-up, which holds the quantity the rows had.
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
@@ -115,10 +116,10 @@ function moveBy(d: number) {
 const typed = ref<number | null>(null)
 const typedLine = computed(() => (typed.value != null && !s.value.inventory[typed.value]?.item ? s.value.inventory[typed.value] : undefined))
 function openLine(i: number) { if (s.value.inventory[i]?.item) { shown.value = i; typed.value = null } else typed.value = i }
-function removeLine(i: number) {
+async function removeLine(i: number) {
   const l = s.value.inventory[i], inside = l ? contentsOf(s.value, l) : []
   // a container's contents go back to the pack
-  if (inside.length && !confirm(`Remove ${l!.label || get(l!.item)?.name || l!.name || 'this container'}? The ${inside.length} item${inside.length === 1 ? '' : 's'} in it go back to the pack.`)) return
+  if (inside.length && !(await ask({ title: `Remove ${l!.label || get(l!.item)?.name || l!.name || 'this container'}?`, text: `The ${inside.length} item${inside.length === 1 ? '' : 's'} in it go back to the pack.`, yes: 'Remove it' }))) return
   edit(x => { for (const c of contentsOf(x, x.inventory[i])) delete c.inside; if (x.inventory[i].money) x.money = (x.money ?? 0) + x.inventory[i].money!; x.inventory.splice(i, 1) })
   shown.value = null; typed.value = null
 }

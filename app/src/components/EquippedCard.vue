@@ -5,6 +5,7 @@
 // dragged onto the card goes into a free slot it fits, or exactly where it's dropped (the slots it fits light up while
 // it's dragged); what's there swaps to where it came from, or goes back to the pack. Rings and other accessories are
 // "other gear", unlimited.
+import { ask } from '../ask'
 import { ruleNumber } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { printCards } from '../ui'
@@ -79,13 +80,13 @@ function refuse(why: string) {
   endDrag()
 }
 /** Put the dragged line to use: into `slot` (or the first free one it fits), attuned too if it needs it. */
-function putToUse(slot?: GearSlot) {
+async function putToUse(slot?: GearSlot) {
   const i = draggedIndex(props.pc), from = dragged.from
   if (i < 0) return
   const l = draggedLine(props.pc)
   const why = l && from !== 'equipped' && ((canEquip(l, props.pc) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l, props.pc) && blockedFor(props.pc, l, 'attuned')))
   // requirements not met: asked, not refused
-  if (why && !confirm(`${why}. Put it to use anyway?`)) return
+  if (why && !(await ask({ title: 'Put it to use anyway?', text: `${why}.`, yes: 'Use it anyway' }))) return
   let msg = ''
   editSheet(props.pc, x => {
     // out of the treasury first: one of it

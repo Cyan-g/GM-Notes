@@ -2,6 +2,7 @@
 // A feat's prerequisites on its Edit page, step by step: first whether it has any; then whether they're only written
 // (shown on the card, not checked) or checked by the app (level-up greys the feat out); then, when checked, each
 // check added on its own — a level, feats it needs, minimum scores, spellcasting, a feature, a class, a race, a skill.
+import { ask } from '../../ask'
 import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
@@ -28,20 +29,20 @@ const opened = ref(false)
 const mode = ref<'written' | 'checked'>(checks.value || !f.value.prerequisite ? 'checked' : 'written')
 
 function clearChecks() { delete f.value.level; delete f.value.requires; delete f.value.requirements }
-function setOn(on: boolean) {
+async function setOn(on: boolean) {
   if (on) { opened.value = true; return }
   const what = [f.value.prerequisite, describeRequirements(props.e), f.value.level && `level ${f.value.level}`].filter(Boolean).join(', ')
-  if (what && !confirm(`Remove this feat's prerequisites (${what})?`)) return
+  if (what && !(await ask({ title: "Remove this feat's prerequisites?", text: `${what}.`, yes: 'Remove them', danger: true }))) return
   opened.value = false
   clearChecks(); delete f.value.prerequisite
   changed(props.e)
 }
-function setMode(m: 'written' | 'checked') {
+async function setMode(m: 'written' | 'checked') {
   if (m === mode.value) return
   if (m === 'written' && checks.value) {
     // keep what it said: the checks become the written line
     const text = [f.value.level && `Level ${f.value.level}+`, describeRequirements(props.e)].filter(Boolean).join(', ')
-    if (!confirm('Stop checking these prerequisites? They stay as written text on the card.')) return
+    if (!(await ask({ title: 'Stop checking these prerequisites?', text: 'They stay on the card as written text.', yes: 'Stop checking' }))) return
     if (!f.value.prerequisite && text) f.value.prerequisite = text
     clearChecks()
     changed(props.e)

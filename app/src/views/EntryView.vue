@@ -323,7 +323,7 @@ const journalOf = computed(() => {
         <!-- A character's attacks and proficiencies instead of the relation cards (Equipped and the inventory are under the sheet). -->
         <!-- no skills and no saves in its preset (Shadowdark): the abilities sit above the attacks -->
         <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" />
-        <AttacksCard v-if="e.type === 'pc'" :pc="e" />
+        <AttacksCard v-if="e.type === 'pc'" class="atk-wide" :pc="e" />
         <StandingCard v-if="e.type === 'pc'" :pc="e" />
         <!-- A character's details and appearance come after what they carry. -->
         <FieldGroupCard v-for="[g, fs] in e.type === 'pc' ? groups : []" :key="'pc-' + g" :title="g" :fields="fs" :entry="e" />

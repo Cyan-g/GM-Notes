@@ -44,8 +44,6 @@
   --fx-hp-mini-height: 9px;
   --fx-hp-mini-track: color-mix(in srgb, var(--ink) 9%, var(--panel));
   --fx-hp-mini-clip: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
-  --fx-hp-fill: var(--wx-wax);
-  --fx-hp-bloodied: var(--wx-wax-light);
 
   /* tab: a ribbon hangs under the open one */
   --fx-tab-rule: var(--wx-edge);

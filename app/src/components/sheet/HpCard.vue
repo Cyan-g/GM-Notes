@@ -2,6 +2,7 @@
 // The play sheet's hit points card: current, maximum and temporary HP, the damage / heal box (the tracker's amounts),
 // what the character resists, the dying timer or death saves at 0 HP, and the concentration save after damage.
 // Split out of CharacterSheet.vue.
+import { ask } from '../../ask'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, DeathSaveState, Entry } from '../../model/types'
 import { useReadOnly, useReadOnlyShared } from '../../composables/useReadOnly'
@@ -28,6 +29,8 @@ const gt = computed(() => gearTotals(s.value))
 const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
 const classes = computed(() => classesOf(props.pc))
 const maxHp = computed(() => maxHpOf(s.value))
+/** The small bar's colour: healthy, bloodied (half or less) or down, as in the Combat tracker. */
+const hpState = computed(() => { const now = s.value.hp ?? maxHp.value ?? 0, max = maxHp.value ?? 0; return !max ? '' : now <= 0 ? 'down' : now <= max / 2 ? 'bloodied' : 'healthy' })
 /** What max HP is made of beyond the number set: a CON change since, and gear or features. */
 const hpParts = computed(() => [conHpPart(s.value), ...gt.value.maxHp].filter(p => !!p))
 /** Damage the character resists or is immune to right now (Rage, a species, a ring), for the line under Damage / heal. */
@@ -41,14 +44,14 @@ function editShared(fn: (s: CharacterSheet) => void) { if (roShared.value) retur
 
 /** Damage or healing typed into the HP box, as in the tracker (parseHpInput): "7" or "-7" damage, "+5" heals, "=20"
  * sets, "t5" temporary HP; temp HP soaks damage first. */
-function hit(ev: Event) {
+async function hit(ev: Event) {
   const input = ev.target as HTMLInputElement
   const p = parseHpInput(input.value)
   input.value = ''
   if (!p || (!p.n && p.op !== '=')) return
   const { op, n } = p
   // three failed death saves: dead; healing brings them back only if the player or DM says so (a revivify)
-  if (op === '+' && isDead(s.value.deathSaves) && !confirm(`${props.pc.name} is dead (three failed death saves). Heal them anyway?`)) return
+  if (op === '+' && isDead(s.value.deathSaves) && !(await ask({ title: `Heal ${props.pc.name}?`, text: `${props.pc.name} is dead (three failed death saves). Healing brings them back only if something in the game does (a revivify).`, yes: 'Heal anyway', no: 'Leave them' }))) return
   editShared(x => {
     const before = x.hp ?? maxHp.value ?? 0
     let hp = before
@@ -99,7 +102,7 @@ const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(p
       </div>
       <!-- no class yet: nothing to work max HP out from, so it's typed here (homebrew, other rulesets) until one is picked -->
       <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)">✎ Edit page</a>, or type a max HP here.</p>
-      <div v-if="maxHp" class="cs-hp-bar"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /></div>
+      <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /></div>
     </div>
     <label class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />
       <!-- what the sheet knows the character resists or is immune to: said, the player halves it -->

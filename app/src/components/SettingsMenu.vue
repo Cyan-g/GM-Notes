@@ -3,7 +3,8 @@
 // importing a shared file, and data & backups. The button shows when the last backup copy is overdue. Worlds are in the
 // menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue).
 import AppIcon from './AppIcon.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { printPage } from '../printPage'
 import { playerMode, setMode, state } from '../store'
 import { daysSince } from '../backup'
 import { pickImport, ui } from '../ui'
@@ -22,6 +23,7 @@ const toggle = () => { open.value = open.value ? null : 'menu' }
 defineExpose({ toggle })
 function importFile() { open.value = null; pickImport() }
 function exportWorld() { open.value = null; ui.worldExport = true }
+function print() { open.value = null; void nextTick(printPage) }
 function myDevices() { open.value = null; ui.devices = true }
 const paired = computed(() => devices.status?.devices.length ?? 0)
 function data() { open.value = null; go('#/data') }
@@ -45,6 +47,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
         <input type="checkbox" role="switch" :checked="!playerMode" :disabled="!!state.readOnly" @change="setMode(($event.target as HTMLInputElement).checked ? 'dm' : 'player')" />
       </label>
       <button v-if="desktop?.devices && !state.db?.follow" role="menuitem" @click="myDevices"><span><AppIcon ui="link" /></span>My devices…<span class="hint">{{ paired ? `${paired} paired` : 'sync this world' }}</span></button>
+      <button role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
       <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'to share' : 'for a player' }}</span></button>
       <button role="menuitem" @click="importFile"><span><AppIcon ui="importFile" /></span>Import from a file…<span class="hint">entry or world</span></button>
       <button role="menuitem" :class="{ warn: overdue }" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups

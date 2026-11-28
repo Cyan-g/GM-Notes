@@ -41,8 +41,8 @@
 /* ---------- the style gallery (#/styles) ---------- */
 .sg-pick { display: flex; gap: 1rem; margin: .5rem 0 1rem; }
 .sg-grid { display: grid; gap: .8rem; align-items: start; }
-.sg-col { font: 600 1rem var(--serif); color: var(--accent); }
-.sg-row { display: flex; flex-direction: column; font: 600 1rem var(--serif); padding-top: .6rem; }
+.sg-col { font: 600 1rem var(--sans); color: var(--accent); }
+.sg-row { display: flex; flex-direction: column; font: 600 1rem var(--sans); padding-top: .6rem; }
 .sg-cell { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; border-radius: 10px; min-width: 0; }
 .sg-card { display: flex; flex-direction: column; gap: .5rem; }
 .sg-card .md h2 { margin: 0; }
@@ -113,7 +113,16 @@ select.dd option:is(:hover, :focus-visible)::before {
 .saved-theme { position: relative; cursor: pointer; }
 .saved-actions { position: absolute; top: 2px; right: 4px; display: none; gap: .1rem; }
 .saved-theme:hover .saved-actions, .saved-theme:focus-within .saved-actions { display: flex; }
-.saved-name-input { font: 600 13px var(--serif); padding: .1em .3em; min-width: 0; }
+.saved-name-input { font: 600 13px var(--sans); padding: .1em .3em; min-width: 0; }
 .saved-buttons { display: inline-flex; gap: .7rem; font-variant: normal; letter-spacing: 0; }
 .saved-new { display: flex; gap: .4rem; margin: 0 0 .5rem; }
 .saved-new input { flex: 1; }
+
+/* ---------- the "are you sure" dialog (AskDialog.vue, ask.ts): above every other dialog ---------- */
+.ask-back { z-index: 80; }
+.ask-modal { width: min(460px, 100%); padding: 1.1rem 1.3rem 1rem; }
+.ask-title { margin: 0 0 .55rem; font: 700 1.15rem/1.35 var(--sans); color: var(--ink); }
+.ask-text p { margin: 0 0 .55rem; color: var(--ink-2); line-height: 1.45; }
+.ask-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+button.ask-danger { background: var(--bad); border-color: var(--bad); color: var(--on-bad); font-weight: 600; }
+button.ask-danger:hover { filter: brightness(1.08); }

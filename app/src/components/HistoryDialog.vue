@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An entry's earlier versions (kept by the database at most every 10 minutes of editing, the last 40):
 // see what it said, and go back to one. Going back is itself a change, so it can be undone the same way.
+import { ask } from '../ask'
 import AppIcon from './AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -36,10 +37,10 @@ function diff(v: Entry): string[] {
   return out.length ? out : ['same as now']
 }
 
-function restore() {
+async function restore() {
   const v = shown.value
   if (!v || state.readOnly) return
-  if (!confirm(`Go back to the version of ${new Date(v.saved).toLocaleString()}?\n\nThe current version is kept in the history, so this can be undone.`)) return
+  if (!(await ask({ title: 'Go back to this version?', text: `The version of ${new Date(v.saved).toLocaleString()} replaces what it says now. The current version is kept in the history, so this can be undone.`, yes: 'Go back to it' }))) return
   keepVersion.add(props.entry.id)
   db().entries[props.entry.id] = { ...JSON.parse(JSON.stringify(v.entry)), id: props.entry.id, updated: new Date().toISOString() }
   touch()

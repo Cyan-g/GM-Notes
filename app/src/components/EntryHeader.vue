@@ -3,6 +3,7 @@
 // to another world), its picture, and under its name
 // the badges (kind, status, attitude, DM only), its other names, its one-line description and the facts that belong
 // right there (entryFacts.ts).
+import { ask } from '../ask'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../model/types'
 import { TYPES } from '../model/schema'
@@ -42,8 +43,8 @@ const by = computed(() => sharedBy(props.e))
 const player = computed(() => fromPlayer(props.e))
 /** The campaigns the DM took this player's character out of. */
 const removed = computed(() => (player.value ? removedFrom(props.e.id) : []))
-function removeIt() {
-  if (!confirm(`Remove ${props.e.name} from your world? ${player.value?.gone ? 'Its player no longer shares it.' : 'While its player shares it, it comes back the next time they\'re connected.'}`)) return
+async function removeIt() {
+  if (!(await ask({ title: `Remove ${props.e.name} from your world?`, text: player.value?.gone ? 'Its player no longer shares it.' : "While its player shares it, it comes back the next time they're connected.", yes: 'Remove', danger: true }))) return
   removePlayerCharacter(props.e.id)
   go('#/')
 }

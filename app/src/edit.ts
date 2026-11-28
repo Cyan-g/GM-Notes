@@ -44,12 +44,23 @@ export function createEntry(type: EntryType, name: string, fields: Record<string
 }
 
 /** Remove an entry and every relation that involves it. Links to it in other texts stay and show as missing. */
-export function deleteEntry(id: Id) {
+/** Delete an entry with its relations. Returns what puts it back as it was (an undo note's Undo): the entry, its
+ * relations whose other end is still there, and its star. */
+export function deleteEntry(id: Id): () => void {
   const d = db()
+  const was = d.entries[id], rels = d.relations.filter(r => r.a === id || r.b === id), starred = !!d.meta.favourites?.includes(id)
   delete d.entries[id]
   if (d.meta.favourites) d.meta.favourites = d.meta.favourites.filter(f => f !== id)
   d.relations = d.relations.filter(r => r.a !== id && r.b !== id)
   touch()
+  return () => {
+    const d = db()
+    if (!was || d.entries[id]) return
+    d.entries[id] = { ...was, updated: new Date().toISOString() }
+    for (const r of rels) if (d.entries[r.a] && d.entries[r.b] && !d.relations.some(x => x.id === r.id)) d.relations.push(r)
+    if (starred) d.meta.favourites = [...(d.meta.favourites ?? []), id]
+    touch()
+  }
 }
 
 // ---- favourites ----

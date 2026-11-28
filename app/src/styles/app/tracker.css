@@ -45,12 +45,22 @@
 
 .hp-row { display: flex; align-items: center; gap: .3rem; margin: .5rem 0 .4rem; }
 .hp-bar { position: relative; flex: 1; height: 34px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--ink) 10%, var(--panel)); border: 1px solid var(--line); overflow: hidden; }
-.hp-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #6fbf5f, #3f8a3b); transition: width .3s; }
-.hp-bar.bloodied .hp-fill { background: linear-gradient(180deg, #f0b04a, #c47a1a); }
-.hp-bar.down .hp-fill { background: #8a2b2b; }
-.hp-temp { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #5b8fd6, #5b8fd6 4px, #7aa7e6 4px, #7aa7e6 8px); transition: left .3s, width .3s; }
-.hp-text { position: relative; display: flex; align-items: center; justify-content: center; gap: .2rem; height: 100%; font-size: 16px; color: var(--ink);
-  text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel); }
+/* The fill says how the fighter is, in every style and theme: healthy, bloodied (half or less), down. The colours are
+ * the theme's checked status colours; the decorative styles change only the bar's edge, shape and marks. The same on
+ * the sheet's small bar (.cs-hp-bar). */
+.hp-fill, .cs-hp-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--good) 72%, #fff), var(--good)); transition: width .3s; }
+.cs-hp-bar i { position: static; }
+:is(.hp-bar, .cs-hp-bar).bloodied :is(.hp-fill, i) { background: linear-gradient(180deg, color-mix(in srgb, var(--caution) 72%, #fff), var(--caution)); }
+:is(.hp-bar, .cs-hp-bar).down :is(.hp-fill, i) { background: var(--bad); }
+/* temporary HP: hatched in the theme's info colour, after the fill */
+.hp-temp { position: absolute; top: 0; bottom: 0; transition: left .3s, width .3s;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--info) 70%, var(--panel)) 0 4px, color-mix(in srgb, var(--info) 35%, var(--panel)) 4px 8px); }
+/* the numbers on a plate of the card's colour, so they read on any fill (and above a style's marks) */
+.hp-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 100%; pointer-events: none; }
+.hp-plate { display: inline-flex; align-items: baseline; gap: .2rem; padding: .05rem .55rem; border-radius: var(--r-sm); pointer-events: auto;
+  font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--panel) 90%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  font-variant-numeric: lining-nums tabular-nums; }
+.hp-plate > .hp-now { font-size: 19px; font-weight: 700; }
 .hp-max { width: 3.6em; padding: 0 .2em; height: 26px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--panel) 70%, transparent); text-align: center; }
 .hp-temp-text { color: var(--info); font-weight: 600; }
 .hp-amount { width: 6.2em; height: 34px; text-align: center; font-size: 16px; }
@@ -286,8 +296,9 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 /* compact cards: one row per fighter (name and numbers, HP, conditions) */
 .fighter.compact { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .3rem .5rem; margin-bottom: .35rem; }
 /* the name line (with the small ＋ for a condition at its end), then HP; conditions in effect on a line of their own */
-.fighter.compact .fighter-head { flex: 1 1 0; margin: 0; min-width: 12rem; order: 1; }
-.fighter.compact .fighter-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
+/* the name keeps room (a narrow card wraps Init, AC and the buttons onto a second line instead of squeezing it away) */
+.fighter.compact .fighter-head { flex: 1 1 0; margin: 0; min-width: 12rem; order: 1; flex-wrap: wrap; row-gap: .2rem; }
+.fighter.compact .fighter-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; min-width: 6rem; flex: 0 1 auto; }
 .fighter.compact .conds { flex: 0 0 auto; margin: 0; order: 2; }
 .fighter.compact .hp-row { flex: 1 1 15rem; margin: 0; order: 3; }
 .fighter.compact .conds:has(.cond-chip) { flex: 1 1 100%; order: 4; }

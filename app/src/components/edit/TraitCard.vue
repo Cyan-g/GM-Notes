@@ -4,6 +4,7 @@
 // proficiencies, spells), then the parts only a feature has, each shown only when used — the player's choice
 // (TraitChoiceSection), limited uses (TraitUsesSection), a scaling value, a switch, how it's listed on the sheet, its
 // casting ability, extra spell lists — and an Add chip for each one it doesn't use.
+import { ask } from '../../ask'
 import { classOptions } from '../../classRules'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
@@ -38,7 +39,7 @@ const patch = (p: Partial<Trait>) => emit('update', cleanTrait({ ...t.value, ...
 // ---- a scaling value ----
 const setScale = (label: string, steps: [number, string][] | undefined) =>
   patch({ scale: label.trim() ? { label: label.trim(), steps: steps ?? [[lv.value, '']] } : undefined })
-function dropScale() { if (confirm(`Take the scaling value off “${t.value.name || 'this'}”?`)) patch({ scale: undefined }) }
+async function dropScale() { if (await ask({ title: `Take the scaling value off “${t.value.name || 'this'}”?`, yes: 'Take it off', danger: true })) patch({ scale: undefined }) }
 
 // ---- the ability its spells are cast with ----
 type Ab = typeof ABILITY_KEYS[number]

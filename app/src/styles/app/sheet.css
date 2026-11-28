@@ -30,7 +30,8 @@
 .cs-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: .4rem; }
 .cs-stat { display: flex; flex-direction: column; align-items: center; gap: .05rem; padding: .3rem .3rem; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; text-align: center; }
 .cs-stat > span, .cs-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.cs-stat b { font: 600 1.25rem var(--serif); line-height: 1.1; }
+/* numbers in the text font (a decorative heading font misreads them: Uncial's "11" looks like "ıı") */
+.cs-stat b { font: 700 1.3rem var(--sans); line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .cs-stat input { width: 4.5em; text-align: center; font-size: 1.05rem; padding: 0; }
 .cs-stat .cs-mini { width: 5em; font-size: 11px; padding: 0 .2rem; }
 .cs-ac b { color: var(--accent); }
@@ -52,10 +53,11 @@
 .cs-hp-row { display: flex; align-items: center; gap: .4rem; }
 .cs-hp-row input { width: 3.6em; text-align: center; -moz-appearance: textfield; }
 .cs-hp-row input::-webkit-inner-spin-button, .cs-hp-row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.cs-hp-row .cs-hp-now { width: 3.4em; font: 600 1.25rem var(--serif); }
+/* current HP: the biggest number on the sheet */
+.cs-hp-row .cs-hp-now { width: 2.7em; font: 700 1.9rem/1.15 var(--sans); font-variant-numeric: lining-nums tabular-nums; text-align: center; padding: .05rem .15rem; }
 .cs-hp-row .cs-die { width: 3.2em; }
 .cs-hp-bar { height: 6px; margin-top: .4rem; border-radius: 3px; background: var(--line); overflow: hidden; }
-.cs-hp-bar i { display: block; height: 100%; background: var(--accent); }
+.cs-hp-bar i { display: block; height: 100%; }
 .cs-hp-change { display: flex; flex-direction: column; gap: .2rem; }
 .cs-hp-change input { width: 7em; }
 .cs-hitdice { display: flex; flex-direction: column; gap: .2rem; }
@@ -67,7 +69,7 @@
 @media (max-width: 560px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cs-ability { display: flex; flex-direction: column; padding: .25rem .35rem .25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
 .cs-short { font-weight: 700; font-size: 12px; letter-spacing: .05em; color: var(--muted); }
-.cs-mod { font: 600 1.15rem var(--serif); text-align: center; }
+.cs-mod { font: 700 1.2rem var(--sans); text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .cs-ab-head input { width: 100%; text-align: center; padding: .1rem; }
 .cs-skill { display: grid; grid-template-columns: 1em 2em minmax(0, 1fr) auto; align-items: baseline; gap: .25rem; border: none; background: none; padding: 0 .2rem; line-height: 1.45; border-radius: var(--r-sm); text-align: left; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
 .cs-skill:hover:not(:disabled) { background: var(--chip); }
@@ -259,6 +261,9 @@ th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
 input.ab-score { width: 3em; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .ab-narrow { display: none; }
 @media (max-width: 1100px) { .ab-narrow { display: block; } .ab-wide { display: none; } }
+/* attacks and spellcasting likewise: beside the sheet on a wide window, right after the abilities on a narrow one */
+.atk-narrow { display: none; }
+@media (max-width: 1100px) { .char-sheet .atk-narrow { display: block; margin: .8rem 0; } .entry-side .atk-wide { display: none; } }
 .attacks-card h3 + .cs-attacks, .attacks-card h3 + p { margin-bottom: .7rem; }
 .atk-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(5.5rem, 1fr); gap: .8rem; margin-bottom: .7rem; }
 .atk-spell { border-left: 1px solid var(--line); padding-left: .7rem; font-size: 13px; }
@@ -272,7 +277,9 @@ input.ab-score { width: 3em; padding: 0; border: 1px solid var(--line); border-r
 .world-list li.current .world-open { font-weight: 600; opacity: 1; cursor: default; }
 .world-list li.gone .world-name { text-decoration: line-through; color: var(--muted); }
 .world-actions, .world-new { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-.world-new input { flex: 1; min-width: 10rem; }
+/* the name on a row of its own, the buttons under it: nothing wider than the menu */
+.world-new input { flex: 1 1 100%; min-width: 0; }
+.world-new { max-width: 100%; }
 .world-new p { flex-basis: 100%; margin: .2rem 0 0; }
 /* the three ways to another world under the list: offline, a local session, online */
 .world-section { border-top: 1px solid var(--line); padding: .55rem 0 .35rem; }
@@ -353,7 +360,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .ips-wide { grid-column: 1 / -1; }
 .sr-feature { margin: .3rem 0; }
 .sr-feature .sr-text { margin: .1rem 0 0; }
-.sr-ration.warn { color: var(--warn, var(--accent)); }
+.sr-ration.warn { color: var(--caution); font-weight: 600; }
 .light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
 .light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
 .lt-title { font-variant: small-caps; color: var(--accent); }
@@ -556,7 +563,12 @@ h1 .icon svg.gi { color: var(--accent); }
   font: 400 13px var(--sans); font-variant: normal; text-transform: none; letter-spacing: 0; color: var(--muted);
 }
 :is(h1, h2, h3, h4) > :is(.muted.small, .count) { margin-left: .35em; }
-h1 > .count { font-size: 16px; }
+h1 > :is(.muted.small, .count) { font-size: 16px; }
+/* the tracker's round: the number that drives durations, lights and lair actions, readable at a glance */
+h1 > .round-badge { display: inline-flex; align-items: baseline; gap: .3rem; margin-left: .6rem; padding: .05rem .6rem .1rem; vertical-align: middle;
+  font: 600 13px var(--sans); font-variant: normal; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-pill); }
+h1 > .round-badge b { font-size: 22px; line-height: 1.1; color: var(--accent); font-variant-numeric: lining-nums tabular-nums; }
 :is(h1, h2, h3, h4) .muted.small.over { color: var(--accent); font-weight: 600; }
 /* the same for small buttons in a heading ("Edit", "Replace with the campaign's party") */
 :is(h2, h3, h4) :is(.link-btn, .chip-btn) { font-family: var(--sans); font-variant: normal; text-transform: none; letter-spacing: 0; font-size: 13px; }
@@ -574,13 +586,13 @@ h1 > .count { font-size: 16px; }
 .start-card .start-name { width: 100%; font-size: 16px; }
 .start-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: .4rem 0 .8rem; }
 button.start-choice { margin: 0; text-align: left; align-items: flex-start; font: inherit; color: inherit; background: transparent; }
-@media (max-width: 640px) { .start-choices { grid-template-columns: 1fr; } }
+.start-choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .start-choices, .start-choices.two { grid-template-columns: 1fr; } }
 .start-choice { display: flex; flex-direction: column; gap: .3rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .start-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .start-choice:hover { border-color: var(--accent-2); }
 .start-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .start-choice:has(input:focus-visible) { outline: 2px solid var(--accent); }
-.start-mode { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; margin-bottom: .8rem; font-size: 14px; }
 
 /* going back: the first thing in the top bar */
 .nav-back { flex: none; width: 32px; height: 32px; padding: 0; margin-right: -.6rem; border-radius: var(--r-md); font-size: 18px; line-height: 1; background: transparent; border-color: transparent; color: var(--ink-2); }

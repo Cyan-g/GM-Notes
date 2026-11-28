@@ -75,7 +75,7 @@ input.init { width: 4em; }
 .preset-prev b { position: absolute; left: 5px; right: 5px; top: 5px; height: 12px; border-radius: 2px; background: var(--p-panel); box-shadow: inset 0 -2px 0 var(--p-ink); }
 .preset-prev i { position: absolute; left: 5px; bottom: 5px; width: 14px; height: 5px; background: var(--p-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .preset-prev.split { background: linear-gradient(135deg, var(--p-a) 50%, var(--p-b) 50%); }
-.preset-name { font: 600 13px var(--serif); color: var(--ink); align-self: end; }
+.preset-name { font: 600 13px var(--sans); color: var(--ink); align-self: end; }
 .preset-note { font-size: 11px; color: var(--muted); line-height: 1.25; }
 .color-rows { display: grid; gap: .25rem; }
 .color-row { display: flex; align-items: center; gap: .6rem; font-size: 14px; }
@@ -154,17 +154,18 @@ input.init { width: 4em; }
 .slot-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: .5rem; }
 /* One column per level: level on top, its slots as a stack of diamonds, what's left underneath. */
 .slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
-.slot-lvl { font: 600 14px var(--serif); color: var(--ink-2); }
+.slot-lvl { font: 600 14px var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
 .pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: 3px; }
 .pip.on { background: var(--accent); }
 .pip:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .slot-left { font-size: 12px; color: var(--muted); }
 .slot-max { width: 4em; text-align: center; padding: .2em; }
-/* the spell tables never scroll sideways: squeezed, they drop their least important columns first (the name stays) */
-.sbk-list { margin-bottom: 1rem; overflow-x: clip; container-type: inline-size; }
+/* the spell tables: squeezed, they drop their least important columns first; a spell's name stays whole (it wraps
+ * between words only) and the details wrap, so the actions are never cut off (at the very narrowest it scrolls) */
+.sbk-list { margin-bottom: 1rem; overflow-x: auto; container-type: inline-size; }
 .sbk-list .grid { width: 100%; }
-.sbk-list .grid td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.sbk-list .grid td:first-child { white-space: normal; overflow-wrap: break-word; min-width: 9rem; }
 .sbk-list .grid td.sbk-actions { white-space: nowrap; }
 @container (max-width: 860px) { .sbk-t-prep :is(th, td):nth-child(6), .sbk-t-inn :is(th, td):nth-child(6) { display: none; } }
 @container (max-width: 760px) { .sbk-t-prep :is(th, td):nth-child(4), .sbk-t-inn :is(th, td):nth-child(5) { display: none; } }
@@ -175,7 +176,7 @@ input.init { width: 4em; }
 .sbk-list table { margin-bottom: .6rem; }
 /* a spell's name and its range stay on one line (the table scrolls sideways when narrow) */
 .sbk-list .grid td.sbk-range { white-space: nowrap; }
-.sbk-check { white-space: nowrap; color: var(--ink); font-weight: 500; }
+.sbk-check { min-width: 6.5rem; color: var(--ink); font-weight: 500; }
 .sbk-actions { white-space: nowrap; text-align: right; }
 .sbk-actions .chip-btn { font-size: 12px; padding: .15em .7em; }
 /* a locked spell (Shadowdark penance): why, typed beside its state */

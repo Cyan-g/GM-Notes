@@ -166,7 +166,7 @@
 .cp-stats { display: flex; gap: .8rem; margin: .4rem 0 0; }
 .cp-stats div { display: flex; flex-direction: column; align-items: center; }
 .cp-stats dt { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.cp-stats dd { margin: 0; font: 600 1.05rem var(--serif); }
+.cp-stats dd { margin: 0; font: 700 1.05rem var(--sans); font-variant-numeric: lining-nums tabular-nums; }
 .cp-add { display: flex; align-items: center; }
 .cp-add .picker { width: 100%; }
 /* the spellbook's M mark: materials a carried focus covers (muted), that it doesn't have yet (accent), with a cost (bold) */

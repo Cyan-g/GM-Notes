@@ -2,6 +2,7 @@
 // Share with players: host a live session on the local network and/or publish to a shared folder (Google Drive),
 // after showing what would change. "Send now" writes to both and tells the players connected live. The DM can also
 // host whenever the world opens and have changes sent to the session as they're made (sync.ts).
+import { ask } from '../ask'
 import TypeIcon from './TypeIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -40,7 +41,7 @@ async function startHosting() {
 }
 async function stopHosting() { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() }
 async function newCode() {
-  if (!confirm('Make a new code? Everyone connected is dropped and needs the new code to connect again.')) return
+  if (!(await ask({ title: 'Make a new code?', text: 'Everyone connected is dropped and needs the new code to connect again.', yes: 'Make a new code', danger: true }))) return
   await desktop!.live.newCode()
   live.host = await desktop!.live.hostStatus()
 }

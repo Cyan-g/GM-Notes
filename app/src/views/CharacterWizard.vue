@@ -7,6 +7,7 @@
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
+import { ask } from '../ask'
 import { computed, ref, watch } from 'vue'
 import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
 import { subclassLevelOf } from '../classRules'
@@ -70,7 +71,7 @@ watch(levelCap, c => { if (wizard.d.level > c) wizard.d.level = c }, { immediate
 watch(() => d.value.level, () => { if (d.value.level < subclassLevelOf(d.value.cls)) wizard.d.subclass = undefined })
 /** The Spells step's name filter. */
 const spellFilter = ref('')
-function startOver() { if (confirm('Clear everything chosen so far?')) resetWizard() }
+async function startOver() { if (await ask({ title: 'Start over?', text: 'Everything chosen so far is cleared.', yes: 'Start over', danger: true })) resetWizard() }
 // ---- the start page ----
 const starting = computed(() => !wizard.started && draftEmpty(d.value))
 const blankName = ref('')

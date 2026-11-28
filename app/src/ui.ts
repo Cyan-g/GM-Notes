@@ -1,4 +1,5 @@
 // Small bits of UI state shared between components.
+import { tell } from './ask'
 import { withProgress } from './progress'
 import { markRaw, reactive } from 'vue'
 import type { EntryType, Id } from './model/types'
@@ -50,7 +51,7 @@ async function startImport(file: File) {
     const plan = await withProgress('Reading the file', () => readImport(file))
     plan.bundle = markRaw(plan.bundle)
     ui.importPlan = plan
-  } catch (e) { alert((e as Error).message) }
+  } catch (e) { void tell("The file couldn't be read", (e as Error).message) }
 }
 
 /** Let the user pick an exported file (an entry or a world). */

@@ -13,7 +13,8 @@ import { focusText } from './items'
 const name = (id: unknown) => get(id as string)?.name
 /** A choice field's value as its option's label (see model/lists.ts). */
 const L = (e: Entry, key: string) => fieldLabel(TYPES[e.type].fields.find(x => x.key === key), byKey(e.fields)[key]) || undefined
-const join = (...parts: unknown[]) => parts.filter(p => p != null && p !== '' && p !== false).join(' · ')
+/** The parts that say something, joined; a part is often `count && text`, so a bare 0 is left out too (no "0 · male"). */
+const join = (...parts: unknown[]) => parts.filter(p => p != null && p !== '' && p !== false && p !== 0).join(' · ')
 
 /** `parent: false` leaves out where the entry sits (the entry page shows that in its breadcrumbs). */
 export function describe(e: Entry, { parent = true } = {}): string {
@@ -22,7 +23,7 @@ export function describe(e: Entry, { parent = true } = {}): string {
     case 'npc': {
       // another player's character in a player's world (sync.ts): its party and who plays it first
       const b = byKey(f), party = ((b.partyOf as string[] | undefined) ?? []).map(name).filter(Boolean)
-      return join(party.length && `Party · ${party.join(', ')}`, b.playedBy && `played by ${b.playedBy}`, f.occupation, name(f.race), f.gender, ageText(e))
+      return join(party.length > 0 && `Party · ${party.join(', ')}`, b.playedBy && `played by ${b.playedBy}`, f.occupation, name(f.race), f.gender, ageText(e))
     }
     case 'pc': return join(f.sheet?.title, classText(e, id => name(id)) || `level ${totalLevel(e)}`, f.player && `played by ${f.player}`)
     case 'organization': return join(L(e, 'orgType'), parent && f.parent && `part of ${name(f.parent)}`, f.seat && `seat: ${name(f.seat)}`)

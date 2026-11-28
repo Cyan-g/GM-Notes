@@ -3,6 +3,7 @@
 // it adds (the die's average or a typed roll, plus CON), the features that level brings, the subclass when it's due,
 // the feat (or Ability Score Improvement) at the class's feat levels, and how many more spells the class gets.
 // Choices the new features ask for are made in the dialog too (or later, from "to pick" on the sheet).
+import { ask } from '../ask'
 import { stripSource } from '../model/text'
 import Dropdown from './Dropdown.vue'
 import HitDieChoice from './HitDieChoice.vue'
@@ -188,10 +189,10 @@ const open = computed(() => [
   !!mc.value?.instruments && !mcInstrument.value && 'a musical instrument',
 ].filter(Boolean) as string[])
 
-function apply() {
+async function apply() {
   if (needed.value.length || total.value >= levelCap(props.pc)) return
   const later = open.value.filter(x => !needed.value.includes(x))
-  if (later.length && !confirm(`Still to pick: ${later.join(', ')}. Level up anyway? They can be picked later on the sheet (its Edit page, or "to pick").`)) return
+  if (later.length && !(await ask({ title: 'Level up anyway?', text: `Still to pick: ${later.join(', ')}.\n\nThey can be picked later on the sheet (its Edit page, or "to pick").`, yes: 'Level up', no: 'Keep picking' }))) return
   const pc = props.pc
   // what was picked, taken before the class line changes (the dialog's numbers follow the class level)
   const hp = gain.value!, takeFeat = featDue.value && feat.value ? get(feat.value) : undefined, epic = boon.value

@@ -2,6 +2,7 @@
 // An encounter is something you prepare and then run, so it has one page that is both view and editor:
 // where and when, who fights on the party's side, the creatures (with how hard they are for the party), and notes
 // (tactics, terrain, treasure). No picture or relations.
+import { ask } from '../ask'
 import { presets } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -10,7 +11,8 @@ import { TYPES } from '../model/schema'
 import { get } from '../store'
 import { changed, deleteEntry, isFavourite, toggleFavourite } from '../edit'
 import HistoryDialog from '../components/HistoryDialog.vue'
-import { go, hrefList } from '../router'
+import { go, hrefEntry, hrefList } from '../router'
+import { noteUndo } from '../undoNote'
 import { difficulty, lineInfo } from '../encounter'
 import { levelOf } from '../sheet'
 import { loadEncounter, partyOf } from '../tracker'
@@ -43,10 +45,12 @@ const hard = computed(() => difficulty(xp.value, partyPcs.value.map(p => levelOf
 
 function setName(v: string) { if (v.trim()) { e.value!.name = v.trim(); changed(e.value!) } }
 function run() { loadEncounter(props.id); go('#/tracker') }
-function remove() {
-  if (!confirm(`Delete “${e.value!.name}”?\n\nThe backups in data/backups still have it if you change your mind.`)) return
-  deleteEntry(props.id)
+async function remove() {
+  if (!(await ask({ title: `Delete “${e.value!.name}”?`, text: "Undo brings it back right after; later, the Data page's Deleted entries do.", yes: 'Delete encounter', no: 'Keep it', danger: true }))) return
+  const name = e.value!.name, id = props.id
+  const undo = deleteEntry(id)
   go(hrefList('encounter'))
+  noteUndo(`Deleted “${name}”.`, () => { undo(); go(hrefEntry(id)) })
 }
 </script>
 

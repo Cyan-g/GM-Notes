@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
+import { ask } from '../../ask'
 import { oneRest, profFor, rule, term, formatMoney } from '../../rules'
 import { hpFirstMode, hpMode } from '../../hitPoints'
 import { draftRules } from '../../wizard'
@@ -51,7 +52,7 @@ const hpHow = computed(() => {
 
 async function create() {
   const n = props.open.length
-  if (n && !confirm(`${n} thing${n === 1 ? ' is' : 's are'} still open. Make the character anyway?`)) return
+  if (n && !(await ask({ title: 'Make the character anyway?', text: `${n} thing${n === 1 ? ' is' : 's are'} still open. What's open can be picked later on the sheet (its Edit page, or "to pick").`, yes: 'Make the character', no: 'Keep choosing' }))) return
   const e = await makeCharacter(wizard.d)
   // a player's new character is theirs to play; a DM's (a pre-gen) leaves the current character as it is
   if (playerMode.value) setCurrent(e.id)

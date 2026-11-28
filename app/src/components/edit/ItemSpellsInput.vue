@@ -34,25 +34,25 @@ const anyNum = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.
 
 <template>
   <div class="item-spells">
-    <table v-if="list.length" class="mini edit-table if-spells">
-      <thead><tr><th>Spell</th><th>How</th><th class="num" title="Charges each casting costs">Cost</th><th class="num" title="Cast at this level (blank: its own level)">Level</th><th class="num" title="The item's own save DC (blank: the caster's)">DC</th><th class="num" title="The item's own spell attack bonus (blank: the caster's)">Attack</th><th /></tr></thead>
-      <tbody>
-        <tr v-for="(x, i) in list" :key="i" :title="howCast(x)">
-          <td><EntryPicker :model-value="x.spell" :types="['spell']" @update:model-value="v => v ? put(i, { spell: v }) : remove(i)" /></td>
-          <td><Dropdown compact :value="x.how" aria-label="How it's cast" @change="put(i, { how: ($event.target as HTMLSelectElement).value as ItemSpell['how'] })">
-            <option v-for="h in HOW" :key="h.id" :value="h.id">{{ h.label }}</option>
-          </Dropdown></td>
-          <td class="num"><input v-if="x.how === 'charges'" type="number" min="1" class="effect-value" :value="x.cost ?? 1" aria-label="Charges it costs" @change="put(i, { cost: num($event) ?? 1 })" /><span v-else class="muted">—</span></td>
-          <td><Dropdown compact :value="x.level ?? ''" aria-label="Level it's cast at" @change="put(i, { level: Number(($event.target as HTMLSelectElement).value) || undefined })">
-            <option value="">its own</option>
-            <option v-for="l in 9" :key="l" :value="l">{{ ORD[l] }}</option>
-          </Dropdown></td>
-          <td class="num"><input type="number" min="1" class="effect-value" :value="x.dc ?? ''" placeholder="—" aria-label="Its save DC" @change="put(i, { dc: anyNum($event) })" /></td>
-          <td class="num"><input type="number" class="effect-value" :value="x.attack ?? ''" placeholder="—" aria-label="Its spell attack bonus" @change="put(i, { attack: anyNum($event) })" /></td>
-          <td><button type="button" class="x" title="Remove this spell" @click="remove(i)">×</button></td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- one spell in two lines: the spell across the width (and its remove), then how it's cast and its numbers -->
+    <div v-for="(x, i) in list" :key="i" class="if-spell" :title="howCast(x)">
+      <div class="if-spell-top">
+        <EntryPicker class="if-spell-name" no-clear :model-value="x.spell" :types="['spell']" @update:model-value="v => v ? put(i, { spell: v }) : remove(i)" />
+        <button type="button" class="x" title="Remove this spell" aria-label="Remove this spell" @click="remove(i)">×</button>
+      </div>
+      <div class="if-spell-how">
+        <label><span>How</span><Dropdown compact :value="x.how" aria-label="How it's cast" @change="put(i, { how: ($event.target as HTMLSelectElement).value as ItemSpell['how'] })">
+          <option v-for="h in HOW" :key="h.id" :value="h.id">{{ h.label }}</option>
+        </Dropdown></label>
+        <label v-if="x.how === 'charges'" title="Charges each casting costs"><span>Cost</span><input type="number" min="1" class="effect-value" :value="x.cost ?? 1" aria-label="Charges it costs" @change="put(i, { cost: num($event) ?? 1 })" /></label>
+        <label title="Cast at this level (its own: the spell's level)"><span>Level</span><Dropdown compact :value="x.level ?? ''" aria-label="Level it's cast at" @change="put(i, { level: Number(($event.target as HTMLSelectElement).value) || undefined })">
+          <option value="">its own</option>
+          <option v-for="l in 9" :key="l" :value="l">{{ ORD[l] }}</option>
+        </Dropdown></label>
+        <label title="The item's own save DC (blank: the caster's)"><span>DC</span><input type="number" min="1" class="effect-value" :value="x.dc ?? ''" placeholder="—" aria-label="Its save DC" @change="put(i, { dc: anyNum($event) })" /></label>
+        <label title="The item's own spell attack bonus (blank: the caster's)"><span>Attack</span><input type="number" class="effect-value" :value="x.attack ?? ''" placeholder="—" aria-label="Its spell attack bonus" @change="put(i, { attack: anyNum($event) })" /></label>
+      </div>
+    </div>
     <EntryPicker add :types="['spell']" :exclude="list.map(x => x.spell)" placeholder="＋ Add a spell…" @pick="add" />
   </div>
 </template>

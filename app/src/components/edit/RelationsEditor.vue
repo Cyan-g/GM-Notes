@@ -105,7 +105,7 @@ function add(other: string) {
         <h4>{{ g.label }} <span class="muted">{{ g.list.length }}</span></h4>
         <div v-for="r in g.list" :key="r.id" class="rel-row" :class="{ open: open.has(r.id) }">
           <div class="rel-line">
-            <EntryPicker class="rel-who" :model-value="otherOf(r)" :exclude="[entry.id]" @update:model-value="v => setOther(r, v)" />
+            <EntryPicker class="rel-who" no-clear :model-value="otherOf(r)" :exclude="[entry.id]" @update:model-value="v => setOther(r, v)" />
             <SuggestInput class="rel-role" :value="r.role ?? ''" :options="rolesFor(r)" :placeholder="rankTitles(r).length ? 'rank' : 'role'" title="Role (optional)" @change="setField(r, 'role', ($event.target as HTMLInputElement).value.trim())" />
             <button type="button" class="rel-more" :class="{ dated: !!dates(r) }" :title="open.has(r.id) ? 'Hide details' : RELATION_KINDS[r.kind].dated ? 'Kind, and since when' : 'Kind'" @click="toggle(r.id)">{{ dates(r) || (RELATION_KINDS[r.kind].dated ? 'when?' : '⋯') }}</button>
             <button type="button" class="chip-toggle rel-dm" :class="{ on: r.visibility === 'secret' }" :aria-pressed="r.visibility === 'secret'"

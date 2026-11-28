@@ -37,6 +37,8 @@ import SyncNotice from './components/SyncNotice.vue'
 import LinkPreview from './components/LinkPreview.vue'
 import TipLayer from './components/TipLayer.vue'
 import UndoNote from './components/UndoNote.vue'
+import AskDialog from './components/AskDialog.vue'
+import { printPage } from './printPage'
 import StartScreen from './components/StartScreen.vue'
 import PublishDialog from './components/PublishDialog.vue'
 import { checkShared, isShared, syncStatus } from './sync'
@@ -71,6 +73,7 @@ function onKey(ev: KeyboardEvent) {
   const mod = ev.ctrlKey || ev.metaKey
   if (mod && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.switcher = !ui.switcher }
   else if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); void saveAndClose() }
+  else if (mod && ev.key.toLowerCase() === 'p' && !ui.printCards) { ev.preventDefault(); void printPage() }
   // back and forward as in a browser, but not while typing (Alt+arrows move by word there)
   else if (ev.altKey && !mod && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !typing(ev.target)) {
     ev.preventDefault()
@@ -182,6 +185,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <LinkPreview />
     <TipLayer />
     <UndoNote />
+    <AskDialog />
   </div>
 
   <StartScreen v-model:ready="ready" />

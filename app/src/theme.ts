@@ -123,6 +123,7 @@ export function tokens(c: ThemeColors): Record<string, string> {
   // grey text and the status colours read at 4.5:1 on every background, in every theme (a saved one too)
   const muted = readable(mix(c.ink, c.bg, dark ? 0.45 : 0.35), grounds, c.ink)
   const status = (base: string) => readable(base, grounds, c.ink)
+  const bad = status(dark ? '#ef6a5a' : '#b3261e')
   return {
     '--bg': c.bg,
     '--panel': c.panel,
@@ -136,7 +137,9 @@ export function tokens(c: ThemeColors): Record<string, string> {
     '--on-accent': onAccent,
     // what goes well, wrong, is news or asks for care: death saves, errors, temporary HP, warnings
     '--good': status(dark ? '#5fbf6f' : '#2f7d3f'),
-    '--bad': status(dark ? '#ef6a5a' : '#b3261e'),
+    '--bad': bad,
+    // text on a danger button (AskDialog.vue): black or white, whichever reads better on --bad
+    '--on-bad': contrast(bad, '#1a1410') >= contrast(bad, '#ffffff') ? '#1a1410' : '#ffffff',
     '--info': status(dark ? '#7aa7e6' : '#2f62b3'),
     '--caution': status(dark ? '#e0a83a' : '#8a5a00'),
     '--link': c.link,

@@ -36,13 +36,11 @@
   --fx-field-focus-line: 1px solid var(--gild);
   --fx-field-focus-shadow: 0 1px 0 var(--gild);
 
-  /* hp: the accent, hatched when bloodied, a mark at each quarter */
+  /* hp: a gilded edge and a mark at each quarter (the fill is always the health colour: tracker.css) */
   --fx-hp-edge: var(--gild-soft);
   --fx-hp-radius: 2px;
   --fx-hp-mini-height: 7px;
   --fx-hp-mini-track: color-mix(in srgb, var(--ink) 8%, var(--panel));
-  --fx-hp-fill: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, var(--panel)), var(--accent));
-  --fx-hp-bloodied: repeating-linear-gradient(135deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 55%, var(--panel)) 6px 10px);
   --fx-hp-marks: '';
   --fx-hp-marks-paint: linear-gradient(90deg, transparent calc(25% - .5px), var(--gild-soft) 0 calc(25% + .5px), transparent 0 calc(50% - .5px),
     var(--gild-soft) 0 calc(50% + .5px), transparent 0 calc(75% - .5px), var(--gild-soft) 0 calc(75% + .5px), transparent 0);

@@ -143,7 +143,7 @@ function open(ev: MouseEvent, e: Entry) {
   quick.value = e.id
 }
 const bookName = computed(() => (currentPc.value ? `${currentPc.value.name}'s spellbook` : "the world's spellbook"))
-const inBook = (id: string) => activeSpellbook().known.includes(id)
+const inBook = (id: string) => activeSpellbook(undefined, false).known.includes(id)
 function addToBook(id: string) {
   const b = activeSpellbook()
   if (!b.known.includes(id)) { b.known.push(id); touch() }

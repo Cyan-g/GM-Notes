@@ -45,11 +45,11 @@ function attuneIfNeeded(s: CharacterSheet, l: InventoryLine): string {
 export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attune = true): string {
   const line = s.inventory[i]
   if (!line) return ''
-  // put to use: out of the container it was in (slot inventory)
-  delete line.inside
+  // put to use, it leaves the container it was in (slot inventory): only the one put to use, not the rest of its stack
   const pl: PlaceLine = { twoHands: line.twoHands, fits: fitsOf(line), twoHanded: isTwoHanded(fieldsOf(line)) }
   if (!slotsOn(s) || !pl.fits.length) {
     const j = rawSetInUse(s, i, 'equipped', true)
+    delete s.inventory[j].inside
     return attune ? attuneIfNeeded(s, s.inventory[j]) : ''
   }
   const place = gearPlacement(s)
@@ -61,6 +61,7 @@ export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attun
   const occupants = [...new Set(need.map(x => place.at[x]).filter((x): x is number => x != null && x !== i))].map(k => s.inventory[k])
   let me = line
   if (!line.equipped) me = s.inventory[rawSetInUse(s, i, 'equipped', true)]
+  delete me.inside
   me.slot = need.length > 1 ? 'main' : slot
   if (!pl.twoHands || me.slot !== 'main') delete me.twoHands
   for (const o of occupants) {
@@ -98,15 +99,16 @@ export function moveLine(s: CharacterSheet, i: number, before?: number): number 
 
 /** The sheet's equip and attune toggles (GearToggles, the Equipped card): equipping goes through the slots. */
 export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attuned', on: boolean): string {
-  if (on) delete s.inventory[i]?.inside
   if (key === 'equipped' && on) return equipInto(s, i, undefined, false)
   if (key === 'equipped' && !on) { unequip(s, i); return '' }
-  rawSetInUse(s, i, key, on)
+  // attuned: the one attuned leaves its container (equipInto does the same for equipping)
+  const j = rawSetInUse(s, i, key, on)
+  if (on) delete s.inventory[j]?.inside
   return ''
 }
 
 /** Whether a line's weapon can be held in two hands (a Versatile weapon in the main hand). */
-export const canTwoHand = (s: CharacterSheet, i: number) => slotsOn() && isVersatile(fieldsOf(s.inventory[i])) && gearPlacement(s).slotOf.get(i) === 'main'
+export const canTwoHand = (s: CharacterSheet, i: number) => slotsOn(s) && isVersatile(fieldsOf(s.inventory[i])) && gearPlacement(s).slotOf.get(i) === 'main'
 /** Hold a versatile weapon in two hands (what's in the off hand goes back to the pack), or in one. */
 export function setTwoHands(s: CharacterSheet, i: number, on: boolean) {
   const l = s.inventory[i]
@@ -123,9 +125,12 @@ const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges
 /** Put `qty` of line `l` onto `list`: onto a stack of the same plain item, else on a line of its own. */
 function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryLine {
   const copy: InventoryLine = { ...l, qty }
-  // moved on its own, it leaves the container it was in (a container itself moves with its contents: toTreasury)
+  // moved on its own, it leaves the container it was in (a container itself moves with its contents: toTreasury); a
+  // part of a line is a line of its own, never a second copy of a container's id
   delete copy.equipped; delete copy.attuned; delete copy.slot; delete copy.twoHands; delete copy.inside
-  const same = plain(copy) ? list.find(x => x !== l && plain(x) && x.item === copy.item) : undefined
+  if (qty < l.qty) delete copy.id
+  // onto a stack of the same item in the pack (never one inside a container)
+  const same = plain(copy) ? list.find(x => x !== l && plain(x) && !x.inside && x.item === copy.item) : undefined
   if (same) { same.qty += qty; return same }
   list.push(copy)
   return copy

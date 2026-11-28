@@ -38,6 +38,8 @@ export const state = reactive({
   readOnly: '' as string,
   /** Another copy of the app saved since this one loaded. */
   conflict: false,
+  /** The last save stopped because many entries would disappear at once (it can be saved anyway, after a backup). */
+  massRemoval: false,
   /** The data was just converted from the JSON files of an earlier version. */
   converted: null as { entries: number; relations: number } | null,
   /** The open world's permanent ID (desktop app), and the world it may be a copy of. */
@@ -93,19 +95,38 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
   return true
 }
 
-/** What changed since the last save; `world` says whether entries or relations did. */
-function changesOf(d: Database): Changes & { world: boolean } {
+/**
+ * What changed since the last save, as a copy taken now (from the JSON it's compared by): what's sent is exactly what's
+ * recorded as saved afterwards, so an edit made while the save is under way is still unsaved after it. Stamps "last
+ * edit" when the world itself changed.
+ */
+function changesOf(d: Database) {
   const upsert: Entry[] = [], relUpsert: Relation[] = []
-  for (const e of Object.values(d.entries)) if (saved.entries.get(e.id) !== JSON.stringify(e)) upsert.push(e)
+  const json = { entries: new Map<Id, string>(), relations: new Map<string, string>(), play: {} as Record<string, string>, meta: '' }
+  for (const e of Object.values(d.entries)) { const j = JSON.stringify(e); if (saved.entries.get(e.id) !== j) { upsert.push(JSON.parse(j)); json.entries.set(e.id, j) } }
   const remove = [...saved.entries.keys()].filter(id => !d.entries[id])
   const ids = new Set(d.relations.map(r => r.id))
-  for (const r of d.relations) if (saved.relations.get(r.id) !== JSON.stringify(r)) relUpsert.push(r)
+  for (const r of d.relations) { const j = JSON.stringify(r); if (saved.relations.get(r.id) !== j) { relUpsert.push(JSON.parse(j)); json.relations.set(r.id, j) } }
   const relRemove = [...saved.relations.keys()].filter(id => !ids.has(id))
   const play: Changes['play'] = {}
-  for (const k of PLAY_KEYS) if (saved.play[k] !== JSON.stringify(d[k] ?? null)) play[k] = d[k] ?? null
-  const metaChanged = saved.meta !== JSON.stringify(d.meta)
+  for (const k of PLAY_KEYS) { const j = JSON.stringify(d[k] ?? null); if (saved.play[k] !== j) { play[k] = JSON.parse(j); json.play[k] = j } }
   const world = !!(upsert.length || remove.length || relUpsert.length || relRemove.length)
-  return { rev, upsert, remove, relUpsert, relRemove, play, world, meta: metaChanged || world ? d.meta : undefined, version: d.version !== saved.version ? d.version : undefined }
+  // "Last edit" on the Data page: stamped only when the world itself changes, not on every click in a fight.
+  if (world) d.meta.edited = new Date().toISOString()
+  json.meta = JSON.stringify(d.meta)
+  const meta = saved.meta !== json.meta || world ? JSON.parse(json.meta) as Database['meta'] : undefined
+  const c: Changes = { rev, upsert, remove, relUpsert, relRemove, play, meta, version: d.version !== saved.version ? d.version : undefined, world: state.worldId ?? undefined }
+  return { c, json }
+}
+/** After a save landed: exactly what it sent counts as saved. */
+function recordSaved(c: Changes, json: ReturnType<typeof changesOf>['json']) {
+  for (const [id, j] of json.entries) saved.entries.set(id, j)
+  for (const id of c.remove) saved.entries.delete(id)
+  for (const [id, j] of json.relations) saved.relations.set(id, j)
+  for (const id of c.relRemove) saved.relations.delete(id)
+  for (const [k, j] of Object.entries(json.play)) saved.play[k] = j
+  if (c.meta) saved.meta = json.meta
+  if (c.version != null) saved.version = c.version
 }
 
 /**
@@ -120,21 +141,28 @@ function checkBeforeSave(c: Changes): string {
 /**
  * Save what changed, as one transaction: it lands completely or not at all. At most every 10 minutes a copy of
  * the database goes to data/backups first. Another copy of the app having saved in between stops the save.
+ * Saves run one after another (a call while one runs waits its turn), and the promise says whether what changed up to
+ * the call is on disk, so callers (device sync, switching worlds) never carry on after a failed save.
+ * `force`: after a conflict, overwrite what another copy saved. `removals`: save even though many entries go at once.
  */
-export async function save(force = false) {
+let queue: Promise<boolean> = Promise.resolve(true)
+export function save(force = false, removals = false): Promise<boolean> {
+  queue = queue.then(() => saveNow(force, removals), () => saveNow(force, removals))
+  return queue
+}
+async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
   const b = state.backend, d = state.db
-  if (!b || !d || state.saving || state.readOnly) return
+  if (!b || !d || state.readOnly) return false
   state.saving = true
   const at = state.changes
   try {
-    // "Last edit" on the Data page: stamped only when the world itself changes, not on every click in a fight.
-    if (changesOf(d).world) d.meta.edited = new Date().toISOString()
-    const { world: _world, ...c } = changesOf(d)
+    const { c, json } = changesOf(d)
     const nothing = !c.upsert.length && !c.remove.length && !c.relUpsert.length && !c.relRemove.length && !c.meta && c.version == null && !Object.keys(c.play ?? {}).length
     if (!nothing) {
       const problem = checkBeforeSave(c)
-      if (problem && !force) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back.`)
-      const backupDue = force || Date.now() - state.lastBackup > BACKUP_EVERY_MS
+      state.massRemoval = !!problem && !force && !removals
+      if (state.massRemoval) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back, or save anyway (a backup is made first).`)
+      const backupDue = force || removals || Date.now() - state.lastBackup > BACKUP_EVERY_MS
       if (backupDue) await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}.sqlite`)
       if (force) c.rev = -1
       c.keep = c.upsert.filter(e => keepVersion.has(e.id)).map(e => e.id)
@@ -143,7 +171,7 @@ export async function save(force = false) {
       keepVersion.clear()
       syncSave.origin = {}
       syncSave.removals = 0
-      remember(d)
+      recordSaved(c, json)
       if (backupDue && !b.readOnly) {
         for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR))) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
         state.lastBackup = Date.now()
@@ -152,12 +180,14 @@ export async function save(force = false) {
     state.dirty = state.changes !== at
     state.savedAt = Date.now()
     state.error = ''
+    return true
   } catch (e) {
     const m = (e as Error).message
     if (m.startsWith('Conflict')) {
       state.conflict = true
       state.readOnly = "The data was saved by another copy of the app since this one loaded it. To keep those changes, reload. To keep this window's version instead, overwrite (the other version is kept in the backups)."
     } else state.error = m
+    return false
   } finally {
     state.saving = false
     if (state.dirty && !state.error && !state.readOnly) scheduleSave()
@@ -302,7 +332,10 @@ export const byType = computed(() => {
 export const relationsOf = computed(() => {
   version.value
   const m = new Map<Id, Relation[]>()
+  // player mode shows what the players get (transfer.ts): no DM-only relation, none to an entry they don't know
+  const hidden = (r: Relation) => playerMode.value && (r.visibility === 'secret' || hiddenFromPlayers(state.db!.entries[r.a]) || hiddenFromPlayers(state.db!.entries[r.b]))
   for (const r of state.db?.relations ?? []) {
+    if (hidden(r)) continue
     for (const id of [r.a, r.b]) {
       if (!m.has(id)) m.set(id, [])
       m.get(id)!.push(r)

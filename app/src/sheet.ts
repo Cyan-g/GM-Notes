@@ -103,16 +103,21 @@ export function setCurrent(id: Id | undefined) {
   touch()
 }
 
-/** The spellbook in use: the given character's, else the current character's, else the world's. */
-export function activeSpellbook(of?: Entry): Spellbook {
+/**
+ * The spellbook in use: the given character's, else the current character's, else the world's. One that doesn't exist
+ * yet is made in place, so changes to it stay; only to read (`edit` false), or in a world that can't be changed, an
+ * empty one comes back and nothing is written.
+ */
+export function activeSpellbook(of?: Entry, edit = true): Spellbook {
   const pc = of ?? currentPc.value
+  const make = edit && !state.readOnly
   if (pc) {
     const s = pc.fields.sheet
     if (s?.spellbook) return s.spellbook
-    return (sheetToEdit(pc).spellbook = emptyBook())
+    return make ? (sheetToEdit(pc).spellbook = emptyBook()) : emptyBook()
   }
   const d = db()
-  return (d.spellbook ??= emptyBook())
+  return d.spellbook ?? (make ? (d.spellbook = emptyBook()) : emptyBook())
 }
 
 /** An item and how many: an ingredient in the pouch, or something crafted. */

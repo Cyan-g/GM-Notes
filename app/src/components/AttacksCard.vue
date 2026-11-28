@@ -19,6 +19,8 @@ import { hrefEntry } from '../router'
 import { breakdown, gearTotals, scoreWith, sum } from '../effects'
 import { hrefTab } from '../router'
 import ProfChips from './ProfChips.vue'
+import { casterOf, castsByCheck } from '../classRules'
+import { classesOf } from '../model/classes'
 import ItemModal from './ItemModal.vue'
 
 const props = defineProps<{ pc: Entry }>()
@@ -31,6 +33,8 @@ const gt = computed(() => gearTotals(s.value))
 const castMod = computed(() => (cast.value ? mod(scoreWith(s.value, cast.value, gt.value)) : 0))
 const dc = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
 const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
+/** Every casting class casts by checks (Shadowdark): a spellcasting check (d20 + this against 10 + the tier). */
+const byChecks = computed(() => { const c = classesOf(props.pc).filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
 const profs = computed(() => profsOf(s.value))
 /** Advantage or disadvantage on attack rolls from conditions (Poisoned, Invisible…), grouped by which. */
 const rollMode = computed(() => (['adv', 'dis'] as const).flatMap(mode => {
@@ -118,8 +122,11 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
         <h3>Spells</h3>
         <template v-if="cast">
           <div class="atk-spell-row"><span>{{ cast.toUpperCase() }}</span><b v-flash="castMod">{{ signed(castMod) }}</b></div>
+          <div v-if="byChecks" class="atk-spell-row tip" data-tip="d20 + this against 10 + the spell's tier"><span>Spellcasting check</span><b v-flash="spellAtk" :class="{ 'gear-mod': gt.spellAttack.length }">{{ signed(spellAtk) }}</b></div>
+          <template v-else>
           <div class="atk-spell-row"><span>Save DC</span><b v-flash="dc" :class="{ 'gear-mod tip': gt.spellDC.length }" :data-tip="breakdown(`${dc - sum(gt.spellDC)} without gear`, gt.spellDC)">{{ dc }}</b></div>
           <div class="atk-spell-row"><span>Attack</span><b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="breakdown(`${signed(spellAtk - sum(gt.spellAttack))} without gear`, gt.spellAttack)">{{ signed(spellAtk) }}</b></div>
+          </template>
         </template>
         <!-- a lineage's or feat's spells cast with their own ability (a Drow's INT) -->
         <template v-for="x in ownAbilities" :key="x.ability">

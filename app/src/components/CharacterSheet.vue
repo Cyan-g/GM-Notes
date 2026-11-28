@@ -50,6 +50,7 @@ import WildShapeCard from './WildShapeCard.vue'
 import { isShared } from '../sync'
 import { countsXp, xpForNext } from '../sheet'
 import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from '../conditions'
+import { parseHpInput } from '../tracker'
 import { featOfFeature, originFeatOf, picksLeft, speciesEffects, speciesExpertise, speciesGrants, speciesSizes, speciesTraits } from '../species'
 import { ui } from '../ui'
 
@@ -213,17 +214,21 @@ function setOrigin(v: string) {
 const sheetFrame = computed(() => (build.value && !locked.value ? freeFrame({ cycle: cycleSkill, title: skillTitle }) : undefined))
 const skillMark = (name: string) => ({ 1: '●', 2: '◉' } as Record<number, string>)[(build.value ? buildLevel(name) : skillLevel(s.value, name)) ?? 0] ?? '○'
 
-/** Damage or healing typed into the HP box: "-7" or "+5"; temp HP soaks damage first. */
+/** Damage or healing typed into the HP box, as in the tracker (parseHpInput): "7" or "-7" damage, "+5" heals, "=20"
+ * sets, "t5" temporary HP; temp HP soaks damage first. */
 function hit(ev: Event) {
   const input = ev.target as HTMLInputElement
-  const n = Number(input.value)
+  const p = parseHpInput(input.value)
   input.value = ''
-  if (!n) return
+  if (!p || (!p.n && p.op !== '=')) return
+  const { op, n } = p
   editShared(x => {
     const before = x.hp ?? maxHp.value ?? 0
     let hp = before
-    if (n < 0) {
-      let dmg = -n
+    if (op === 't') { x.tempHp = Math.max(x.tempHp ?? 0, n) || undefined; return }
+    if (op === '=') hp = maxHp.value != null ? Math.min(maxHp.value, n) : n
+    else if (op === '-') {
+      let dmg = n
       const soak = Math.min(x.tempHp ?? 0, dmg)
       if (soak) { x.tempHp = (x.tempHp ?? 0) - soak || undefined; dmg -= soak }
       // massive damage: said, not done (the DM decides)
@@ -231,14 +236,14 @@ function hit(ev: Event) {
       if (massive) noteUndo(massive)
       hp = Math.max(0, hp - dmg)
       // still standing and concentrating: a CON save to keep it
-      if ((hp > 0 || !maxHp.value) && x.conditions?.includes('Concentrating')) concDc.value = concentrationDc(-n, rule('concentrationCap', props.pc) === '2014' ? Infinity : 30)
+      if ((hp > 0 || !maxHp.value) && x.conditions?.includes('Concentrating')) concDc.value = concentrationDc(n, rule('concentrationCap', props.pc) === '2014' ? Infinity : 30)
     } else {
       // three failed death saves: dead; healing brings them back only if the player or DM says so (a revivify)
       if (isDead(x.deathSaves) && !window.confirm(`${props.pc.name} is dead (three failed death saves). Heal them anyway?`)) return
       hp = maxHp.value != null ? Math.min(maxHp.value, hp + n) : hp + n
     }
     x.hp = hp
-    if (maxHp.value) hpChanged(props.pc, x, before, hp, n < 0)
+    if (maxHp.value) hpChanged(props.pc, x, before, hp, hp < before)
   })
 }
 /** Typed straight into the current HP box. */
@@ -424,11 +429,11 @@ onBeforeUnmount(() => {
         <p v-if="!classes.length && !build && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)">✎ Edit page</a>, or type a max HP here.</p>
         <div v-if="maxHp && !build" class="cs-hp-bar"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /></div>
       </div>
-      <label v-if="!build" class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="−7 or +5" :disabled="roShared" @keydown.enter="hit" @change="hit" />
+      <label v-if="!build" class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />
         <!-- what the sheet knows the character resists or is immune to: said, the player halves it -->
         <small v-if="resists" class="muted cs-resist" :title="resists">{{ resists }}</small></label>
-      <p v-if="dying && rule('death', pc) === 'timer'" class="small warn-note">Dying: for d4 + CON rounds (roll it; the Combat tracker counts them down on the Dying chip). A natural 20 on a d20 on their turn: back with 1 HP. <button type="button" class="chip-btn" :disabled="roShared" @click="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })">Natural 20: 1 HP</button></p>
-      <DeathSaves v-else-if="dying" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })" />
+      <p v-if="dying && rule('death', pc) === 'timer' && !s.conditions?.includes('Dead')" class="small warn-note">Dying: for d4 + CON rounds (at least 1) (roll it; the Combat tracker counts them down on the Dying chip). A natural 20 on a d20 on their turn: back with 1 HP. <button type="button" class="chip-btn" :disabled="roShared" @click="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })">Natural 20: 1 HP</button></p>
+      <DeathSaves v-else-if="dying && rule('death', pc) !== 'timer'" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })" />
       <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
         <span>Concentration: <b>CON save DC {{ concDc }}</b><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
         <button type="button" class="chip-btn" @click="concDone(true)">Kept</button>

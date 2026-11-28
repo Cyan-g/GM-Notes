@@ -24,7 +24,7 @@ export function usesOf(pc: Entry, a: ActiveTrait) {
 }
 
 /** The character's slot rows (from their spellbook). */
-export const slotsOf = (pc: Entry): SlotRow[] => slotRows(activeSpellbook(pc), pc)
+export const slotsOf = (pc: Entry): SlotRow[] => slotRows(activeSpellbook(pc, false), pc)
 
 // ---- Arcane Recovery: spent slots worth up to half the Wizard level (rounded up), none of level 6 or higher ----
 export const arcaneBudget = (pc: Entry) => Math.ceil(srdClassLevel(pc, 'Wizard') / 2)

@@ -9,7 +9,7 @@ import { ruleNumber } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { printCards } from '../ui'
 import AppIcon from './AppIcon.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { Entry, InventoryLine } from '../model/types'
 import { get, state } from '../store'
 import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag } from '../sheet'
@@ -159,7 +159,14 @@ const handsFull = computed(() => {
 /** The name the character gave their copy, else the item's. */
 const nameOf = (x: { l: InventoryLine; e?: Entry }) => x.l.label || x.e!.name
 
-const shown = ref<number | null>(null)
+/** The line whose pop-up is open, held as the line itself: equipping splits and merges lines, so its place in the
+ * list changes; a line merged away closes the pop-up instead of showing (and editing) another one. */
+const shownObj = shallowRef<InventoryLine | null>(null)
+const invLines = () => sheetOf(props.pc)?.inventory ?? []
+const shown = computed<number | null>({
+  get: () => { const i = shownObj.value ? invLines().indexOf(shownObj.value) : -1; return i >= 0 ? i : null },
+  set: i => { shownObj.value = i != null ? invLines()[i] ?? null : null },
+})
 /** The character's own name or note for the item shown (empty: none). */
 function setOwn(key: 'label' | 'note', ev: Event) {
   const v = (ev.target as HTMLInputElement).value.trim(), i = shown.value

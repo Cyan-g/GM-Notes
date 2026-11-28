@@ -16,7 +16,7 @@ import { progress, stage, tick } from './progress'
 import { parseClassText } from './model/classes'
 // - Choices (kind, rarity, school…) travel with their labels: one this world doesn't have is added to its list;
 //   from a world's file, a renamed option is renamed here too.
-import type { Database, Entry, EntryType, Id, Relation, Statblock } from './model/types'
+import type { Database, Entry, EntryType, Id, Pin, Relation, Statblock } from './model/types'
 import { statsOf } from './encounter'
 import { db, get, listOptions, setList, state, touch } from './store'
 import { LIST_BY_KEY, LISTS, listKeyOf, type ListOption } from './model/lists'
@@ -201,6 +201,8 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
     // stats based on a creature that doesn't go along: its stats written out, so the copy is complete
     const sb = c.fields.statblock as Statblock | undefined
     if (sb?.base && !ids.has(sb.base)) { const full = { ...(statsOf(e) ?? sb) }; delete full.base; c.fields.statblock = full }
+    // a map's pins on what doesn't go along and isn't known: left out, label and place too (not just the link)
+    if (Array.isArray(c.fields.pins)) c.fields.pins = (c.fields.pins as Pin[]).filter(p => !p.entry || keep(p.entry))
     mapRefs(c, id => { if (!keep(id)) return null; if (!ids.has(id)) names[id] = word(id); return id }, word)
     return c
   })

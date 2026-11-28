@@ -92,7 +92,8 @@ function concDone(i: number, kept: boolean) {
 }
 
 // ---- death saves ----
-const dying = computed(() => isParty(c.value) && state.value === 'down')
+/** Down and not dead: the dying note (Shadowdark's timer) or the death saves (5e). */
+const dying = computed(() => isParty(c.value) && state.value === 'down' && !c.value.conditions.includes('Dead'))
 const ds = computed(() => deathSavesOf(c.value))
 const rollNotes = computed(() => saveRollNotes(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
@@ -154,7 +155,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <label v-if="sb?.legendaryLair" class="muted" title="In its lair it has more legendary actions"><input type="checkbox" :checked="!!c.inLair" @change="toggleLair" /> in its lair</label>
     </div>
     <p v-if="noStats && hint" class="small muted cc-nostats" @click.stop>No stats: type its HP and AC here, or give it a statblock on its page (or one from the SRD).</p>
-    <p v-if="dying && dyingTimer(c)" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button></p>
+    <p v-if="dying && dyingTimer(c)" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds (at least 1) on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button></p>
     <p v-if="c.morale" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()">×</button></p>
     <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 

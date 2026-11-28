@@ -19,6 +19,8 @@ export interface Changes {
   keep?: Id[]
   /** Changes that came from another device: which one made each and when ("entry:<id>" → line), for the change log. */
   origin?: Record<string, { at: string; device: string }>
+  /** The world these changes are for (its permanent ID): a save that arrives after a switch to another world is refused. */
+  world?: string
 }
 export interface Loaded {
   empty?: true; data?: Database; rev?: number; converted?: { entries: number; relations: number }

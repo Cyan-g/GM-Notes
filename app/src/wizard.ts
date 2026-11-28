@@ -151,6 +151,8 @@ export function draftHave(d: Draft): HaveNow {
     weapons: [...new Set([...(r ? r.weapons : d.ownWeapons), ...given('weapon')])],
     languages: [...new Set([...d.languages, ...given('language')])],
     classes: d.cls ? [d.cls.toLowerCase()] : [],
+    // whose rules: the preset picked on the first step, not the world's default
+    who: draftRules(d),
   }
 }
 

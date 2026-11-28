@@ -5,9 +5,9 @@
 // With the Ruleset's inventory slots (Shadowdark's gear slots) the gear is a grid of slots instead (SlotGrid): each item
 // a box over the slots it takes; a box opens the pop-up, which holds the quantity the rows had.
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { optionLabel } from '../store'
-import type { CharacterSheet, Entry } from '../model/types'
+import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { formatMoney, get, playerMode, state } from '../store'
 import { canAttune, canEquip, draggedLine, dragged, endDrag, startDrag } from '../sheet'
 import { addToInventory, editSheet, sheetOrBlank } from '../sheetData'
@@ -71,7 +71,13 @@ function useOne(i: number) {
 const addText = (name: string) => edit(x => { x.inventory.push({ name, qty: 1 }) })
 
 // ---- the pop-up ----
-const shown = ref<number | null>(null)
+/** The line whose pop-up is open, held as the line itself: equipping splits and merges lines, so its place in the
+ * list changes; a line merged away closes the pop-up instead of showing (and editing) another one. */
+const shownObj = shallowRef<InventoryLine | null>(null)
+const shown = computed<number | null>({
+  get: () => { const i = shownObj.value ? s.value.inventory.indexOf(shownObj.value) : -1; return i >= 0 ? i : null },
+  set: i => { shownObj.value = i != null ? s.value.inventory[i] ?? null : null },
+})
 const shownLine = computed(() => (shown.value != null ? s.value.inventory[shown.value] : undefined))
 // ---- the slot grid: a box opens its item; a line of its own (no item) opens a small editor under the grid ----
 const typed = ref<number | null>(null)
@@ -89,6 +95,7 @@ const containers = computed(() => s.value.inventory.map((l, i) => ({ l, i })).fi
 
 // ---- dropping something from the Equipped card back here takes it off; from the treasury, takes it out ----
 const over = ref(false)
+watch(() => dragged.pc, pc => { if (!pc) over.value = false })
 const droppable = computed(() => { const l = draggedLine(props.pc); return !!l && dragged.from !== 'inventory' })
 function onDragOver(ev: DragEvent) { if (droppable.value) { ev.preventDefault(); over.value = true } }
 /** Left the card itself (not just moved onto one of its rows). */

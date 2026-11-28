@@ -28,7 +28,7 @@ export async function batchSince(seq: number, limit?: number): Promise<SyncBatch
 export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
   // anything waiting to be saved here goes first, so its time is in the log before comparing
-  if (state.dirty) await save()
+  if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')
   const keys = [...new Set(batch.items.map(x => `${x.kind}:${x.key}`))]
   const local: Record<string, Line> = await desktop.sync.lines(keys)
   const plan = planMerge(db(), batch, local, since)
@@ -38,7 +38,8 @@ export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeRes
     syncSave.origin = { ...syncSave.origin, ...plan.origin }
     syncSave.removals += plan.delEntries.length
     touch()
-    await save()
+    // not saved: not marked as received either (pullFrom stops before `pulled`), so it's pulled again next time
+    if (!await save()) throw new Error(state.error || state.readOnly || 'The changes from the other device couldn\'t be saved.')
   }
   return { changed, conflicts: plan.conflicts, skipped: plan.skipped, files: plan.files, origin: plan.origin }
 }

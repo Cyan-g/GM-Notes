@@ -79,6 +79,12 @@ function remove() {
   if (whyNot.value) return
   if (confirm(`Remove the preset “${p.value.name}”? Its settings are lost; no character plays by it.`)) deletePreset(p.value.id)
 }
+/** A typed number, kept in the rule's range; 0 counts (Attunement slots: 0), an empty or unreadable box is the standard. */
+function setNumber(r: { id: string; default: string; number?: { min: number; max: number } }, typed: string) {
+  const n = typed.trim() === '' ? NaN : Number(typed)
+  const v = Number.isFinite(n) ? Math.min(r.number!.max, Math.max(r.number!.min, Math.round(n))) : Number(r.default)
+  setRule(r.id, String(v))
+}
 </script>
 
 <template>
@@ -140,7 +146,7 @@ function remove() {
         <label v-if="r.textInput" class="rs-number"><input type="text" :value="rule(r.id, p)" :placeholder="r.textInput.placeholder" :disabled="ro" :aria-label="r.label" maxlength="200"
           @change="setRule(r.id, ($event.target as HTMLInputElement).value.trim())" /></label>
         <label v-else-if="r.number" class="rs-number"><input type="number" :min="r.number.min" :max="r.number.max" :value="rule(r.id, p)" :disabled="ro" :aria-label="r.label"
-          @change="setRule(r.id, String(Math.min(r.number.max, Math.max(r.number.min, Math.round(Number(($event.target as HTMLInputElement).value) || Number(r.default))))))" />
+          @change="setNumber(r, ($event.target as HTMLInputElement).value)" />
           <span class="muted small">{{ r.number.unit }} · standard {{ r.default }}</span></label>
         <div v-else class="rs-options" role="radiogroup" :aria-label="r.label">
           <label v-for="o in r.options" :key="o.id" class="rs-option" :class="{ on: rule(r.id, p) === o.id }">

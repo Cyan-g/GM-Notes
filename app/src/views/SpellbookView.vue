@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // The caster's spellbook: attack bonus and save DC, spell slots to tick off, and the prepared spells
 // with their attack or save worked out.
+import { useReadOnly } from '../composables/useReadOnly'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { optionLabel } from '../store'
 import type { Entry, Id, Spellbook } from '../model/types'
 import { db, get, playerMode, touch } from '../store'
-import { activeSpellbook, currentPc, levelOf as charLevel, longRest, restSummary, score, spellDamageAdd, spellStats } from '../sheet'
+import { activeSpellbook, currentPc, levelOf as charLevel, longRest, restSummary, score, shortRest as sheetShortRest, spellDamageAdd, spellStats } from '../sheet'
+import ShortRestModal from '../components/ShortRestModal.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
-import { editSheet, sheetOf } from '../sheetData'
+import { editSheet, sheetOf, sheetOrBlank } from '../sheetData'
 import { ORD, mod, spellLevel, type Ability } from '../model/dnd'
 import { activeEffectsOf, isActive, rollsLine, toggleActive } from '../spells'
 import { endConcentration, startConcentration } from '../conditions'
@@ -16,7 +18,7 @@ import { castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, 
 import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
 import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
-import { usesTiers } from '../rules'
+import { restLengths, usesTiers } from '../rules'
 import { gearTotals, sum } from '../effects'
 import { restSlots, setSlotCount, slotFor, slotRows, useSlot, type SlotRow } from '../slots'
 import type { Entry as PcEntry } from '../model/types'
@@ -32,7 +34,9 @@ const props = defineProps<{ pc?: PcEntry }>()
 const owner = computed(() => props.pc ?? currentPc.value)
 
 // The current character's spellbook, or the world's when no character is current.
-const book = computed<Spellbook>(() => activeSpellbook(props.pc))
+/** Nothing changes here on a character that's read-only here (a player's at the DM's), nor in a read-only world. */
+const ro = useReadOnly()
+const book = computed<Spellbook>(() => activeSpellbook(props.pc, !ro.value))
 // The caster is the current character: their sheet gives attack and DC. Without one, the numbers are typed in.
 const caster = owner
 const fromSheet = computed(() => (caster.value ? spellStats(caster.value) : undefined))
@@ -64,13 +68,20 @@ function pip(r: SlotRow, p: number) {
   useSlot(book.value, r, p < r.max - r.used ? 1 : -1)
   touch()
 }
-/** A character's long rest is the whole one (HP and hit dice too); the world's book only gets its slots back. */
-function rest() {
+/** A character's rest is the sheet's whole one, with the same rest screen after it (what came back, Hit Dice to spend,
+ * the features used during the rest, a ration); the world's book only gets its slots back. */
+const resting = ref(''), restKind = ref<'short' | 'long'>('long')
+function restAs(kind: 'short' | 'long') {
   const pc = owner.value
-  if (pc) { const before = snapSheet(pc); longRest(pc); noteUndo(restSummary(pc, before, 'long'), restoreSheet(pc, before)); return }
-  restSlots(book.value, 'long')
-  touch()
+  if (!pc) { if (kind === 'long') { restSlots(book.value, 'long'); touch() } return }
+  const before = snapSheet(pc)
+  if (kind === 'long') longRest(pc); else sheetShortRest(pc)
+  const what = restSummary(pc, before, kind)
+  noteUndo(what, () => { restoreSheet(pc, before)(); resting.value = '' })
+  restKind.value = kind
+  resting.value = what
 }
+const rest = () => restAs('long')
 /** Cast a levelled spell: spend a slot of its level (or the lowest higher one left), or the one picked to upcast. */
 function cast(e: Entry, slot?: SlotRow) {
   const r = slot ?? slotFor(rows.value, Number(e.fields.level))
@@ -177,13 +188,7 @@ const castInnate = (x: SpeciesSpell, back = false) => {
 }
 const castItem = (g: GrantedSpell) => { if (owner.value) editSheet(owner.value, s => castFromItem(s, g)) }
 const giveBack = (g: GrantedSpell) => { if (owner.value) editSheet(owner.value, s => unuse(s, g)) }
-const shortRest = () => {
-  const pc = owner.value
-  if (!pc) return
-  const before = snapSheet(pc)
-  editSheet(pc, s => { restItems(s, 'short'); restSlots(s.spellbook, 'short'); restSpecies(s, pc, 'short') })
-  noteUndo(restSummary(pc, before, 'short'), restoreSheet(pc, before))
-}
+const shortRest = () => restAs('short')
 const hasShort = computed(() => granted.value.some(g => g.spell.how === 'short') || innate.value.some(x => x.spell.how === 'short') || rows.value.some(r => r.kind === 'pact'))
 
 // ---- known / prepared ----
@@ -412,11 +417,14 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
 
 <template>
   <div class="spellbook">
+    <ShortRestModal v-if="resting && owner" :pc="owner" :s="sheetOrBlank(owner)" :summary="resting" :kind="restKind" @close="resting = ''" />
+    <!-- read-only here: every button and field in the book is off at once -->
+    <fieldset class="ro-fieldset" :disabled="ro">
     <header class="list-head">
       <h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
       <div class="row-btns">
-        <button v-if="hasShort" title="Pact slots and once-per-short-rest item spells back" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
-        <button :title="owner ? 'Full HP, every spell slot and half the hit dice back' : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? 'Long rest' : 'Restore spell slots' }}</button>
+        <button v-if="owner" :title="`A short rest (${restLengths(owner).short}): what recharges on one comes back (pact slots, item spells, features); then the rest screen for Hit Dice`" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
+        <button :title="owner ? `A long rest (${restLengths(owner).long}), as on the sheet; the rest screen shows what came back` : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? 'Long rest' : 'Restore spell slots' }}</button>
         <button title="Print these spells as cards (PDF, poker size)" :disabled="!knownList.length" @click="printCards(`${owner?.name ?? 'Spellbook'} spells`, [{ label: 'Prepared', ids: preparedList.map(e => e.id) }, { label: 'Known', ids: knownList.map(e => e.id) }])"><AppIcon ui="cards" /> Cards</button>
         <button v-if="!playerMode" @click="newEntry('spell')">＋ New spell</button>
       </div>
@@ -644,5 +652,6 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         </template>
       </template>
     </SpellModal>
+    </fieldset>
   </div>
 </template>

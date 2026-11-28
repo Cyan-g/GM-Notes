@@ -11,7 +11,7 @@ import type { Entry, MapRoute, MapScale, Pin } from '../model/types'
 import { arrival, formatDistance, formatTravel, legs, milesIn, modeOf, setOwnModes, travelHours, travelModes, DEFAULT_MODES, type TravelMode } from '../travel'
 import { isShared } from '../sync'
 import { TYPES } from '../model/schema'
-import { childrenOf, formatDate, get, state } from '../store'
+import { childrenOf, formatDate, get, hiddenFromPlayers, state } from '../store'
 import { changed } from '../edit'
 import { hrefEntry, hrefMap } from '../router'
 import EntryPicker from './edit/EntryPicker.vue'
@@ -32,6 +32,8 @@ function onLoad(ev: Event) {
 }
 
 const pins = computed<Pin[]>(() => (props.place.fields.pins) ?? [])
+/** The pins drawn: in player mode, none for an entry the players don't know (a secret capital). */
+const shownPins = computed(() => pins.value.filter(p => !hiddenFromPlayers(get(p.entry))))
 const pinName = (p: Pin) => get(p.entry)?.name ?? p.label ?? 'Pin'
 const showLabels = ref(true)
 
@@ -274,7 +276,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <circle v-for="(p, i) in scalePts" :key="i" :cx="p.x * natural.w" :cy="p.y * natural.h" :r="dot" />
           </g>
         </svg>
-        <template v-for="p in pins" :key="p.id">
+        <template v-for="p in shownPins" :key="p.id">
           <component :is="p.entry && !editable ? 'a' : 'div'" class="pin" :class="{ sel: p.id === selected, linked: !!p.entry }"
             :href="p.entry && !editable ? hrefEntry(p.entry) : undefined"
             :style="{ left: p.x * 100 + '%', top: p.y * 100 + '%', transform: `translate(-50%, -100%) scale(${1 / view.s})` }"

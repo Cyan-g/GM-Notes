@@ -64,7 +64,7 @@ const entryKey = computed(() => {
 /** A new version of the desktop app: downloaded and ready to install (Windows), or out to download (Mac). */
 const update = ref<UpdateInfo | null>(null)
 desktop?.onUpdate(info => { update.value = info })
-async function installUpdate() { if (state.dirty) await save(); desktop!.installUpdate() }
+async function installUpdate() { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() }
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
@@ -92,9 +92,18 @@ async function saveAndClose() {
   if (r.name === 'entry' && r.edit) go(hrefEntry(r.id))
   else if (r.name === 'calendar' && r.edit) go('#/calendar')
 }
-// Warn before closing the tab while a save is still pending.
-const reload = () => location.reload()
-function beforeUnload(ev: BeforeUnloadEvent) { if (state.dirty || state.saving) { save(); ev.preventDefault() } }
+// Closing with changes not saved yet: save them and stay open (closing again then works). Never when a save can't
+// succeed (read-only, a conflict, a failed save) or for a second try within a few seconds: Electron cancels a
+// prevented close silently, so that would leave a window that can't be closed. Reload (from the banner) and installing
+// an update go without saving.
+let leaving = false, triedToClose = 0
+const reload = () => { leaving = true; location.reload() }
+function beforeUnload(ev: BeforeUnloadEvent) {
+  if (leaving || state.readOnly || state.error || !(state.dirty || state.saving) || Date.now() - triedToClose < 5000) return
+  triedToClose = Date.now()
+  save()
+  ev.preventDefault()
+}
 /** The mouse's side buttons: back (button 3) and forward (button 4). */
 function onMouseUp(ev: MouseEvent) {
   if (ev.button === 3) { ev.preventDefault(); goBack() }
@@ -112,6 +121,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <button @click="reload">Reload</button>
       <button v-if="state.conflict" class="danger" @click="overwrite">Overwrite with this window's version</button>
       <button v-else-if="state.error" @click="save()">Try again</button>
+      <!-- many entries going at once: the check stops it; saving anyway makes a backup first -->
+      <button v-if="state.massRemoval" class="danger" @click="save(false, true)">Save anyway</button>
     </div>
     <div v-if="state.problems.some(p => p.serious) && !state.readOnly && !state.error" class="save-banner" role="status">
       <span><AppIcon ui="warning" /> The data check found {{ state.problems.filter(p => p.serious).length }} serious problem(s) in the data. Nothing was changed.</span>

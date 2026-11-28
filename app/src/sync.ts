@@ -14,7 +14,7 @@ import { computed, reactive, watch } from 'vue'
 import type { Database, Entry, Follow, Id, PlayerShare, Relation } from './model/types'
 import { LISTS, type ListOption } from './model/lists'
 import { mapRefs } from './model/refs'
-import { backupNow, db, listOptions, save, state, touch } from './store'
+import { backupNow, db, listOptions, save, state, syncSave, touch } from './store'
 import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from './migrations'
 import { finish, stage, tick } from './progress'
 import type { RulesMeta } from './rules'
@@ -299,6 +299,8 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (gone.size) {
     for (const x of Object.values(d.entries)) if (!oldIds.has(x.id)) mapRefs(x, id => (gone.has(id) ? null : id), name)
     for (const id of gone) delete d.entries[id]
+    // the DM unsharing many at once is no accident to stop at (store.ts checkBeforeSave); the backup is made above
+    syncSave.removals += gone.size
   }
 
   // The shared entries, as published.
@@ -320,7 +322,11 @@ export async function syncNow(): Promise<SyncResult | null> {
 
   // Pictures and files that are new or changed (with a bar when there are several).
   const toFetch: [string, string][] = []
-  for (const [p, file] of Object.entries(pub.files)) if (old.files[p] !== file || !await state.storage!.readBlob(p)) toFetch.push([p, file])
+  for (const [p, file] of Object.entries(pub.files)) {
+    // only a picture or a file, by a plain name: a publish can't write the database, the backups or anything else
+    if (!/^(images|files)\/[^/\\]+$/.test(p) || !/^[\w.-]+$/.test(file) || file.includes('..')) continue
+    if (old.files[p] !== file || !await state.storage!.readBlob(p)) toFetch.push([p, file])
+  }
   if (toFetch.length > 3) await stage(`Updating from ${pub.title}`, 'Pictures and files', toFetch.length)
   try {
     let n = 0

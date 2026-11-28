@@ -67,7 +67,8 @@ export function addRelation(a: Id, b: Id, kind: RelationKind): Relation {
   let id: string
   do id = `r${Date.now().toString(36)}${(seq++).toString(36)}`
   while (d.relations.some(r => r.id === id))
-  const r: Relation = { id, a, b, kind, visibility: 'secret' }
+  // known to players when they know both entries (store.ts relationsOf, transfer.ts); the DM can mark it DM only
+  const r: Relation = { id, a, b, kind, visibility: 'known' }
   d.relations.push(r)
   touch()
   return d.relations[d.relations.length - 1]

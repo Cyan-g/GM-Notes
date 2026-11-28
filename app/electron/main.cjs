@@ -28,11 +28,17 @@ function carryOverSettings() {
 }
 carryOverSettings()
 function readConfig() {
-  try { return JSON.parse(fs.readFileSync(configFile(), 'utf8')) } catch { return {} }
+  // the last good copy when the file is missing or broken (a crash while writing)
+  for (const f of [configFile(), configFile() + '.bak']) { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { /* next */ } }
+  return {}
 }
+/** Written to a temporary file and swapped in, with the previous one kept as config.json.bak. */
 function writeConfig(c) {
-  fs.mkdirSync(path.dirname(configFile()), { recursive: true })
-  fs.writeFileSync(configFile(), JSON.stringify(c, null, 1))
+  const f = configFile(), tmp = f + '.tmp'
+  fs.mkdirSync(path.dirname(f), { recursive: true })
+  fs.writeFileSync(tmp, JSON.stringify(c, null, 1))
+  try { if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak') } catch { /* the backup is a nicety */ }
+  fs.renameSync(tmp, f)
 }
 let config = {}
 /** This computer's ID and name, for syncing a world with the user's other devices (made once, kept in config). */
@@ -191,6 +197,8 @@ handleTimed('db:load', (_e, types, kinds) => {
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
 handleTimed('db:save', (_e, changes) => {
+  // changes made in a world that's no longer open (a save under way while switching) never go into this one
+  if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
   const rev = openWorld().save(changes)
   devices.changed()
   // A renamed world is renamed in the list of worlds too.
@@ -332,7 +340,11 @@ handleTimed('devices:join', async (e, target, code) => {
   const dir = freeWorldDir(got.title || 'World')
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, 'dndesk.sqlite'), got.db)
-  for (const f of got.files) { const to = path.join(dir, ...f.path.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data) }
+  for (const f of got.files) {
+    const to = path.resolve(dir, ...f.path.split('/'))
+    if (!to.startsWith(path.resolve(dir) + path.sep)) continue   // never outside the new world's folder
+    fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data)
+  }
   const copy = new WorldDb(dir, { device: device() })
   try { copy.startOwnLog() } finally { copy.close() }
   config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { [got.device]: { name: got.name, host: got.host, port: got.port, got: got.seq, log: got.log, since: new Date().toISOString() } } } }
@@ -609,7 +621,8 @@ function createWindow() {
   })
   // Links to web pages open in the normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' } })
-  win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file:')) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
+  const page = require('node:url').pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href
+  win.webContents.on('will-navigate', (ev, url) => { if (url.split('#')[0] !== page) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   win.webContents.once('did-finish-load', () => checkForUpdates(win))
   return win

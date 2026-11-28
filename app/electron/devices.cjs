@@ -428,6 +428,8 @@ function createDevices(hooks) {
     r = await asMe('world', 300_000)
     if (r.status !== 200) throw new Error(errorOf(r))
     const world = unsealJson(key, r.body)
+    // only pictures and files by a plain name (a device can't send anything else into the new world's folder)
+    world.files = (world.files ?? []).filter(p => typeof p === 'string' && FILE.test(p))
     const files = []
     for (let i = 0; i < world.files.length; i++) {
       onProgress('Copying pictures and files', i, world.files.length)

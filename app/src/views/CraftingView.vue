@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import type { Entry, Id, RecipeLine } from '../model/types'
 import { byType, formatMoney, get } from '../store'
 import { activeBench, currentPc } from '../sheet'
+import { useReadOnly } from '../composables/useReadOnly'
 import type { Entry as PcEntry } from '../model/types'
 import { craftingRule, craftingTime, recipeCost } from '../crafting'
 import EntryLink from '../components/EntryLink.vue'
@@ -18,6 +19,8 @@ import EntryPicker from '../components/edit/EntryPicker.vue'
 const props = defineProps<{ pc?: PcEntry }>()
 const owner = computed(() => props.pc ?? currentPc.value)
 const c = computed(() => activeBench(props.pc))
+/** Nothing changes here on a character that's read-only here, nor in a read-only world. */
+const ro = useReadOnly()
 
 
 // ---- proficiencies: the Tool items ----
@@ -70,6 +73,8 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
 
 <template>
   <div class="workbench">
+    <!-- read-only here: every button and field is off at once -->
+    <fieldset class="ro-fieldset" :disabled="ro">
     <!-- on a character's own tab the tab is the heading: no empty header line under it -->
     <header v-if="!pc" class="list-head">
       <h1><span class="icon"><AppIcon ui="workbench" /></span>Workbench<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
@@ -140,5 +145,6 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
         </section>
       </aside>
     </div>
+    </fieldset>
   </div>
 </template>

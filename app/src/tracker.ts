@@ -267,14 +267,22 @@ export function nextTurn(step = 1) {
 }
 
 /**
- * "-7" damages, "+5" heals, "=20" sets, "t5" gives temporary HP. Damage takes temporary HP first, asks for a
- * concentration save from someone concentrating, and is a failed death save for a party member already at 0.
+ * The HP box's grammar, the same in the tracker and on the sheet: a bare number (or "-7") is damage, "+5" heals, "=20"
+ * sets the HP, "t5" gives temporary HP. Undefined for anything else.
+ */
+export function parseHpInput(input: string): { op: '-' | '+' | '=' | 't'; n: number } | undefined {
+  const m = input.trim().toLowerCase().replace(/^[\u2212\u2013]/, '-').match(/^([+\-=t]?)\s*(\d+)$/)
+  return m ? { op: (m[1] || '-') as '-' | '+' | '=' | 't', n: Number(m[2]) } : undefined
+}
+
+/**
+ * "-7" damages, "+5" heals, "=20" sets, "t5" gives temporary HP (parseHpInput). Damage takes temporary HP first, asks
+ * for a concentration save from someone concentrating, and is a failed death save for a party member already at 0.
  */
 export function applyHp(c: Combatant, input: string) {
-  const m = input.trim().toLowerCase().match(/^([+\-=t]?)\s*(\d+)$/)
-  if (!m) return false
-  const n = Number(m[2])
-  const op = m[1] || '-'
+  const p = parseHpInput(input)
+  if (!p) return false
+  const { n, op } = p
   const s = fighterStats(c)
   let hp = s.hp, temp = s.tempHp
   if (op === 't') temp = Math.max(temp ?? 0, n) || undefined
@@ -345,9 +353,13 @@ export function clearTracker(keepPlayers = true) {
   const t = tracker()
   t.combatants = keepPlayers
     ? t.combatants.filter(c => c.isPlayer).map(c => {
-      const own = !fighterStats(c).hpFromSheet
-      // exhaustion outlasts the fight (a long rest takes it away)
-      return { ...c, init: null, conditions: c.conditions.filter(x => x === 'Exhaustion'), rounds: undefined, concChecks: undefined, deathSaves: undefined, ...(own ? { hp: c.maxHp, tempHp: undefined } : {}) }
+      const st = fighterStats(c), own = !st.hpFromSheet
+      // what outlasts the fight: exhaustion (a long rest takes it away), death, and someone still down keeps dying
+      // (the Dying chip with its rounds, or the death saves) until the table settles it
+      const dead = c.conditions.includes('Dead'), down = dead || (st.hp != null && st.hp <= 0)
+      const keep = new Set(['Exhaustion', 'Dead', ...(down ? ['Dying', 'Unconscious', 'Stable'] : [])])
+      const rounds = down && c.rounds?.Dying != null ? { Dying: c.rounds.Dying } : undefined
+      return { ...c, init: null, conditions: c.conditions.filter(x => keep.has(x)), rounds, concChecks: undefined, deathSaves: down ? c.deathSaves : undefined, ...(own && !down ? { hp: c.maxHp, tempHp: undefined } : {}) }
     })
     : []
   t.round = 0

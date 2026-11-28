@@ -71,7 +71,7 @@ const setOrigin = (id: string) => { wizard.d.originFeat = id }
 /** The feats a trait's choice offers (Versatile: Origin feats), one already had (not repeatable) dimmed. */
 function grantItems(a: ActiveTrait): ChooserItem[] {
   const had = new Set(traits.value.filter(x => x.race.type === 'feat' && x.via !== a.trait.name).map(x => x.race.id))
-  return choiceCandidates(a.trait.choice!).map(o => {
+  return choiceCandidates(a.trait.choice!, draftRules()).map(o => {
     const f = get(o.id), dup = !!f && had.has(f.id) && !f.fields.repeatable
     return { id: o.id, label: o.label, hint: dup ? 'you have it already' : f?.fields.repeatable && had.has(o.id) ? 'repeatable' : '', off: dup }
   })

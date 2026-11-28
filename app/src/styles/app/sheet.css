@@ -1,7 +1,7 @@
 /* The character sheet. Part of style.css, in its order. */
 /* ---------- character sheet (a PC's page) ---------- */
 .char-sheet { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem; }
-.char-sheet h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); }
+.char-sheet h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); }
 .char-sheet input, .char-sheet textarea { font: inherit; }
 .char-sheet input:disabled, .char-sheet textarea:disabled, .char-sheet select:disabled { background: transparent; border-color: transparent; color: inherit; opacity: 1; }
 /* the top: portrait, then the stat cards and the HP / hit dice cards beside it */
@@ -34,9 +34,9 @@
 .cs-stat b { font: 700 var(--fs-h3) var(--sans); line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .cs-stat input { width: 4.5em; text-align: center; font-size: var(--fs-lead); padding: 0; }
 .cs-stat .cs-mini { width: 5em; font-size: var(--fs-small); padding: 0 .2rem; }
-.cs-ac b { color: var(--accent); }
+.cs-ac b { color: var(--accent-text); }
 .cs-insp { cursor: pointer; }
-.cs-insp.on b { color: var(--accent); }
+.cs-insp.on b { color: var(--accent-text); }
 .cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: start; }
 @media (max-width: 560px) { .cs-hp-cards { grid-template-columns: 1fr; } }
 .cs-hp { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem .8rem; padding: .45rem .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
@@ -81,7 +81,7 @@
 .cs-die-label { font-size: var(--fs-small); color: var(--ink-2); }
 .cs-other { margin: 0; font-size: var(--fs-ui); white-space: pre-line; }
 .pc-notes { padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.pc-notes h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 1rem var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); }
+.pc-notes h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 1rem var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); }
 
 .cs-skill.on { color: var(--ink); }
 /* while editing: the Origin feat, the background's or another */
@@ -89,7 +89,7 @@
 .cs-origin select { width: auto; max-width: 100%; }
 /* while editing: a skill the background, species, class or a feat gives (always proficient) */
 .cs-skill.given .cs-dot { color: var(--muted); }
-.cs-skill.on .cs-dot { color: var(--accent); }
+.cs-skill.on .cs-dot { color: var(--accent-text); }
 .cs-skill b { text-align: right; }
 .cs-side textarea { width: 100%; }
 /* proficiencies: one row per list (ProfChips.vue) */
@@ -126,7 +126,7 @@
 .prof-chip { display: inline-flex; align-items: center; gap: .2rem; font-size: var(--fs-small); }
 .prof-chip .link-btn { padding: 0 .1rem; line-height: 1; }
 .prof-add { width: 9.5rem; font-size: var(--fs-small); padding: .15rem .4rem; }
-.cs-ac.warn span, .cs-untrained { color: var(--accent); }
+.cs-ac.warn span, .cs-untrained { color: var(--accent-text); }
 .cs-attacks { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); margin-bottom: .8rem; }
 .cs-attacks td { padding: .25rem .3rem; border-bottom: 1px solid var(--line); }
 .cs-cast { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-bottom: .8rem; font-size: var(--fs-ui); }
@@ -162,10 +162,10 @@
 .item-modal .item-modal-text { margin-top: 1rem; }
 
 /* a character's equipped items and attunement slots (side card) */
-.equipped-card h4 { margin: .9rem 0 .4rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; color: var(--accent); display: flex; gap: .5rem; align-items: baseline; }
+.equipped-card h4 { margin: .9rem 0 .4rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; color: var(--accent-text); display: flex; gap: .5rem; align-items: baseline; }
 .attune-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
 .attune-slots li { display: flex; align-items: center; gap: .5rem; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: var(--r-md); font-size: var(--fs-ui); }
-.attune-slots li::before { content: '◆'; color: var(--accent); font-size: var(--fs-small); }
+.attune-slots li::before { content: '◆'; color: var(--accent-text); font-size: var(--fs-small); }
 .attune-slots li.empty { border-style: dashed; }
 .attune-slots li.empty::before { content: '◇'; color: var(--muted); }
 .attune-slots li.over { border-color: var(--bad); }
@@ -183,7 +183,7 @@
 .sg-box:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .sg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-qty { color: var(--ink-2); font-size: var(--fs-small); }
-.sg-mark { color: var(--accent); font-size: var(--fs-small); }
+.sg-mark { color: var(--accent-text); font-size: var(--fs-small); }
 .sg-box.open-r { border-right-style: dashed; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .sg-box.open-l { border-left-style: dashed; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .sg-box.open-l .sg-name { color: var(--muted); }
@@ -224,7 +224,7 @@
 .history-text { white-space: pre-wrap; font-size: var(--fs-ui); max-height: 40vh; overflow-y: auto; }
 .deleted-list li { display: flex; gap: .6rem; align-items: baseline; }
 .wb-owned input { width: 3.6em; text-align: center; padding: .1rem; }
-.current-mark { margin-left: .5rem; font-size: var(--fs-small); color: var(--accent); white-space: nowrap; }
+.current-mark { margin-left: .5rem; font-size: var(--fs-small); color: var(--accent-text); white-space: nowrap; }
 .edit-type { font-size: var(--fs-small); color: var(--muted); }
 .sbk-search { margin-left: auto; width: 9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; padding: .15rem .4rem; }
 .sbk-list h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
@@ -233,7 +233,7 @@
 .field-label { margin: 0 0 .3rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .edit-meta .badge.dm-only { font-size: var(--fs-small); padding: 0 .4rem; }
 th.sortable { cursor: pointer; user-select: none; }
-th.sortable:hover { color: var(--accent); }
+th.sortable:hover { color: var(--accent-text); }
 /* The arrow's room is always kept, so hovering a header doesn't widen its column and shift the table. */
 th.sortable .sort-arrow { display: inline-block; width: 1.1em; text-align: center; }
 th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
@@ -241,7 +241,7 @@ th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
 .mode-tag { font-size: var(--fs-small); padding: .1rem .55rem; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .mode-tag.player { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 .mode-tag:disabled { cursor: default; opacity: .8; }
-.mode-tag:hover { color: var(--accent); }
+.mode-tag:hover { color: var(--accent-text); }
 .small-seg { margin-left: auto; font-size: var(--fs-small); font-variant: normal; letter-spacing: 0; }
 .small-seg button { padding: .05rem .5rem; }
 .side-add .row input { flex: 1; min-width: 0; }
@@ -286,7 +286,7 @@ input.ab-score { width: 3em; padding: 0; border: 1px solid var(--line); border-r
 .world-new p { flex-basis: 100%; margin: .2rem 0 0; }
 /* the three ways to another world under the list: offline, a local session, online */
 .world-section { border-top: 1px solid var(--line); padding: .55rem 0 .35rem; }
-.world-section h5 { margin: 0 0 .15rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); }
+.world-section h5 { margin: 0 0 .15rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); }
 .world-section > p, .world-section .world-elsewhere { margin: .1rem 0 .4rem; }
 .world-section .world-elsewhere { margin-top: .45rem; }
 .brand-box { position: relative; }
@@ -300,14 +300,14 @@ button.brand { background: none; border: none; padding: 0; cursor: pointer; }
 .world-join ul { list-style: none; padding: 0; margin: .3rem 0; display: grid; gap: .3rem; }
 .world-join li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .player-notes { padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); margin-top: 1rem; }
-.player-notes h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); }
+.player-notes h4 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); }
 /* class icons (game-icons.net): the size of the text around them, in its colour */
 svg.gi { width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: none; }
-.pc-portrait-icon svg.gi { width: 1em; height: 1em; color: var(--accent); }
-h1 .icon svg.gi { color: var(--accent); }
-.menu-panel .icon svg.gi, .crumb-root svg.gi { color: var(--accent); }
-.tool > span svg.gi { width: 1.4em; height: 1.4em; color: var(--accent); }
-.tabs svg.gi { color: var(--accent); }
+.pc-portrait-icon svg.gi { width: 1em; height: 1em; color: var(--accent-text); }
+h1 .icon svg.gi { color: var(--accent-text); }
+.menu-panel .icon svg.gi, .crumb-root svg.gi { color: var(--accent-text); }
+.tool > span svg.gi { width: 1.4em; height: 1.4em; color: var(--accent-text); }
+.tabs svg.gi { color: var(--accent-text); }
 .lists-table input.lists-note { display: block; width: min(34rem, 100%); margin-top: .25rem; font-size: var(--fs-small); color: var(--ink-2); }
 /* descriptions on hover (data-tip, shown by TipLayer.vue) */
 .tip { cursor: help; }
@@ -331,17 +331,17 @@ h1 .icon svg.gi { color: var(--accent); }
 .effect-say { font-size: var(--fs-small); }
 /* An item card's "While attuned" block: effects as small chips, spells one per line with how they're cast. */
 .ic-gear { margin: .8rem 0 .2rem; padding: .55rem .8rem; border-left: 3px solid var(--rc, var(--accent)); background: var(--panel-2); border-radius: 0 8px 8px 0; }
-.ic-gear-head { font: 600 var(--fs-ui) var(--serif); font-variant: small-caps; color: var(--accent); margin-bottom: .3rem; }
+.ic-gear-head { font: 600 var(--fs-ui) var(--serif); font-variant: small-caps; color: var(--accent-text); margin-bottom: .3rem; }
 .ic-gear-lines { margin: .35rem 0 0; padding-left: 1.1rem; font-size: var(--fs-ui); }
 .ic-gear-lines li { margin: .1rem 0; }
-.ic-gear-lines li::marker { color: var(--accent); }
+.ic-gear-lines li::marker { color: var(--accent-text); }
 .ic-gear-sub { font-size: var(--fs-small); color: var(--muted); margin: .45rem 0 .15rem; }
 .ic-gear-effects { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .4rem; }
 .ic-gear-effects li { background: var(--chip); border-radius: var(--r-pill); padding: .05em .6em; font-size: var(--fs-small); }
 .ic-gear-spells { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; }
 .ic-gear-spells li { display: contents; }
 .ic-gear-spells .muted { font-size: var(--fs-small); }
-.gear-mod { color: var(--accent); }
+.gear-mod { color: var(--accent-text); }
 /* lowered by something (exhaustion, a curse): the danger colour, so a penalty doesn't read as a bonus */
 .gear-mod.gear-down { color: var(--bad); }
 /* a sheet that isn't this app's to change (a player's, shared): its values at full strength, not faded like disabled
@@ -372,7 +372,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .sr-ration.warn { color: var(--caution); font-weight: 600; }
 .light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
 .light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
-.lt-title { font-variant: small-caps; color: var(--accent); }
+.lt-title { font-variant: small-caps; color: var(--accent-text); }
 /* a light: its name, a clock to read from across the table, and a bar burning down (amber for the last ten minutes,
    red for the last one); the ones that are out fold into one quiet chip */
 .lt-chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .55rem .35rem; border: 1px solid var(--line);
@@ -429,7 +429,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .rs-rule { margin-bottom: .6rem; }
 .rs-rule.changed { border-left: 3px solid var(--accent); }
 .rs-head { display: flex; align-items: baseline; gap: .6rem; }
-.rs-mark { color: var(--accent); }
+.rs-mark { color: var(--accent-text); }
 .rs-rule p { margin: .2rem 0 .5rem; }
 .rs-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .4rem; }
 .rs-option { display: flex; gap: .45rem; align-items: flex-start; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
@@ -471,7 +471,7 @@ h1 .icon svg.gi { color: var(--accent); }
 /* The item Edit form (ItemForm.vue): sections with a heading, optional features added from the bar at the bottom. */
 .item-form { display: flex; flex-direction: column; }
 .if-section { padding: .2rem 0 1rem; border-bottom: 1px solid var(--line); margin-bottom: .9rem; }
-.if-section h4 { margin: 0 0 .6rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; color: var(--accent); display: flex; align-items: baseline; gap: .5rem; }
+.if-section h4 { margin: 0 0 .6rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; color: var(--accent-text); display: flex; align-items: baseline; gap: .5rem; }
 .if-close { margin-left: auto; font-size: var(--fs-small); opacity: .6; }
 .if-close:hover { opacity: 1; }
 .if-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem 1.2rem; }
@@ -502,7 +502,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .cs-adv.dis { color: var(--bad); }
 .cs-adv.fail { color: var(--panel); background: var(--bad); }
 /* an option or feat whose prerequisite isn't met yet */
-.sp-opt-lacks { display: block; color: var(--accent); }
+.sp-opt-lacks { display: block; color: var(--accent-text); }
 .wz-ch-row.off { opacity: .72; }
 .effect-check { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
 /* Rows take the full width so a feature's text (or a save's "when") can grow into it. */
@@ -565,7 +565,7 @@ h1 .icon svg.gi { color: var(--accent); }
 /* "Pact" / "Arcanum" on a small line of its own over the level, so it fits the narrow box */
 .slot-kind { display: block; text-align: center; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .slot-lvl { text-align: center; }
-.slot-own { font-size: var(--fs-small); color: var(--accent); }
+.slot-own { font-size: var(--fs-small); color: var(--accent-text); }
 .slot-src { margin: .5rem 0 0; }
 .book-col { width: 1%; white-space: nowrap; text-align: right; }
 
@@ -587,8 +587,8 @@ h1 > :is(.muted.small, .count) { font-size: var(--fs-body); }
 h1 > .round-badge { display: inline-flex; align-items: baseline; gap: .3rem; margin-left: .6rem; padding: .05rem .6rem .1rem; vertical-align: middle;
   font: 600 var(--fs-small) var(--sans); font-variant: normal; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2);
   background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-pill); }
-h1 > .round-badge b { font-size: var(--fs-h3); line-height: 1.1; color: var(--accent); font-variant-numeric: lining-nums tabular-nums; }
-:is(h1, h2, h3, h4) .muted.small.over { color: var(--accent); font-weight: 600; }
+h1 > .round-badge b { font-size: var(--fs-h3); line-height: 1.1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+:is(h1, h2, h3, h4) .muted.small.over { color: var(--accent-text); font-weight: 600; }
 /* the same for small buttons in a heading ("Edit", "Replace with the campaign's party") */
 :is(h2, h3, h4) :is(.link-btn, .chip-btn) { font-family: var(--sans); font-variant: normal; text-transform: none; letter-spacing: 0; font-size: var(--fs-small); }
 

@@ -26,7 +26,8 @@ export function useDialog(el: Ref<HTMLElement | null | undefined>, close: () => 
     if (o.dirty?.() && !(await ask(o.ask ? { title: o.ask, yes: 'Close it', no: 'Keep it open', danger: true } : { title: 'Close it?', text: 'What was picked or typed here is lost.', yes: 'Close it', no: 'Keep it open', danger: true }))) return
     close()
   }
-  const focusables = (node: HTMLElement) => [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement)
+  // what Tab reaches: shown, and not taken out of the order (a sample field, tabindex -1)
+  const focusables = (node: HTMLElement) => [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => (x.offsetParent !== null || x === document.activeElement) && x.tabIndex >= 0)
   function onKey(ev: KeyboardEvent) {
     const node = el.value
     if (!node || stack.at(-1) !== me) return

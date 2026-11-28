@@ -38,7 +38,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
     <div class="modal-back" @mousedown.self="requestClose">
       <div ref="dlg" v-if="e" class="modal entry-modal" role="dialog" :aria-label="e.name" @click="inner">
         <header class="modal-head">
-          <h2><TypeIcon :type="e.type" /> {{ e.name }}</h2>
+          <h2><TypeIcon :type="e.type" /> <span class="entry-name">{{ e.name }}</span></h2>
           <span class="spacer" />
           <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>

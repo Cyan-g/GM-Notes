@@ -35,7 +35,7 @@ const blank = computed(() => onlyAbilities.value && props.sb.hp == null && props
 <template>
   <div v-if="!blank" class="statblock" :class="{ compact: onlyAbilities }">
     <template v-if="!onlyAbilities">
-      <h3 v-if="!noTitle">{{ name }}</h3>
+      <h3 v-if="!noTitle" class="entry-name">{{ name }}</h3>
       <div class="sb-sub" v-if="sb.size || sb.creatureType || sb.alignment">
         {{ [sb.size, sb.creatureType].filter(Boolean).join(' ') }}<template v-if="sb.alignment">, {{ sb.alignment }}</template>
       </div>

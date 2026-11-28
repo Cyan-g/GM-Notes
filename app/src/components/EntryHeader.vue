@@ -119,7 +119,7 @@ watch(() => route.current, () => { menu.value = false })
     <DataImage v-if="e.image && e.type !== 'pc' && e.type !== 'item'" :path="e.image" :alt="e.name" class="portrait head-portrait" />
     <div class="head-text">
     <div class="title-line">
-      <h1><span class="icon"><EntryIcon :e="e" /></span>{{ e.name }}</h1>
+      <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
       <div class="sub">
         <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || def.label }}</span>
         <!-- A rules entry's presets (it's offered to characters of those only) -->

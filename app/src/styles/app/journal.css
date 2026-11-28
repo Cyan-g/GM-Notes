@@ -8,7 +8,7 @@
 .book { --page: color-mix(in srgb, var(--panel) 86%, #c8a46e); position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: stretch;
   height: calc(100vh - var(--bar-h, 52px) - 10rem); min-height: 30rem; }
 .book-edge { border: none; background: transparent; box-shadow: none; padding: 0; font-size: var(--fs-h1); line-height: 1; color: var(--muted); }
-.book-edge:hover:not(:disabled) { color: var(--accent); }
+.book-edge:hover:not(:disabled) { color: var(--accent-text); }
 .book-edge:disabled { opacity: .2; cursor: default; }
 /* (the viewpoint well below the book's foot: a page turning over comes up toward the viewer and lifts off the book
    as a whole, its head arching higher than its foot, while it stays bound at the spine; it comes down onto the page
@@ -36,7 +36,7 @@
 .book.single .jpage, .book.single .jbody { overflow: visible; border-radius: 0; box-shadow: none; }
 .book.single .jfoot { text-align: center; padding: .3rem 0 .7rem; }
 .jpage-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
-.jpage-no { font-variant: small-caps; letter-spacing: .06em; color: var(--accent); font-weight: 600; margin: 0; }
+.jpage-no { font-variant: small-caps; letter-spacing: .06em; color: var(--accent-text); font-weight: 600; margin: 0; }
 .jpage-title { margin: .2rem 0 .8rem; font-size: var(--fs-h2); }
 .jpen { position: sticky; top: -1.6rem; z-index: 1; display: flex; justify-content: flex-end; margin: -.6rem 0 .2rem; }
 .jempty { margin-top: 2rem; }
@@ -327,7 +327,7 @@
 .fx[data-fx="runecarved"] .journal .jleft { clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 16px), 0 16px); }
 .fx[data-fx="runecarved"] .journal .jright { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); }
 .fx[data-fx="runecarved"] .journal .spread::after { width: 4px; left: calc(50% - 2px); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) 0 1px, transparent 1px 3px, color-mix(in srgb, var(--accent) 55%, transparent) 3px); }
-.fx[data-fx="runecarved"] .journal .jnum { padding: .05rem .8rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
+.fx[data-fx="runecarved"] .journal .jnum { padding: .05rem .8rem; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 16%, transparent);
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
 
 /* Wax & Ribbon: a ribbon bookmark's tail hanging out below the book, the page number pressed in a wax seal */

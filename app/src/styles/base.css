@@ -34,8 +34,8 @@
 /* the colour under a box, for ornaments that paint over its corners: the page, or a card it sits on */
 .fx[data-fx] :is(.card, .modal, .cs-hp, .theme-sample) :is(.tool, .slot-row, .card) { --fx-under: var(--panel); }
 
-/* ---------- mark: something on the main cards only ---------- */
-:where(.fx[data-fx]) :where(.card, .item-card, .spell-card, .start-card)::after {
+/* ---------- mark: something on the page's first card only (styles/marks.ts puts .fx-marked on it) ---------- */
+:where(.fx[data-fx]) :where(.card, .item-card, .spell-card, .start-card):is(.fx-marked, .sg-card)::after {
   content: var(--fx-mark, none); position: absolute; top: -1px; right: 18px; width: 12px; height: 26px; pointer-events: none;
   background: var(--fx-mark-paint, none); clip-path: var(--fx-mark-clip, none); opacity: .9;
 }

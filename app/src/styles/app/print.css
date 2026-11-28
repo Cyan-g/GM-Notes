@@ -75,7 +75,7 @@
 button.live-tag { cursor: pointer; }
 /* not hosting or not connected: a quiet tag; something wrong: the accent */
 .live-tag.off { color: var(--ink-2); border-color: var(--line); }
-.live-tag.warn { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.live-tag.warn { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .session-box { position: relative; }
 .session-panel { width: 340px; }
 .live-switch { display: flex; gap: .5rem; align-items: baseline; margin: .35rem 0; }
@@ -104,7 +104,7 @@ button.live-tag { cursor: pointer; }
 .sp-choice-list { display: block; }
 .wz-choice > .sp-choice, .wz-choice > .wz-rules, .wz-choice > .wz-cast { flex-basis: 100%; }
 .sp-pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; flex-basis: 100%; }
-.sp-count { color: var(--accent); }
+.sp-count { color: var(--accent-text); }
 .sp-count.done { color: var(--muted); font-weight: normal; }
 .sp-filter { width: 12rem; padding: .15rem .45rem; }
 .sp-optlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .35rem; margin-top: .4rem; max-height: 28rem; overflow: auto; padding-right: .2rem; }
@@ -135,7 +135,7 @@ button.live-tag { cursor: pointer; }
 .sp-grant select { width: auto; }
 .sp-grant.swapped select { border-color: var(--accent); }
 .equipment-input .effect-row input:not(.effect-value) { flex: 1; }
-.sp-open { margin-left: .5rem; color: var(--accent); font: 600 var(--fs-small) var(--sans); text-transform: none; letter-spacing: 0; }
+.sp-open { margin-left: .5rem; color: var(--accent-text); font: 600 var(--fs-small) var(--sans); text-transform: none; letter-spacing: 0; }
 .trait-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
 .trait-list dt { font-weight: 600; margin-top: .55rem; }
 .trait-list dd { margin: .1rem 0 .2rem; }

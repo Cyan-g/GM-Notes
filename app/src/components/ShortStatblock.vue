@@ -23,7 +23,7 @@ const parts = computed(() => ([
 
 <template>
   <div class="statblock short-statblock">
-    <h3>{{ name }}</h3>
+    <h3 class="entry-name">{{ name }}</h3>
     <div v-if="preset" class="sb-sub">{{ preset }}</div>
     <hr />
     <p v-if="parts.length" class="ssb-line"><span v-for="([k, v], i) in parts" :key="i" class="ssb-part"><b>{{ k }}</b> {{ v }}</span></p>

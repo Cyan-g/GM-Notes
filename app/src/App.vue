@@ -38,6 +38,7 @@ import LinkPreview from './components/LinkPreview.vue'
 import TipLayer from './components/TipLayer.vue'
 import UndoNote from './components/UndoNote.vue'
 import AskDialog from './components/AskDialog.vue'
+import ImageViewer from './components/ImageViewer.vue'
 import { printPage } from './printPage'
 import StartScreen from './components/StartScreen.vue'
 import PublishDialog from './components/PublishDialog.vue'
@@ -187,6 +188,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <TipLayer />
     <UndoNote />
     <AskDialog />
+    <ImageViewer />
   </div>
 
   <StartScreen v-model:ready="ready" />

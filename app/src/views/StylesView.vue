@@ -5,7 +5,7 @@
 // style everywhere. Each box carries its own theme colours and style, so the page doesn't change the window's.
 import Dropdown from '../components/Dropdown.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { FLOURISHES, PRESETS, applyTheme, effectiveColors, settings, tokens } from '../theme'
+import { FLOURISHES, PRESETS, applyTheme, effectiveColors, setTheme, settings, tokens } from '../theme'
 
 const light = ref(PRESETS.find(p => !p.dark)?.id ?? 'parchment')
 const dark = ref(PRESETS.find(p => p.dark)?.id ?? 'candlelight')
@@ -24,8 +24,8 @@ onUnmounted(applyTheme)
     <header class="list-head">
       <h1>Styles</h1>
     </header>
-    <p class="muted small">Every style on the same parts, in your theme and in a light and a dark one. The styles are written in <code>app/src/styles/</code>: <code>base.css</code> says which parts each one decorates, and each style sets its variables there.
-      Rows under the mouse can't show here: try the menu and the table.</p>
+    <p class="muted small">Every style on the same parts, in your theme and in a light and a dark one, to compare them before you pick one.
+      A row under the mouse doesn't show here: point at a menu or a table in the app to see it.</p>
     <div class="sg-pick small">
       <label>Light theme <Dropdown v-model="light"><option v-for="p in PRESETS.filter(x => !x.dark)" :key="p.id" :value="p.id">{{ p.name }}</option></Dropdown></label>
       <label>Dark theme <Dropdown v-model="dark"><option v-for="p in PRESETS.filter(x => x.dark)" :key="p.id" :value="p.id">{{ p.name }}</option></Dropdown></label>
@@ -34,7 +34,9 @@ onUnmounted(applyTheme)
       <span />
       <b v-for="c in columns" :key="c.id" class="sg-col">{{ c.name }}</b>
       <template v-for="f in FLOURISHES" :key="f.id">
-        <b class="sg-row">{{ f.name }}<span class="muted small">{{ f.note }}</span></b>
+        <b class="sg-row">{{ f.name }}<span class="muted small">{{ f.note }}</span>
+          <span v-if="(settings().flourish ?? 'plain') === f.id" class="small sg-using"><Ico n="done" /> In use</span>
+          <button v-else type="button" class="chip-btn sg-use" @click="setTheme({ flourish: f.id === 'plain' ? undefined : f.id })">Use this style</button></b>
         <div v-for="c in columns" :key="c.id + f.id" :class="{ fx: f.id !== 'plain' }" :data-fx="f.id !== 'plain' ? f.id : undefined" class="sg-cell" :style="look(c)">
           <div class="card sg-card">
             <div class="md"><h2>Celeste Nevoya</h2></div>

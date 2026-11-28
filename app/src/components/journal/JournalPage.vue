@@ -112,7 +112,7 @@ const firstLast = computed(() => {
       <!-- page 1: the campaign and its party -->
       <div class="jcover">
         <p class="jcover-kicker">Campaign journal</p>
-        <h2 class="jcover-title">{{ campaign.name }}</h2>
+        <h2 class="jcover-title entry-name">{{ campaign.name }}</h2>
         <DataImage v-if="campaign.image" :path="campaign.image" :alt="campaign.name" class="jcover-img" />
         <p class="muted small">{{ count }} session{{ count === 1 ? '' : 's' }}<template v-if="firstLast"> · {{ firstLast }}</template></p>
       </div>
@@ -124,8 +124,8 @@ const firstLast = computed(() => {
         <span class="jpage-no">Session {{ s.fields.number ?? '' }}</span>
         <button v-if="!state.readOnly && !isShared(s)" type="button" class="link-btn small" :title="details ? 'Done' : 'Its date, who was there…'" @click="details = !details"><Ico v-if="!details" n="edit" />{{ details ? 'Done' : 'Details' }}</button>
       </header>
-      <h2 v-if="heading && heading !== s.name" class="jpage-title">{{ heading }}</h2>
-      <h2 v-else class="jpage-title">{{ s.name }}</h2>
+      <h2 v-if="heading && heading !== s.name" class="jpage-title entry-name">{{ heading }}</h2>
+      <h2 v-else class="jpage-title entry-name">{{ s.name }}</h2>
       <div v-if="details" class="jdetails form-grid">
         <label>Name</label><div><input :value="s.name" @change="rename(($event.target as HTMLInputElement).value)" /></div>
         <template v-for="f in detailDefs" :key="f.key">

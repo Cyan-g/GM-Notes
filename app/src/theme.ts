@@ -19,25 +19,27 @@ export interface ThemeSettings {
   /** The saved theme picked (its colours are in `colors`, on top of its `preset`, so the world looks right anywhere). */
   saved?: string
 }
-export interface Preset { id: string; name: string; note: string; dark: boolean; colors: ThemeColors }
+/** A preset's whole look: the decorative style and the fonts it was made with ("Apply the whole look" in the dialog). */
+export interface Look { flourish: string; font: string; textFont: string }
+export interface Preset { id: string; name: string; note: string; dark: boolean; colors: ThemeColors; look: Look }
 
 export const PRESETS: Preset[] = [
   { id: 'parchment', name: 'Parchment', note: 'Ink on old paper', dark: false,
-    colors: { bg: '#f4ecdc', panel: '#fffaf0', ink: '#2a2420', accent: '#8c2f1f', link: '#7a2a1b', paper: '#f3e6c8', cover: '#6b4426' } },
+    colors: { bg: '#f4ecdc', panel: '#fffaf0', ink: '#2a2420', accent: '#8c2f1f', link: '#7a2a1b', paper: '#f3e6c8', cover: '#6b4426' }, look: { flourish: 'illuminated', font: 'eb-garamond', textFont: 'alegreya' } },
   { id: 'candlelight', name: 'Candlelight', note: 'A tavern after dark', dark: true,
-    colors: { bg: '#171412', panel: '#211c18', ink: '#ece4d8', accent: '#e0835f', link: '#f0a27f', paper: '#2c241d', cover: '#5a1a16' } },
+    colors: { bg: '#171412', panel: '#211c18', ink: '#ece4d8', accent: '#e0835f', link: '#f0a27f', paper: '#2c241d', cover: '#5a1a16' }, look: { flourish: 'wax', font: 'im-fell', textFont: 'lora' } },
   { id: 'dungeon', name: 'Dungeon', note: 'Cold stone and torchlight', dark: true,
-    colors: { bg: '#141619', panel: '#1d2025', ink: '#dfe2e6', accent: '#e8a33d', link: '#f2c26b', paper: '#262a30', cover: '#2f3134' } },
+    colors: { bg: '#141619', panel: '#1d2025', ink: '#dfe2e6', accent: '#e8a33d', link: '#f2c26b', paper: '#262a30', cover: '#2f3134' }, look: { flourish: 'runecarved', font: 'cinzel', textFont: 'system' } },
   { id: 'grove', name: 'Elven Grove', note: 'Moss, birch and gold leaf', dark: false,
-    colors: { bg: '#eef0e2', panel: '#fbfcf4', ink: '#1f2a1e', accent: '#2f6b3a', link: '#36703f', paper: '#f2f0d9', cover: '#3f5a2e' } },
+    colors: { bg: '#eef0e2', panel: '#fbfcf4', ink: '#1f2a1e', accent: '#2f6b3a', link: '#36703f', paper: '#f2f0d9', cover: '#3f5a2e' }, look: { flourish: 'illuminated', font: 'cormorant', textFont: 'alegreya' } },
   { id: 'arcane', name: 'Arcane Tome', note: 'Starlight on violet vellum', dark: true,
-    colors: { bg: '#15121e', panel: '#1e1a2b', ink: '#e6e0f2', accent: '#a78bfa', link: '#c4b5fd', paper: '#28223a', cover: '#3a2160' } },
+    colors: { bg: '#15121e', panel: '#1e1a2b', ink: '#e6e0f2', accent: '#a78bfa', link: '#c4b5fd', paper: '#28223a', cover: '#3a2160' }, look: { flourish: 'illuminated', font: 'cinzel', textFont: 'crimson-pro' } },
   { id: 'infernal', name: 'Infernal', note: 'Brimstone and blood', dark: true,
-    colors: { bg: '#120c0c', panel: '#1d1312', ink: '#f0dfd6', accent: '#d6a24a', link: '#ff8a6b', paper: '#2a1b18', cover: '#1c1110' } },
+    colors: { bg: '#1a0909', panel: '#271010', ink: '#f3e2d8', accent: '#d6a24a', link: '#f0b45c', paper: '#2e1412', cover: '#3a0d0b' }, look: { flourish: 'runecarved', font: 'im-fell', textFont: 'crimson-pro' } },
   { id: 'frost', name: 'Frostmaw', note: 'Glacier light and steel', dark: false,
-    colors: { bg: '#e8eef3', panel: '#f8fbfd', ink: '#1b2733', accent: '#2a6496', link: '#245b8a', paper: '#eef3f6', cover: '#5a6e80' } },
+    colors: { bg: '#e8eef3', panel: '#f8fbfd', ink: '#1b2733', accent: '#2a6496', link: '#245b8a', paper: '#eef3f6', cover: '#5a6e80' }, look: { flourish: 'plain', font: 'cinzel', textFont: 'atkinson' } },
   { id: 'feywild', name: 'Feywild', note: 'Dusk, petals and mischief', dark: false,
-    colors: { bg: '#f5ecf2', panel: '#fffafd', ink: '#2b1f2b', accent: '#a23b7a', link: '#8e2f6a', paper: '#f8ecf2', cover: '#9e5274' } },
+    colors: { bg: '#f5ecf2', panel: '#fffafd', ink: '#2b1f2b', accent: '#a23b7a', link: '#8e2f6a', paper: '#f8ecf2', cover: '#9e5274' }, look: { flourish: 'wax', font: 'cormorant', textFont: 'lora' } },
 ]
 
 const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
@@ -51,9 +53,11 @@ export const FONTS = [
   { id: 'eb-garamond', name: 'EB Garamond', css: `"EB Garamond", ${SERIF}` },
   { id: 'cormorant', name: 'Cormorant', css: `"Cormorant Garamond", ${SERIF}` },
   { id: 'im-fell', name: 'IM Fell', css: `"IM Fell English", ${SERIF}` },
-  { id: 'uncial', name: 'Uncial', css: `"Uncial Antiqua", ${SERIF}` },
-  { id: 'medievalsharp', name: 'MedievalSharp', css: `"MedievalSharp", ${SERIF}` },
-  { id: 'almendra', name: 'Almendra', css: `"Almendra", ${SERIF}` },
+  // `hard`: letters that are hard to read in a name (Uncial's d, g and t): names are set in a readable serif with the first
+  // letter in the font, like an illuminated initial; section heads keep the font
+  { id: 'uncial', name: 'Uncial', css: `"Uncial Antiqua", ${SERIF}`, hard: true },
+  { id: 'medievalsharp', name: 'MedievalSharp', css: `"MedievalSharp", ${SERIF}`, hard: true },
+  { id: 'almendra', name: 'Almendra', css: `"Almendra", ${SERIF}`, hard: true },
 ]
 const SANS = '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif'
 /** Text fonts: the system's own, then shipped ones made for reading. */
@@ -90,7 +94,11 @@ export function activePreset(s = settings()): Preset {
   return PRESETS.find(p => p.id === id) ?? PRESETS[0]
 }
 export function effectiveColors(s = settings()): ThemeColors {
-  return { ...activePreset(s).colors, ...s.colors }
+  const c = { ...activePreset(s).colors, ...s.colors }
+  // a changed accent carries to the links, unless the links were changed too (a theme's own link colour goes with its own
+  // accent: green headings with salmon links didn't)
+  if (s.colors?.accent && !s.colors.link) c.link = linkFor(c)
+  return c
 }
 
 // ---------- colour maths ----------
@@ -115,13 +123,53 @@ function readable(c: string, on: string[], toward: string, min = 4.5): string {
   return toward
 }
 
-/** All CSS variables for a set of base colours. */
-export function tokens(c: ThemeColors): Record<string, string> {
+/** The link colour that goes with an accent: a little lighter on dark backgrounds, a little deeper on light ones. */
+export const linkFor = (c: ThemeColors) => (isDark(c.bg) ? mix(c.accent, '#ffffff', 0.25) : mix(c.accent, c.ink, 0.12))
+
+/** What a colour is checked against in the theme dialog: the ratio now, the least it should have, and the nearest colour
+ * that has it (for "Make readable"). Text (ink) should have about 7:1, accents and links 4.5:1 (WCAG AA); the journal's
+ * paper is read with the ink on it. */
+export function colorCheck(c: ThemeColors, k: keyof ThemeColors): { ratio: number; min: number; fix?: string } | null {
+  const worst = (x: string, on: string[]) => Math.min(...on.map(b => contrast(x, b)))
+  const check = (ratio: number, min: number, fix: () => string) => ({ ratio, min, fix: ratio < min ? fix() : undefined })
+  // a background moves away from the text on it (darker if it's the darker one); the text away from the cards
+  const from = (x: string) => (luminance(x) < luminance(c.ink) ? '#000000' : '#ffffff')
+  const away = isDark(c.panel) ? '#ffffff' : '#000000'
+  switch (k) {
+    case 'ink': return check(worst(c.ink, [c.bg, c.panel]), 7, () => readable(c.ink, [c.bg, c.panel], away, 7))
+    case 'bg': return check(contrast(c.ink, c.bg), 7, () => readable(c.bg, [c.ink], from(c.bg), 7))
+    case 'panel': return check(contrast(c.ink, c.panel), 7, () => readable(c.panel, [c.ink], from(c.panel), 7))
+    case 'accent': return check(worst(c.accent, [c.bg, c.panel]), 4.5, () => readable(c.accent, [c.bg, c.panel], c.ink))
+    case 'link': return check(worst(c.link, [c.bg, c.panel]), 4.5, () => readable(c.link, [c.bg, c.panel], c.ink))
+    case 'paper': return check(contrast(c.ink, c.paper), 7, () => readable(c.paper, [c.ink], from(c.paper), 7))
+    default: return null
+  }
+}
+
+/** The colours made to go with the background: the cards and the journal's paper (the links already follow the accent). */
+export function harmonised(c: ThemeColors): Partial<ThemeColors> {
   const dark = isDark(c.bg)
+  return {
+    panel: dark ? mix(c.bg, '#ffffff', 0.05) : mix(c.bg, '#ffffff', 0.62),
+    paper: dark ? mix(c.bg, '#ffffff', 0.09) : mix(c.bg, '#f3e6c8', 0.5),
+  }
+}
+
+/** All CSS variables for a set of base colours. Whatever is read as text stays readable, whatever was picked: the ink
+ * at 4.5:1 at least (the dialog asks for 7), the accent and the links as text at 4.5:1 (the accent itself still fills
+ * buttons and bars as picked). */
+export function tokens(picked: ThemeColors): Record<string, string> {
+  const dark = isDark(picked.bg)
+  // the ink reads on the background and the cards; where one colour can't do both (a dark background under light
+  // cards), on the cards, where most text is (the dialog shows the background's contrast)
+  const away = isDark(picked.panel) ? '#ffffff' : '#000000'
+  const both = readable(picked.ink, [picked.bg, picked.panel], away)
+  const c = { ...picked, ink: contrast(both, picked.panel) >= 4.5 ? both : readable(picked.ink, [picked.panel], away) }
   // text on the accent: black or white, whichever reads better (white on a light gold accent didn't)
   const onAccent = contrast(c.accent, '#1a1410') >= contrast(c.accent, '#ffffff') ? '#1a1410' : '#ffffff'
   const panel2 = mix(c.panel, c.ink, dark ? 0.05 : 0.06)
   const grounds = [c.bg, c.panel, panel2]
+  const asText = (x: string) => readable(x, grounds, c.ink)
   // grey text and the status colours read at 4.5:1 on every background, in every theme (a saved one too)
   const muted = readable(mix(c.ink, c.bg, dark ? 0.45 : 0.35), grounds, c.ink)
   const status = (base: string) => readable(base, grounds, c.ink)
@@ -139,7 +187,10 @@ export function tokens(c: ThemeColors): Record<string, string> {
     // the keyboard focus ring: the accent, or the ink where the accent is too faint on the panel
     '--focus': contrast(c.accent, c.panel) >= 3 ? c.accent : readable(c.accent, [c.panel], c.ink, 3),
     '--accent': c.accent,
-    '--accent-2': dark ? mix(c.accent, '#ffffff', 0.2) : mix(c.accent, c.bg, 0.22),
+    // the accent where it's read: headings, labels, the current tab (pushed toward the ink when the accent is too faint)
+    '--accent-text': asText(c.accent),
+    // the lighter accent of hovers and second-level marks; as text it reads at 4.5:1 too
+    '--accent-2': asText(dark ? mix(c.accent, '#ffffff', 0.2) : mix(c.accent, c.bg, 0.22)),
     '--on-accent': onAccent,
     // what goes well, wrong, is news or asks for care: death saves, errors, temporary HP, warnings
     '--good': status(dark ? '#5fbf6f' : '#2f7d3f'),
@@ -148,7 +199,7 @@ export function tokens(c: ThemeColors): Record<string, string> {
     '--on-bad': contrast(bad, '#1a1410') >= contrast(bad, '#ffffff') ? '#1a1410' : '#ffffff',
     '--info': status(dark ? '#7aa7e6' : '#2f62b3'),
     '--caution': status(dark ? '#e0a83a' : '#8a5a00'),
-    '--link': c.link,
+    '--link': asText(c.link),
     // the campaign journal's pages (style.css .book)
     '--paper': c.paper,
     '--book-cover': c.cover,
@@ -167,8 +218,11 @@ export function applyTheme() {
   const s = settings()
   const root = document.documentElement
   for (const [k, v] of Object.entries(tokens(effectiveColors(s)))) root.style.setProperty(k, v)
-  const font = FONTS.find(f => f.id === s.font) ?? FONTS[0]
+  const font: { css: string; hard?: boolean } = FONTS.find(f => f.id === s.font) ?? FONTS[0]
   root.style.setProperty('--serif', font.css)
+  // entries' names (styles/app/base.css .entry-name): a readable serif with an initial in a hard font, else the font
+  root.style.setProperty('--name-font', font.hard ? `"EB Garamond", ${SERIF}` : font.css)
+  if (font.hard) root.dataset.initial = ''; else delete root.dataset.initial
   const text = TEXT_FONTS.find(f => f.id === s.textFont) ?? TEXT_FONTS[0]
   root.style.setProperty('--sans', text.css)
   root.style.setProperty('--fs-k', String(text.scale))
@@ -180,6 +234,8 @@ export function applyTheme() {
   if (fx) root.dataset.fx = fx; else delete root.dataset.fx
   // the theme in effect, by name: the campaign journal's cover and page edges are dressed per theme (style.css)
   root.dataset.preset = activePreset(s).id
+  // light or dark, for what only dark themes do (pictures dimmed a little, styles/app/base.css)
+  root.dataset.scheme = isDark(effectiveColors(s).bg) ? 'dark' : 'light'
   // The browser's own UI (address bar on phones) follows the background.
   let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta) }
@@ -214,6 +270,7 @@ const baseColors = (id: string) => (PRESETS.find(p => p.id === id) ?? PRESETS[0]
 function changesFrom(base: string, c: ThemeColors): Partial<ThemeColors> | undefined {
   const b = baseColors(base), out: Partial<ThemeColors> = {}
   for (const k of Object.keys(c) as (keyof ThemeColors)[]) if (c[k] && c[k].toLowerCase() !== b[k]?.toLowerCase()) out[k] = c[k]
+  // a link like the theme's own, under a new accent, follows the accent (as it does while picking colours)
   return Object.keys(out).length ? out : undefined
 }
 /** Save the colours as they are now as a theme called `name`, and use it. */
@@ -247,7 +304,9 @@ export function savedState(s = settings()): { theme?: SavedTheme; changed: boole
   const theme = s.saved ? savedThemes.value.find(t => t.id === s.saved) : undefined
   if (!theme) return { changed: false }
   const now = effectiveColors(s)
-  return { theme, changed: (Object.keys(now) as (keyof ThemeColors)[]).some(k => now[k].toLowerCase() !== theme.colors[k]?.toLowerCase()) }
+  // links that follow the accent (none set by hand) aren't a change: the theme was saved before links followed it
+  const keys = (Object.keys(now) as (keyof ThemeColors)[]).filter(k => k !== 'link' || s.colors?.link)
+  return { theme, changed: keys.some(k => now[k].toLowerCase() !== theme.colors[k]?.toLowerCase()) }
 }
 
 export function setTheme(patch: Partial<ThemeSettings>) {
@@ -255,6 +314,10 @@ export function setTheme(patch: Partial<ThemeSettings>) {
   m.theme = { ...settings(), ...patch }
   touch()
 }
+/** The preset's own style and fonts, on top of its colours. */
+export function applyLook(p: Preset) { setTheme({ flourish: p.look.flourish === 'plain' ? undefined : p.look.flourish, font: p.look.font, textFont: p.look.textFont }) }
+/** Whether the style and fonts are the preset's own already. */
+export const hasLook = (p: Preset, s = settings()) => (s.flourish ?? 'plain') === p.look.flourish && (s.font ?? 'book') === p.look.font && (s.textFont ?? 'system') === p.look.textFont
 export function setColor(key: keyof ThemeColors, value: string) {
   setTheme({ colors: { ...settings().colors, [key]: value } })
 }

@@ -10,7 +10,7 @@
 .init-chip.sel { outline: 1px dashed var(--accent-2); }
 .init-chip.down:not(.party) { opacity: .65; text-decoration: line-through; }
 .init-chip.down.party { color: var(--bad); }
-.init-num { font-weight: 700; color: var(--accent); min-width: 1.4em; text-align: right; }
+.init-num { font-weight: 700; color: var(--accent-text); min-width: 1.4em; text-align: right; }
 .init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--muted); }
 .init-cond .cond-gi { width: 13px; height: 13px; }
 .init-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
@@ -21,8 +21,8 @@
 .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 @media (max-width: 900px) { .sides { grid-template-columns: 1fr; } }
 .side-col { display: flex; flex-direction: column; gap: .6rem; }
-.side-title { font-size: var(--fs-lead); margin: 0 0 .1rem; color: var(--accent); }
-.side-col.enemies .side-title { color: var(--accent); }
+.side-title { font-size: var(--fs-lead); margin: 0 0 .1rem; color: var(--accent-text); }
+.side-col.enemies .side-title { color: var(--accent-text); }
 
 .fighter { padding: .6rem .8rem; cursor: pointer; border-left: 4px solid var(--link); transition: box-shadow .12s, transform .12s; }
 .side-col.enemies .fighter { border-left-color: var(--accent); }
@@ -38,7 +38,7 @@
 .fighter-head { display: flex; align-items: center; gap: .5rem; }
 .fighter-head .spacer { flex: 1; }
 .fighter-name { font-weight: 600; font-size: var(--fs-list); color: var(--ink); text-align: left; }
-.fighter-name:hover { color: var(--accent); }
+.fighter-name:hover { color: var(--accent-text); }
 .fighter-stat { display: inline-flex; align-items: center; gap: .25rem; font-size: var(--fs-tiny); color: var(--muted); text-transform: uppercase; }
 .fighter-stat input { width: 3.6em; height: 34px; padding: 0 .3em; text-align: center; font-size: var(--fs-lead); font-weight: 700; }
 .fighter-stat.shield input { border-radius: 6px 6px 50% 50% / 6px 6px 40% 40%; }
@@ -92,7 +92,7 @@
 .cond-rounds { width: 2.6em; height: 22px; padding: 0 .2em; font-size: var(--fs-small); text-align: center; border-radius: var(--r-pill); -moz-appearance: textfield; }
 .cond-rounds::-webkit-inner-spin-button, .cond-rounds::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .cond-x { border: none; background: none; padding: 0 .3rem; color: var(--muted); font-size: var(--fs-list); line-height: 1; cursor: pointer; }
-.cond-x:hover { color: var(--accent); }
+.cond-x:hover { color: var(--accent-text); }
 .cond-add { width: auto; padding: .15rem .5rem; font-size: var(--fs-small); color: var(--muted); background: transparent; border-style: dashed; border-radius: var(--r-pill); cursor: pointer; }
 .cond-add:hover, .cond-add:focus { color: var(--ink); border-color: var(--accent-2); }
 /* a PC's AC from the sheet */
@@ -161,7 +161,7 @@
 @media (max-width: 700px) { .cf-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .cf-ability { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .5rem .3rem; border: 1px solid var(--line); border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--accent) 4%, var(--panel)); }
-.cf-ability b { color: var(--accent); font-size: var(--fs-small); letter-spacing: .05em; }
+.cf-ability b { color: var(--accent-text); font-size: var(--fs-small); letter-spacing: .05em; }
 .cf-ability input { width: 3.6em; text-align: center; font-size: var(--fs-lead); font-weight: 700; }
 .cf-mod { font-size: var(--fs-small); color: var(--ink-2); }
 .cf-save { font-size: var(--fs-small); padding: 0 .5em; border-radius: var(--r-pill); opacity: .72; }
@@ -241,7 +241,7 @@ tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
 .kin:hover { border-color: var(--accent-2); transform: translateY(-1px); text-decoration: none; }
 .kin.focus { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
 .kin-pic { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; }
-.kin-initial { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent); font-weight: 700; font-size: var(--fs-lead); }
+.kin-initial { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent-text); font-weight: 700; font-size: var(--fs-lead); }
 .kin-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .kin-text b, .kin-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kin-text b { font-size: var(--fs-ui); }
@@ -249,7 +249,7 @@ tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
 
 /* organization ranks */
 table.ranks { width: 100%; }
-table.ranks .rank-n, .ranks-edit .rank-n { color: var(--accent); font-weight: 700; width: 3em; }
+table.ranks .rank-n, .ranks-edit .rank-n { color: var(--accent-text); font-weight: 700; width: 3em; }
 table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .ranks-edit { width: 100%; }
 .ranks-edit input:not(.short) { width: 100%; }
@@ -275,11 +275,11 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .org-card { display: flex; flex-direction: column; gap: .3rem; margin: 0; border-top: 3px solid var(--accent); }
 .org-card header { display: flex; align-items: baseline; gap: .5rem; justify-content: space-between; }
 .org-name { font-weight: 700; font-size: var(--fs-lead); color: var(--ink); }
-.org-name:hover { color: var(--accent); }
+.org-name:hover { color: var(--accent-text); }
 .org-line { margin: 0; font-size: var(--fs-ui); }
 .org-ranks { display: flex; flex-wrap: wrap; gap: .2rem; margin-top: .2rem; }
 .org-rank { font-size: var(--fs-small); padding: 0 .45em; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--ink-2); }
-.org-rank:first-child { border-color: var(--accent); color: var(--accent); }
+.org-rank:first-child { border-color: var(--accent); color: var(--accent-text); }
 .org-subs { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: var(--fs-small); border-top: 1px dashed var(--line); padding-top: .3rem; }
 
 /* ---------- feats ---------- */
@@ -288,7 +288,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .entry-main > .feat-card { margin-bottom: 1rem; box-shadow: var(--shadow); }
 .feat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .25rem; }
 .feat-name { font-weight: 700; font-size: var(--fs-lead); color: var(--ink); }
-.feat-name:hover { color: var(--accent); }
+.feat-name:hover { color: var(--accent-text); }
 .feat-line { margin: .15rem 0; font-size: var(--fs-ui); }
 .feat-text { margin-top: .35rem; }
 .feat-text p:first-child { margin-top: 0; }
@@ -312,9 +312,9 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .stat-panel-head { display: flex; align-items: baseline; gap: .6rem; }
 .stat-panel-head .x { margin-left: auto; }
 /* encounters: a typed HP or AC stands out from the statblock's; how hard it is; lines that match a creature */
-.edit-table input.overridden { color: var(--accent); font-weight: 600; }
+.edit-table input.overridden { color: var(--accent-text); font-weight: 600; }
 .enc-difficulty { margin: -.2rem 0 .6rem; }
-.enc-difficulty.high b, .enc-difficulty.beyond-high b { color: var(--accent); }
+.enc-difficulty.high b, .enc-difficulty.beyond-high b { color: var(--accent-text); }
 .enc-match { margin: 0 0 .4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .enc-notes { grid-column: 1 / -1; }
 .cond-on { font-size: var(--fs-small); color: var(--muted); margin-left: .25rem; }

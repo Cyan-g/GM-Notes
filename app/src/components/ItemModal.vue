@@ -27,7 +27,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
   <div class="modal-back" @mousedown.self="requestClose">
     <div ref="dlg" v-if="e" class="modal spell-modal item-modal" role="dialog" :aria-label="e.name">
       <header class="modal-head">
-        <h2><TypeIcon type="item" /> {{ e.name }}</h2>
+        <h2><TypeIcon type="item" /> <span class="entry-name">{{ e.name }}</span></h2>
         <span class="spacer" />
         <slot name="actions" />
         <a class="button" :href="hrefEntry(e.id)" @click="emit('close')">Open page</a>

@@ -31,6 +31,12 @@ export function shortStatsOf(e: Entry | undefined, who?: RulesFor): ShortStatblo
   const b = (e.fields.shortStats as Record<string, ShortStatblock> | undefined)?.[presetFor(who).id]
   return b && Object.keys(b).length ? b : undefined
 }
+/** A creature that never checks morale under a preset (Shadowdark's undead, constructs: "Immune to morale checks"):
+ * its short block says so, by the switch or a trait. */
+export function moraleImmune(e: Entry | undefined, who?: RulesFor): boolean {
+  const b = shortStatsOf(e, who)
+  return !!b && (!!b.noMorale || (b.traits ?? []).some(t => /immune to morale/i.test(`${t.name} ${t.text}`)))
+}
 /** What a fight needs of a creature under a preset: its short block's numbers there, else its 5e block's. */
 export function fightNumbers(e: Entry | undefined, who?: RulesFor): { hp?: number; ac?: number; initMod: number; cr?: string } {
   const short = shortStatsOf(e, who)

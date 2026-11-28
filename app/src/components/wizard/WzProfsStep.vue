@@ -4,7 +4,7 @@
 // skills sit under their abilities with the numbers they come to (as the sheet works them out), and what picking one
 // would make it.
 import { draftRules } from '../../wizard'
-import { rule } from '../../rules'
+import { rule, term } from '../../rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { languageRule, pickedLanguages, wizard } from '../../wizard'
@@ -80,7 +80,7 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
       <span class="chip-toggles"><button class="chip-toggle" v-for="w in listOptions('item.weaponCategory')" :key="w.id" type="button" :class="{ on: d.ownWeapons.includes(w.id) }" @click="toggleIn('ownWeapons', w.id)">{{ w.label }}</button></span></div>
     <div class="wz-row"><label>Skills to pick <input type="number" min="0" max="8" class="wz-small" :value="d.ownSkillCount" @change="wizard.d.ownSkillCount = num($event)" /></label></div>
   </template>
-  <p v-if="granted.length" class="small"><b>From the species and background:</b>{{ ' ' }}<template v-for="(g, i) in granted" :key="i"><template v-if="i">, </template>{{ grantOptions(g.kind).find(o => o.id === g.id)?.label ?? g.id }} <span class="muted">({{ g.from }})</span></template></p>
+  <p v-if="granted.length" class="small"><b>From the {{ term('species', draftRules(), 'lower') }} and {{ term('background', draftRules(), 'lower') }}:</b>{{ ' ' }}<template v-for="(g, i) in granted" :key="i"><template v-if="i">, </template>{{ grantOptions(g.kind).find(o => o.id === g.id)?.label ?? g.id }} <span class="muted">({{ g.from }})</span></template></p>
   <template v-if="!noSkills">
   <h3>Skills <span class="muted small">{{ d.skills.length }} of {{ skillCount }} picked</span></h3>
   <p class="small muted">○ not proficient · ● proficient · ◉ expertise. Proficiency adds {{ signed(prof) }} to the ability's modifier. Pick {{ skillCount }} from the class's list (the ones you can click, with → what proficiency makes them).</p>
@@ -92,8 +92,8 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
     <ProfChips :class="{ 'wz-todo': d.tools.length < r.toolChoice.count }" :values="d.tools" :suggest="toolItems" :create="(x: string) => x" placeholder="Add one, or type a name…" @change="v => wizard.d.tools = v.slice(0, r!.toolChoice!.count)" />
   </template>
   <h3>Languages <span v-if="langRule.picks" class="muted small">{{ langRule.speciesLists ? '' : 'Common and ' }}{{ picked.length }} of {{ langRule.picks }} to pick</span></h3>
-  <p v-if="langRule.given.length" class="small"><span class="muted">Known from the species, background and class:</span> {{ langRule.given.map(g => `${listOptions('language').find(o => o.id === g.id)?.label ?? g.id} (${g.from})`).join(', ') }}</p>
+  <p v-if="langRule.given.length" class="small"><span class="muted">Known from the {{ term('species', draftRules(), 'lower') }}, {{ term('background', draftRules(), 'lower') }} and class:</span> {{ langRule.given.map(g => `${listOptions('language').find(o => o.id === g.id)?.label ?? g.id} (${g.from})`).join(', ') }}</p>
   <ProfChips v-if="langRule.picks" :class="{ 'wz-todo': picked.length < langRule.picks }" :values="picked" :suggest="languages.filter(o => o.id !== 'Common' && !langRule.given.some(g => g.id === o.id))" :create="(x: string) => x"
              :placeholder="picked.length < langRule.picks ? 'Add a language…' : 'Remove one to pick another'" @change="setLanguages" />
-  <p v-else class="muted small">{{ langRule.speciesLists ? 'The species says which languages it speaks, with none of the player\'s choice.' : 'No languages to pick.' }}</p>
+  <p v-else class="muted small">{{ langRule.speciesLists ? `The ${term('species', draftRules(), 'lower')} says which languages it speaks, with none of the player's choice.` : 'No languages to pick.' }}</p>
 </template>

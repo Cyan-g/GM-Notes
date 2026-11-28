@@ -11,6 +11,7 @@ import { state } from '../store'
 import { isPool, sourceTag, speciesTraits, spendUse, usesLeft, usesMax, useReminder, type ActiveTrait } from '../species'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { chargesLeft, itemsInUse, regainText, setCharges } from '../items'
+import { oneRest } from '../rules'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
@@ -28,7 +29,7 @@ function use(a: ActiveTrait, n: number) {
 /** The charges of the items in use (a staff, a wand), spent and given back here as on the Inventory tab. */
 const charged = computed(() => itemsInUse(props.s).map(({ l, i, item }) => ({ i, name: item.name, max: Number(item.fields.charges) || 0, left: chargesLeft(l, item) ?? 0, recharge: regainText(item) || undefined })).filter(x => x.max > 0))
 const charge = (i: number, n: number) => { if (!ro.value) editSheet(props.pc, x => setCharges(x, i, n)) }
-const back = (a: ActiveTrait) => (a.trait.uses!.recharge === 'short' || (a.trait.uses!.shortFrom && a.level >= a.trait.uses!.shortFrom) ? 'short rest' : a.trait.uses!.shortBack ? `long rest, ${a.trait.uses!.shortBack} back on a short` : 'long rest')
+const back = (a: ActiveTrait) => (oneRest(props.pc) ? 'rest' : a.trait.uses!.recharge === 'short' || (a.trait.uses!.shortFrom && a.level >= a.trait.uses!.shortFrom) ? 'short rest' : a.trait.uses!.shortBack ? `long rest, ${a.trait.uses!.shortBack} back on a short` : 'long rest')
 </script>
 
 <template>

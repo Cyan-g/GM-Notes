@@ -56,4 +56,18 @@ import { layoutSlots } from '../src/inventorySlots.ts'
   // four to a row: 10 cells are 3 rows
   assert.equal(layoutSlots([], 10, 4).rows, 3)
 }
+{
+  // the coins split: what fits fills the free cells, only the rest is over
+  const g = layoutSlots([{ key: 'a', size: 7 }, { key: 'coins', size: 5, split: true }], 10, 8)
+  assert.deepEqual(g.pieces.filter(x => x.key === 'coins').map(x => [x.row, x.col, x.span, x.first, x.last]), [[0, 7, 1, true, false], [1, 0, 2, false, true]])
+  assert.deepEqual(g.over, ['coins'])
+  assert.equal(g.cut.coins, 2)
+  assert.equal(g.free.length, 0)
+  // all of it fits: nothing cut
+  assert.deepEqual(layoutSlots([{ key: 'coins', size: 3, split: true }], 10, 8).cut, {})
+  // no cell left: the whole box is over, uncut
+  const full = layoutSlots([{ key: 'a', size: 10 }, { key: 'coins', size: 2, split: true }], 10, 8)
+  assert.deepEqual(full.over, ['coins'])
+  assert.equal(full.cut.coins, undefined)
+}
 console.log('slot grid: ok')

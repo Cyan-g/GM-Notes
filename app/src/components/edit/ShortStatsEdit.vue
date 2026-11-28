@@ -49,6 +49,7 @@ const dropTrait = (id: string, i: number) => { const l = traits(id).filter((_, j
           <label class="sse-wide">AC from <input :value="blocks[id]?.acNote ?? ''" placeholder="e.g. leather + shield" @change="put(id, { acNote: text($event) })" /></label>
           <label>HP <input type="number" min="0" :value="blocks[id]?.hp ?? ''" @change="put(id, { hp: num($event) })" /></label>
           <label>Alignment <input :value="blocks[id]?.alignment ?? ''" placeholder="L, N or C" @change="put(id, { alignment: text($event) })" /></label>
+          <label class="sse-check" title="It never checks morale (undead, constructs): the Combat tracker asks for no morale check"><input type="checkbox" :checked="!!blocks[id]?.noMorale" @change="put(id, { noMorale: ($event.target as HTMLInputElement).checked || undefined })" /> No morale</label>
         </div>
         <label class="sse-line">Attacks <input :value="blocks[id]?.attacks ?? ''" placeholder="e.g. 2 claw +3 (1d6) or 1 spear (near) +2 (1d6)" @change="put(id, { attacks: text($event) })" /></label>
         <label class="sse-line">Movement <input :value="blocks[id]?.movement ?? ''" placeholder="e.g. near (climb)" @change="put(id, { movement: text($event) })" /></label>

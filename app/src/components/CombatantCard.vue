@@ -13,7 +13,7 @@ import { signed } from '../model/dnd'
 import { conditionIdsFor, conditionName, conditionText } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
-import { applyHp, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves } from '../tracker'
+import { applyHp, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../tracker'
 import { shortStatsOf } from '../encounter'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
@@ -155,7 +155,8 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <label v-if="sb?.legendaryLair" class="muted" title="In its lair it has more legendary actions"><input type="checkbox" :checked="!!c.inLair" @change="toggleLair" /> in its lair</label>
     </div>
     <p v-if="noStats && hint" class="small muted cc-nostats" @click.stop>No stats: type its HP and AC here, or give it a statblock on its page (or one from the SRD).</p>
-    <p v-if="dying && dyingTimer(c)" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds (at least 1) on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button></p>
+    <p v-if="dying && dyingTimer(c) && c.conditions.includes('Dying')" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds (at least 1) on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button> <button type="button" class="chip-btn" title="An ally's check stabilized them (Shadowdark: DC 15 Intelligence, in reach): no longer dying, unconscious at 0 HP until healed" @click="stabilize(c)">Stabilized</button></p>
+    <p v-else-if="dying && dyingTimer(c)" class="small muted cc-dying" @click.stop>Stable: unconscious at 0 HP until healed.</p>
     <p v-if="c.morale" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()">×</button></p>
     <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 

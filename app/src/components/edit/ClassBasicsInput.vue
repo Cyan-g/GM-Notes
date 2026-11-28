@@ -119,6 +119,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : base.value[k] !== undefined ? 's
       <Dropdown :value="cur.caster ?? 'none'" aria-label="Spell slots" @change="set('caster', ($event.target as HTMLSelectElement).value as ClassBasics['caster'])"><option v-for="c in CASTERS" :key="c.id" :value="c.id">{{ c.label }}</option></Dropdown>
       <Dropdown v-if="casts" :value="cur.casting ?? ''" aria-label="Casting ability" @change="set('casting', (($event.target as HTMLSelectElement).value || undefined) as ClassBasics['casting'])"><option value="">Casting ability…</option><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown>
     </div>
+    <label class="cb-line"><input type="checkbox" :checked="!!cur.deity" @change="set('deity', ($event.target as HTMLInputElement).checked || undefined)" /> <span class="small">Worships a deity <span class="muted">(picked in the creator, from the world's deities of the character's alignment)</span></span></label>
     <template v-if="byCheck">
       <p class="muted small">A spellcasting check per spell (d20 + the casting ability against 10 + the spell's tier); a failed one is lost until a rest. Spells known by level and tier:</p>
       <div class="cb-levels">

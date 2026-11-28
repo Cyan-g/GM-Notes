@@ -7,7 +7,7 @@
 // pips (or − / ＋ for a pool), scaling values stay on the line. Choices are made on the Edit page (`edit`): there every
 // feature with something to pick or swap is listed, its picker in its line (TraitChoiceBlock), and an option's own
 // choice (Agonizing Blast's cantrip) in that option's line.
-import { profFor } from '../rules'
+import { oneRest, profFor, term } from '../rules'
 import { useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import ChoicesModal from './ChoicesModal.vue'
@@ -123,7 +123,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
             <span v-if="pickNames(l.a).length" class="muted small">{{ pickNames(l.a).join(', ') }}</span>
             <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick ✎</button>
             <span v-else-if="choiceOpen(l.a) && edit" class="sp-open small">{{ picksLeft(l.a) }} to pick</span>
-            <span v-if="max(l.a)" class="sp-uses" :title="`Uses; back on a ${l.a.trait.uses!.recharge} rest${l.a.trait.uses!.shortBack ? `, ${l.a.trait.uses!.shortBack} on a short rest` : ''}`" @click.stop.prevent>
+            <span v-if="max(l.a)" class="sp-uses" :title="oneRest(pc) ? 'Uses; back on a rest' : `Uses; back on a ${l.a.trait.uses!.recharge} rest${l.a.trait.uses!.shortBack ? `, ${l.a.trait.uses!.shortBack} on a short rest` : ''}`" @click.stop.prevent>
               <template v-if="max(l.a) <= 10 && !isPool(l.a)">
                 <button v-for="p in max(l.a)" :key="p" class="pip" :class="{ on: p <= left(l.a) }" :disabled="ro"
                         :title="p <= left(l.a) ? 'Use it' : 'Get it back'" @click="use(l.a, p <= left(l.a) ? 1 : -1)" />
@@ -132,11 +132,11 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
                 <button class="chip-btn" :disabled="ro || !left(l.a)" title="Use one" @click="use(l.a, 1)">−</button>
                 <button class="chip-btn" :disabled="ro || left(l.a) >= max(l.a)" title="Get one back" @click="use(l.a, -1)">＋</button>
               </template>
-              <span v-flash="left(l.a)" class="muted small">{{ left(l.a) }}/{{ max(l.a) }} · {{ l.a.trait.uses!.recharge === 'short' || (l.a.trait.uses!.shortFrom && l.a.level >= l.a.trait.uses!.shortFrom) ? 'short' : 'long' }} rest</span>
+              <span v-flash="left(l.a)" class="muted small">{{ left(l.a) }}/{{ max(l.a) }} · {{ oneRest(pc) ? '' : l.a.trait.uses!.recharge === 'short' || (l.a.trait.uses!.shortFrom && l.a.level >= l.a.trait.uses!.shortFrom) ? 'short ' : 'long ' }}rest</span>
             </span>
           </summary>
           <MarkdownView v-if="l.a.trait.text" class="small sp-text" :source="l.a.trait.text" />
-          <TraitChips :t="l.a.trait" no-uses :reached="l.a.level" />
+          <TraitChips :t="l.a.trait" no-uses :reached="l.a.level" :who="pc" />
           <ul v-if="masteries(l.a).length" class="small sp-masteries"><li v-for="m in masteries(l.a)" :key="m.name"><b>{{ m.name }}.</b> {{ m.rule }}</li></ul>
         </details>
         <!-- on the Edit page: what it asks for, made right here -->
@@ -155,7 +155,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
               <span v-else-if="edit" class="sp-open small">{{ subLabel(p.x) }} to pick</span>
             </template></summary>
           <MarkdownView v-if="l.o.text" class="small sp-text" :source="l.o.text" />
-          <TraitChips :t="l.o" :reached="l.a.level" />
+          <TraitChips :t="l.o" :reached="l.a.level" :who="pc" />
         </details>
         <!-- on the Edit page: the option's own choice (Agonizing Blast's cantrip), made in its line -->
         <template v-if="edit">
@@ -199,7 +199,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
     <div v-for="(r, i) in gear.immunities" :key="'i' + i" class="sp-trait sp-head"><b><ConditionIcon :name="r.condition" /> Immune: {{ r.condition.toLowerCase() }}</b> <span class="feat-tag tag-gear">{{ r.from }}</span></div>
     <div v-for="(f, i) in gear.features" :key="'f' + i" class="sp-trait sp-head"><b>{{ f.text }}</b> <span class="feat-tag tag-gear">{{ f.from }}</span></div>
 
-    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, species and background; feats and anything else are added with ✎ Edit.</p>
+    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, {{ term('species', pc, 'lower') }} and {{ term('background', pc, 'lower') }}; {{ term('feat', pc, 'plural') }} and anything else are added with ✎ Edit.</p>
 
     <!-- still to come -->
     <details v-if="later.length" class="sp-later small">

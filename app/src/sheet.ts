@@ -13,8 +13,8 @@ import { dexCap, isShield, isWearable, isWeaponOrArmor, itemFor, needsAttunement
 import { overflowOf, slotsOn } from './gear'
 import { unmet } from './requirements'
 import { setConditions } from './conditions'
-import { longRestHeals, profFor, rule, type RulesFor } from './rules'
-import { castingOf, hitDicePools, srdOf } from './classRules'
+import { conLevels, longRestHeals, oneRest, profFor, rule, type RulesFor } from './rules'
+import { castingOf, castsByCheck, hitDicePools, srdOf } from './classRules'
 import { restSpecies, speciesExpertise, speciesGrants, speciesSize, speciesSkills, speciesSpeed, speciesSpeeds, speciesSpells, speciesTraits, toolKindOf, type HaveNow } from './species'
 import { blankProfs, emptyBook, onSheetEdit, ownerOf, profsToEdit, sheetOf, sheetOrBlank, sheetToEdit, stackItem } from './sheetData'
 import { SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
@@ -193,8 +193,8 @@ export function conHpPart(s: CharacterSheet): Part | undefined {
   if (s.maxHp == null || s.hpCon == null) return undefined
   const d = conModOf(s) - s.hpCon
   if (!d) return undefined
-  const pc = ownerOf(s), level = pc ? Math.max(1, totalLevel(pc)) : 1
-  return { label: `${d > 0 ? "higher" : "lower"} CON since it was set (${signed(d)} × level ${level})`, n: d * level }
+  const pc = ownerOf(s), level = conLevels(pc ? Math.max(1, totalLevel(pc)) : 1, pc)
+  return { label: `${d > 0 ? "higher" : "lower"} CON since it was set (${signed(d)} × ${level === 1 ? 'level 1' : `level ${level}`})`, n: d * level }
 }
 /** Maximum HP without gear: the one set, following CON. */
 export const baseMaxHp = (s: CharacterSheet) => (s.maxHp == null ? undefined : s.maxHp + (conHpPart(s)?.n ?? 0))
@@ -267,17 +267,19 @@ export function passiveOf(s: CharacterSheet, skill: string, prof: number) {
 }
 export const passivePerception = (s: CharacterSheet, prof: number) => passiveOf(s, 'Perception', prof)
 
-/** A character at a glance, for the DM's party overview: AC, max HP, the passives, spell save DC, languages. */
+/** A character at a glance, for the DM's party overview: AC, max HP, the passives, spell save DC, languages. No
+ * passives without skills, and no save DC for a caster by checks (Shadowdark). */
 export function partyLine(pc: Entry) {
   const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(s)
-  const cast = castingAbility(pc, s)
+  const cast = classesOf(pc).every(l => !castsByCheck(l.class)) ? castingAbility(pc, s) : undefined
+  const skills = rule('skills', pc) !== 'none'
   const langs = profsOf(s).languages, names = listOptions('language')
   return {
     ac: armorClass(s).ac,
     maxHp: maxHpOf(s),
-    perception: passiveOf(s, 'Perception', prof),
-    insight: passiveOf(s, 'Insight', prof),
-    investigation: passiveOf(s, 'Investigation', prof),
+    perception: skills ? passiveOf(s, 'Perception', prof) : undefined,
+    insight: skills ? passiveOf(s, 'Insight', prof) : undefined,
+    investigation: skills ? passiveOf(s, 'Investigation', prof) : undefined,
     spellDc: cast ? 8 + prof + mod(scoreWith(s, cast, gt)) + sum(gt.spellDC) : undefined,
     languages: langs.map(id => names.find(o => o.id === id)?.label ?? id),
   }
@@ -324,6 +326,12 @@ const equipped = (s: CharacterSheet) => {
  * Armor class from what's worn: body armor (its AC plus Dex as its armor type allows) and shields (what they add), plus the AC effects of the
  * active gear (a +1 shield, a Ring of Protection). Without body armor it's 10 + DEX. A number typed on the sheet wins.
  */
+/** What being untrained with a weapon or armor does, in words: 5e's, or plainly "not trained" where there's no
+ * proficiency bonus (Shadowdark). */
+export function untrainedText(kind: 'weapon' | 'armor', who?: RulesFor, names?: string[]): string {
+  if (rule('proficiency', who) === 'off') return `Not trained ${kind === 'weapon' ? 'with' : 'in'} ${names?.length ? names.join(', ') : `this ${kind}`}`
+  return `Not proficient${names?.length ? ` with ${names.join(', ')}` : ''}: ${kind === 'weapon' ? 'no proficiency bonus to hit' : 'disadvantage on STR and DEX rolls, no spellcasting'}`
+}
 export function armorClass(s: CharacterSheet): { ac: number; from: string; untrained: string[] } {
   // Armor worn without its proficiency (disadvantage on STR and DEX rolls, no spellcasting).
   const untrained = equipped(s).filter(e => e.fields.kind === 'Armor' && proficientWith(s, e) === false).map(e => e.name)
@@ -546,9 +554,10 @@ export function blockedFor(pc: Entry, l: InventoryLine, key: 'equipped' | 'attun
 
 /** The inventory line being dragged: from the inventory, out of the equipped or attunement list, or from the
  * treasury (`i` is then its place in the treasury). */
-export type DragFrom = 'inventory' | 'equipped' | 'attuned' | 'treasury'
+/** 'coins': a coin box in the slot grid (`i`: the container line it's in, -1 the character's own). */
+export type DragFrom = 'inventory' | 'equipped' | 'attuned' | 'treasury' | 'coins'
 export const dragged = reactive<{ pc: Id | null; i: number; from: DragFrom }>({ pc: null, i: -1, from: 'inventory' })
-const dragList = (s: CharacterSheet | undefined, from: DragFrom) => (from === 'treasury' ? s?.treasury : s?.inventory)
+const dragList = (s: CharacterSheet | undefined, from: DragFrom) => (from === 'coins' ? undefined : from === 'treasury' ? s?.treasury : s?.inventory)
 export function startDrag(ev: DragEvent, pc: Entry, i: number, from: DragFrom) {
   Object.assign(dragged, { pc: pc.id, i, from })
   ev.dataTransfer?.setData('text/plain', get(dragList(sheetOf(pc), from)?.[i]?.item)?.name ?? '')
@@ -582,7 +591,7 @@ export function restSummary(pc: Entry, before: CharacterSheet | undefined, kind:
   if (hd > 0) out.push(`${hd} Hit ${hd === 1 ? 'Die' : 'Dice'}`)
   const exWas = was.conditions?.includes('Exhaustion') ? was.exhaustion ?? 1 : 0, exNow = now.conditions?.includes('Exhaustion') ? now.exhaustion ?? 1 : 0
   if (exWas !== exNow) out.push(`Exhaustion ${exWas} → ${exNow}`)
-  const name = kind === 'long' ? 'Long rest' : 'Short rest'
+  const name = oneRest(pc) ? 'Rest' : kind === 'long' ? 'Long rest' : 'Short rest'
   return out.length ? `${name}: ${out.join(' · ')}` : `${name}: nothing came back`
 }
 

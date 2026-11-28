@@ -3,7 +3,7 @@
 import LinkTextarea from '../edit/LinkTextarea.vue'
 import { computed } from 'vue'
 import { byType, get, playerMode } from '../../store'
-import { defaultCampaigns, draftRules, wizard } from '../../wizard'
+import { defaultCampaigns, deitiesFor, draftRules, needsDeity, wizard } from '../../wizard'
 import { alignmentsFor } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import ProfChips from '../ProfChips.vue'
@@ -18,6 +18,8 @@ const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(
 const setCampaigns = (ids: string[]) => { wizard.d.campaigns = ids }
 /** The preset's alignments (none: no alignment). */
 const alignments = computed(() => alignmentsFor(draftRules(d.value)))
+/** A Priest's deity: the world's deities of the alignment picked (and the one picked, if it no longer fits). */
+const deities = computed(() => { const l = deitiesFor(d.value), cur = get(d.value.deity); return cur && !l.includes(cur) ? [...l, cur] : l })
 </script>
 
 <template>
@@ -25,6 +27,8 @@ const alignments = computed(() => alignmentsFor(draftRules(d.value)))
   <div class="wz-who">
     <label class="wz-name"><span>Name</span><input :class="{ 'wz-todo': !d.name.trim() }" :value="d.name" placeholder="The character's name" @input="wizard.d.name = val($event)" /></label>
     <label v-if="alignments.length" class="wz-player"><span>Alignment</span><Dropdown :value="d.alignment ?? ''" @change="wizard.d.alignment = ($event.target as HTMLSelectElement).value || undefined"><option value="">—</option><option v-for="a in alignments" :key="a" :value="a">{{ a }}</option></Dropdown></label>
+    <label v-if="needsDeity(d) && deities.length" class="wz-player" :class="{ 'wz-todo': !d.deity }" :title="d.alignment ? `The world's deities that go with ${d.alignment}` : 'Pick an alignment to see only its deities'"><span>Deity</span><Dropdown :value="d.deity ?? ''" @change="wizard.d.deity = ($event.target as HTMLSelectElement).value || undefined"><option value="">—</option><option v-for="g in deities" :key="g.id" :value="g.id">{{ g.name }}{{ g.fields.alignment ? ` (${g.fields.alignment})` : '' }}</option></Dropdown></label>
+    <p v-else-if="needsDeity(d)" class="muted small">The class worships a deity, and the world has none{{ d.alignment ? ` of ${d.alignment}` : '' }} yet.</p>
     <label v-if="!playerMode" class="wz-player"><span>Player</span><input :value="d.player" @input="wizard.d.player = val($event)" /></label>
     <div class="wz-campaigns"><span>Campaign</span>
       <ProfChips v-if="campaignOptions.length <= 6" :values="chosen" :toggles="campaignOptions" @change="setCampaigns" />

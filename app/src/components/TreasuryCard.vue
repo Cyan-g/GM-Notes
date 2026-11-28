@@ -4,7 +4,7 @@
 // card and back out to the inventory (or straight onto an Equipped slot); the pop-up has "Take out" too.
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
-import type { CharacterSheet, Entry } from '../model/types'
+import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { formatMoney, get, optionLabel, playerMode } from '../store'
 import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
 import { editSheet, sheetOrBlank } from '../sheetData'
@@ -18,6 +18,8 @@ const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
 const lines = computed(() => (s.value.treasury ?? []).map((l, i) => ({ l, i, e: get(l.item) })))
+/** The container a treasury line is in (kept there with it), by name. */
+const inOf = (l: InventoryLine) => { const c = l.inside ? s.value.treasury?.find(x => x.id === l.inside && x !== l) : undefined; return c ? c.label || get(c.item)?.name || c.name || 'a container' : '' }
 const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
 function add(id: string) {
@@ -59,6 +61,8 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
           <button v-if="e" class="link-btn cs-item" :title="l.note || undefined" @click="shown = i">{{ l.label || e.name }}<span v-if="l.label" class="muted small"> ({{ e.name }})</span></button>
           <span v-else>{{ l.name }}</span>
           <span v-if="e?.fields.kind" class="muted small cs-kind">{{ optionLabel('item.kind', e.fields.kind) }}</span>
+          <span v-if="inOf(l)" class="muted small cs-in">in {{ inOf(l) }}</span>
+          <span v-if="l.money" class="muted small cs-in">{{ formatMoney(l.money) }} in it</span>
         </td>
         <td class="cs-toggles"><button v-if="!ro" class="chip-toggle" title="Into the inventory (carried)" @click="takeOut(i)">Take out</button></td>
         <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)">✕</button></td>

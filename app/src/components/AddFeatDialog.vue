@@ -53,9 +53,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 <template>
   <Teleport to="body">
     <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal add-feat-modal" role="dialog" :aria-label="`Add a ${term('feat', pc, 'lower')}`">
+      <div class="modal add-feat-modal" role="dialog" :aria-label="`Add ${term('feat', pc, 'a')}`">
         <header class="modal-head">
-          <h2>Add a {{ term('feat', pc, 'lower') }}</h2>
+          <h2>Add {{ term('feat', pc, 'a') }}</h2>
           <span class="spacer" />
           <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
         </header>

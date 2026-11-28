@@ -2,7 +2,7 @@
 // gearSlots.ts), swapping what's there, holding a versatile weapon in two hands, and the treasury — what the character
 // keeps elsewhere, not carried, weighed or worn. Attunement stays as it is: an item that needs it only works attuned,
 // and putting it in a slot attunes it too while there's an attunement slot free.
-import { contentsOf, holdsOf, needsAttunement } from './items'
+import { holdsOf, itemFor, needsAttunement, nestedContentsOf } from './items'
 import type { CharacterSheet, InventoryLine } from './model/types'
 import { get } from './store'
 import { rule, ruleNumber, type RulesFor } from './rules'
@@ -14,16 +14,17 @@ export const slotsOn = (who?: RulesFor) => rule('gearSlots', who) === 'on'
 /** Whether gear in slots weighs nothing and takes no inventory slots (the Ruleset's "Worn gear weight"). */
 export const wornFree = (who?: RulesFor) => slotsOn(who) && rule('wornWeight', who) === 'free'
 
-const fieldsOf = (l: InventoryLine) => get(l.item)?.fields
+/** A line's item fields as the character's preset has them (its grip: an SD longsword isn't Versatile). */
+const fieldsOf = (l: InventoryLine, who?: RulesFor) => itemFor(get(l.item), who)?.fields
 /** The slots a line's item fits (none: other gear). */
-export const fitsOf = (l: InventoryLine | undefined): GearSlot[] => (l ? slotsFor(fieldsOf(l)) : [])
-const placeLine = (l: InventoryLine): PlaceLine | undefined => {
+export const fitsOf = (l: InventoryLine | undefined, who?: RulesFor): GearSlot[] => (l ? slotsFor(fieldsOf(l, who)) : [])
+const placeLine = (l: InventoryLine, who?: RulesFor): PlaceLine | undefined => {
   if (!l.equipped) return undefined
-  const f = fieldsOf(l)
+  const f = fieldsOf(l, who)
   return { slot: l.slot, twoHands: l.twoHands, fits: slotsFor(f), twoHanded: isTwoHanded(f) }
 }
 /** Where the character's equipped lines sit (by their index in the inventory). */
-export const gearPlacement = (s: CharacterSheet | undefined) => placeGear((s?.inventory ?? []).map(placeLine))
+export const gearPlacement = (s: CharacterSheet | undefined) => placeGear((s?.inventory ?? []).map(l => placeLine(l, s)))
 /** Equipped lines that find no free slot (worn but not counted), while gear slots are on. */
 export const overflowOf = (s: CharacterSheet | undefined): Set<number> => (slotsOn(s) && s ? new Set(gearPlacement(s).overflow) : new Set())
 
@@ -46,7 +47,7 @@ export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attun
   const line = s.inventory[i]
   if (!line) return ''
   // put to use, it leaves the container it was in (slot inventory): only the one put to use, not the rest of its stack
-  const pl: PlaceLine = { twoHands: line.twoHands, fits: fitsOf(line), twoHanded: isTwoHanded(fieldsOf(line)) }
+  const pl: PlaceLine = { twoHands: line.twoHands, fits: fitsOf(line, s), twoHanded: isTwoHanded(fieldsOf(line, s)) }
   if (!slotsOn(s) || !pl.fits.length) {
     const j = rawSetInUse(s, i, 'equipped', true)
     delete s.inventory[j].inside
@@ -66,7 +67,7 @@ export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attun
   if (!pl.twoHands || me.slot !== 'main') delete me.twoHands
   for (const o of occupants) {
     // a swap: the one in the way goes where this line was, if it fits there and the line left it free
-    const oPl: PlaceLine = { twoHands: o.twoHands, fits: fitsOf(o), twoHanded: isTwoHanded(fieldsOf(o)) }
+    const oPl: PlaceLine = { twoHands: o.twoHands, fits: fitsOf(o, s), twoHanded: isTwoHanded(fieldsOf(o, s)) }
     if (from && occupants.length === 1 && oPl.fits.includes(from) && takes(oPl, from).every(x => !need.includes(x))) { o.slot = from; continue }
     delete o.slot; delete o.twoHands
     rawSetInUse(s, s.inventory.indexOf(o), 'equipped', false)
@@ -108,7 +109,7 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
 }
 
 /** Whether a line's weapon can be held in two hands (a Versatile weapon in the main hand). */
-export const canTwoHand = (s: CharacterSheet, i: number) => slotsOn(s) && isVersatile(fieldsOf(s.inventory[i])) && gearPlacement(s).slotOf.get(i) === 'main'
+export const canTwoHand = (s: CharacterSheet, i: number) => slotsOn(s) && isVersatile(fieldsOf(s.inventory[i], s)) && gearPlacement(s).slotOf.get(i) === 'main'
 /** Hold a versatile weapon in two hands (what's in the off hand goes back to the pack), or in one. */
 export function setTwoHands(s: CharacterSheet, i: number, on: boolean) {
   const l = s.inventory[i]
@@ -139,8 +140,8 @@ function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryL
 export function toTreasury(s: CharacterSheet, i: number, qty?: number) {
   const l = s.inventory[i]
   if (!l) return
-  // a container (slot inventory) goes as it is, with what's in it
-  const inside = holdsOf(l) > 0 ? contentsOf(s, l) : []
+  // a container (slot inventory) goes as it is, with what's in it (and in the containers in it)
+  const inside = holdsOf(l) > 0 ? nestedContentsOf(s.inventory, l) : []
   if (inside.length) {
     const moved = [l, ...inside]
     for (const x of moved) { delete x.equipped; delete x.attuned; delete x.slot; delete x.twoHands }
@@ -157,7 +158,7 @@ export function fromTreasury(s: CharacterSheet, j: number, qty?: number): number
   const l = s.treasury?.[j]
   if (!l) return -1
   // a container comes back with what's in it
-  const inside = l.id && holdsOf(l) > 0 ? s.treasury!.filter(x => x !== l && x.inside === l.id) : []
+  const inside = l.id && holdsOf(l) > 0 ? nestedContentsOf(s.treasury!, l) : []
   if (inside.length) {
     s.treasury = s.treasury!.filter(x => x !== l && !inside.includes(x))
     if (!s.treasury.length) delete s.treasury

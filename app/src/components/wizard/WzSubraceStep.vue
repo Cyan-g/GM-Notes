@@ -3,7 +3,8 @@
 // and beside it the one looked at: for the picked one, first what its traits ask to choose (a lineage's casting
 // ability), then its description and traits. One is needed; clicking the picked one again leaves it unpicked.
 import { computed } from 'vue'
-import { mainRace, subracesOf, wizard } from '../../wizard'
+import { draftRules, mainRace, subracesOf, wizard } from '../../wizard'
+import { term } from '../../rules'
 import { traitsOf } from '../../model/traits'
 import { get } from '../../store'
 import { useDraft } from '../../composables/useDraft'
@@ -22,7 +23,7 @@ function pick(id: string) { wizard.d.race = picked.value === id ? main.value?.id
 </script>
 
 <template>
-  <WzChooser :items="items" :picked="picked" :label="`Subraces of ${main?.name ?? 'the species'}`" :need="!picked" :intro="`Click a subrace of ${main?.name ?? 'the species'} on the left to see what it adds. Clicking takes it.`" @pick="pick">
+  <WzChooser :items="items" :picked="picked" :label="`Subraces of ${main?.name ?? `the ${term('species', draftRules(), 'lower')}`}`" :need="!picked" :intro="`Click a subrace of ${main?.name ?? `the ${term('species', draftRules(), 'lower')}`} on the left to see what it adds. Clicking takes it.`" @pick="pick">
     <template #detail="{ item, picked: on }">
       <WzTraitChoices v-if="on" which="subrace" />
       <p v-else class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it.</p>

@@ -11,13 +11,13 @@ import { editSheet } from '../sheetData'
 import { hpChanged } from '../conditions'
 import { mod, signed } from '../model/dnd'
 import ArcaneRecovery from './ArcaneRecovery.vue'
-import { longRestHeals, restLengths, rule } from '../rules'
+import { longRestHeals, oneRest, restLengths, restWord, rule } from '../rules'
 import { restFeatures, spendUse, usesLeft, usesMax } from '../species'
 import { renderInline } from '../markdown'
 import { get } from '../store'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long' }>()
-const title = computed(() => `${props.kind === 'long' ? 'Long' : 'Short'} rest (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
+const title = computed(() => `${oneRest(props.pc) ? 'Rest' : props.kind === 'long' ? 'Long rest' : 'Short rest'} (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
 const emit = defineEmits<{ close: [] }>()
 const con = computed(() => mod(score(props.s, 'con')))
 const pools = computed(() => hitDiceOf(props.pc, props.s).map(p => ({ ...p, left: p.total - p.spent })))
@@ -44,7 +44,7 @@ function spend(die: string) {
   rolled.value = { ...rolled.value, [die]: undefined }
 }
 /** Hit Dice: after a short rest, or a long one that heals nothing by itself. */
-const hitDice = computed(() => props.kind !== 'long' || !longRestHeals(props.pc))
+const hitDice = computed(() => !oneRest(props.pc) && (props.kind !== 'long' || !longRestHeals(props.pc)))
 // ---- the features used during this rest: their text, and their uses to spend ----
 const features = computed(() => restFeatures(props.pc, props.s, props.kind ?? 'short'))
 const left = (a: (typeof features.value)[number]) => usesLeft(props.pc, props.s, a, score)
@@ -87,8 +87,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
         <!-- a ration for the long rest -->
         <p v-if="rations" class="small sr-ration" :class="{ warn: !rationLeft && !ate }">
           <template v-if="ate">Ate a ration: {{ rationLeft }} left.</template>
-          <template v-else-if="rationLeft">A long rest takes a ration: {{ rationLeft }} carried. <button type="button" class="chip-btn primary" @click="eat">Eat one</button></template>
-          <template v-else>A long rest takes a ration, and none is carried.</template>
+          <template v-else-if="rationLeft">A {{ restWord('long', pc) }} takes a ration: {{ rationLeft }} carried. <button type="button" class="chip-btn primary" @click="eat">Eat one</button></template>
+          <template v-else>A {{ restWord('long', pc) }} takes a ration, and none is carried.</template>
         </p>
         <!-- the features used during this rest: what they say, and their uses -->
         <template v-if="features.length">

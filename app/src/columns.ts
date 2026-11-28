@@ -113,8 +113,8 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@maxHp': { label: 'Max HP', value: e => (e.type === 'pc' ? partyLine(e).maxHp ?? '' : ''), sort: e => (e.type === 'pc' ? -(partyLine(e).maxHp ?? 0) : 0), kind: 'text' },
   '@passives': {
     label: 'Passive Perc. / Ins. / Inv.', kind: 'text',
-    value: e => { if (e.type !== 'pc') return ''; const p = partyLine(e); return `${p.perception} / ${p.insight} / ${p.investigation}` },
-    sort: e => (e.type === 'pc' ? -partyLine(e).perception : 0),
+    value: e => { if (e.type !== 'pc') return ''; const p = partyLine(e); return p.perception == null ? '' : `${p.perception} / ${p.insight} / ${p.investigation}` },
+    sort: e => (e.type === 'pc' ? -(partyLine(e).perception ?? 0) : 0),
   },
   '@spellDc': { label: 'Spell DC', value: e => (e.type === 'pc' ? partyLine(e).spellDc ?? '' : ''), sort: e => (e.type === 'pc' ? -(partyLine(e).spellDc ?? 0) : 0), kind: 'text' },
   '@languages': { label: 'Languages', value: e => (e.type === 'pc' ? partyLine(e).languages.join(', ') : ''), sort: e => (e.type === 'pc' ? partyLine(e).languages.length : 0), kind: 'text' },

@@ -5,7 +5,8 @@
 // step: the other steps point there.
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
-import { draftHave, ownedSpells, wizard } from '../../wizard'
+import { draftHave, draftRules, ownedSpells, wizard } from '../../wizard'
+import { term } from '../../rules'
 import { ABILITY_NAME } from '../../model/dnd'
 import { get } from '../../store'
 import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../species'
@@ -61,6 +62,6 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
   </div>
   <p v-for="a in featGivers" :key="a.key" class="small wz-feat-pointer" :class="{ 'wz-todo': choiceOpen(a) }">
     <b>{{ a.trait.name }}</b>: {{ a.picks.length ? `gives ${a.picks.map(id => get(id)?.name ?? id).join(', ')}` : 'gives a feat of your choice' }}, chosen and set up in the Feats step.
-    <button type="button" class="link-btn" @click="toFeats(a.key)">Go to Feats →</button>
+    <button type="button" class="link-btn" @click="toFeats(a.key)">Go to {{ term('feat', draftRules(), 'Plural') }} →</button>
   </p>
 </template>

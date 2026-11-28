@@ -7,7 +7,7 @@
 // Spellbook does it later as well.
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../../model/types'
-import { ownedSpells, spellChoices, spellCounts, wizard } from '../../wizard'
+import { extraKnown, ownedSpells, spellChoices, spellCounts, wizard } from '../../wizard'
 import { ORD } from '../../model/dnd'
 import { rollsOf, saveText } from '../../spells'
 import { get } from '../../store'
@@ -53,7 +53,7 @@ const tabs = computed<Tab[]>(() => {
     const taken = list.filter(e => isPicked(e.id)).length
     // a check caster: a tab per tier, with how many of its spells known are taken
     const tierMax = counts.value.tiers?.[lv - 1]
-    if (counts.value.tiers) { if (tierMax) out.push({ key: String(lv), label: `Tier ${lv} · ${taken} / ${tierMax}`, list, taken, open: taken < Math.min(tierMax, list.length) }); continue }
+    if (counts.value.tiers) { if (tierMax) out.push({ key: String(lv), label: `Tier ${lv} · ${taken} / ${tierMax}`, list, taken, open: taken < list.length && (taken < tierMax || anyLeft.value > 0) }); continue }
     out.push({ key: String(lv), label: `${ORD[lv]}${taken ? ` · ${taken}` : ''}`, list, taken, open: bookLeft })
   }
   return out
@@ -128,12 +128,14 @@ function togglePrepared(id: Id) {
   full.value = ''
   wizard.d.book = d.value.book.filter(x => x !== id); wizard.d.spells = [...d.value.spells, id]
 }
-/** A check caster's spell: known, up to its tier's count. */
+/** A check caster's extra spells of any tier it knows (a talent's) not taken yet. */
+const anyLeft = computed(() => { const x = extraKnown(d.value); return x.n - x.used })
+/** A check caster's spell: known, up to its tier's count, then the extra ones of any tier. */
 function toggleKnown(id: Id) {
   const t = Number(get(id)?.fields.level) || 0, max = counts.value.tiers?.[t - 1] ?? 0
   const l = d.value.spells
   if (l.includes(id)) { wizard.d.spells = l.filter(x => x !== id); full.value = ''; return }
-  if (l.filter(x => Number(get(x)?.fields.level) === t).length >= max) { full.value = `${max} of ${max} tier ${t} spells taken: take one back to choose another.`; return }
+  if (!max || (l.filter(x => Number(get(x)?.fields.level) === t).length >= max && anyLeft.value <= 0)) { full.value = `${max} of ${max} tier ${t} spells taken: take one back to choose another.`; return }
   full.value = ''
   wizard.d.spells = [...l, id]
 }
@@ -149,7 +151,7 @@ function pick(id: Id) {
   <div class="wz-spells">
     <div class="wz-sp-main">
       <p class="small wz-ch-top">
-        <template v-if="counts.tiers">Spells known: {{ counts.tiers.map((n, i) => n ? `tier ${i + 1}: ${d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length} / ${n}` : '').filter(Boolean).join(' · ') }} <span class="muted">(cast with a spellcasting check: d20 + the casting ability against 10 + the tier)</span></template>
+        <template v-if="counts.tiers">Spells known: {{ counts.tiers.map((n, i) => n ? `tier ${i + 1}: ${d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length} / ${n}` : '').filter(Boolean).join(' · ') }}<template v-if="counts.anyTier"> · {{ counts.anyTier }} more of any tier ({{ Math.max(0, anyLeft) }} left)</template> <span class="muted">(cast with a spellcasting check: d20 + the casting ability against 10 + the tier)</span></template>
         <template v-else-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
         <template v-else>{{ d.cantrips.length }} cantrips · {{ d.spells.length }} spells</template>
         <template v-if="sc.maxLevel && !counts.tiers"> · up to {{ ORD[sc.maxLevel] }} level</template>

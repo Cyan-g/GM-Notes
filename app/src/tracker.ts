@@ -1,7 +1,7 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
 import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from './model/types'
 import { byType, db, get, touch } from './store'
-import { combatantsFrom, fightNumbers, newCombatantId, playerCombatant, statsOf } from './encounter'
+import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, statsOf } from './encounter'
 import { concentrationDc, mod } from './model/dnd'
 import { armorClass, initiative, maxHpOf } from './sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from './effects'
@@ -117,9 +117,9 @@ export function setFightRules(id: string | undefined) {
 
 // ---- light sources in real time (Shadowdark's torches) ----
 const lightId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
-export function addLight(name: string, minutes: number) {
+export function addLight(name: string, minutes: number, who?: string) {
   const t = tracker()
-  t.lights = [...(t.lights ?? []), { id: lightId(), name: name.trim() || 'Light', minutes, endsAt: Date.now() + minutes * 60_000 }]
+  t.lights = [...(t.lights ?? []), { id: lightId(), name: name.trim() || 'Light', minutes, endsAt: Date.now() + minutes * 60_000, ...(who?.trim() ? { who: who.trim() } : {}) }]
   touch()
 }
 /** Milliseconds left of a light (at `now`). */
@@ -241,7 +241,8 @@ function endTurn(c: Combatant) {
   for (const [x, n] of Object.entries(c.rounds)) {
     if (n > 1) c.rounds[x] = n - 1
     // out of time on the dying timer: dead
-    else if (x === 'Dying') { delete c.rounds[x]; c.conditions = [...c.conditions.filter(y => y !== 'Dying'), 'Dead']; noteUndo(`${c.name} ran out of rounds on the dying timer: dead.`) }
+    // (a stabilized character isn't Dying any more: its leftover rounds just go)
+    else if (x === 'Dying') { delete c.rounds[x]; if (c.conditions.includes('Dying')) { c.conditions = [...c.conditions.filter(y => y !== 'Dying'), 'Dead']; noteUndo(`${c.name} ran out of rounds on the dying timer: dead.`) } }
     else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x) }
   }
   if (!Object.keys(c.rounds).length) delete c.rounds
@@ -310,16 +311,24 @@ export function applyHp(c: Combatant, input: string) {
   return true
 }
 
+/** Stabilized on the dying timer (an ally's check, Shadowdark): no longer dying, still unconscious at 0 HP. */
+export function stabilize(c: Combatant) {
+  c.conditions = c.conditions.filter(x => x !== 'Dying')
+  if (c.rounds) { delete c.rounds.Dying; if (!Object.keys(c.rounds).length) delete c.rounds }
+  touch()
+}
 /** Whether a party combatant goes by the dying timer at 0 HP (its character's preset), not death saves. */
 export const dyingTimer = (c: Combatant) => rule('death', get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset()) === 'timer'
 /** After damage to an enemy: a morale check when it drops to half its HP, or when half of its group (the same
  * creature) is down; flagged on the card until dismissed. */
 function moraleAfter(c: Combatant, before: number | undefined, after: number, max: number | undefined) {
-  if (max && before != null && before > max / 2 && after <= max / 2 && after > 0) c.morale = true
+  if (after <= 0) delete c.morale
+  else if (max && before != null && before > max / 2 && after <= max / 2 && !moraleImmune(get(c.entry), fightPreset())) c.morale = true
   if (!c.entry || before == null || before <= 0 || after > 0) return
   const group = tracker().combatants.filter(x => x.entry === c.entry && !isParty(x))
   if (group.length < 2) return
   const down = group.filter(x => x.id === c.id || isDown(x)).length
+  if (moraleImmune(get(c.entry), fightPreset())) return
   if (down >= group.length / 2 && down - 1 < group.length / 2) for (const x of group) if (x.id !== c.id && !isDown(x)) x.morale = true
 }
 

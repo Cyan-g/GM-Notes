@@ -18,7 +18,7 @@ import { castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, 
 import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
 import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
-import { restLengths, usesTiers } from '../rules'
+import { oneRest, restLengths, restText, usesTiers } from '../rules'
 import { gearTotals, sum } from '../effects'
 import { restSlots, setSlotCount, slotFor, slotRows, useSlot, type SlotRow } from '../slots'
 import type { Entry as PcEntry } from '../model/types'
@@ -354,12 +354,31 @@ const advSpells = computed(() => new Set(owner.value ? gearTotals(sheetOf(owner.
 /** What each natural 1 rolls on: the classes' mishap or penance entries. */
 const mishaps = computed(() => [...new Set(checkLines.value.map(l => basicsOf(l.class).mishap).filter((x): x is Id => !!x))])
 const isLost = (id: Id) => !!book.value.lost?.includes(id)
-function toggleLost(id: Id) {
-  const l = book.value.lost ?? []
-  book.value.lost = isLost(id) ? l.filter(x => x !== id) : [...l, id]
-  if (!book.value.lost.length) delete book.value.lost
+const isLocked = (id: Id) => book.value.locked?.[id] != null
+/** A natural 1 means a penance (a priest's): a spell locked from Lost says so by itself. */
+const penance = computed(() => mishaps.value.some(id => /penance/i.test(get(id)?.name ?? '')))
+function setLost(id: Id, on: boolean) {
+  const l = (book.value.lost ?? []).filter(x => x !== id)
+  if (on) l.push(id)
+  if (l.length) book.value.lost = l; else delete book.value.lost
+}
+/** Lock a spell with why, or unlock it (`why` undefined). */
+function setLocked(id: Id, why: string | undefined) {
+  const m = { ...(book.value.locked ?? {}) }
+  if (why == null) delete m[id]; else m[id] = why.trim()
+  if (Object.keys(m).length) book.value.locked = m; else delete book.value.locked
+}
+/** Ready → Lost (a failed check: back on a rest) → Locked (until something is done: a penance) → Ready. */
+function cycleSpell(id: Id) {
+  if (isLocked(id)) setLocked(id, undefined)
+  else if (isLost(id)) { setLost(id, false); setLocked(id, penance.value ? 'penance' : '') }
+  else setLost(id, true)
   touch()
 }
+const why = (id: Id, v: string) => { setLocked(id, v); touch() }
+const stateTip = (id: Id) => isLocked(id)
+  ? `Locked${book.value.locked![id] ? ` (${book.value.locked![id]})` : ''}: it can't be cast until that's done; a rest doesn't bring it back. Click when it's done`
+  : restText(isLost(id) ? `Lost to a failed check: back after a long rest. Click to lock it instead${penance.value ? ' (a natural 1: penance)' : ''}` : 'Mark it lost: the check failed (back after a long rest)', owner.value)
 const listClasses = computed(() => lines.value.filter(l => spellSourceOf(l.class) !== 'book'))
 const bookClasses = computed(() => lines.value.filter(l => spellSourceOf(l.class) === 'book'))
 /** The spellbook (Known spells) is shown for a Wizard, the world's book, and a character without classes. */
@@ -423,8 +442,8 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
     <header class="list-head">
       <h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
       <div class="row-btns">
-        <button v-if="owner" :title="`A short rest (${restLengths(owner).short}): what recharges on one comes back (pact slots, item spells, features); then the rest screen for Hit Dice`" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
-        <button :title="owner ? `A long rest (${restLengths(owner).long}), as on the sheet; the rest screen shows what came back` : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? 'Long rest' : 'Restore spell slots' }}</button>
+        <button v-if="owner && !oneRest(owner)" :title="`A short rest (${restLengths(owner).short}): what recharges on one comes back (pact slots, item spells, features); then the rest screen for Hit Dice`" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
+        <button :title="owner ? `A long rest (${restLengths(owner).long}), as on the sheet; the rest screen shows what came back` : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? (oneRest(owner) ? 'Rest' : 'Long rest') : 'Restore spell slots' }}</button>
         <button title="Print these spells as cards (PDF, poker size)" :disabled="!knownList.length" @click="printCards(`${owner?.name ?? 'Spellbook'} spells`, [{ label: 'Prepared', ids: preparedList.map(e => e.id) }, { label: 'Known', ids: knownList.map(e => e.id) }])"><AppIcon ui="cards" /> Cards</button>
         <button v-if="!playerMode" @click="newEntry('spell')">＋ New spell</button>
       </div>
@@ -521,7 +540,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         <table class="grid sbk-t-short">
           <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="e in knownShown" :key="e.id" :class="{ dim: byChecks ? isLost(e.id) : isPrepared(e.id) || isCantrip(e.id), dragging: dragging?.id === e.id }"
+            <tr v-for="e in knownShown" :key="e.id" :class="{ dim: byChecks ? isLost(e.id) || isLocked(e.id) : isPrepared(e.id) || isCantrip(e.id), dragging: dragging?.id === e.id }"
                 :draggable="!byChecks && !isPrepared(e.id) && !isCantrip(e.id)" :title="isPrepared(e.id) || isCantrip(e.id) ? '' : 'Drag to Prepared spells'"
                 @dragstart="dragStart($event, e.id, 'known')" @dragend="dragEnd">
               <td><a :href="hrefEntry(e.id)" class="spell-link" @click="openSpell($event, e.id)">{{ e.name }}</a> <span v-if="e.fields.ritual" class="tag-ritual" title="A ritual: it can be cast in 10 more minutes without a spell slot">ritual</span></td>
@@ -529,8 +548,9 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
               <td class="sbk-actions">
                 <span v-if="freeKnown.has(e.id)" class="muted small" :title="`In the spellbook for free, from ${freeKnown.get(e.id)}`">{{ freeKnown.get(e.id) }}</span>
                 <template v-if="byChecks">
-                  <span class="small" :class="{ muted: isLost(e.id) }" :title="`Spellcasting check: d20 ${fromSheet ? (fromSheet.attack >= 0 ? '+' : '') + fromSheet.attack : ''} against ${10 + spellLevel(e)}${advSpells.has(e.id) ? ', with advantage' : ''}`">DC {{ 10 + spellLevel(e) }}<template v-if="advSpells.has(e.id)"> adv.</template></span>
-                  <button class="chip-btn small" :class="{ on: isLost(e.id) }" :aria-pressed="isLost(e.id)" :title="isLost(e.id) ? 'Lost to a failed check: back after a long rest. Click if it came back' : 'Mark it lost: the check failed (back after a long rest)'" @click="toggleLost(e.id)">{{ isLost(e.id) ? 'Lost' : 'Ready' }}</button>
+                  <span class="small" :class="{ muted: isLost(e.id) || isLocked(e.id) }" :title="`Spellcasting check: d20 ${fromSheet ? (fromSheet.attack >= 0 ? '+' : '') + fromSheet.attack : ''} against ${10 + spellLevel(e)}${advSpells.has(e.id) ? ', with advantage' : ''}`">DC {{ 10 + spellLevel(e) }}<template v-if="advSpells.has(e.id)"> adv.</template></span>
+                  <input v-if="isLocked(e.id)" class="sbk-why" :value="book.locked![e.id]" placeholder="why: penance…" aria-label="Why it's locked" @change="why(e.id, ($event.target as HTMLInputElement).value)" />
+                  <button class="chip-btn small" :class="{ on: isLost(e.id) || isLocked(e.id), locked: isLocked(e.id) }" :title="stateTip(e.id)" @click="cycleSpell(e.id)">{{ isLocked(e.id) ? 'Locked' : isLost(e.id) ? 'Lost' : 'Ready' }}</button>
                 </template>
                 <span v-else-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>
                 <span v-else-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>

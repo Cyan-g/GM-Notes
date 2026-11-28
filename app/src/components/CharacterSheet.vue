@@ -13,14 +13,14 @@ import AppIcon from './AppIcon.vue'
 import ConditionIcon from './ConditionIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharacterSheet, ClassLine, DeathSaveState, Entry, Feature, Id, Proficiencies } from '../model/types'
-import { byType, get, listOptions, setList, state } from '../store'
+import { byType, get, listOptions, relatedIds, setList, state } from '../store'
 import { CLASS_DIE, DICE, classText, classesOf } from '../model/classes'
 import { builtInDie, casterOf, castsByCheck, classOptionsFor, dieOf } from '../classRules'
 import { changed } from '../edit'
 import { hrefEntry, hrefTab } from '../router'
 import {
   armorClass, attacks, baseMaxHp, canAttune, canEquip, castingAbility, conHpPart, hitDiceOf, initiative, levelOf, maxHpOf, passivePerception, setMaxHp, profsOf, saveBonus,
-  skillBonus, skillLevel, speedOf, baseSpeed, otherSpeeds, longRest, shortRest, restSummary,
+  skillBonus, skillLevel, speedOf, baseSpeed, otherSpeeds, longRest, shortRest, restSummary, untrainedText,
 } from '../sheet'
 import { profsToEdit, sheetOrBlank, sheetToEdit } from '../sheetData'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
@@ -35,7 +35,7 @@ import FeatureList from './FeatureList.vue'
 import MarkdownView from './MarkdownView.vue'
 import EntryLink from './EntryLink.vue'
 import UsesCard from './UsesCard.vue'
-import { abilitiesBeside, alignmentsFor, distanceBand, fitsPreset, term, levelCap, longRestHeals, profFor, restLengths, rule } from '../rules'
+import { abilitiesBeside, alignmentsFor, distanceBand, fitsPreset, term, levelCap, longRestHeals, oneRest, profFor, restLengths, rule } from '../rules'
 import ActiveSpellsCard from './ActiveSpellsCard.vue'
 import ConditionsBar from './ConditionsBar.vue'
 import DeathSaves from './DeathSaves.vue'
@@ -49,7 +49,7 @@ import { freeFrame } from '../skillFrames'
 import WildShapeCard from './WildShapeCard.vue'
 import { isShared } from '../sync'
 import { countsXp, xpForNext } from '../sheet'
-import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from '../conditions'
+import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../conditions'
 import { parseHpInput } from '../tracker'
 import { featOfFeature, originFeatOf, picksLeft, speciesEffects, speciesExpertise, speciesGrants, speciesSizes, speciesTraits } from '../species'
 import { ui } from '../ui'
@@ -74,6 +74,8 @@ const noSaves = computed(() => rule('saves', props.pc) === 'plain')
 const beside = computed(() => abilitiesBeside(props.pc))
 /** The preset's alignments (none: no alignment on the sheet). */
 const alignments = computed(() => alignmentsFor(props.pc))
+/** The deity the character worships (a "worships" relation; a Priest's, picked in the creator). */
+const deity = computed(() => relatedIds(props.pc.id, 'worships', 'out', { current: true })[0])
 /** The walking speed in Shadowdark's distances (close, near, far), where the preset uses them. */
 const band = computed(() => (rule('distances', props.pc) === 'bands' ? distanceBand(Number(String(speedOf(s.value) ?? '30').match(/\d+/)?.[0] ?? 30)) : ''))
 const ac = computed(() => armorClass(s.value))
@@ -392,7 +394,7 @@ onBeforeUnmount(() => {
         </div>
         <label><span>AC</span><input type="number" :value="s.acOverride ?? ''" :placeholder="`auto (${ac.ac})`" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></label>
         <label><span>Speed</span><input :value="ft(s.speed)" :placeholder="ft(baseSpeed(s) ?? 30)" @change="edit(x => x.speed = feet($event))" /></label>
-        <label v-if="sizes.length > 1" title="The species lets the player pick its size"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
+        <label v-if="sizes.length > 1" :title="`The ${term('species', pc, 'lower')} lets the player pick its size`"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
       </div>
     </div>
     <div v-else class="cs-strip">
@@ -402,13 +404,14 @@ onBeforeUnmount(() => {
       <div v-if="!noProf" class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
       <label v-if="alignments.length || s.title" class="cs-stat cs-title" title="The character's title (Shadowdark: from the class's titles by level and alignment)"><span>Title</span><input :value="s.title ?? ''" :disabled="ro" placeholder="—" @change="edit(x => x.title = ($event.target as HTMLInputElement).value.trim() || undefined)" /></label>
       <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
-      <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — not proficient with ${ac.untrained.join(', ')}: disadvantage on STR and DEX rolls, no spellcasting` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
+      <div v-if="deity && !build" class="cs-stat cs-deity" title="The deity worshipped (a relation: changed on the Edit page)"><span>Deity</span><EntryLink :id="deity" /></div>
+      <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — ${untrainedText('armor', pc, ac.untrained)}` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
         <input v-if="build" class="cs-mini" type="number" :value="s.acOverride ?? ''" placeholder="auto" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></div>
       <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="locked ? speedOf(s) : s.speed" :value="(locked ? speedOf(s) : ft(s.speed)) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" :disabled="locked" @change="edit(x => x.speed = feet($event))" /><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
       <div v-if="beside" class="cs-stat tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative<template v-if="initAdv.tip"> <i class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i></template></span><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
-      <label v-if="build && sizes.length > 1" class="cs-stat" title="The species lets the player pick its size"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
+      <label v-if="build && sizes.length > 1" class="cs-stat" :title="`The ${term('species', pc, 'lower')} lets the player pick its size`"><span>Size</span><Dropdown :value="s.size && sizes.includes(s.size) ? s.size : sizes[0]" @change="edit(x => x.size = ($event.target as HTMLSelectElement).value === sizes[0] ? undefined : ($event.target as HTMLSelectElement).value)"><option v-for="z in sizes" :key="z" :value="z">{{ z }}</option></Dropdown></label>
       <label v-if="countsXp(pc)" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
-      <label v-if="!build && rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens</span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>
+      <label v-if="!build && rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens<small v-if="(s.luck ?? 0) > 1 && rule('luckMax', pc) === 'one'" class="warn-text" title="The Ruleset allows one luck token at a time"> · 1 at a time</small></span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>
       <button v-else-if="!build && rule('inspiration', pc) !== 'off'" class="cs-stat cs-insp" :class="{ on: s.inspiration }" :disabled="ro" :title="inspirationTip" @click="edit(x => x.inspiration = !x.inspiration || undefined)"><span>{{ rule('inspiration', pc) === 'heroic' ? 'Heroic Inspiration' : 'Inspiration' }}</span><b><AppIcon ui="star" :class="{ off: !(s.inspiration) }" /></b></button>
     </div>
 
@@ -432,7 +435,8 @@ onBeforeUnmount(() => {
       <label v-if="!build" class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />
         <!-- what the sheet knows the character resists or is immune to: said, the player halves it -->
         <small v-if="resists" class="muted cs-resist" :title="resists">{{ resists }}</small></label>
-      <p v-if="dying && rule('death', pc) === 'timer' && !s.conditions?.includes('Dead')" class="small warn-note">Dying: for d4 + CON rounds (at least 1) (roll it; the Combat tracker counts them down on the Dying chip). A natural 20 on a d20 on their turn: back with 1 HP. <button type="button" class="chip-btn" :disabled="roShared" @click="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })">Natural 20: 1 HP</button></p>
+      <p v-if="dying && rule('death', pc) === 'timer' && !s.conditions?.includes('Dead') && s.conditions?.includes('Dying')" class="small warn-note">Dying: for d4 + CON rounds (at least 1) (roll it; the Combat tracker counts them down on the Dying chip). A natural 20 on a d20 on their turn: back with 1 HP. <button type="button" class="chip-btn" :disabled="roShared" @click="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })">Natural 20: 1 HP</button> <button type="button" class="chip-btn" :disabled="roShared" title="An ally's check stabilized them (Shadowdark: DC 15 Intelligence, in reach): no longer dying, unconscious at 0 HP until healed" @click="editShared(x => setConditions(pc, x, (x.conditions ?? []).filter(c => c !== 'Dying')))">Stabilized</button></p>
+      <p v-else-if="dying && rule('death', pc) === 'timer' && !s.conditions?.includes('Dead')" class="small muted">Stable: unconscious at 0 HP until healed.</p>
       <DeathSaves v-else-if="dying && rule('death', pc) !== 'timer'" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })" />
       <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
         <span>Concentration: <b>CON save DC {{ concDc }}</b><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
@@ -443,7 +447,8 @@ onBeforeUnmount(() => {
     <div class="cs-hp cs-dice">
       <!-- the character's conditions (shared with the combat tracker), with what they do -->
       <ConditionsBar v-if="!build" class="cs-dice-conds" :pc="pc" :s="s" />
-      <div class="cs-hitdice">
+      <!-- Hit Dice: not in play with one kind of rest (Shadowdark); the die still counts for levels (build) -->
+      <div v-if="build || !oneRest(pc)" class="cs-hitdice">
         <span class="cs-label">Hit dice</span>
         <div v-for="p in pools" :key="p.die" class="cs-hp-row">
           <template v-if="!build">
@@ -458,13 +463,14 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-if="!build" class="cs-rests">
-        <button class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths(pc).short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="short">Short rest</button>
+        <button v-if="!oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths(pc).short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="short">Short rest</button>
         <div v-if="rolls.length" class="cs-regain">
           <div v-for="r in rolls" :key="r.i" class="cs-regain-row small">Roll <b>{{ r.dice }}</b> for {{ r.name }}'s charges:
             <input type="number" min="0" class="effect-value" placeholder="?" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
             <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)">×</button></div>
         </div>
-        <button class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest') === 'half' ? 'half your' : 'all'} Hit Dice and one exhaustion level back`" @click="rest">Long rest</button>
+        <button v-if="oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A rest (${restLengths(pc).long}): full HP, no temp HP, lost spells and everything that recharges on a rest back`" @click="rest">Rest</button>
+        <button v-else class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest') === 'half' ? 'half your' : 'all'} Hit Dice and one exhaustion level back`" @click="rest">Long rest</button>
       </div>
     </div>
     <!-- in play: the limited uses of features, to tick off without scrolling -->

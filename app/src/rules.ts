@@ -146,6 +146,15 @@ export const RULES: RuleDef[] = [
     default: 'max', keywords: 'hp hit points first level start',
   },
   {
+    id: 'hpCon', group: 'Advancement', label: 'Constitution in hit points',
+    text: 'Which levels add the Constitution modifier to the hit points.',
+    options: [
+      { id: 'every', label: 'Every level (5e)', text: 'Each level adds its Hit Die and the CON modifier; a higher CON raises every level.' },
+      { id: 'first', label: 'Level 1 only (Shadowdark)', text: 'Level 1 adds the CON modifier; each level after adds the die alone.' },
+    ],
+    default: 'every', keywords: 'hp hit points constitution con level up shadowdark',
+  },
+  {
     id: 'halfCasterStart', group: 'Advancement', label: "Half casters' first spell slots",
     text: 'When Paladins and Rangers (and other half casters) get their first spell slots.',
     options: [
@@ -173,6 +182,15 @@ export const RULES: RuleDef[] = [
     text: 'Whether the creator offers just the subrace’s own ability score increase, without the main species’ (a species without subraces: its own).',
     options: [{ id: 'on', label: 'Offered' }, { id: 'off', label: 'Not offered' }],
     default: 'off', keywords: 'asi ability scores race species subrace creation bonus',
+  },
+  {
+    id: 'startingGear', group: 'Character creation', label: 'Starting gear',
+    text: 'What a new character starts with, in the creator’s Equipment step.',
+    options: [
+      { id: 'kits', label: 'Class and background kits (5e)', text: 'The class’s starting equipment (one of its options) and the background’s items or gold.' },
+      { id: 'gold', label: 'Rolled gold (Shadowdark)', text: '2d6 × 5 gp to buy gear with; the Crawling Kit (the world’s item of that name, with its contents) can be taken in one click.' },
+    ],
+    default: 'kits', keywords: 'starting gear equipment gold kit crawling shadowdark creation',
   },
   {
     id: 'originFeat', group: 'Character creation', label: 'Origin feat',
@@ -207,6 +225,15 @@ export const RULES: RuleDef[] = [
     text: 'Whether the creator offers scores typed in (rolled at the table, or agreed). If no method is offered, this one is.',
     options: [{ id: 'on', label: 'Offered' }, { id: 'off', label: 'Not offered' }],
     default: 'on', keywords: 'ability scores method roll 4d6 typed',
+  },
+  {
+    id: 'scoreRoll', group: 'Character creation', label: 'Ability scores: how they’re rolled',
+    text: 'What the creator says about rolling scores at the table (typed in). Each score is 3 to 18 either way.',
+    options: [
+      { id: '4d6', label: '4d6, drop the lowest (5e)', text: 'Six times 4d6, dropping the lowest die of each; placed as the player likes.' },
+      { id: '3d6', label: '3d6 in order (Shadowdark)', text: '3d6 for each score, in order: STR, DEX, CON, INT, WIS, CHA.' },
+    ],
+    default: '4d6', keywords: 'ability scores roll 3d6 4d6 order shadowdark',
   },
   {
     id: 'pointBuy', group: 'Character creation', label: 'Point buy: points',
@@ -265,6 +292,15 @@ export const RULES: RuleDef[] = [
     default: 'heroic', keywords: 'inspiration heroic reroll advantage reward star luck token shadowdark',
   },
   {
+    id: 'luckMax', group: 'Play', label: 'Luck tokens at a time',
+    text: 'With luck tokens: how many a player can hold. More is said on the sheet, not stopped.',
+    options: [
+      { id: 'one', label: 'One (Shadowdark)', text: 'A player holds one luck token at a time.' },
+      { id: 'any', label: 'No limit (pulp)', text: 'Any number (Shadowdark\u2019s pulp mode).' },
+    ],
+    default: 'one', keywords: 'luck tokens limit pulp shadowdark',
+  },
+  {
     id: 'untrainedShield', group: 'Equipment', label: 'Shield without training',
     text: 'What a Shield does for a character who lacks training with it.',
     options: [
@@ -281,6 +317,15 @@ export const RULES: RuleDef[] = [
       { id: 'off', label: 'None', text: 'Armor asks for no Strength score (Shadowdark).' },
     ],
     default: 'on', keywords: 'armor strength requirement heavy speed str shadowdark',
+  },
+  {
+    id: 'rests', group: 'Resting', label: 'Kinds of rest',
+    text: 'Two kinds of rest with Hit Dice (5e), or one (Shadowdark).',
+    options: [
+      { id: 'two', label: 'Short and long rests', text: 'A short rest and a long rest; Hit Dice are spent on a short rest.' },
+      { id: 'one', label: 'One rest (Shadowdark)', text: 'A rest is a night\u2019s sleep (8 hours) and a ration: all hit points, stat damage and everything that recharges on a rest come back. No Hit Dice, no short rest.' },
+    ],
+    default: 'two', keywords: 'rest short long hit dice one shadowdark ration',
   },
   {
     id: 'restLength', group: 'Resting', label: 'Rest lengths',
@@ -471,9 +516,11 @@ export function presetFor(who?: RulesFor): RulePreset {
 export const profFor = (level: number, who?: RulesFor) => (rule('proficiency', who) === 'off' ? 0 : profBonus(level))
 /** What a character's preset calls a thing ("Ancestry" for species), in the case asked for; the app's word if it sets none. */
 export const TERMS = { species: ['termSpecies', 'Species'], background: ['termBackground', 'Background'], feat: ['termFeat', 'Feat'], subclass: ['termSubclass', 'Subclass'] } as const
-export function term(key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'lower' | 'plural' | 'Plural' = 'Title'): string {
+/** `form` 'a': lower case with its article ("a species", "an ancestry"). */
+export function term(key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'lower' | 'plural' | 'Plural' | 'a' = 'Title'): string {
   const [id, fallback] = TERMS[key]
   const w = rule(id, who).trim() || fallback
+  if (form === 'a') return `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w.toLowerCase()}`
   const plural = (s: string) => (/[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(s) ? `${s}es` : `${s}s`)
   const t = form === 'plural' || form === 'Plural' ? plural(w) : w
   return form === 'lower' || form === 'plural' ? t.toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1)
@@ -534,11 +581,21 @@ export function ruleNumber(id: string, who?: RulesFor): number {
 }
 /** How long a short and a long rest take (the Ruleset's "Rest lengths"), in words. */
 export function restLengths(who?: RulesFor): { short: string; long: string } {
+  if (oneRest(who)) return { short: '', long: '8 hours\u2019 sleep and a ration' }
   const r = rule('restLength', who)
   return r === 'gritty' ? { short: '8 hours', long: '7 days' } : r === 'heroic' ? { short: '5 minutes', long: '1 hour' } : { short: '1 hour', long: '8 hours' }
 }
-/** Whether a long rest gives hit points back by itself (else the character spends Hit Dice: slow natural healing). */
-export const longRestHeals = (who?: RulesFor) => rule('longRestHp', who) !== 'none'
+/** Whether a long rest gives hit points back by itself (else the character spends Hit Dice: slow natural healing).
+ * With one kind of rest (Shadowdark) it always does. */
+export const longRestHeals = (who?: RulesFor) => oneRest(who) || rule('longRestHp', who) !== 'none'
+/** One kind of rest (Shadowdark): no Hit Dice and no short rest; what recharges on any rest comes back on it. */
+export const oneRest = (who?: RulesFor) => rule('rests', who) === 'one'
+/** A rest in words: "short rest", "long rest", or just "rest" where there's only one kind. */
+export const restWord = (kind: 'short' | 'long', who?: RulesFor) => (oneRest(who) ? 'rest' : `${kind} rest`)
+/** Rest words in a text for one kind of rest (Shadowdark): "1/long rest" → "1/rest", "Short rest" → "Rest". */
+export const restText = (text: string, who?: RulesFor) => (oneRest(who) ? text.replace(/\b(short|long) rest/gi, m => (m[0] === m[0].toUpperCase() ? 'Rest' : 'rest')) : text)
+/** How many levels the Constitution modifier counts for: all of them, or level 1 only (Shadowdark). */
+export const conLevels = (level: number, who?: RulesFor) => (rule('hpCon', who) === 'first' ? Math.min(1, level) : level)
 /** The highest level characters reach (the Ruleset's level cap, 20 standard). */
 export const levelCap = (who?: RulesFor) => ruleNumber('levelCap', who)
 /** Whether the levels that give a feat offer any feat, or only the Ability Score Improvement (the Ruleset's "Feats"). */

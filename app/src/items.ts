@@ -1,6 +1,6 @@
 // Items: what they do while in use (their effects, spells and charges, and when they count), what's carried and its
 // weight, where an item is (the characters carrying it, the shops selling it) and what a shop asks for it.
-import { currency, presetFor, presets, rule, ruleNumber, type RulesFor } from './rules'
+import { currency, presetFor, presets, restText, rule, ruleNumber, type RulesFor } from './rules'
 import { coinCount } from './money'
 import { gearPlacement, wornFree } from './gear'
 import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
@@ -145,7 +145,7 @@ export function grantedSpells(s: CharacterSheet | undefined): GrantedSpell[] {
     spellsOf(item).forEach((x, k) => {
       if (!get(x.spell)) return
       const left = chargesLeft(l, item)
-      let ready = true, status = howCast(x)
+      let ready = true, status = restText(howCast(x), s)
       if (x.how === 'charges') { ready = (left ?? 0) >= (x.cost ?? 1); status += ` · ${left ?? 0} left` }
       else if (['short', 'long', 'day'].includes(x.how)) { ready = !(l.used ?? []).includes(k); if (!ready) status += ' · used' }
       out.push({ i, k, item, line: l, spell: x, ready, status })
@@ -262,7 +262,32 @@ export function containerOf(s: CharacterSheet, l: InventoryLine): InventoryLine 
 }
 /** The lines in a container. */
 export const contentsOf = (s: CharacterSheet, c: InventoryLine) => (c.id ? s.inventory.filter(l => l.inside === c.id && l !== c) : [])
+/** Everything in a container on a list, also what's in the containers in it (a bag on a mule). */
+export function nestedContentsOf(list: InventoryLine[], c: InventoryLine): InventoryLine[] {
+  const out: InventoryLine[] = []
+  const walk = (x: InventoryLine) => {
+    if (!x.id) return
+    for (const l of list) if (l.inside === x.id && l !== c && !out.includes(l)) { out.push(l); if (holdsOf(l) > 0) walk(l) }
+  }
+  walk(c)
+  return out
+}
+/** A container line's name, for messages. */
+const lineName = (l: InventoryLine) => l.label || get(l.item)?.name || l.name || 'it'
+/**
+ * Why container line `into` can't take line `l`, or '' when it can. Never itself or a container it's in. A magic
+ * container takes no other one (Shadowdark: a Bag of Holding in another, or in a Portable Hole, destroys both); a
+ * mule, a cart or a plain chest takes any.
+ */
+export function holdRefusal(s: CharacterSheet, into: InventoryLine, l: InventoryLine): string {
+  for (let c: InventoryLine | undefined = into; c; c = containerOf(s, c)) if (c === l) return `${lineName(l)} can't go inside itself.`
+  const magic = (x: InventoryLine) => !!x.item && holdsOf(x) > 0 && !!get(x.item)?.fields.magical
+  if (magic(into) && magic(l)) return `${lineName(into)} can't hold ${lineName(l)}: one magic container in another destroys both.`
+  return ''
+}
 /** The slots the coins take while they count (the Ruleset's Coin weight): 100 a slot, the first 100 free. */
 export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinCount(s.money ?? 0, currency())) : 0)
+/** The coins in a container: 100 to a slot (none free). */
+export const boxCoinSlots = (l: InventoryLine) => Math.ceil(coinCount(l.money ?? 0, currency()) / 100 - 1e-9)
 /** The slots a character's gear takes: each line's stack, and the coins. */
 export const slotsUsed = (s: CharacterSheet) => counted(s).reduce((n, l) => n + lineSlots(l, s), 0) + coinSlotsOf(s)

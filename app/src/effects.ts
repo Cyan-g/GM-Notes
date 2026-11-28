@@ -13,7 +13,7 @@ import { conditionName } from './conditionList'
 import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
 import { activeEffectsOf, activeSpells } from './spells'
 import { totalLevel } from './model/classes'
-import { activeGear, itemsInUse, slotsUsed, weightOf } from './items'
+import { activeGear, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
 
 /** One contribution to a number: what it comes from and how much. */
 export interface Part { label: string; n: number; when?: GearEffect['when']; /** Only with these base weapons (Weapon Mastery). */ weapons?: string[]; /** Only while one of these armor items is worn. */ armors?: Id[] }
@@ -39,6 +39,7 @@ export const EFFECT_KINDS: { on: GearEffect['on']; label: string; needs?: Effect
   { on: 'mediumArmorDex', label: 'Medium armor: Dex up to (with DEX 16+)' },
   { on: 'speedType', label: 'A speed equal to the walking speed', needs: ['speedType'], noValue: true },
   { on: 'deathSaveAdv', label: 'Advantage on death saves', noValue: true },
+  { on: 'hpRollAdv', label: 'Hit points rolled with advantage on a level up', noValue: true },
   { on: 'saveFromIncrease', label: 'Save proficiency in the ability raised', noValue: true },
   { on: 'halfProf', label: 'Half proficiency on skill checks without proficiency', noValue: true },
   { on: 'spellDamage', label: 'Spell damage', needs: ['spell', 'type', 'plusAbility'] },
@@ -137,6 +138,7 @@ export function describeEffect(f: GearEffect): string {
     case 'mediumArmorDex': return `Medium armor: up to +${v || 3} Dex to AC with DEX 16+`
     case 'speedType': return `${(f.speedType ?? 'climb')[0].toUpperCase()}${(f.speedType ?? 'climb').slice(1)} speed equal to the walking speed`
     case 'deathSaveAdv': return 'Advantage on death saves'
+    case 'hpRollAdv': return 'Roll hit points with advantage on a level up'
     case 'saveFromIncrease': return 'Saving throw proficiency in the ability it raises'
     case 'ability': return f.force ? `${ABILITY_SHORT[f.ability ?? ''] ?? '?'} becomes ${v}` : f.set ? `${ABILITY_SHORT[f.ability ?? ''] ?? '?'} ${v}` : `${signed(v)} ${ABILITY_SHORT[f.ability ?? ''] ?? '?'}`
     case 'saves': return `${signed(v)} to saving throws`
@@ -201,6 +203,8 @@ export interface GearTotals {
   offhandAny?: string
   poleStrike?: string
   deathSaveAdv?: string
+  /** Hit points rolled with advantage on a level up (Stout), by what gives it. */
+  hpRollAdv?: string
   /** Medium armor's highest Dex bonus with DEX 16+, and speeds equal to the walking one (climb, swim…). */
   mediumArmorDex?: { n: number; from: string }
   speedTypes: { type: string; from: string }[]
@@ -292,6 +296,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
         case 'offhandAny': t.offhandAny = name; break
         case 'poleStrike': t.poleStrike = name; break
         case 'deathSaveAdv': t.deathSaveAdv = name; break
+        case 'hpRollAdv': t.hpRollAdv = name; break
         case 'mediumArmorDex': if (!t.mediumArmorDex || n > t.mediumArmorDex.n) t.mediumArmorDex = { n: n || 3, from: name }; break
         case 'speedType': t.speedTypes.push({ type: f.speedType ?? 'climb', from: name }); break
         case 'ability':
@@ -348,7 +353,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   }
   // Heavy armor worn without its Strength: −10 ft speed (5e); armor that's noisy: disadvantage on Stealth.
   for (const { item } of itemsInUse(s)) {
-    if (item.fields.stealthDis) (t.skillAdv.Stealth ??= []).push({ mode: 'dis', from: item.name })
+    if (itemFor(item, s).fields.stealthDis) (t.skillAdv.Stealth ??= []).push({ mode: 'dis', from: item.name })
     for (const x of requirementsOf(item)?.scores ?? []) {
       if (isHeavyStrength(item, x.ability) && rule('armorStrength', s) !== 'off' && scoreWith(s!, 'str', t) < x.min) t.speed.push({ label: `${item.name} (needs STR ${x.min})`, n: -10 })
     }

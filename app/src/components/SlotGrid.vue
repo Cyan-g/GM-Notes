@@ -8,17 +8,22 @@
 // cell or the over band to the end (gear.ts moveLine); from the Equipped card it comes off, from the treasury out, at
 // the spot it's dropped. While dragging, the cells it would cover light up (red when it wouldn't fit).
 // `container`: a container's own grid instead (a Bag of Holding's 10 slots, a mule's): its contents, dropped in and
-// dragged out like any box; what's in it takes its slots, not the character's. No container goes into a container.
+// dragged out like any box; what's in it takes its slots, not the character's. A container in it shows its own grid
+// inside; a magic container refuses another (items.ts holdRefusal), and says why while one is dragged. Coins: typed
+// into a container's head, or the coin box dragged onto a grid (into a container: what fits, the character keeping the
+// 100 that take no slot). The coin box fills the free cells first; only the rest is over capacity.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { get } from '../store'
-import { coinSlotsOf, containerOf, holdsOf, lineSlots } from '../items'
+import { boxCoinSlots, coinSlotsOf, containerOf, holdRefusal, holdsOf, lineSlots } from '../items'
+import { coinCount, coinsWorth } from '../money'
+import MoneyInput from './edit/MoneyInput.vue'
 import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../gear'
 import { layoutSlots, type SlotPiece } from '../inventorySlots'
 import { gearTotals, loadOf } from '../effects'
 import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
 import { editSheet } from '../sheetData'
-import { rule } from '../rules'
+import { currency, rule } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; side?: boolean; /** A container line's grid (its index). */ container?: number }>()
@@ -47,18 +52,24 @@ const lines = computed(() => {
     .filter(x => x.e?.fields.kind !== 'Ingredient' && !worn.has(x.i) && containerOf(props.s, x.l) === box.value)
 })
 const boxName = computed(() => (box.value ? box.value.label || get(box.value.item)?.name || box.value.name || 'Container' : ''))
-const usedHere = computed(() => lines.value.reduce((n, x) => n + x.size, 0))
+const usedHere = computed(() => lines.value.reduce((n, x) => n + x.size, 0) + (box.value ? coins.value : 0))
+/** The containers in this one (a bag on a mule): each shows its own grid inside this one's. */
+const inner = computed(() => (box.value ? lines.value.filter(x => holdsOf(x.l) > 0).map(x => x.i) : []))
+const setBoxMoney = (v: number | null | undefined) => editSheet(props.pc, x => { const c = x.inventory[props.container!]; if (!c) return; if (v) c.money = v; else delete c.money })
 const byKey = computed(() => new Map(lines.value.map(x => [String(x.i), x])))
-const coins = computed(() => (box.value ? 0 : coinSlotsOf(props.s)))
-/** The boxes in order: the lines that take slots, then the coins (so they're the first to be left behind). */
+/** The coins here: the character's (while they count), or the container's (100 to a slot). */
+const coinsHere = computed(() => coinCount((box.value ? box.value.money : props.s.money) ?? 0, currency()))
+const coins = computed(() => (box.value ? boxCoinSlots(box.value) : coinSlotsOf(props.s)))
+/** The boxes in order: the lines that take slots, then the coins (so they're the first to be left behind; what fits of
+ * them fills the free cells). */
 const boxList = computed(() => [
   ...lines.value.filter(x => x.size > 0).map(x => ({ key: String(x.i), size: x.size })),
-  ...(coins.value ? [{ key: 'coins', size: coins.value }] : []),
+  ...(coins.value ? [{ key: 'coins', size: coins.value, split: true }] : []),
 ])
 const grid = computed(() => layoutSlots(boxList.value, capacity.value, cols.value))
 /** What takes no slot (the first backpack, a holy symbol, clothing), and empty stacks. */
 const noSlot = computed(() => lines.value.filter(x => x.size === 0))
-const over = computed(() => grid.value.over.map(k => (k === 'coins' ? { key: k, name: 'Coins', size: coins.value } : { key: k, name: nameOf(byKey.value.get(k)!), size: byKey.value.get(k)!.size })))
+const over = computed(() => grid.value.over.map(k => (k === 'coins' ? { key: k, name: grid.value.cut.coins ? 'Coins (the rest)' : 'Coins', size: grid.value.cut.coins ?? coins.value } : { key: k, name: nameOf(byKey.value.get(k)!), size: byKey.value.get(k)!.size })))
 
 type Line = { l: InventoryLine; i: number; e: Entry | undefined; size: number }
 const nameOf = (x: Line) => x.l.label || x.e?.name || x.l.name || 'Unnamed'
@@ -69,25 +80,32 @@ function markOf(x: Line): string {
   return x.l.attuned ? 'attuned' : ''
 }
 const tipOf = (x: Line) => `${nameOf(x)}${x.l.qty > 1 ? ` ×${x.l.qty}` : ''}: ${x.size} slot${x.size === 1 ? '' : 's'}${markOf(x) ? `, ${markOf(x)}` : ''}`
-const coinTip = computed(() => `Coins: ${coins.value} slot${coins.value === 1 ? '' : 's'} (100 to a slot; the first 100 are free)`)
+const coinTip = computed(() => `Coins: ${coinsHere.value} in ${coins.value} slot${coins.value === 1 ? '' : 's'} (100 to a slot${box.value ? '' : '; the first 100 are free'}). Drag onto ${box.value ? 'the character\u2019s grid to take them out' : 'a container\u2019s grid to put them in'}`)
 const at = (p: SlotPiece) => ({ gridRow: p.row + 1, gridColumn: `${p.col + 1} / span ${p.span}` })
-const freeCoins = computed(() => !box.value && rule('coinWeight', props.s) === 'on')
+const freeCoins = computed(() => !box.value && rule('coinWeight', props.s) === 'on' && coinsHere.value > 0)
 
 // ---- drag and drop ----
 /** Where a drop would put the dragged line: before this box's line, or at the end; none while not over the grid. */
 const target = ref<string | null>(null)
+/** A coin box being dragged (from another grid than this one: the character's, or a container's). */
+const coinDrag = computed(() => dragged.pc === props.pc.id && dragged.from === 'coins')
 const draggingHere = computed(() => {
+  if (ro.value) return false
+  if (coinDrag.value) return dragged.i !== (props.container ?? -1)
   const l = draggedLine(props.pc)
-  if (ro.value || !l) return false
-  // no container into a container (Shadowdark: a Bag of Holding in another, or in a Portable Hole, destroys both)
-  return !box.value || (holdsOf(l) === 0 && l !== box.value)
+  return !!l && (!box.value || !holdRefusal(props.s, box.value, l))
+})
+/** Why the line being dragged can't go in this container (a magic container into another), shown while it's dragged. */
+const refusal = computed(() => {
+  const l = !ro.value && box.value && !coinDrag.value ? draggedLine(props.pc) : undefined
+  return l ? holdRefusal(props.s, box.value!, l) : ''
 })
 /** The dragged line's box: its own while it's an inventory line (also one dragged from the Equipped card). */
 const dragKey = computed(() => (dragged.from === 'treasury' ? 'drag' : String(dragged.i)))
 watch(() => dragged.pc, pc => { if (!pc) target.value = null })
 /** The grid as it would be after the drop, for the cells to light up. */
 const preview = computed(() => {
-  if (!draggingHere.value || target.value == null) return undefined
+  if (!draggingHere.value || target.value == null || coinDrag.value) return undefined
   const size = lineSlots(draggedLine(props.pc)!, props.s)
   if (!size) return undefined
   const list = boxList.value.filter(b => b.key !== dragKey.value)
@@ -106,9 +124,32 @@ function overAt(ev: DragEvent, key: string) {
 /** Over the grid's gaps: still droppable, where it was going. */
 function overGrid(ev: DragEvent) { if (draggingHere.value) { ev.preventDefault(); ev.stopPropagation() } }
 function leave(ev: DragEvent) { if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) target.value = null }
+/** Coins dropped here: into a container what fits in its free room (the character keeps the 100 that take no slot),
+ * out of one all of them. */
+function dropCoins(from: number) {
+  editSheet(props.pc, x => {
+    const c = currency(), src = from >= 0 ? x.inventory[from] : undefined
+    const amount = (src ? src.money : x.money) ?? 0
+    if (!amount) return
+    let worth = amount
+    if (props.container != null) {
+      const into = x.inventory[props.container]
+      if (!into) return
+      const room = Math.max(0, capacity.value - usedHere.value) * 100 + (coins.value * 100 - coinsHere.value)
+      const keep = !src && rule('coinWeight', x) === 'on' ? 100 : 0
+      const n = Math.min(coinCount(amount, c) - keep, room)
+      if (n <= 0) return
+      worth = coinsWorth(amount, n, c)
+      into.money = (into.money ?? 0) + worth
+    } else x.money = (x.money ?? 0) + worth
+    if (src) { src.money = amount - worth; if (!src.money) delete src.money }
+    else { x.money = amount - worth; if (!x.money) delete x.money }
+  })
+}
 function drop(ev: DragEvent) {
   if (!draggingHere.value) return
   ev.preventDefault(); ev.stopPropagation()
+  if (coinDrag.value) { dropCoins(dragged.i); target.value = null; endDrag(); return }
   const from = dragged.from, i = dragged.i, to = target.value
   const before = !to || to === 'end' || to === 'coins' || to === 'drag' ? undefined : Number(to)
   const line = draggedLine(props.pc)!
@@ -131,10 +172,13 @@ function drop(ev: DragEvent) {
 
 <template>
   <div ref="root" class="slot-grid-wrap" :class="{ 'sg-container': box }" @dragleave="leave">
-    <h5 v-if="box" class="sg-head">{{ boxName }} <span class="muted small">{{ usedHere }} / {{ capacity }} slots</span></h5>
+    <h5 v-if="box" class="sg-head">{{ boxName }} <span class="muted small">{{ usedHere }} / {{ capacity }} slots</span>
+      <label class="sg-money small" title="Coins in it (100 to a slot)"><span class="muted">Coins</span><MoneyInput :model-value="box.money" :disabled="ro" placeholder="none" @update:model-value="setBoxMoney" /></label></h5>
+    <p v-if="refusal" class="sg-refuse small warn-text">{{ refusal }}</p>
     <div class="slot-grid" :style="{ '--cols': cols }" @dragover="overGrid" @drop="drop">
       <template v-for="(p, n) in grid.pieces" :key="`${p.key}-${n}`">
-        <div v-if="p.key === 'coins'" class="sg-box sg-coins tip" :class="{ 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :data-tip="coinTip" @dragover="overAt($event, 'end')" @drop="drop">
+        <div v-if="p.key === 'coins'" class="sg-box sg-coins tip" :class="{ 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :data-tip="coinTip" :draggable="!ro"
+             @dragstart="startDrag($event, pc, container ?? -1, 'coins')" @dragend="endDrag" @dragover="overAt($event, 'end')" @drop="drop">
           <span class="sg-name">Coins</span><small v-if="p.first" class="muted">{{ coins }} slot{{ coins === 1 ? '' : 's' }}</small>
         </div>
         <div v-else class="sg-box" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)"
@@ -159,5 +203,7 @@ function drop(ev: DragEvent) {
       <template v-for="(x, n) in noSlot" :key="x.i"><button type="button" class="link-btn" :draggable="!ro && !!x.e" @dragstart="startDrag($event, pc, x.i, 'inventory')" @dragend="endDrag" @click="emit('open', x.i)">{{ nameOf(x) }}<template v-if="x.l.qty !== 1"> ×{{ x.l.qty }}</template></button>{{ n < noSlot.length - 1 || freeCoins ? ' · ' : '' }}</template>
       <template v-if="freeCoins">the first 100 coins</template>
     </p>
+    <!-- the containers in this one, each with its own grid -->
+    <SlotGrid v-for="c in inner" :key="`inner-${s.inventory[c].id ?? c}`" class="sg-inner" :pc="pc" :s="s" side :container="c" @open="i => emit('open', i)" />
   </div>
 </template>

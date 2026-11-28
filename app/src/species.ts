@@ -8,7 +8,7 @@
 // player for another of the same kind (an overlap with the class's skills, a DM's ruling).
 // A character's classes and subclasses count the same way too: their Features, each from a level in that class, with
 // uses that can grow by level (Rage), scaling values (Sneak Attack), and picks (Fighting Style, Expertise, Metamagic).
-import { fitsPreset, rule, type RulesFor } from './rules'
+import { fitsPreset, oneRest, presetFor, restText, rule, type RulesFor } from './rules'
 import type { AbilityBonus, CharacterSheet, Entry, GearEffect, Id, SpeciesState, Speeds, Trait, TraitChoice, TraitGrant, TraitOption, TraitSpell } from './model/types'
 import { computed } from 'vue'
 import { classesOf, totalLevel, withoutClass } from './model/classes'
@@ -499,7 +499,7 @@ export function speciesSpells(pc: Entry | undefined, s?: CharacterSheet): Specie
         if (!get(x.spell) || (x.from ?? 1) > a.level) return
         const perRest = x.how === 'short' || x.how === 'long'
         const ready = !perRest || !used.includes(key)
-        out.push({ key, spell: x, from, source: isClassOrigin(a.race) ? a.trait.name : a.race.name, ready, status: HOW_SPECIES[x.how] + (ready ? '' : ' · used'), level: x.from ?? 1 })
+        out.push({ key, spell: x, from, source: isClassOrigin(a.race) ? a.trait.name : a.race.name, ready, status: restText(HOW_SPECIES[x.how], pc) + (ready ? '' : ' · used'), level: x.from ?? 1 })
       })
     }
   }
@@ -578,12 +578,14 @@ export function useReminder(a: ActiveTrait): string {
 }
 /** A pool of uses (Lay on Hands: 5 × level HP) rather than a few separate ones: spent with − / ＋. */
 export const isPool = (a: ActiveTrait) => (a.trait.uses?.times ?? 1) > 1
-/** A trait in a few words, for chips: its uses ("PB/long rest") and spells' timing. */
-export function usesLabel(t: Trait): string {
+/** A trait in a few words, for chips: its uses ("PB/long rest") and spells' timing; "PB/rest" for a character with one
+ * kind of rest (Shadowdark). */
+export function usesLabel(t: Trait, who?: RulesFor): string {
   const u = t.uses
   if (!u) return ''
   const n = u.steps?.length ? u.steps.map(x => x[1]).join('–') : u.count === 'pb' ? 'PB' : u.count === 'level' ? 'level' : typeof u.count === 'string' ? `${u.count.toUpperCase()} mod` : String(u.count)
-  return `${u.times ? `${u.times} × ` : ''}${n}${u.plus ? ` + ${u.plus}` : ''}/${u.recharge} rest${u.shortBack ? ` (${u.shortBack} back on a short)` : ''}${u.shortFrom ? ` (short rest from level ${u.shortFrom})` : ''}`
+  const one = oneRest(who)
+  return `${u.times ? `${u.times} × ` : ''}${n}${u.plus ? ` + ${u.plus}` : ''}/${one ? '' : u.recharge + ' '}rest${!one && u.shortBack ? ` (${u.shortBack} back on a short)` : ''}${!one && u.shortFrom ? ` (short rest from level ${u.shortFrom})` : ''}`
 }
 export const spellLabel = (x: TraitSpell) => `${get(x.spell)?.name ?? '?'} (${HOW_SPECIES[x.how]}${(x.from ?? 1) > 1 ? `, from ${ord(x.from!)} level` : ''})`
 /** A new id for a trait or an option. */
@@ -629,15 +631,27 @@ export function grantOptions(kind: TraitGrant['kind']): { id: string; label: str
       .map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
   }
 }
-/** What a choice can take: its `among` list, else everything of its kind (skills for Expertise, Fighting Style feats…). */
+/** Under a preset with gear of its own (items with a block for it: Shadowdark), whether an item is among it; undefined
+ * where the preset has none (5e: every item). */
+function presetGear(who?: RulesFor): ((e: Entry) => boolean) | undefined {
+  const id = presetFor(who).id
+  const has = (e: Entry) => !!(e.fields.presetStats as Record<string, unknown> | undefined)?.[id]
+  return entries.value.some(e => e.type === 'item' && has(e)) ? has : undefined
+}
+/** What a choice can take: its `among` list, else everything of its kind (skills for Expertise, Fighting Style feats…).
+ * Weapons and armor: only the preset's own where it has some (no Glaive or 5e armor for a Shadowdark talent). */
 export function choiceCandidates(c: TraitChoice, who?: RulesFor): { id: string; label: string }[] {
   let all: { id: string; label: string }[]
   // a table's rows: their roll first ("3–6 · +1 to attacks")
   if (c.kind === 'option') return (c.options ?? []).map(o => ({ id: o.id, label: o.roll ? `${o.roll} · ${o.name}` : o.name }))
   if (c.kind === 'expertise') all = grantOptions('skill')
-  else if (c.kind === 'mastery' || c.kind === 'weapon') all = listOptions('item.baseWeapon')
+  else if (c.kind === 'mastery' || c.kind === 'weapon') {
+    const gear = presetGear(who)
+    const kinds = gear && new Set(entries.value.filter(e => e.type === 'item' && e.fields.kind === 'Weapon' && gear(e)).map(e => String(e.fields.baseWeapon ?? '')))
+    all = listOptions('item.baseWeapon').filter(o => !kinds || kinds.has(o.id))
+  }
   // a kind of armor: the world's plain (not magical) armor and shields
-  else if (c.kind === 'armor') all = entries.value.filter(e => e.type === 'item' && e.fields.kind === 'Armor' && !e.fields.magical).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
+  else if (c.kind === 'armor') { const gear = presetGear(who); all = entries.value.filter(e => e.type === 'item' && e.fields.kind === 'Armor' && !e.fields.magical && (!gear || gear(e))).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)) }
   else if (c.kind === 'skillTool') all = [...grantOptions('skill'), ...grantOptions('tool')]
   else if (c.kind === 'spell') all = spellsMatching(c.spell, who).map(e => ({ id: e.id, label: e.name }))
   else if (c.kind === 'feat') all = Object.values(state.db?.entries ?? {}).filter(e => e.type === 'feat' && fitsPreset(e, who) && (!c.category || e.fields.category === c.category))

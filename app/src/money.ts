@@ -76,6 +76,17 @@ export function formatCoins(amount: unknown, c: Currency): string {
 
 /** How many coins an amount is at least (for coin weight). */
 export const coinCount = (amount: number, c: Currency) => splitCoins(amount, c).reduce((s, p) => s + p.n, 0)
+/** What `n` of an amount's coins are worth, the smallest coins first (into a bag; the gold stays on the character). */
+export function coinsWorth(amount: number, n: number, c: Currency): number {
+  const w = worths(c)
+  let left = Math.max(0, n), worth = 0
+  for (const p of [...splitCoins(amount, c)].reverse()) {
+    if (left <= 0) break
+    const k = Math.min(left, p.n)
+    worth += k * w[c.coins.indexOf(p.coin)]; left -= k
+  }
+  return worth
+}
 
 export type MoneyParse = { cp: number } | { error: string }
 

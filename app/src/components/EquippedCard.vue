@@ -12,7 +12,7 @@ import AppIcon from './AppIcon.vue'
 import { computed, ref, shallowRef } from 'vue'
 import type { Entry, InventoryLine } from '../model/types'
 import { get, state } from '../store'
-import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag } from '../sheet'
+import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag, untrainedText } from '../sheet'
 import { setInUse as rawSetInUse } from '../sheetData'
 import { editSheet, sheetOf } from '../sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../gear'
@@ -59,7 +59,7 @@ const over = ref(false)
 const fits = () => {
   const l = draggedLine(props.pc)
   if (!l) return false
-  if (dragged.from === 'equipped') return slotsOn(props.pc) && fitsOf(l).length > 0
+  if (dragged.from === 'equipped') return slotsOn(props.pc) && fitsOf(l, props.pc).length > 0
   return (dragged.from === 'inventory' || dragged.from === 'treasury') && (canEquip(l, props.pc) || canAttune(l, props.pc))
 }
 function onDragOver(ev: DragEvent) { if (fits()) { ev.preventDefault(); over.value = true } }
@@ -119,7 +119,7 @@ const overflowed = computed(() => place.value.overflow.map(lineAt).filter((x): x
 /** While an item of this character is dragged: the slots it fits (lit), the others dimmed. */
 const dragFits = computed<GearSlot[] | null>(() => {
   const l = draggedLine(props.pc)
-  return l && fits() ? fitsOf(l) : null
+  return l && fits() ? fitsOf(l, props.pc) : null
 })
 const overSlot = ref<GearSlot | null>(null)
 function onSlotOver(ev: DragEvent, slot: GearSlot) {
@@ -193,7 +193,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
           <template v-else-if="g.x">
             <span class="gslot-item">
               <button class="link-btn cs-item" @click="shown = g.x.i">{{ nameOf(g.x) }}</button>
-              <span v-if="untrained(g.x)" class="cs-untrained" :title="g.x.e!.fields.kind === 'Weapon' ? 'Not proficient: no proficiency bonus to hit' : 'Not proficient: disadvantage on STR and DEX rolls, no spellcasting'"><AppIcon ui="warning" /></span>
+              <span v-if="untrained(g.x)" class="cs-untrained" :title="untrainedText(g.x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
               <span v-if="unfit(g.x)" class="cs-untrained tip" :data-tip="unfit(g.x)"><AppIcon ui="warning" /></span>
               <button v-if="notAttuned(g.x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(g.x)" aria-label="Not attuned" @click="attuneNow(g.x)"><AppIcon ui="warning" /></button>
             </span>
@@ -227,7 +227,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
     <ul v-else-if="worn.length || wielded.length || other.length" class="rel">
       <li v-for="x in [...worn, ...wielded, ...other]" :key="x.i" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
         <button class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
-        <span v-if="untrained(x)" class="cs-untrained" :title="x.e!.fields.kind === 'Weapon' ? 'Not proficient: no proficiency bonus to hit' : 'Not proficient: disadvantage on STR and DEX rolls, no spellcasting'"><AppIcon ui="warning" /></span>
+        <span v-if="untrained(x)" class="cs-untrained" :title="untrainedText(x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
         <span v-if="unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
             <button v-if="notAttuned(x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(x)" aria-label="Not attuned" @click="attuneNow(x)"><AppIcon ui="warning" /></button>
         <span class="role">{{ label(x) }}</span>
@@ -239,9 +239,9 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
     <p v-if="handsFull && !slotsOn(pc)" class="warn-note small">{{ handsFull }}</p>
     <p v-if="refused" class="error small">Can't: {{ refused }}.</p>
     <p v-if="told" class="warn-note small">{{ told }}</p>
-    <h4>Attunement <span v-flash.neutral="attuned.length" class="muted small">{{ attuned.length }} / {{ ATTUNE_SLOTS }}</span></h4>
+    <h4 v-if="ATTUNE_SLOTS || attuned.length">Attunement <span v-flash.neutral="attuned.length" class="muted small">{{ attuned.length }} / {{ ATTUNE_SLOTS }}</span></h4>
     <!-- the empty slots only once something carried needs attunement (they're where it's dragged to) -->
-    <ol v-if="attuned.length || lines.some(x => x.e?.fields.attunement)" class="attune-slots">
+    <ol v-if="attuned.length || (ATTUNE_SLOTS && lines.some(x => x.e?.fields.attunement))" class="attune-slots">
       <li v-for="(x, n) in slots" :key="n" :class="{ empty: !x, over: n >= ATTUNE_SLOTS }" :draggable="!ro && !!x" @dragstart="x && startDrag($event, pc, x.i, 'attuned')" @dragend="endDrag">
         <button v-if="x" class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
         <span v-else class="muted small">empty</span>

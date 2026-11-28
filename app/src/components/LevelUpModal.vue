@@ -49,10 +49,14 @@ const newLevel = computed(() => (line.value?.level ?? 0) + 1)
 const die = computed(() => (line.value ? dieOf(line.value) : cls.value ? hitDieOf(cls.value) : props.s.hitDie || 'd8'))
 const size = computed(() => Number(die.value.replace(/\D/g, '')) || 8)
 const con = computed(() => mod(scoreWith(props.s, 'con', gearTotals(props.s))))
+/** What rolls the level's hit points with advantage (a Dwarf's Stout), if anything. */
+const hpAdv = computed(() => gearTotals(props.s).hpRollAdv)
 /** The roll (HitDieChoice): undefined the average, null rolled but not typed yet. */
 const roll = ref<number | null | undefined>(undefined)
 /** What the level adds, as the Ruleset counts it (hitPoints.ts); null while a roll is missing. */
-const gain = computed(() => hpGain(hpMode(props.pc), roll.value, size.value, con.value))
+/** The CON modifier the level adds: none after level 1 where only level 1 counts it (Shadowdark). */
+const conAdds = computed(() => (rule('hpCon', props.pc) === 'first' ? 0 : con.value))
+const gain = computed(() => hpGain(hpMode(props.pc), roll.value, size.value, conAdds.value))
 
 // ---- subclass and features ----
 const subclasses = computed(() => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls.value && fitsPreset(e, props.pc)).sort((a, b) => a.name.localeCompare(b.name)))
@@ -278,13 +282,13 @@ function apply() {
 
       <section>
         <h3>Hit points</h3>
-        <HitDieChoice v-model="roll" :die="die" :con="con" :mode="hpMode(pc)" />
+        <HitDieChoice v-model="roll" :die="die" :con="conAdds" :no-con="rule('hpCon', pc) === 'first'" :mode="hpMode(pc)" :adv="hpAdv" />
       </section>
 
       <section v-if="needsSub">
         <h3>{{ term('subclass', pc) }}</h3>
         <Dropdown v-model="sub" :aria-label="term('subclass', pc)">
-          <option value="">Pick a {{ term('subclass', pc, 'lower') }}…</option>
+          <option value="">Pick {{ term('subclass', pc, 'a') }}…</option>
           <option v-for="e in subclasses" :key="e.id" :value="e.id">{{ e.name }}</option>
         </Dropdown>
       </section>

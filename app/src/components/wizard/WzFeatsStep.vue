@@ -138,7 +138,7 @@ function beforeTip(lv: number, a: Ability) {
   <!-- a feat at a level -->
   <template v-else-if="level">
     <p v-if="tabs.length === 1" class="small muted">A {{ level.boon ? 'Epic Boon' : 'feat' }} at level {{ level.level }}; an Ability Score Improvement is a feat too.</p>
-    <WzChooser :key="level.level" :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click a ${term('feat', draftRules(), 'lower')} on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`${term('feat', draftRules(), 'Plural')} for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
+    <WzChooser :key="level.level" :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click ${term('feat', draftRules(), 'a')} on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`${term('feat', draftRules(), 'Plural')} for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
       <template #detail="{ item, picked }">
         <p v-if="!picked && item.off" class="small wz-need-line">Not yet: {{ item.hint }}.</p>
         <p v-else-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it at level {{ level!.level }}.</p>

@@ -77,7 +77,7 @@ export interface GearEffect {
     // Medium Armor Master (Dex up to `value` in medium armor with DEX 16+), a speed equal to the walking one (Athlete's
     // climb), any one-handed melee weapon for the off-hand attack (Dual Wielder), the butt-end attack (Polearm
     // Master), advantage on death saves (Durable), and save proficiency in the ability the feat raised (Resilient)
-    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'saveFromIncrease'
+    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'hpRollAdv' | 'saveFromIncrease'
     // half the proficiency bonus on skill checks without proficiency (Jack of All Trades); spell damage (a spell's, or
     // a damage type's: Agonizing Blast, Elemental Affinity); advantage on Initiative (Remarkable Athlete); more
     // cantrips (Magician); Heroic Inspiration on a long rest (Resourceful)
@@ -215,6 +215,8 @@ export interface ClassBasics {
   knownByTier?: number[][]
   /** A check caster's natural 1: the entry to roll on (a mishap table, a penance), shown in the Spellbook. */
   mishap?: Id
+  /** Its characters worship a deity (Shadowdark's Priest): picked in the creator, kept as a "worships" relation. */
+  deity?: boolean
   casting?: Ability
   saves?: Ability[]
   skills?: { count: number; from: string[] }
@@ -526,6 +528,8 @@ export interface InventoryLine {
   inside?: string
   /** A typed line's own room (a mule, a floating disk): it holds this many slots and takes none itself. */
   holds?: number
+  /** Coins in a container (in copper): they fill its slots, 100 to a slot. */
+  money?: Copper
 }
 
 export interface Statblock {
@@ -577,6 +581,8 @@ export interface ShortStatblock {
   mods?: Partial<Abilities>
   alignment?: string
   traits?: Feature[]
+  /** Never checks morale (Shadowdark: "Immune to morale checks"). */
+  noMorale?: boolean
 }
 /** An action that's an attack: the line written from it (creatures.ts) with the creature's ability and proficiency. */
 export interface StatAttack {
@@ -635,6 +641,9 @@ export interface Spellbook {
   always: Id[]
   /** A check caster's spells lost to a failed spellcasting check, back after a long rest. */
   lost?: Id[]
+  /** A check caster's spells that can't be cast until something is done (a priest's penance), with why ('' for no
+   * reason given). A rest doesn't bring them back. */
+  locked?: Record<Id, string>
 }
 
 // ---------- crafting ----------
@@ -697,7 +706,8 @@ export interface Tracker {
 }
 
 /** A light source with its time (tracker.ts): `endsAt` while burning (ms since 1970), `leftMs` while paused. */
-export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number }
+/** A light burning in real time; `who`: who carries it (a name, optional). */
+export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number; who?: string }
 
 /** What one player sent the DM: their characters and the entries those use, kept here read-only. */
 export interface PlayerShare {

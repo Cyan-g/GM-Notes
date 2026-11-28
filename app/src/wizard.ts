@@ -16,10 +16,11 @@ import { PROFS_TRAIT } from './model/traits'
 import { byType, entries, get } from './store'
 import { isShield } from './items'
 import { currentCampaign } from './sessions'
-import { activePreset, bonusSources, fitsPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
+import { activePreset, bonusSources, conLevels, currency, fitsPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
+import { worths } from './money'
 import { slotsOn } from './gear'
 import { dieAverage, dieCounted, hpFirstMode, hpMode, type HpMode } from './hitPoints'
-import { changed, createEntry } from './edit'
+import { addRelation, changed, createEntry } from './edit'
 import { itemNamed } from './lookup'
 import { norm } from './model/text'
 import { upgradeEntries } from './migrations'
@@ -91,6 +92,11 @@ export interface Draft {
   rules?: string
   /** One of the preset's alignments. */
   alignment?: string
+  /** The deity worshipped, for a class that has one (Priest): a "worships" relation once the character is made. */
+  deity?: Id
+  /** Rolled starting gold (the Ruleset's Starting gear: rolled gold): the 2d6 total typed in; and the Crawling Kit taken. */
+  goldRoll?: number | null
+  crawlingKit?: boolean
 }
 
 /** A preset by its id (the default for one the world doesn't have). */
@@ -220,10 +226,12 @@ export const pointsSpent = (d: Draft) => ABILITY_KEYS.reduce((n, a) => n + (POIN
  * roll still missing counts as the average meanwhile. */
 export function hpOf(d: Draft): number {
   const die = dieSize(dieOfDraft(d)) || 8, con = mod(finalScores(d).con)
-  const level = (mode: HpMode, roll: number | null | undefined) => Math.max(1, (dieCounted(mode, roll, die) ?? dieAverage(die)) + con)
   const who = draftRules(d)
-  let hp = level(hpFirstMode(who), d.hpFirst)
-  for (let l = 2; l <= d.level; l++) hp += level(hpMode(who), d.hpRolls[l - 2])
+  // the CON modifier: every level, or level 1 only (Shadowdark)
+  const later = conLevels(2, who) === 2 ? con : 0
+  const level = (mode: HpMode, roll: number | null | undefined, c: number) => Math.max(1, (dieCounted(mode, roll, die) ?? dieAverage(die)) + c)
+  let hp = level(hpFirstMode(who), d.hpFirst, con)
+  for (let l = 2; l <= d.level; l++) hp += level(hpMode(who), d.hpRolls[l - 2], later)
   return Math.max(1, hp)
 }
 /** The levels whose roll is still missing ("the roll for level 3"). */
@@ -244,15 +252,21 @@ export function spellChoices(d: Draft): { cantrips: Entry[]; spells: Entry[]; ma
   return { ...(d.cls ? classSpellList(draftPc(d), d.cls, maxLevel) : { cantrips: [], spells: [] }), maxLevel }
 }
 /** How many cantrips and prepared spells (and spellbook spells) the class has at its level; undefined: no limit known. */
-export function spellCounts(d: Draft): { cantrips?: number; prepared?: number; book?: number; tiers?: number[] } {
-  // a check caster: spells known per tier, nothing else
-  if (castsByCheck(d.cls)) return { tiers: knownTiersAt(d.cls, d.level) }
+export function spellCounts(d: Draft): { cantrips?: number; prepared?: number; book?: number; tiers?: number[]; anyTier?: number } {
+  // a check caster: spells known per tier, and more of any tier it knows (a talent's)
+  if (castsByCheck(d.cls)) return { tiers: knownTiersAt(d.cls, d.level), anyTier: speciesEffects(draftPc(d)).flatMap(x => x.effects).filter(f => f.on === 'spellsKnown').reduce((n, f) => n + (Number(f.value) || 0), 0) }
   const r = rules(d)
   if (!r) return {}
   const i = d.level - 1
   // more cantrips a feature gives (Magician, Thaumaturge)
   const more = speciesEffects(draftPc(d)).flatMap(x => x.effects).filter(f => f.on === 'cantrips').reduce((n, f) => n + (Number(f.value) || 0), 0)
   return { cantrips: (r.cantrips?.[i] ?? 0) + more, prepared: r.prepared?.[i] ?? 0, book: r.spellbook ? r.spellbook + 2 * (d.level - 1) : undefined }
+}
+/** A check caster's spells taken past their tiers' counts: the extra ones of any tier (`n` allowed). */
+export function extraKnown(d: Draft): { n: number; used: number } {
+  const c = spellCounts(d)
+  if (!c.tiers) return { n: 0, used: 0 }
+  return { n: c.anyTier ?? 0, used: c.tiers.reduce((u, max, i) => u + Math.max(0, d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length - max), 0) }
 }
 export const casts = (d: Draft) => {
   if (castsByCheck(d.cls)) return knownTiersAt(d.cls, d.level).some(n => n > 0)
@@ -329,8 +343,31 @@ export function classKitsOf(cls: string | undefined): Kit[] {
     }),
   }))
 }
-/** The kits taken: the class's chosen option and the background's items or gold. */
+/** Starting gear as rolled gold (Shadowdark): 2d6 × 5 gp, not the kits. */
+export const rolledGold = (d: Draft) => rule('startingGear', draftRules(d)) === 'gold'
+/** The world's Crawling Kit (an item by that name), whose page lists what's in it. */
+export const crawlingKit = () => itemNamed('Crawling Kit')
+/** What a kit item holds, from the table on its page (Item and Quantity columns): "Torch | 2" is two torches. */
+export function kitContents(e: Entry | undefined): KitLine[] {
+  const rows = (e?.body ?? '').split('\n').filter(l => l.trim().startsWith('|')).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+  const head = rows[0]?.map(c => c.toLowerCase()) ?? []
+  const name = head.indexOf('item'), qty = head.indexOf('quantity')
+  if (name < 0) return []
+  return rows.slice(1).filter(r => r[name] && !/^-+$/.test(r[name].replace(/:/g, ''))).map(r => {
+    const n = qty >= 0 ? parseInt(r[qty], 10) : NaN
+    const it = itemNamed(r[name])
+    return { name: it?.name ?? r[name], ...(n > 1 ? { amount: n } : {}), ...(it ? { item: it.id } : {}) }
+  })
+}
+/** A gold piece in copper (the world's currency; 100 as in 5e and Shadowdark). */
+const goldPiece = () => { const c = currency(), i = c.coins.findIndex(x => x.abbr === 'gp'); return i < 0 ? 100 : worths(c)[i] }
+/** The kits taken: the class's chosen option and the background's items or gold; with rolled gold, that gold (less the
+ * Crawling Kit, taken from it) and the kit's contents. */
 export function kitsOf(d: Draft): { items: KitLine[]; money: Copper } {
+  if (rolledGold(d)) {
+    const kit = d.crawlingKit ? crawlingKit() : undefined
+    return { items: kitContents(kit), money: Math.max(0, (d.goldRoll ?? 0) * 5 * goldPiece() - (Number(kit?.fields.value) || 0)) }
+  }
   const kit = classKitsOf(d.cls)[d.classKit]
   // "Musical Instrument (one you chose)": the instrument or tool the player picked for the class (a Bard's, a Monk's)
   const chosen = d.tools.map(t => (get(t)?.type === 'item' ? get(t)! : itemNamed(t))).filter((e): e is Entry => !!e)
@@ -389,9 +426,9 @@ export function steps(d: Draft): Step[] {
   const originOpen = (kind: string) => speciesTraits(pc).filter(a => !isClassOrigin(a.race) && a.active && choiceOpen(a) && !inFeats(a) && kindOf(a) === kind)
     .map(a => (a.trait.name === a.race.name ? a.trait.name : `${a.trait.name} (${a.race.name})`))
   const main = mainRace(d.race), sub = d.race && main && d.race !== main.id ? get(d.race) : undefined
-  s.push({ id: 'species', label: term('species', who), open: [!d.race && `a ${term('species', who, 'lower')}`, ...originOpen('species')].filter(Boolean) as string[], chosen: main?.name ?? '' })
+  s.push({ id: 'species', label: term('species', who), open: [!d.race && term('species', who, 'a'), ...originOpen('species')].filter(Boolean) as string[], chosen: main?.name ?? '' })
   if (main && subracesOf(main.id).length) s.push({ id: 'subrace', label: 'Subrace', open: [!sub && 'a subrace', ...originOpen('subrace')].filter(Boolean) as string[], chosen: sub?.name ?? '' })
-  s.push({ id: 'background', label: term('background', who), open: [!d.background && backgrounds().length ? `a ${term('background', who, 'lower')}` : '', ...originOpen('background')].filter(Boolean) as string[], chosen: get(d.background)?.name ?? '' })
+  s.push({ id: 'background', label: term('background', who), open: [!d.background && backgrounds().length ? term('background', who, 'a') : '', ...originOpen('background')].filter(Boolean) as string[], chosen: get(d.background)?.name ?? '' })
   const unset = ABILITY_KEYS.filter(a => d.base[a] == null).length
   const fin = finalScores(d)
   s.push({ id: 'scores', label: 'Ability scores', open: [
@@ -425,7 +462,8 @@ export function steps(d: Draft): Step[] {
   // Hit points as the Ruleset counts them: a level (or level 1) to be rolled without its roll typed in is still open.
   // Level 1 alone at its maximum has nothing to choose (the summary shows it).
   if (d.level > 1 || hpFirstMode(who) === 'rolled') s.push({ id: 'hp', label: 'Hit points', open: hpOpen(d), chosen: d.cls ? `${hpOf(d)} HP` : '' })
-  s.push({ id: 'gear', label: 'Equipment', open: [], chosen: [classKitsOf(d.cls).length > 1 ? `kit ${String.fromCharCode(65 + d.classKit)}` : '', backgroundKit(d) || backgroundGold(d) ? (d.bgKit === 'items' ? 'background gear' : 'background gold') : ''].filter(Boolean).join(' · ') })
+  if (rolledGold(d)) s.push({ id: 'gear', label: 'Equipment', open: [d.goldRoll == null && 'the starting gold (2d6)'].filter(Boolean) as string[], chosen: [d.goldRoll != null ? `${d.goldRoll * 5} gp` : '', d.crawlingKit ? 'Crawling Kit' : ''].filter(Boolean).join(' · ') })
+  else s.push({ id: 'gear', label: 'Equipment', open: [], chosen: [classKitsOf(d.cls).length > 1 ? `kit ${String.fromCharCode(65 + d.classKit)}` : '', backgroundKit(d) || backgroundGold(d) ? (d.bgKit === 'items' ? 'background gear' : 'background gold') : ''].filter(Boolean).join(' · ') })
   if (d.cls && casts(d)) {
     const c = spellCounts(d)
     s.push({ id: 'spells', label: 'Spells', open: [
@@ -434,9 +472,10 @@ export function steps(d: Draft): Step[] {
       c.book != null && d.spells.length + d.book.length < Math.min(c.book, spellChoices(d).spells.length) ? 'spellbook spells' : '',
       // a check caster: each tier's spells known
       ...(c.tiers ?? []).map((n, i) => { const have = d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length; return have < n ? `${n - have} tier ${i + 1} spell${n - have === 1 ? '' : 's'}` : '' }),
+      (() => { const x = extraKnown(d); return x.used < x.n ? `${x.n - x.used} spell${x.n - x.used === 1 ? '' : 's'} of any tier` : '' })(),
     ].filter(Boolean) as string[], chosen: [d.cantrips.length && `${d.cantrips.length} cantrip${d.cantrips.length === 1 ? '' : 's'}`, d.spells.length && `${d.spells.length} spell${d.spells.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ') })
   }
-  s.push({ id: 'details', label: 'Name & story', open: [!d.name.trim() && 'a name'].filter(Boolean) as string[], chosen: d.name.trim() })
+  s.push({ id: 'details', label: 'Name & story', open: [!d.name.trim() && 'a name', needsDeity(d) && !d.deity && deitiesFor(d).length ? 'a deity' : ''].filter(Boolean) as string[], chosen: [d.name.trim(), get(d.deity)?.name ?? ''].filter(Boolean).join(' · ') })
   s.push({ id: 'summary', label: 'Summary', open: [] })
   return s
 }
@@ -567,5 +606,21 @@ export async function makeCharacter(d: Draft): Promise<Entry> {
   if (!fields.classLevels) { delete fields.classLevels; fields.level = d.level }
   const e = createEntry('pc', d.name.trim() || 'New character', fields)
   if (d.story.trim()) { e.body = d.story.trim(); changed(e) }
+  if (needsDeity(d) && d.deity && get(d.deity)) addRelation(e.id, d.deity, 'worships')
   return e
 }
+
+// ---------- a deity (Shadowdark's Priest) ----------
+/** Whether the draft's class worships a deity (its basics say so). */
+export const needsDeity = (d: Draft) => !!d.cls && !!basicsOf(d.cls).deity
+/** An alignment as its initials ("Lawful Good" → "LG", "Neutral" → "N", "True Neutral" → "N"). */
+const alignKey = (a: string) => { const w = a.trim().toLowerCase().replace(/^true\s+/, ''); return /^[lncge]{1,2}$/.test(w) ? w.toUpperCase() : w.split(/[\s-]+/).filter(Boolean).map(x => x[0].toUpperCase()).join('') }
+/** Whether a deity's alignment goes with a character's: the same, or the character's one word its first ("Lawful" and
+ * "LG"). A deity without one goes with any. */
+export function alignmentFits(deity: string | undefined, pc: string | undefined): boolean {
+  if (!deity?.trim() || !pc?.trim()) return true
+  const a = alignKey(deity), b = alignKey(pc)
+  return a === b || (b.length === 1 && a.startsWith(b)) || (a.length === 1 && b.startsWith(a))
+}
+/** The world's deities a draft can pick: those of its alignment (all of them while none is picked). */
+export const deitiesFor = (d: Draft) => (byType.value.get('deity') ?? []).filter(e => alignmentFits(String(e.fields.alignment ?? ''), d.alignment)).sort((a, b) => a.name.localeCompare(b.name))

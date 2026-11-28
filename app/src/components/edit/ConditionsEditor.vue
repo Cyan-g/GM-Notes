@@ -9,7 +9,7 @@ import ConditionIcon from '../ConditionIcon.vue'
 import { computed, ref } from 'vue'
 import { CONDITION_SVG } from '../../icons/conditions'
 import { ABILITY_KEYS, type Ability } from '../../model/dnd'
-import { FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, type ConditionDef } from '../../conditionList'
+import { CONDITION_TONES, FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, toneOf, type ConditionDef } from '../../conditionList'
 import { inputValue as val } from '../../dom'
 
 const props = defineProps<{ ro: boolean; q?: string }>()
@@ -108,6 +108,13 @@ async function resetAll() {
                 <svg class="gi" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" v-html="CONDITION_SVG[i.key].body" />
               </button>
             </div>
+          </div>
+          <!-- its colour on chips: worked out from what it does (auto), or picked -->
+          <div class="cd-field">Colour
+            <span class="seg cd-tones" role="radiogroup" aria-label="Colour on its chips">
+              <button type="button" role="radio" :aria-checked="!c.tone" :class="{ on: !c.tone }" :disabled="ro" :title="`From what it does: ${CONDITION_TONES.find(t => t.id === toneOf({ ...c, tone: undefined }))?.label.toLowerCase()}`" @click="change(c.id, { tone: undefined })">Auto</button>
+              <button v-for="t in CONDITION_TONES" :key="t.id" type="button" role="radio" :aria-checked="c.tone === t.id" :class="['tone-' + t.id, { on: c.tone === t.id }]" :disabled="ro" :title="t.note" @click="change(c.id, { tone: t.id })"><i class="cd-tone-dot" />{{ t.label }}</button>
+            </span>
           </div>
           <p v-if="c.id === 'Exhaustion'" class="muted small">Its levels work as the Ruleset's Exhaustion rule says.</p>
           <div v-else class="cd-effects">

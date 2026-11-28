@@ -33,7 +33,7 @@ function setScore(a: Ability, ev: Event) {
     <div class="ab-grid">
       <div v-for="a in ABILITIES" :key="a.key" class="ab-cell">
         <span class="cs-short" :title="a.label">{{ a.short }}</span>
-        <b v-flash="mod(scoreOf(a.key))" class="cs-mod" :class="{ 'gear-mod': scoreTip(a.key), tip: scoreTip(a.key) }" :data-tip="scoreTip(a.key)">{{ signed(mod(scoreOf(a.key))) }}</b>
+        <b v-flash="mod(scoreOf(a.key))" class="cs-mod" :class="{ 'gear-mod': scoreTip(a.key), 'gear-down': scoreOf(a.key) < (s.abilities[a.key] ?? 10), tip: scoreTip(a.key) }" :data-tip="scoreTip(a.key)">{{ signed(mod(scoreOf(a.key))) }}</b>
         <input v-if="typed" class="ab-score" type="number" min="1" max="30" :value="s.abilities[a.key]" :title="`${a.label} score`" @change="setScore(a.key, $event)" />
         <span v-else v-flash="scoreOf(a.key)" class="ab-score" :title="`${a.label} score`">{{ scoreOf(a.key) }}</span>
       </div>

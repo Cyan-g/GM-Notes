@@ -9,7 +9,7 @@ import type { CharacterSheet, Entry } from '../model/types'
 import { editSheet } from '../sheetData'
 import { rule } from '../rules'
 import { exhaustionText, setConditions } from '../conditions'
-import { conditionIdsFor, conditionName, conditionText } from '../conditionList'
+import { conditionIdsFor, conditionName, conditionText, conditionTone } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
@@ -35,7 +35,7 @@ const what = (x: string) => (x === 'Exhaustion' ? `Level ${level.value} (${rule(
 <template>
   <div class="cs-conds" :class="{ empty: !list.length }">
     <div class="conds">
-      <span v-for="x in list" :key="x" class="cond-chip" :class="{ tip: !!what(x) }" :data-tip="what(x) ? `${conditionName(x, pc)}: ${what(x)}` : undefined">
+      <span v-for="x in list" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, pc), { tip: !!what(x) }]" :data-tip="what(x) ? `${conditionName(x, pc)}: ${what(x)}` : undefined">
         <ConditionIcon :name="x" :who="pc" />{{ conditionName(x, pc) }}
         <span v-if="x === 'Exhaustion'" class="cs-exh">
           <button type="button" class="cond-x" :disabled="ro || level <= 1" title="One level less" @click="step(-1)">−</button>

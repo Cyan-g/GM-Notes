@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Light sources on the Combat page, in real time (Shadowdark's torches: an hour each, whatever happens): add one, see
 // the minutes left, pause it (snuffed), light it again, put it out. Kept with the tracker, so they go on burning while
-// the app is closed. A light at its last minute is marked, one that's out says so until it's taken away. Who carries
-// it can be said (the party's names offered).
+// the app is closed. Each shows its clock and a bar that burns down, amber in its last ten minutes and red in its last;
+// lights that are out fold into one chip that clears them. Who carries it can be said (the party's names offered).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { addLight, isParty, lightLeft, pauseLight, removeLight, resumeLight, tracker } from '../tracker'
 
@@ -11,6 +11,12 @@ let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 1000) })
 onBeforeUnmount(() => clearInterval(timer))
 const lights = computed(() => tracker().lights ?? [])
+const burning = computed(() => lights.value.filter(l => lightLeft(l, now.value) > 0))
+const spent = computed(() => lights.value.filter(l => !lightLeft(l, now.value)))
+/** How much is left, 0–100, for the bar. */
+const pct = (l: { minutes: number }, left: number) => Math.max(0, Math.min(100, (100 * left) / (l.minutes * 60_000)))
+const stage = (left: number) => (left < 60_000 ? 'low' : left < 600_000 ? 'warn' : '')
+function clearSpent() { for (const l of spent.value) removeLight(l.id) }
 const KINDS = [{ name: 'Torch', minutes: 60 }, { name: 'Lantern', minutes: 60 }, { name: 'Candle', minutes: 60 }, { name: 'Light spell', minutes: 60 }]
 const adding = ref(false), name = ref('Torch'), minutes = ref(60), who = ref('')
 /** The party's names, offered for who carries a light. */
@@ -22,12 +28,18 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
 <template>
   <div class="light-timers small" :class="{ empty: !lights.length }">
     <span class="lt-title">Light</span>
-    <span v-for="l in lights" :key="l.id" class="lt-chip" :class="{ out: !lightLeft(l, now), low: lightLeft(l, now) > 0 && lightLeft(l, now) < 60_000, paused: l.endsAt == null }"
+    <span v-for="l in burning" :key="l.id" class="lt-chip" :class="[stage(lightLeft(l, now)), { paused: l.endsAt == null }]"
           :title="l.endsAt == null ? 'Snuffed: not burning' : `${l.name}: burns ${l.minutes} minutes in real time`">
-      <b>{{ l.name }}</b><template v-if="l.who"> ({{ l.who }})</template> {{ lightLeft(l, now) ? clock(lightLeft(l, now)) : 'out' }}<template v-if="l.endsAt == null && lightLeft(l, now)"> (snuffed)</template>
-      <button v-if="lightLeft(l, now) && l.endsAt != null" type="button" class="link-btn small" title="Snuff it: the time stops" @click="pauseLight(l.id)">❚❚</button>
-      <button v-else-if="lightLeft(l, now)" type="button" class="link-btn small" title="Light it again" @click="resumeLight(l.id)">▶</button>
+      <span class="lt-name"><b>{{ l.name }}</b><template v-if="l.who"> · {{ l.who }}</template><template v-if="l.endsAt == null"> (snuffed)</template></span>
+      <span class="lt-clock">{{ clock(lightLeft(l, now)) }}</span>
+      <button v-if="l.endsAt != null" type="button" class="link-btn small" title="Snuff it: the time stops" @click="pauseLight(l.id)">❚❚</button>
+      <button v-else type="button" class="link-btn small" title="Light it again" @click="resumeLight(l.id)">▶</button>
       <button type="button" class="link-btn x" title="Take it away" @click="removeLight(l.id)">✕</button>
+      <i class="lt-burn" :style="{ width: pct(l, lightLeft(l, now)) + '%' }" />
+    </span>
+    <span v-if="spent.length" class="lt-chip out" :title="spent.map(l => l.name + (l.who ? ` (${l.who})` : '')).join(', ') + ': burnt out'">
+      {{ spent.length === 1 ? `${spent[0].name}${spent[0].who ? ' · ' + spent[0].who : ''} out` : `${spent.length} lights out` }}
+      <button type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent">✕</button>
     </span>
     <template v-if="adding">
       <select v-model="name" aria-label="Kind of light" @change="minutes = KINDS.find(k => k.name === name)?.minutes ?? minutes"><option v-for="k in KINDS" :key="k.name" :value="k.name">{{ k.name }}</option></select>

@@ -339,6 +339,12 @@ h1 .icon svg.gi { color: var(--accent); }
 .ic-gear-spells li { display: contents; }
 .ic-gear-spells .muted { font-size: 13px; }
 .gear-mod { color: var(--accent); }
+/* lowered by something (exhaustion, a curse): the danger colour, so a penalty doesn't read as a bonus */
+.gear-mod.gear-down { color: var(--bad); }
+/* a sheet that isn't this app's to change (a player's, shared): its values at full strength, not faded like disabled
+   buttons (the header's "from …" says whose it is); the rest buttons, which can't be used here, give way */
+.char-sheet.ro :is(button, input, select):disabled { opacity: 1; cursor: default; }
+.char-sheet.ro .cs-rests { display: none; }
 .gear-mod::after { content: '✦'; font-size: .6em; vertical-align: super; margin-left: .1em; }
 .active-gear { margin: .5rem 0 0; padding: 0; list-style: none; font-size: 13px; }
 .active-gear li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; padding: .15rem 0; }
@@ -364,10 +370,18 @@ h1 .icon svg.gi { color: var(--accent); }
 .light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
 .light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
 .lt-title { font-variant: small-caps; color: var(--accent); }
-.lt-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: var(--r-pill); }
-.lt-chip.low { border-color: var(--accent); }
-.lt-chip.out { opacity: .6; text-decoration: line-through; }
-.lt-chip.paused { border-style: dashed; }
+/* a light: its name, a clock to read from across the table, and a bar burning down (amber for the last ten minutes,
+   red for the last one); the ones that are out fold into one quiet chip */
+.lt-chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .55rem .35rem; border: 1px solid var(--line);
+  border-radius: var(--r-md); overflow: hidden; background: var(--panel); font-size: 13px; }
+.lt-clock { font-size: 17px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.lt-burn { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good); transition: width 1s linear; }
+.lt-chip.warn { border-color: color-mix(in srgb, var(--caution) 60%, var(--line)); }
+.lt-chip.warn .lt-burn { background: var(--caution); } .lt-chip.warn .lt-clock { color: var(--caution); }
+.lt-chip.low { border-color: var(--bad); }
+.lt-chip.low .lt-burn { background: var(--bad); } .lt-chip.low .lt-clock { color: var(--bad); }
+.lt-chip.paused { border-style: dashed; } .lt-chip.paused .lt-burn { background: var(--muted); }
+.lt-chip.out { padding-bottom: .2rem; color: var(--muted); }
 .tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
 .tr-rules select { width: auto; }
 .short-statblock .ssb-desc { margin: .2rem 0 .35rem; font-style: italic; white-space: pre-line; }
@@ -541,7 +555,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .md li.task-item:not(.done) { color: var(--ink); }
 
 /* pact slots and Mystic Arcanum stand apart from the levelled slots; ✎ marks a typed count */
-.slot-row.pact { background: color-mix(in srgb, #8b5cf6 14%, var(--panel-2)); }
+.slot-row.pact { background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); }
 .slot-row.arcanum { background: color-mix(in srgb, #8b5cf6 8%, var(--panel-2)); }
 /* "Pact" / "Arcanum" on a small line of its own over the level, so it fits the narrow box */
 .slot-kind { display: block; text-align: center; font: 600 10px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }

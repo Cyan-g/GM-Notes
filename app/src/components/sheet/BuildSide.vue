@@ -12,7 +12,7 @@ import { castingAbility, profsOf } from '../../sheet'
 import { profsToEdit, sheetOrBlank, sheetToEdit } from '../../sheetData'
 import { classesOf, totalLevel } from '../../model/classes'
 import { ABILITIES, mod, signed } from '../../model/dnd'
-import { breakdown, gearTotals, scoreWith, sum, type Part } from '../../effects'
+import { breakdown, gearTotals, partsDown, scoreWith, sum, type Part } from '../../effects'
 import { armorItemOptions } from '../../items'
 import { casterOf, castsByCheck } from '../../classRules'
 import { speciesGrants } from '../../species'
@@ -63,7 +63,7 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
         <option v-for="a in ABILITIES" :key="a.key" :value="a.key">{{ a.label }}</option>
       </Dropdown>
       <template v-if="cast && byChecks"><span title="d20 + this against 10 + the spell's tier">Spellcasting check <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
-      <template v-else-if="cast"><span>Save DC <b v-flash="spellDC" :class="{ 'gear-mod tip': gt.spellDC.length }" :data-tip="tipOf(spellDC, gt.spellDC, String)">{{ spellDC }}</b></span><span>Attack <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
+      <template v-else-if="cast"><span>Save DC <b v-flash="spellDC" :class="{ 'gear-mod tip': gt.spellDC.length, 'gear-down': partsDown(gt.spellDC) }" :data-tip="tipOf(spellDC, gt.spellDC, String)">{{ spellDC }}</b></span><span>Attack <b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="tipOf(spellAtk, gt.spellAttack)">{{ signed(spellAtk) }}</b></span></template>
       <a :href="hrefTab(pc.id, 'spellbook')" class="small">Spellbook →</a>
     </div>
 

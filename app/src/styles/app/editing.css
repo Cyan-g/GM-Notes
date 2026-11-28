@@ -260,3 +260,9 @@ td.clip { max-width: 360px; }
 .day-panel h3 { margin-bottom: .2rem; }
 .day-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
 @media (max-width: 1000px) { .cal-layout { grid-template-columns: 1fr; } .cal-cell { min-height: 64px; } }
+/* a condition's colour pick (ConditionsEditor.vue): a dot in each tone */
+.cd-tones button { display: inline-flex; align-items: center; gap: .3rem; }
+.cd-tone-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--line); }
+.cd-tones .tone-danger .cd-tone-dot { background: var(--bad); }
+.cd-tones .tone-hindered .cd-tone-dot { background: var(--caution); }
+.cd-tones .tone-helpful .cd-tone-dot { background: var(--info); }

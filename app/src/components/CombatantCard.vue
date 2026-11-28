@@ -11,7 +11,7 @@ import { byType, get, touch } from '../store'
 import SuggestInput from './SuggestInput.vue'
 import { statsOf } from '../encounter'
 import { signed } from '../model/dnd'
-import { conditionIdsFor, conditionName, conditionText } from '../conditionList'
+import { conditionIdsFor, conditionName, conditionText, conditionTone } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
 import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../tracker'
@@ -166,12 +166,12 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
       <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><span v-if="rollNotes.conSave" class="muted"> ({{ c.name }}'s CON save {{ rollNotes.conSave }})</span><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
-      <button type="button" class="chip-btn" @click="concDone(i, true)">Kept</button>
-      <button type="button" class="chip-btn" @click="concDone(i, false)">Lost</button>
+      <button type="button" class="chip-btn conc-kept" @click="concDone(i, true)">Kept</button>
+      <button type="button" class="chip-btn conc-lost" @click="concDone(i, false)">Lost</button>
     </div>
 
     <div class="conds" @click.stop>
-      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="{ tip: !!conditionText(x, who) }" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
+      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who) }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
         <ConditionIcon :name="x" :who="who" />{{ conditionName(x, who) }}
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
         <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i><SuggestInput v-else class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="on…" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value)" /></template>

@@ -33,7 +33,7 @@ export const PRESETS: Preset[] = [
   { id: 'arcane', name: 'Arcane Tome', note: 'Starlight on violet vellum', dark: true,
     colors: { bg: '#15121e', panel: '#1e1a2b', ink: '#e6e0f2', accent: '#a78bfa', link: '#c4b5fd', paper: '#28223a', cover: '#3a2160' } },
   { id: 'infernal', name: 'Infernal', note: 'Brimstone and blood', dark: true,
-    colors: { bg: '#120c0c', panel: '#1d1312', ink: '#f0dfd6', accent: '#e5482e', link: '#ff8a6b', paper: '#2a1b18', cover: '#1c1110' } },
+    colors: { bg: '#120c0c', panel: '#1d1312', ink: '#f0dfd6', accent: '#d6a24a', link: '#ff8a6b', paper: '#2a1b18', cover: '#1c1110' } },
   { id: 'frost', name: 'Frostmaw', note: 'Glacier light and steel', dark: false,
     colors: { bg: '#e8eef3', panel: '#f8fbfd', ink: '#1b2733', accent: '#2a6496', link: '#245b8a', paper: '#eef3f6', cover: '#5a6e80' } },
   { id: 'feywild', name: 'Feywild', note: 'Dusk, petals and mischief', dark: false,

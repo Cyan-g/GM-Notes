@@ -30,6 +30,27 @@ export interface ConditionDef {
   speed0?: boolean
   /** Counts as incapacitated: concentration ends, and so do features like Rage. */
   incapacitating?: boolean
+  /** Its colour on chips and in the initiative strip; none: worked out from what it does (toneOf). */
+  tone?: ConditionTone
+}
+
+/** How a condition reads at a glance: takes turns away (danger, red), hinders (amber), helps (blue), or neither. */
+export type ConditionTone = 'danger' | 'hindered' | 'helpful' | 'plain'
+export const CONDITION_TONES: { id: ConditionTone; label: string; note: string }[] = [
+  { id: 'danger', label: 'Danger', note: 'takes turns away or is deadly (red)' },
+  { id: 'hindered', label: 'Hindered', note: 'gets in the way (amber)' },
+  { id: 'helpful', label: 'Helpful', note: 'chosen or good to have (blue)' },
+  { id: 'plain', label: 'Plain', note: 'neither (the card colour)' },
+]
+/** The standard conditions that hinder without anything the sheet works out (their text says how). */
+const HINDERS = new Set(['Charmed', 'Deafened', 'Exhaustion', 'Frightened'])
+/** A condition's tone: its own, else from what it does. */
+export function toneOf(d: ConditionDef): ConditionTone {
+  if (d.tone) return d.tone
+  if (d.incapacitating || d.id === 'Dying') return 'danger'
+  if (d.id === 'Concentrating' || d.attack === 'adv' || d.against === 'dis') return 'helpful'
+  if (d.attack || d.against || d.checks || d.saves || d.speed0 || HINDERS.has(d.id)) return 'hindered'
+  return 'plain'
 }
 
 /** The standard conditions: what each does, in a sentence (our own words), and what the sheet does with it. */
@@ -75,6 +96,7 @@ function cleanList(raw: unknown, fill = true): ConditionDef[] {
       ...(saves?.abilities.length ? { saves } : {}),
       ...(x.speed0 ? { speed0: true } : {}),
       ...(x.incapacitating ? { incapacitating: true } : {}),
+      ...(x.tone && CONDITION_TONES.some(t => t.id === x.tone) ? { tone: x.tone } : {}),
     })
   }
   if (fill) for (const id of FIXED_CONDITIONS) if (!seen.has(id)) out.push(...cleanList(STANDARD_RAW.filter(c => c.id === id), false))
@@ -110,6 +132,8 @@ export const conditionName = (id: string, who?: RulesFor) => byId(who).get(id)?.
 export const conditionText = (id: string, who?: RulesFor) => byId(who).get(id)?.text ?? ''
 /** Its picture's key (icons/conditions.ts), if it has one. */
 export const conditionIcon = (id: string, who?: RulesFor) => { const d = byId(who).get(id); return d?.icon ?? conditionKey(d?.name ?? id) ?? conditionKey(id) }
+/** Its tone (chips, the initiative strip); the tracker's Dying, which is no preset's condition, is danger. */
+export const conditionTone = (id: string, who?: RulesFor): ConditionTone => { const d = byId(who).get(id); return d ? toneOf(d) : id === 'Dying' ? 'danger' : 'plain' }
 /** Whether it incapacitates. */
 export const isIncapacitating = (id: string, who?: RulesFor) => !!byId(who).get(id)?.incapacitating
 /** The conditions a spell can cause, an effect makes immune to, a creature resists (ids, the default preset's). */

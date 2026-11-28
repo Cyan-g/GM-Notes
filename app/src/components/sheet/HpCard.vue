@@ -12,7 +12,7 @@ import { conHpPart, maxHpOf, saveBonus, setMaxHp } from '../../sheet'
 import { sheetOrBlank, sheetToEdit } from '../../sheetData'
 import { classesOf } from '../../model/classes'
 import { concentrationDc, signed } from '../../model/dnd'
-import { breakdown, concentrationAdv, deathSaveAdv, gearTotals } from '../../effects'
+import { breakdown, concentrationAdv, deathSaveAdv, gearTotals, partsDown } from '../../effects'
 import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../../conditions'
 import { parseHpInput } from '../../tracker'
 import { profFor, rule } from '../../rules'
@@ -96,13 +96,13 @@ const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(p
       <div class="cs-hp-row">
         <input v-flash="s.hp ?? maxHp" class="cs-hp-now" type="number" :value="s.hp ?? maxHp ?? ''" placeholder="now" :disabled="roShared" title="Current HP" @change="setHpNow" />
         <span class="muted">/</span>
-        <span :class="{ tip: hpParts.length, 'gear-mod': gt.maxHp.length }" :data-tip="breakdown(`${s.maxHp ?? 0} set`, hpParts)"><input v-flash="maxHp" type="number" :value="maxHp ?? ''" :placeholder="'max'" :disabled="ro || classes.length > 0" title="Maximum HP" @change="edit(x => setMaxHp(x, num($event)))" /></span>
+        <span :class="{ tip: hpParts.length, 'gear-mod': gt.maxHp.length, 'gear-down': partsDown(gt.maxHp) }" :data-tip="breakdown(`${s.maxHp ?? 0} set`, hpParts)"><input v-flash="maxHp" type="number" :value="maxHp ?? ''" :placeholder="'max'" :disabled="ro || classes.length > 0" title="Maximum HP" @change="edit(x => setMaxHp(x, num($event)))" /></span>
         <label class="cs-hp-temp"><span class="muted small">temp</span>
           <input v-flash="s.tempHp ?? 0" type="number" :value="s.tempHp ?? ''" placeholder="0" :disabled="roShared" title="Temporary HP" @change="editShared(x => x.tempHp = num($event) || undefined)" /></label>
       </div>
       <!-- no class yet: nothing to work max HP out from, so it's typed here (homebrew, other rulesets) until one is picked -->
       <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)">✎ Edit page</a>, or type a max HP here.</p>
-      <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /></div>
+      <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /><b v-if="s.tempHp" class="cs-hp-tempbar" :title="`${s.tempHp} temporary HP`" :style="{ width: Math.min(100 - Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)), Math.round(100 * s.tempHp / maxHp)) + '%' }" /></div>
     </div>
     <label class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />
       <!-- what the sheet knows the character resists or is immune to: said, the player halves it -->
@@ -112,8 +112,8 @@ const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(p
     <DeathSaves v-else-if="dying && !timer" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="nat20" />
     <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
       <span>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
-      <button type="button" class="chip-btn" @click="concDone(true)">Kept</button>
-      <button type="button" class="chip-btn" @click="concDone(false)">Lost</button>
+      <button type="button" class="chip-btn conc-kept" @click="concDone(true)">Kept</button>
+      <button type="button" class="chip-btn conc-lost" @click="concDone(false)">Lost</button>
     </div>
   </div>
 </template>

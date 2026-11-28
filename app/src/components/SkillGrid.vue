@@ -20,6 +20,8 @@ const props = defineProps<{
   bonusOf?: (name: string) => number
   /** Hover tips on a skill's bonus (what adds to it) on the sheet. */
   bonusTip?: (name: string) => string | undefined
+  /** Whether a skill's bonus is lowered (a penalty): drawn in the danger colour. */
+  bonusDown?: (name: string) => boolean
   /** Leave out the saving throw line (a choice that's about skills only, or a preset without saves). */
   noSaves?: boolean
   /** Leave out the skills (a preset without skills: checks are plain ability checks). */
@@ -64,7 +66,7 @@ const locked = computed(() => !props.frame)
                 :class="{ on: levelShown(sk.name) > 0, given: !!from?.(sk.name) && levelShown(sk.name) > 0, can: !!act(sk.name), [`sg-${frame?.mark?.(sk.name)}`]: !!frame?.mark?.(sk.name), off: !!frame && !act(sk.name) && !frame.mark?.(sk.name) }"
                 :aria-disabled="!act(sk.name)" :tabindex="act(sk.name) ? 0 : -1" :aria-pressed="levelShown(sk.name) > 0" :title="title(sk.name)" @click="act(sk.name)?.go()">
           <span class="cs-dot">{{ MARK[levelShown(sk.name)] ?? '○' }}</span>
-          <b v-flash="bonusShown(sk.name)" :class="{ 'gear-mod': !!bonusTip?.(sk.name), tip: !!bonusTip?.(sk.name) }" :data-tip="bonusTip?.(sk.name)">{{ signed(bonusShown(sk.name)) }}</b>
+          <b v-flash="bonusShown(sk.name)" :class="{ 'gear-mod': !!bonusTip?.(sk.name), 'gear-down': !!bonusDown?.(sk.name), tip: !!bonusTip?.(sk.name) }" :data-tip="bonusTip?.(sk.name)">{{ signed(bonusShown(sk.name)) }}</b>
           <span>{{ sk.name }}</span>
           <slot name="extra" :name="sk.name" />
           <small v-if="act(sk.name)?.gain" class="sg-then">→ {{ signed(bonusShown(sk.name) + act(sk.name)!.gain!) }}</small>

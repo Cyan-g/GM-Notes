@@ -17,6 +17,8 @@ import { totalLevel } from './model/classes'
 import { activeGear, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
 
 /** One contribution to a number: what it comes from and how much. */
+/** Whether what's added comes to less than nothing (a penalty: shown in the danger colour, not as a bonus). */
+export const partsDown = (parts?: readonly { n: number }[]) => !!parts?.length && parts.reduce((s, p) => s + (p.n || 0), 0) < 0
 export interface Part { label: string; n: number; when?: GearEffect['when']; /** Only with these base weapons (Weapon Mastery). */ weapons?: string[]; /** Only while one of these armor items is worn. */ armors?: Id[] }
 
 /** What an effect needs besides a number, in the editor. */

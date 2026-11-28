@@ -9,9 +9,9 @@
 .init-chip.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 600; transform: scale(1.04); margin: 0 .25rem; }
 .init-chip.sel { outline: 1px dashed var(--accent-2); }
 .init-chip.down:not(.party) { opacity: .65; text-decoration: line-through; }
-.init-chip.down.party { color: var(--accent); }
+.init-chip.down.party { color: var(--bad); }
 .init-num { font-weight: 700; color: var(--accent); min-width: 1.4em; text-align: right; }
-.init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--accent); }
+.init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--muted); }
 .init-cond .cond-gi { width: 13px; height: 13px; }
 .init-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
 .init-hp > span { display: block; height: 100%; background: #4f9a4a; }
@@ -50,6 +50,10 @@
  * the sheet's small bar (.cs-hp-bar). */
 .hp-fill, .cs-hp-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--good) 72%, #fff), var(--good)); transition: width .3s; }
 .cs-hp-bar i { position: static; }
+.cs-hp-bar { display: flex; }
+/* the sheet's temporary HP: hatched after the fill, as in the tracker */
+.cs-hp-tempbar { display: block; height: 100%;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--info) 75%, var(--panel)) 0 3px, color-mix(in srgb, var(--info) 40%, var(--panel)) 3px 6px); }
 :is(.hp-bar, .cs-hp-bar).bloodied :is(.hp-fill, i) { background: linear-gradient(180deg, color-mix(in srgb, var(--caution) 72%, #fff), var(--caution)); }
 :is(.hp-bar, .cs-hp-bar).down :is(.hp-fill, i) { background: var(--bad); }
 /* temporary HP: hatched in the theme's info colour, after the fill */
@@ -72,10 +76,17 @@
 
 /* conditions in effect as chips (rounds left inside), then the add menu */
 .conds { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .35rem; }
+/* A condition's chip in its tone (conditionList.ts toneOf; Ruleset → Conditions can set it): danger red, hindered
+   amber, helpful blue, plain the card's own; its picture in the same colour, in the initiative strip too. */
 .cond-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .2rem .1rem .45rem; border-radius: var(--r-pill); font-size: 13px;
-  background: var(--secret-bg); border: 1px solid var(--secret-line); color: var(--ink); }
+  --tone: var(--muted); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--tone) 50%, var(--line)); color: var(--ink); }
+.cond-chip.tone-danger { --tone: var(--bad); font-weight: 600; }
+.cond-chip.tone-hindered { --tone: var(--caution); }
+.cond-chip.tone-helpful { --tone: var(--info); }
 .cond-gi { width: 1.05em; height: 1.05em; vertical-align: -.15em; flex: none; }
-.cond-chip .cond-gi { width: 15px; height: 15px; color: var(--accent); }
+.cond-chip .cond-gi { width: 17px; height: 17px; color: var(--tone); }
+.cond-gi.tone-danger { color: var(--bad); } .cond-gi.tone-hindered { color: var(--caution); } .cond-gi.tone-helpful { color: var(--info); }
+.init-cond .cond-gi { width: 15px; height: 15px; }
 .cond-word { white-space: nowrap; }
 .cond-word .cond-gi { margin-right: .2em; color: var(--sb-line, var(--accent)); }
 .cond-rounds { width: 2.6em; height: 22px; padding: 0 .2em; font-size: 12px; text-align: center; border-radius: var(--r-pill); -moz-appearance: textfield; }
@@ -95,13 +106,20 @@
 .conc-check { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; padding: .3rem .5rem; border-radius: var(--r-md); font-size: 13px;
   background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .conc-check > span { margin-right: auto; }
-.death-saves { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; font-size: 13px; }
-.ds-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.ds-row { display: inline-flex; align-items: center; gap: .2rem; }
-.ds-row.ok { color: var(--good); } .ds-row.fail { color: var(--accent); }
-.ds-box { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; cursor: pointer; }
-.ds-box.on { background: currentColor; }
-.ds-fate.stable { color: var(--good); } .ds-fate.dead { color: var(--accent); }
+/* Kept / Lost: buttons to hit quickly, Lost in the danger colour */
+:is(.conc-check, .cs-conc-check) .chip-btn { min-height: 30px; padding: .15rem .9rem; font-size: 14px; }
+:is(.conc-check, .cs-conc-check) .conc-lost { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+/* death saves: at 0 HP they're what matters, so a tinted band; successes green, failures red, big enough to hit */
+.death-saves { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: .45rem; padding: .4rem .6rem; font-size: 14px;
+  border-radius: var(--r-md); background: color-mix(in srgb, var(--bad) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.ds-label { color: var(--ink-2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.ds-row { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.ds-row.ok { color: var(--good); } .ds-row.fail { color: var(--bad); }
+.ds-box { width: 21px; height: 21px; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; cursor: pointer; }
+.ds-box:disabled { opacity: 1; cursor: default; }
+.ds-row.ok .ds-box.on { background: var(--good); border-color: var(--good); }
+.ds-row.fail .ds-box.on { background: var(--bad); border-color: var(--bad); }
+.ds-fate.stable { color: var(--good); } .ds-fate.dead { color: var(--bad); }
 
 /* encounter: adding sits in each column; big while the side is empty, slim and quiet once there are fighters */
 .init-strip.empty { min-height: 48px; align-items: center; justify-content: center; border-style: dashed; box-shadow: none; }

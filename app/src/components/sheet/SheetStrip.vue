@@ -12,7 +12,7 @@ import { sheetOrBlank, sheetToEdit } from '../../sheetData'
 import { classText, classesOf, totalLevel } from '../../model/classes'
 import { get } from '../../store'
 import { signed } from '../../model/dnd'
-import { advOf, breakdown, gearTotals, sum, type Part } from '../../effects'
+import { advOf, breakdown, gearTotals, partsDown, sum, type Part } from '../../effects'
 import { abilitiesBeside, alignmentsFor, distanceBand, levelCap, profFor, rule } from '../../rules'
 import { isShared } from '../../sync'
 import AppIcon from '../AppIcon.vue'
@@ -53,7 +53,7 @@ function edit(fn: (s: CharacterSheet) => void) { if (ro.value) return; fn(sheetT
 
 <template>
   <div class="cs-strip">
-    <label v-if="!classes.length" class="cs-stat"><span>Level</span><input type="number" min="1" max="20" :value="pc.fields.level ?? ''" placeholder="1" disabled /></label>
+    <div v-if="!classes.length" class="cs-stat"><span>Level</span><b>{{ pc.fields.level ?? 1 }}</b></div>
     <div v-else class="cs-stat" :title="classLabel"><span>Level</span><b v-flash.neutral="level">{{ level }}</b>
       <button v-if="canLevelUp" type="button" class="chip-btn cs-levelup" :class="{ primary: levelReady }" :title="levelReady ? 'Enough XP for the next level' : 'Class, hit points, new features, choices, feat and spells'" @click="emit('levelup')">Level up</button></div>
     <div v-if="!noProf" class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
@@ -61,7 +61,7 @@ function edit(fn: (s: CharacterSheet) => void) { if (ro.value) return; fn(sheetT
     <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
     <div v-if="deity" class="cs-stat cs-deity" title="The deity worshipped (a relation: changed on the Edit page)"><span>Deity</span><EntryLink :id="deity" /></div>
     <div class="cs-stat cs-ac tip" :tabindex="ac.untrained.length ? 0 : undefined" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — ${untrainedText('armor', pc, ac.untrained)}` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b></div>
-    <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="speedOf(s)" :value="speedOf(s) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" disabled /><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
+    <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length, 'gear-down': partsDown(gt.speed) }">Speed</span><b v-flash="speedOf(s)" class="cs-speed">{{ speedOf(s) ?? ft(baseSpeed(s) ?? 30) }}</b><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
     <div v-if="beside" class="cs-stat tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative<template v-if="initAdv.tip"> <i class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i></template></span><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
     <label v-if="countsXp(pc)" class="cs-stat cs-xp" :title="xpNext ? `Level ${level + 1} at ${xpNext.toLocaleString()} XP` : 'Highest level'"><span>XP</span><input v-flash="s.xp ?? 0" type="number" min="0" :value="s.xp ?? ''" placeholder="0" :disabled="ro" @change="edit(x => x.xp = num($event) || undefined)" /><small v-if="xpNext" class="muted">/ {{ xpNext.toLocaleString() }}</small></label>
     <label v-if="rule('inspiration', pc) === 'luck'" class="cs-stat cs-luck" title="Luck tokens: spend one to reroll any roll you just made"><span>Luck tokens<small v-if="(s.luck ?? 0) > 1 && rule('luckMax', pc) === 'one'" class="warn-text" title="The Ruleset allows one luck token at a time"> · 1 at a time</small></span><input v-flash="s.luck ?? 0" type="number" min="0" :value="s.luck ?? 0" :disabled="ro" @change="edit(x => x.luck = num($event) || undefined)" /></label>

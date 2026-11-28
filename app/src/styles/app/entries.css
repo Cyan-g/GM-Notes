@@ -13,8 +13,9 @@
 .npc-add { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .npc-add .chip-btn { font-size: 13px; }
 .body-sections { margin-top: .5rem; }
-.seg button.att-friendly.on, .badge.att-friendly { background: #3d7a4a; border-color: #3d7a4a; color: #fff; }
-.seg button.att-hostile.on, .badge.att-hostile { background: #9b2c2c; border-color: #9b2c2c; color: #fff; }
+/* an NPC's attitude in the theme's own good and bad colours (tinted, so the text stays the ink) */
+.seg button.att-friendly.on, .badge.att-friendly { background: color-mix(in srgb, var(--good) 22%, var(--panel)); border-color: var(--good); color: var(--ink); }
+.seg button.att-hostile.on, .badge.att-hostile { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); border-color: var(--bad); color: var(--ink); }
 .seg button.att-indifferent.on, .badge.att-indifferent { background: var(--ink-2); border-color: var(--ink-2); color: var(--bg); }
 .npc-status-badge { border: 1px solid var(--line); }
 .npc-status-badge.st-dead, .npc-status-badge.st-undead { background: #2b2b2b; color: #ddd; border-color: #555; }

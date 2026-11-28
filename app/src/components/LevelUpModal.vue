@@ -260,7 +260,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
       <header class="modal-head">
         <h2>{{ phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}` }}</h2>
         <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+        <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
       </header>
 
       <template v-if="phase === 'choices'">

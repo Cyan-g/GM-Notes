@@ -33,7 +33,7 @@ function leaveCampaign(pc: Entry) {
         <li v-for="pc in myInCampaign" :key="pc.id"><EntryLink :id="pc.id" icon /> <button type="button" class="link-btn small" title="Your DM keeps the last version, marked as no longer shared" @click="leaveCampaign(pc)">Take out</button></li>
       </ul>
       <!-- every own character not in it yet (one the DM took out comes back the same way) -->
-      <button v-for="pc in notInCampaign" :key="pc.id" type="button" class="chip-btn join-btn" @click="joinCampaign(pc)">＋ Put {{ pc.name }} in this campaign</button>
+      <button v-for="pc in notInCampaign" :key="pc.id" type="button" class="chip-btn join-btn" @click="joinCampaign(pc)"><Ico n="plus" /> Put {{ pc.name }} in this campaign</button>
       <p v-if="!myInCampaign.length && !notInCampaign.length" class="small muted">Make a character first (Character menu), then put it in here.</p>
     </section>
 </template>

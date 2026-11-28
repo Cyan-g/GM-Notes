@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Bring in an exported entry or world: shows what's new, what it updates and what's already the same, then imports.
+import { errorText } from '../errors'
+import { dayText } from '../dates'
 import { withProgress } from '../progress'
 import TypeIcon from './TypeIcon.vue'
 import { computed, ref } from 'vue'
@@ -12,7 +14,7 @@ import { desktop } from '../storage/desktop'
 
 const plan = defineModel<ImportPlan | null>({ required: true })
 const busy = ref(false), error = ref('')
-const when = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleDateString() }
+const when = (iso: string) => dayText(iso)
 const main = computed(() => plan.value?.items.find(i => i.entry.id === plan.value?.main))
 const of = (s: ImportItem['status']) => plan.value?.items.filter(i => i.status === s) ?? []
 /** Per type: how many are new, changed and the same. */
@@ -37,7 +39,7 @@ async function run() {
     if (copy) await desktop?.worlds.copyDone(copy)
     plan.value = null
     go(id ? hrefEntry(id) : '#/')
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
   finally { busy.value = false }
 }
 const close = () => { plan.value = null }
@@ -49,9 +51,11 @@ const { requestClose } = useDialog(dlg, () => { close() })
 <template>
   <div v-if="plan" class="qs-backdrop" @mousedown.self="requestClose">
     <form ref="dlg" class="qs transfer" @submit.prevent="run">
-      <h3 v-if="main">Import <TypeIcon :type="main.entry.type" /> {{ main.entry.name }}</h3>
-      <h3 v-else-if="plan.presets">Import the rule preset{{ plan.bundle.presets!.length > 1 ? 's' : '' }} {{ plan.bundle.presets!.map(p => `“${p.name}”`).join(', ') }}</h3>
-      <h3 v-else>Import the world “{{ plan.from }}”</h3>
+      <header class="modal-head">
+        <h2 v-if="main">Import <TypeIcon :type="main.entry.type" /> {{ main.entry.name }}</h2>
+        <h2 v-else-if="plan.presets">Import the rule preset{{ plan.bundle.presets!.length > 1 ? 's' : '' }} {{ plan.bundle.presets!.map(p => `“${p.name}”`).join(', ') }}</h2>
+        <h2 v-else>Import the world “{{ plan.from }}”</h2>
+        <span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <p v-if="plan.presets" class="muted small">From “{{ plan.from }}”<template v-if="when(plan.exported)">, exported {{ when(plan.exported) }}</template>.
         Matched by id only: entries this world already has stay as they are unless you tick them below; the rest are added.</p>
       <p v-else class="muted small">From “{{ plan.from }}”<template v-if="when(plan.exported)">, exported {{ when(plan.exported) }}</template>.

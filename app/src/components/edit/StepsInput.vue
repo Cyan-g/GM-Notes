@@ -26,9 +26,9 @@ const words = computed(() => rows.value.map(([l, v]) => `${v} at level ${l}`).jo
       <label class="small">Lv <input type="number" min="1" max="20" class="steps-lv" :value="r[0]" :aria-label="`${label ?? 'Value'}: level`" @change="setLevel(i, ($event.target as HTMLInputElement).value)" /></label>
       <span class="muted">→</span>
       <input :type="numeric ? 'number' : 'text'" class="steps-val" :value="r[1]" :placeholder="placeholder" :aria-label="`${label ?? 'Value'} from level ${r[0]}`" @change="setValue(i, ($event.target as HTMLInputElement).value)" />
-      <button type="button" class="link-btn" title="Remove this level" @click="remove(i)">×</button>
+      <button type="button" class="link-btn" title="Remove this level" @click="remove(i)"><Ico n="close" /></button>
     </div>
-    <button type="button" class="chip-btn" @click="add">+ Level</button>
+    <button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Level</button>
     <span v-if="rows.length" class="muted small steps-words">{{ words }}</span>
   </div>
 </template>

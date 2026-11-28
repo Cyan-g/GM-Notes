@@ -134,6 +134,10 @@ export function tokens(c: ThemeColors): Record<string, string> {
     '--ink-2': mix(c.ink, c.bg, 0.25),
     '--muted': muted,
     '--line': mix(c.bg, c.ink, dark ? 0.16 : 0.13),
+    // the edge of something to click or type in (inputs, selects, secondary buttons, switches): 3:1 on the panels
+    '--line-strong': readable(mix(c.bg, c.ink, dark ? 0.3 : 0.28), [c.panel, panel2], c.ink, 3),
+    // the keyboard focus ring: the accent, or the ink where the accent is too faint on the panel
+    '--focus': contrast(c.accent, c.panel) >= 3 ? c.accent : readable(c.accent, [c.panel], c.ink, 3),
     '--accent': c.accent,
     '--accent-2': dark ? mix(c.accent, '#ffffff', 0.2) : mix(c.accent, c.bg, 0.22),
     '--on-accent': onAccent,

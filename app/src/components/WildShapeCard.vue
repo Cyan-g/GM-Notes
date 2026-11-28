@@ -67,7 +67,7 @@ function back() { if (!ro.value) editSheet(props.pc, x => returnToForm(x)) }
         <span v-for="e in forms" :key="e.id" class="ws-form" :class="{ unfit: unfit(e, rules) }" :title="unfit(e, rules) ? `Not a form at this level: ${unfit(e, rules)}` : ''">
           <EntryLink :id="e.id" /> <span class="muted small">CR {{ crOf(e) ?? '?' }}</span>
           <button type="button" class="chip-btn" :disabled="ro || !uses.left || !!unfit(e, rules)" :title="uses.left ? `Shift into ${e.name}: a use, and ${lvl} temporary HP` : 'No use left: back on a long rest (one on a short rest)'" @click="go(e.id)">Shift</button>
-          <button type="button" class="x" :disabled="ro" title="Forget this form" @click="remove(e.id)">×</button>
+          <button type="button" class="x" :disabled="ro" title="Forget this form" @click="remove(e.id)"><Ico n="close" /></button>
         </span>
         <EntryPicker v-if="!ro && forms.length < rules.count" add :types="['creature']" :only="offer" no-create placeholder="＋ Add a form…" @pick="add" />
       </div>

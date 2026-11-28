@@ -108,6 +108,6 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
       <li v-for="s in subclasses" :key="s.id"><EntryLink :id="s.id" icon /> <span class="muted small">features at level {{ [...new Set(traitsOf(s).map(t => t.level ?? 1))].sort((x, y) => x - y).join(', ') || '—' }}</span></li>
     </ul>
     <p v-else class="muted small">No {{ term('subclass', who, 'plural') }} for {{ e.name }} yet.</p>
-    <button v-if="canAdd" type="button" class="chip-btn" @click="newBlankEntry('subclass', { class: cls, ...(e.fields.presets?.length ? { presets: [...e.fields.presets] } : {}) })">＋ {{ term('subclass', who) }}</button>
+    <button v-if="canAdd" type="button" class="chip-btn" @click="newBlankEntry('subclass', { class: cls, ...(e.fields.presets?.length ? { presets: [...e.fields.presets] } : {}) })"><Ico n="plus" /> {{ term('subclass', who) }}</button>
   </section>
 </template>

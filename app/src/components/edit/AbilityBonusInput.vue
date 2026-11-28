@@ -47,7 +47,7 @@ const text = computed(() => abilityBonusText(model.value))
           <span class="chip-toggles" :title="p.among?.length ? 'Only from these' : 'From any score (pick some to narrow it)'">
             <button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: p.among?.includes(a) }" :aria-pressed="!!(p.among?.includes(a))" @click="toggleAmong(side, i, a)">{{ ABILITY_UPPER[a] }}</button>
           </span>
-          <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)">×</button>
+          <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)"><Ico n="close" /></button>
         </div>
         <button type="button" class="chip-btn" @click="addPick(side)">{{ side === 'pick' ? '+ Pick' : '+ Alternative pick' }}</button>
       </div>

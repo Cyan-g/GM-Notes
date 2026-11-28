@@ -20,7 +20,7 @@ const remove = (id: string) => emit('change', props.values.filter(v => v !== id)
 <template>
   <div class="choice-list">
     <span v-for="o in chosen" :key="o.id" class="chip" :class="{ tip: 'note' in o && o.note }" :data-tip="'note' in o ? o.note : undefined">
-      {{ o.label }}<button type="button" class="link-btn" :title="`Remove ${o.label}`" @click="remove(o.id)">×</button>
+      {{ o.label }}<button type="button" class="link-btn" :title="`Remove ${o.label}`" @click="remove(o.id)"><Ico n="close" /></button>
     </span>
     <Dropdown v-if="left.length" class="choice-add" :aria-label="placeholder ?? 'Add…'" @change="add">
       <option value="">{{ placeholder ?? 'Add…' }}</option>

@@ -46,8 +46,8 @@ const preview = (r: SpellRoll) => [rollText(props.spell, r), growthText(props.sp
           <option value="">any type</option>
           <option v-for="t in damageTypes" :key="t.id" :value="t.id">{{ t.label }}</option>
         </Dropdown>
-        <label class="check-chip small effect-check" title="Plus the caster's spellcasting ability modifier"><input type="checkbox" :checked="!!r.mod" @change="put(i, { mod: ($event.target as HTMLInputElement).checked })" /> + spellcasting modifier</label>
-        <button type="button" class="link-btn roll-x" title="Remove this roll" @click="remove(i)">×</button>
+        <label class="check-chip small effect-check" title="Plus the caster's spellcasting ability modifier"><input type="checkbox" role="switch" :checked="!!r.mod" @change="put(i, { mod: ($event.target as HTMLInputElement).checked })" /> + spellcasting modifier</label>
+        <button type="button" class="link-btn roll-x" title="Remove this roll" @click="remove(i)"><Ico n="close" /></button>
       </div>
       <div class="roll-line small">
         <template v-if="cantrip || r.cantrip || (r.beams && !lvl)">
@@ -76,6 +76,6 @@ const preview = (r: SpellRoll) => [rollText(props.spell, r), growthText(props.sp
       </div>
       <div class="muted small roll-preview">Reads: <b>{{ preview(r) }}</b></div>
     </div>
-    <button type="button" class="chip-btn" @click="add">+ Roll</button>
+    <button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Roll</button>
   </div>
 </template>

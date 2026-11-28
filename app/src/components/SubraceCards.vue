@@ -50,6 +50,6 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
       <span v-else-if="!picks(s)" class="muted small">Only the {{ race.name }}'s traits.</span>
     </div>
     <p v-if="!subs.length" class="muted small">No subraces of {{ race.name }}.</p>
-    <button v-if="canAdd" type="button" class="chip-btn" @click="newBlankEntry('race', { parent: race.id })">＋ Subrace</button>
+    <button v-if="canAdd" type="button" class="chip-btn" @click="newBlankEntry('race', { parent: race.id })"><Ico n="plus" /> Subrace</button>
   </div>
 </template>

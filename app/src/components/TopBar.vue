@@ -76,7 +76,14 @@ function outside(ev: PointerEvent) {
   if (!(ev.target as Element).closest?.('.menubar, .menu-panel')) close()
 }
 const onKey = (ev: KeyboardEvent) => {
-  if (ev.key !== 'Escape' || open.value == null) return
+  if (ev.key !== 'Escape') return
+  // the worlds panel under the title closes first, back to its button
+  if (worldsOpen.value) {
+    ev.stopPropagation(); worldsOpen.value = false
+    brandBox.value?.querySelector<HTMLElement>('.brand')?.focus()
+    return
+  }
+  if (open.value == null) return
   ev.stopPropagation()
   const i = open.value, inside = !!(document.activeElement as HTMLElement | null)?.closest?.('.menu-panel')
   close()
@@ -96,7 +103,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
   <header class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <span class="brand-caret">▾</span></button>
+      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -116,13 +123,13 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
     <div class="bar-tools">
       <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd>Ctrl K</kbd></button>
-      <button class="new-btn" title="New entry" @click="newEntry()">＋</button>
+      <button class="new-btn" title="New entry" @click="newEntry()"><Ico n="plus" /></button>
       <span class="save-status" :class="{ err: !!state.error }">
         <template v-if="state.readOnly"><span :title="state.readOnly"><AppIcon ui="padlock" /> Not saving</span></template>
         <template v-else-if="state.error"><AppIcon ui="warning" /> Not saved <button class="link-btn" :title="state.error" @click="save()">Retry</button></template>
         <template v-else-if="state.saving">Saving…</template>
         <template v-else-if="state.dirty">Unsaved…</template>
-        <template v-else-if="state.savedAt">✓ Saved</template>
+        <template v-else-if="state.savedAt"><Ico n="done" /> Saved</template>
       </span>
       <SyncChip />
       <SessionButton />

@@ -24,7 +24,7 @@
 .dev-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 .dev-dot.connected { background: var(--good); }
 .dev-dot.connecting { background: color-mix(in srgb, var(--accent) 60%, var(--muted)); }
-.dev-pairing { padding: .6rem .8rem; border: 1px dashed var(--accent); border-radius: 10px; }
+.dev-pairing { padding: .6rem .8rem; border: 1px dashed var(--accent); border-radius: var(--r-lg); }
 .dev-code { font: 700 var(--fs-h1) ui-monospace, Consolas, monospace; letter-spacing: .12em; margin: .3rem 0; user-select: all; color: var(--accent); }
 .dev-join label { display: flex; align-items: center; gap: .4rem; margin: .25rem 0; }
 .dev-found { display: flex; flex-direction: column; }
@@ -34,7 +34,7 @@
 .sync-label { overflow: hidden; text-overflow: ellipsis; }
 .sync-chip.live { color: var(--ink); border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
 .sync-chip.err { border-color: var(--accent); }
-.sync-notice { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100vw - 32px)); padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
+.sync-notice { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100vw - 32px)); padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-lg); box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
 .sync-notice p { margin: 0 0 .3rem; }
 .sync-notice ul { margin: 0 0 .5rem; padding-left: 1.1rem; }
 
@@ -43,7 +43,7 @@
 .sg-grid { display: grid; gap: .8rem; align-items: start; }
 .sg-col { font: 600 var(--fs-body) var(--sans); color: var(--accent); }
 .sg-row { display: flex; flex-direction: column; font: 600 var(--fs-body) var(--sans); padding-top: .6rem; }
-.sg-cell { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; border-radius: 10px; min-width: 0; }
+.sg-cell { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; border-radius: var(--r-lg); min-width: 0; }
 .sg-card { display: flex; flex-direction: column; gap: .5rem; }
 .sg-card .md h2 { margin: 0; }
 .sg-card .tabs { margin-bottom: 0; }
@@ -62,9 +62,9 @@
    The same text, height, arrow and open list everywhere; `compact` for dense rows. The list is drawn by the page
    (customizable select) in Plain too, so it matches the search pickers' lists; the styles add their touches
    (styles/base.css: field and picker). styles/selects.ts keeps each one as wide as its longest option. */
-select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 var(--fs-list)/1.35 var(--sans); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
+select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 var(--fs-list)/1.35 var(--sans); min-height: var(--ctl-h); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
 select.dd.compact { font-size: var(--fs-small); padding: .2em .4em .2em .5em; border-radius: var(--r-sm); }
-select.dd::picker-icon { color: var(--muted); font-size: .8em; transition: rotate .15s; }
+select.dd::picker-icon { content: ''; width: .8em; height: .8em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); transition: rotate .15s; }
 select.dd:open::picker-icon { rotate: 180deg; }
 select.dd:disabled { cursor: default; }
 select.dd::picker(select) {
@@ -90,8 +90,8 @@ select.dd option:is(:hover, :focus-visible)::before {
 
 /* ---------- the search pickers (EntryPicker): typed into, but they look like the dropdown ---------- */
 .picker-value, .picker input { font: 400 var(--fs-list)/1.35 var(--sans); }
-.picker-value { display: inline-flex; align-items: center; gap: .4em; }
-.picker-value::after { content: '▾'; margin-left: auto; padding-left: .4em; color: var(--muted); font-size: .8em; }
+.picker-value { display: inline-flex; align-items: center; gap: .4em; min-height: var(--ctl-h); }
+.picker-value::after { content: ''; flex: none; width: .8em; height: .8em; margin-left: auto; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); }
 .picker-list li { font-size: var(--fs-ui); }
 
 /* ---------- an entry's Edit button with its menu (EntryHeader): level up, history, export, copy to ---------- */

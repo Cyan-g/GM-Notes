@@ -51,7 +51,7 @@
 }
 
 /* ---------- scroller: dialogs and tables (they scroll, so no ornaments over them) ---------- */
-:where(.fx[data-fx]) :where(.modal, .table-wrap, .theme-panel) {
+:where(.fx[data-fx]) :where(.modal, .qs.transfer, .qs.new-entry, .table-wrap, .theme-panel) {
   border-color: var(--fx-scroller-edge); outline: var(--fx-frame-outline, none); outline-offset: var(--fx-frame-outline-offset, 0);
 }
 
@@ -65,12 +65,12 @@
 .fx[data-fx] .md hr { margin: var(--fx-hr-margin, 1.5rem 0); opacity: var(--fx-hr-opacity, 1); }
 
 /* ---------- field: text fields, dropdowns, text areas ---------- */
-:where(.fx[data-fx]) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) {
+:where(.fx[data-fx]) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea, .picker-value) {
   border-color: transparent; border-bottom: var(--fx-field-line); border-radius: var(--fx-field-radius); background: var(--fx-field-paint);
   box-shadow: var(--fx-field-shadow, none); clip-path: var(--fx-field-clip, none);
 }
 :where(.fx[data-fx]) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea):focus {
-  outline: none; border-bottom: var(--fx-field-focus-line); box-shadow: var(--fx-field-focus-shadow, none);
+  border-bottom: var(--fx-field-focus-line); box-shadow: var(--fx-field-focus-shadow, none);
 }
 
 /* ---------- hp: HP bars in the tracker and on the sheet ---------- */
@@ -93,25 +93,25 @@
 }
 
 /* ---------- check: checkboxes (not the switches in the settings menu) ---------- */
-:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input) {
+:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input, .check-chip input) {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; margin: 0 .2em; padding: 0; cursor: pointer;
   width: var(--fx-check-size); height: var(--fx-check-size); vertical-align: var(--fx-check-lift);
   border: var(--fx-check-border, none); border-radius: var(--fx-check-radius); background: var(--fx-check-paint); box-shadow: var(--fx-check-shadow, none);
 }
 /* the tick: drawn by the style (a lozenge, a slash), shown when checked */
-:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input)::after {
+:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input, .check-chip input)::after {
   content: var(--fx-tick, none); width: var(--fx-tick-width, 0); height: var(--fx-tick-height, 0); background: var(--fx-tick-paint, none);
   clip-path: var(--fx-tick-clip, none); transform: var(--fx-tick-off, scale(0)); transition: transform .12s;
 }
-:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input):checked {
+:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input, .check-chip input):checked {
   background: var(--fx-check-on-paint, var(--fx-check-paint)); border-color: var(--fx-check-on-edge, transparent); box-shadow: var(--fx-check-on-shadow, var(--fx-check-shadow, none));
 }
-:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input):checked::after { transform: var(--fx-tick-on, scale(1)); }
-:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input):focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
+:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input, .check-chip input):checked::after { transform: var(--fx-tick-on, scale(1)); }
+:where(.fx[data-fx]) input[type=checkbox]:not(.settings-switch input, .check-chip input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :where(.fx[data-fx]) input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 
 /* ---------- panel and row: menus, pick lists, the search box, link previews; the row under the mouse ---------- */
-:where(.fx[data-fx]) :where(.menu-panel, .settings-list, .picker-list, .qs, .link-preview) {
+:where(.fx[data-fx]) :where(.menu-panel, .settings-list, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) {
   border-color: var(--fx-panel-edge); border-radius: var(--fx-panel-radius); outline: var(--fx-panel-outline, none); outline-offset: var(--fx-panel-outline-offset, 0);
 }
 :where(.fx[data-fx]) :where(.menu-row, .settings-list button, .picker-list li, .qs li) { position: relative; }

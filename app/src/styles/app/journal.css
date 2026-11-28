@@ -32,7 +32,7 @@
 .jleft { border-radius: 10px 0 0 10px; box-shadow: inset -22px 0 26px -22px rgb(0 0 0 / .3); }
 .jright { border-radius: 0 10px 10px 0; box-shadow: inset 22px 0 26px -22px rgb(0 0 0 / .3); }
 /* one page at a time: the page scrolls as a whole, its facts above its notes */
-.book.single .spread { display: block; overflow-y: auto; border-radius: 10px; background: var(--page); }
+.book.single .spread { display: block; overflow-y: auto; border-radius: var(--r-lg); background: var(--page); }
 .book.single .jpage, .book.single .jbody { overflow: visible; border-radius: 0; box-shadow: none; }
 .book.single .jfoot { text-align: center; padding: .3rem 0 .7rem; }
 .jpage-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }

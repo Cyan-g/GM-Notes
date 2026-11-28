@@ -33,13 +33,13 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
       <span class="lt-name"><b>{{ l.name }}</b><template v-if="l.who"> · {{ l.who }}</template><template v-if="l.endsAt == null"> (snuffed)</template></span>
       <span class="lt-clock">{{ clock(lightLeft(l, now)) }}</span>
       <button v-if="l.endsAt != null" type="button" class="link-btn small" title="Snuff it: the time stops" @click="pauseLight(l.id)">❚❚</button>
-      <button v-else type="button" class="link-btn small" title="Light it again" @click="resumeLight(l.id)">▶</button>
-      <button type="button" class="link-btn x" title="Take it away" @click="removeLight(l.id)">✕</button>
+      <button v-else type="button" class="link-btn small" title="Light it again" @click="resumeLight(l.id)"><Ico n="play" /></button>
+      <button type="button" class="link-btn x" title="Take it away" @click="removeLight(l.id)"><Ico n="close" /></button>
       <i class="lt-burn" :style="{ width: pct(l, lightLeft(l, now)) + '%' }" />
     </span>
     <span v-if="spent.length" class="lt-chip out" :title="spent.map(l => l.name + (l.who ? ` (${l.who})` : '')).join(', ') + ': burnt out'">
       {{ spent.length === 1 ? `${spent[0].name}${spent[0].who ? ' · ' + spent[0].who : ''} out` : `${spent.length} lights out` }}
-      <button type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent">✕</button>
+      <button type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent"><Ico n="close" /></button>
     </span>
     <template v-if="adding">
       <select v-model="name" aria-label="Kind of light" @change="minutes = KINDS.find(k => k.name === name)?.minutes ?? minutes"><option v-for="k in KINDS" :key="k.name" :value="k.name">{{ k.name }}</option></select>
@@ -49,6 +49,6 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
       <button type="button" class="chip-btn primary" @click="add">Light it</button>
       <button type="button" class="link-btn small" @click="adding = false">Cancel</button>
     </template>
-    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="adding = true">＋ Light</button>
+    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="adding = true"><Ico n="plus" /> Light</button>
   </div>
 </template>

@@ -3,6 +3,8 @@
 // device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
 // device…), which then gets a copy of the world.
+import { errorText } from '../errors'
+import { agoText } from '../dates'
 import { ask } from '../ask'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -34,13 +36,12 @@ const left = computed(() => {
 })
 function ago(iso: string | null) {
   if (!iso) return 'not yet'
-  const m = Math.round((now.value - Date.parse(iso)) / 60000)
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString()
+  return agoText(iso, now.value)
 }
 const STATE = { connected: 'connected', connecting: 'looking…', away: 'not reachable' } as const
 async function run(job: () => Promise<unknown>) {
   error.value = ''
-  try { await job() } catch (e) { error.value = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') }
+  try { await job() } catch (e) { error.value = errorText(e) }
 }
 const rename = () => run(() => setDeviceName(name.value))
 const pair = () => run(startPairing)
@@ -54,7 +55,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
         <header class="modal-head">
           <h2>My devices</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins, and the other one is kept in the entry's History.</p>
 

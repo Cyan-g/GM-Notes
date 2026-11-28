@@ -70,8 +70,8 @@ const locked = computed(() => !props.frame)
           <span>{{ sk.name }}</span>
           <slot name="extra" :name="sk.name" />
           <small v-if="act(sk.name)?.gain" class="sg-then">→ {{ signed(bonusShown(sk.name) + act(sk.name)!.gain!) }}</small>
-          <small v-else-if="frame?.mark?.(sk.name) === 'back'" class="sg-then">↺</small>
-          <small v-else-if="frame?.mark?.(sk.name) === 'selected'" class="sg-then">⇄</small>
+          <small v-else-if="frame?.mark?.(sk.name) === 'back'" class="sg-then"><Ico n="undo" /></small>
+          <small v-else-if="frame?.mark?.(sk.name) === 'selected'" class="sg-then"><Ico n="swap" /></small>
         </button>
         <p v-if="!skillsOf(a.key).length" class="cs-noskill">no skills</p>
       </div>

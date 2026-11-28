@@ -1,5 +1,6 @@
 // Table columns and filters by key, shared by type lists and dashboards.
 // A key is a schema field ("level", "value") or a computed value starting with "@".
+import { dateTimeText } from './dates'
 import type { AbilityBonus, Entry, EntryType, RelationKind, WorldDate } from './model/types'
 import { craftingMinutes, craftingTime, recipeCost } from './crafting'
 import { SCHEMA, TYPES, byKey, type FieldDef } from './model/schema'
@@ -120,7 +121,7 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@languages': { label: 'Languages', value: e => (e.type === 'pc' ? partyLine(e).languages.join(', ') : ''), sort: e => (e.type === 'pc' ? partyLine(e).languages.length : 0), kind: 'text' },
   // an NPC's status with its date ("Dead since 86 AC"); the living show nothing
   '@status': { label: 'Status', value: e => statusText(e), sort: e => statusText(e).toLowerCase() || '~', kind: 'text' },
-  '@updated': { label: 'Last edited', value: e => new Date(e.updated).toLocaleString(), sort: e => -Date.parse(e.updated), kind: 'text' },
+  '@updated': { label: 'Last edited', value: e => dateTimeText(e.updated), sort: e => -Date.parse(e.updated), kind: 'text' },
 }
 
 export function column(key: string, type?: EntryType): Col {

@@ -12,10 +12,11 @@ import { startConditionSync } from './conditions'
 import { startDeviceSync } from './devicesync/devices'
 import { startSelectSizing } from './styles/selects'
 import { vFlash } from './flash'
+import Ico from './components/Ico.vue'
 
 startTheme()
 startConditionSync()
 startDeviceSync()
 startSelectSizing()
 
-createApp(App).directive('flash', vFlash).mount('#app')
+createApp(App).directive('flash', vFlash).component('Ico', Ico).mount('#app')

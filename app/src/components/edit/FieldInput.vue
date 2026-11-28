@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayText } from '../../dates'
 import { forPreset } from '../../rules'
 import LinkTextarea from './LinkTextarea.vue'
 import { campaignColor } from '../../sessions'
@@ -86,7 +87,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <!-- the session's real-world date: typed, or today's with one click -->
   <span v-if="def.kind === 'text' && def.key === 'playedOn'" class="played-on">
     <input :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
-    <button type="button" class="link-btn small" title="Today's date" @click="value = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })">Today</button>
+    <button type="button" class="link-btn small" title="Today's date" @click="value = dayText(new Date())">Today</button>
   </span>
   <!-- a campaign's colour on the calendar: picked; empty, it's one of the palette's -->
   <span v-else-if="def.kind === 'text' && def.key === 'color' && entry.type === 'campaign'" class="color-field">
@@ -98,7 +99,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <LinkTextarea v-else-if="def.kind === 'longtext'" rows="3" :value="value ?? ''" @input="value = ($event.target as HTMLTextAreaElement).value" />
   <input v-else-if="def.kind === 'number'" type="number" :value="value ?? ''" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
   <input v-else-if="def.kind === 'weight'" type="number" step="0.1" min="0" :value="value ?? ''" placeholder="lb" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
-  <label v-else-if="def.kind === 'bool'" class="check-chip"><input type="checkbox" :checked="!!value" @change="value = ($event.target as HTMLInputElement).checked || undefined" /> {{ def.label }}</label>
+  <label v-else-if="def.kind === 'bool'" class="check-chip"><input type="checkbox" role="switch" :checked="!!value" @change="value = ($event.target as HTMLInputElement).checked || undefined" /> {{ def.label }}</label>
   <Dropdown v-else-if="def.kind === 'select'" :value="value ?? ''" @change="value = ($event.target as HTMLSelectElement).value">
     <option value="">{{ fromParent ? `— (${fromParent})` : '—' }}</option>
     <option v-for="o in selectOptions" :key="o.id" :value="o.id">{{ o.label }}</option>

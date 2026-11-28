@@ -108,7 +108,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
                 <td class="num wb-owned"><input type="number" min="0" :value="owned(e.id)" :aria-label="`${e.name} in the inventory`" @change="setOwned(e.id, ($event.target as HTMLInputElement).value)" /></td>
                 <td class="wb-actions">
                   <button class="chip-btn" :disabled="!canCraft(e)" :title="!canCraft(e) ? 'Not enough ingredients' : proficient(e) ? 'Use the ingredients from the pouch' : 'Not proficient with the tool: asks before crafting anyway'" @click="craft(e)">Craft</button>
-                  <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)">✕</button>
+                  <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)"><Ico n="close" /></button>
                 </td>
               </tr>
             </tbody>
@@ -140,7 +140,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
               <span class="wb-qty">
                 <button class="link-btn" title="Take one out" @click="addTo('pouch', r.item, -1)">−</button>
                 <input v-flash="r.qty" type="number" min="0" :value="r.qty" @change="setQty('pouch', r.item, ($event.target as HTMLInputElement).value)" />
-                <button class="link-btn" title="Add one" @click="addTo('pouch', r.item, 1)">＋</button>
+                <button class="link-btn" title="Add one" @click="addTo('pouch', r.item, 1)"><Ico n="plus" /></button>
               </span>
             </li>
           </ul>

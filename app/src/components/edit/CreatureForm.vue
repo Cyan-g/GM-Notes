@@ -341,7 +341,7 @@ import { conditionIds, conditionName } from '../../conditionList'
               <span>{{ m }}</span>
               <input type="number" step="5" min="0" :value="speed.out[m]?.n ?? ''" @change="setSpeed(m, { n: num(val($event)) })" />
             </label>
-            <button v-if="speed.out.fly" type="button" class="chip-toggle" :class="{ on: hover }" :aria-pressed="!!(hover)" @click="toggleHover">hover</button>
+            <label v-if="speed.out.fly" class="check-chip small"><input type="checkbox" role="switch" :checked="hover" @change="toggleHover" />hover</label>
           </div>
           <TokenField v-if="speed.rest.length" :model-value="speed.rest.join(', ')" placeholder="Other…" @update:model-value="v => setRest('speed', v)" />
         </div>
@@ -369,7 +369,7 @@ import { conditionIds, conditionName } from '../../conditionList'
           <template v-for="(ab, s) in SKILLS" :key="s">
             <span v-if="skillOn(s)" class="cf-skill on chip" :title="`${s} (${ab.toUpperCase()})`">{{ s }}
               <input type="number" :value="skillOn(s)!.n ?? ''" :placeholder="signedText(skillSuggest(s))" :aria-label="`${s} bonus`" @change="setSkillBonus(s, val($event))" />
-              <button type="button" class="link-btn" :title="`Remove ${s}`" @click="toggleSkill(s)">×</button>
+              <button type="button" class="link-btn" :title="`Remove ${s}`" @click="toggleSkill(s)"><Ico n="close" /></button>
             </span>
           </template>
           <SuggestInput class="cf-skill-add" :options="Object.keys(SKILLS).filter(s => !skillOn(s))" placeholder="Add a skill…" @change="addSkill" />
@@ -429,8 +429,8 @@ import { conditionIds, conditionName } from '../../conditionList'
           <input class="cf-feat-name" :value="f.name" placeholder="Name" @change="setFeat(i, { name: val($event) })" />
           <button type="button" class="link-btn" title="Move up" :disabled="i === 0" @click="moveFeat(i, -1)">↑</button>
           <button type="button" class="link-btn" title="Move down" :disabled="i === feats(tab).length - 1" @click="moveFeat(i, 1)">↓</button>
-          <button v-if="ATTACK_TABS.includes(tab)" type="button" class="chip-btn" :class="{ on: !!f.attack }" :title="f.attack ? 'Back to free text (keeps the line as written now)' : 'Write the attack line from its ability, dice and the proficiency bonus'" @click="toggleAttack(i)">⚔ Attack</button>
-          <button type="button" class="x" title="Remove" @click="removeFeat(i)">×</button>
+          <button v-if="ATTACK_TABS.includes(tab)" type="button" class="chip-btn" :class="{ on: !!f.attack }" :title="f.attack ? 'Back to free text (keeps the line as written now)' : 'Write the attack line from its ability, dice and the proficiency bonus'" @click="toggleAttack(i)"><Ico n="attack" /> Attack</button>
+          <button type="button" class="x" title="Remove" @click="removeFeat(i)"><Ico n="close" /></button>
         </div>
         <template v-if="f.attack">
           <div class="cf-attack small">
@@ -451,27 +451,27 @@ import { conditionIds, conditionName } from '../../conditionList'
         <LinkTextarea v-else grow :value="f.text" rows="2" :placeholder="tab === 'actions' ? ATTACK : 'What it does'" @change="setFeat(i, { text: val($event) })" />
       </div>
       <p v-if="!feats(tab).length" class="muted small">None yet.</p>
-      <button type="button" class="chip-btn" @click="addFeat">＋ Add {{ FEATS.find(x => x[0] === tab)![1].toLowerCase().replace(/s$/, '') }}</button>
+      <button type="button" class="chip-btn" @click="addFeat"><Ico n="plus" /> Add {{ FEATS.find(x => x[0] === tab)![1].toLowerCase().replace(/s$/, '') }}</button>
     </section>
 
     <!-- spellcasting: the spells as the world's spells, the DC and attack worked out -->
     <section class="card cf-card">
       <div class="cf-row"><b class="sf-label">Spellcasting</b>
-        <button v-if="!sc" type="button" class="chip-btn" @click="setSc({})">＋ Spellcasting</button>
+        <button v-if="!sc" type="button" class="chip-btn" @click="setSc({})"><Ico n="plus" /> Spellcasting</button>
         <template v-else>
           <label class="small">with <Dropdown :value="sc.ability" @change="setSc({ ability: val($event) as any })"><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown></label>
           <span class="muted small">save DC {{ 8 + prof + modOf(sc.ability) }}, {{ signedText(prof + modOf(sc.ability)) }} to hit</span>
-          <label class="check-chip small"><input type="checkbox" :checked="!!sc.noMaterial" @change="setSc({ noMaterial: ($event.target as HTMLInputElement).checked || undefined })" /> no Material components</label>
+          <label class="check-chip small"><input type="checkbox" role="switch" :checked="!!sc.noMaterial" @change="setSc({ noMaterial: ($event.target as HTMLInputElement).checked || undefined })" /> no Material components</label>
           <button type="button" class="link-btn small" title="Remove its spellcasting" @click="setSc(null)">remove</button>
         </template>
       </div>
       <div v-for="(l, i) in sc?.lists ?? []" :key="i" class="cf-row cf-splist">
         <SuggestInput class="effect-value cf-sclabel" :value="l.label" :options="SC_LABELS" @change="setList(i, { label: val($event).trim() || 'At Will' })" />
-        <span v-for="id in l.spells" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="setList(i, { spells: l.spells.filter(x => x !== id) })">×</button></span>
+        <span v-for="id in l.spells" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="setList(i, { spells: l.spells.filter(x => x !== id) })"><Ico n="close" /></button></span>
         <EntryPicker add :types="['spell']" :exclude="l.spells" placeholder="+ spell…" @pick="id => setList(i, { spells: [...l.spells, id] })" />
-        <button type="button" class="link-btn" title="Remove this list" @click="removeList(i)">×</button>
+        <button type="button" class="link-btn" title="Remove this list" @click="removeList(i)"><Ico n="close" /></button>
       </div>
-      <button v-if="sc" type="button" class="chip-btn" @click="addList">＋ List</button>
+      <button v-if="sc" type="button" class="chip-btn" @click="addList"><Ico n="plus" /> List</button>
     </section>
 
   </div>

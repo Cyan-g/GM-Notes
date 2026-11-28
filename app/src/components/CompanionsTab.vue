@@ -63,7 +63,7 @@ function apply(key: string, sign: number) { const n = Math.abs(Number(amount.val
       <div class="comp-head">
         <input class="comp-name" :value="c.name ?? ''" :placeholder="get(c.creature)?.name ?? 'Creature'" :disabled="ro" aria-label="Its name" @change="rename(c.key, ($event.target as HTMLInputElement).value)" />
         <span class="muted small"><EntryLink :id="c.creature" /></span>
-        <button class="link-btn" :disabled="ro" title="Unlink it" @click="remove(c.key)">✕</button>
+        <button class="link-btn" :disabled="ro" title="Unlink it" @click="remove(c.key)"><Ico n="close" /></button>
       </div>
       <div class="comp-hp" :class="{ down: hpOf(c) === 0 }">
         <label>HP <input type="number" min="0" :value="hpOf(c) ?? ''" :disabled="ro" @change="setHp(c.key, ($event.target as HTMLInputElement).value)" /></label>

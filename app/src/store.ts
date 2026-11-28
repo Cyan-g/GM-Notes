@@ -1,4 +1,5 @@
 // The loaded world plus lookups the pages need, and saving it (only what changed) with backups.
+import { errorDetail, errorText } from './errors'
 import { reactive, computed, shallowRef } from 'vue'
 import type { Database, Entry, EntryType, Id, Relation, RelationKind, WorldDate } from './model/types'
 import type { Storage } from './storage/storage'
@@ -30,6 +31,8 @@ export const state = reactive({
   dirty: false,
   saving: false,
   error: '' as string,
+  /** The error as it came, behind the banner's Details (errors.ts). */
+  errorDetail: '' as string,
   lastBackup: 0,
   /** Bumped on every change; lets a save notice edits made while it was writing. */
   changes: 0,
@@ -201,7 +204,7 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
     if (m.startsWith('Conflict')) {
       state.conflict = true
       state.readOnly = "The data was saved by another copy of the app since this one loaded it. To keep those changes, reload. To keep this window's version instead, overwrite (the other version is kept in the backups)."
-    } else state.error = m
+    } else { state.error = errorText(e); state.errorDetail = errorDetail(e) }
     return false
   } finally {
     state.saving = false

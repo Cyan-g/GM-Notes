@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // An entry's earlier versions (kept by the database at most every 10 minutes of editing, the last 40):
 // see what it said, and go back to one. Going back is itself a change, so it can be undone the same way.
+import { errorText } from '../errors'
+import { dateTimeText } from '../dates'
 import { ask } from '../ask'
 import AppIcon from './AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -21,7 +23,7 @@ onMounted(async () => {
   try {
     await save()
     versions.value = await state.backend!.history(props.entry.id)
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
 })
 
 /** What differs from the entry as it is now, in words. */
@@ -40,7 +42,7 @@ function diff(v: Entry): string[] {
 async function restore() {
   const v = shown.value
   if (!v || state.readOnly) return
-  if (!(await ask({ title: 'Go back to this version?', text: `The version of ${new Date(v.saved).toLocaleString()} replaces what it says now. The current version is kept in the history, so this can be undone.`, yes: 'Go back to it' }))) return
+  if (!(await ask({ title: 'Go back to this version?', text: `The version of ${dateTimeText(v.saved)} replaces what it says now. The current version is kept in the history, so this can be undone.`, yes: 'Go back to it' }))) return
   keepVersion.add(props.entry.id)
   db().entries[props.entry.id] = { ...JSON.parse(JSON.stringify(v.entry)), id: props.entry.id, updated: new Date().toISOString() }
   touch()
@@ -58,7 +60,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
       <header class="modal-head">
         <h2><AppIcon ui="history" /> {{ entry.name }}: earlier versions</h2>
         <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+        <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
       </header>
       <p v-if="error" class="error">{{ error }}</p>
       <p v-else-if="!versions" class="muted">Loading…</p>
@@ -66,11 +68,11 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
       <div v-else class="history-grid">
         <ol class="history-list">
           <li v-for="(v, i) in versions" :key="v.saved + i" :class="{ on: i === picked }">
-            <button class="link-btn" @click="picked = i">{{ new Date(v.saved).toLocaleString() }}</button>
+            <button class="link-btn" @click="picked = i">{{ dateTimeText(v.saved) }}</button>
           </li>
         </ol>
         <div v-if="shown" class="history-show">
-          <p class="small muted">Saved over on {{ new Date(shown.saved).toLocaleString() }}: {{ diff(shown.entry).join('; ') }}.</p>
+          <p class="small muted">Saved over on {{ dateTimeText(shown.saved) }}: {{ diff(shown.entry).join('; ') }}.</p>
           <h3>{{ shown.entry.name }} <span class="muted small">{{ describe(shown.entry) }}</span></h3>
           <p class="history-text">{{ excerpt(shown.entry, 900) || '(no text)' }}</p>
           <button class="primary" :disabled="!!state.readOnly" @click="restore">Go back to this version</button>

@@ -100,7 +100,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false }, { dirty: (
 <template>
   <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
     <form ref="dlg" class="qs new-entry" @submit.prevent="create">
-      <h3>New {{ typeWord(type) }}</h3>
+      <header class="modal-head"><h2>New {{ typeWord(type) }}</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <input ref="input" v-model="name" class="new-name" placeholder="Name" aria-label="Name" />
       <ul v-if="similar.length" class="new-similar">
         <li v-for="s in similar" :key="s.e.id">

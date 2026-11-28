@@ -1,5 +1,6 @@
 // Live sessions on the local network: hosting as the DM, joining as a player, and who this player is to the DM.
 // Split out of sync.ts.
+import { errorText } from '../errors'
 import { reactive } from 'vue'
 import type { Database } from '../model/types'
 import { db, state, touch } from '../store'
@@ -64,7 +65,7 @@ export async function startSharing() {
   } catch (e) { live.hostError = hostErrorText(e) }
 }
 /** A hosting error without Electron's wrapping. */
-export const hostErrorText = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+export const hostErrorText = (e: unknown) => errorText(e)
 
 /** Change the DM's sharing choices; turning auto-send on while hosting sends what's new right away. */
 export function setSharing(patch: NonNullable<Database['meta']['sharing']>) {

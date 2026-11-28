@@ -89,8 +89,8 @@ const people = computed(() => [
       <h1><span class="icon"><AppIcon ui="overview" /></span>People</h1>
       <span class="muted">{{ npcs.length }} NPCs · {{ orgs.length }} organizations · {{ inOrg.size }} NPCs belong to one</span>
       <span class="spacer" />
-      <button @click="newEntry('npc')">＋ NPC</button>
-      <button class="primary" @click="newEntry('organization')">＋ Organization</button>
+      <button @click="newEntry('npc')"><Ico n="plus" /> NPC</button>
+      <button class="primary" @click="newEntry('organization')"><Ico n="plus" /> Organization</button>
     </header>
 
     <div class="orgs-grid">

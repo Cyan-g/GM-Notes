@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
   <div class="char-sheet" :class="{ ro }">
     <!-- building: the classes, each with its level, subclass and hit die -->
     <section v-if="build" class="cs-classes">
-      <h4>Classes <span v-if="classes.length" class="muted small">level {{ level }}</span><button class="link-btn" :disabled="!classOptions('').length" @click="addClass">＋ Class</button></h4>
+      <h4>Classes <span v-if="classes.length" class="muted small">level {{ level }}</span><button class="link-btn" :disabled="!classOptions('').length" @click="addClass"><Ico n="plus" /> Class</button></h4>
       <p v-if="!classes.length" class="muted small">No class yet: the level below counts on its own.</p>
       <div v-for="(l, i) in classes" :key="i" class="cs-class-row">
         <Dropdown :value="l.class" :aria-label="`Class ${i + 1}`" @change="setClass(i, ($event.target as HTMLSelectElement).value)">
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
           <option v-for="d in DICE" :key="d" :value="d">{{ d }}</option>
         </Dropdown>
         <span v-else class="muted small" title="The class's hit die">{{ dieOf(l) }}</span>
-        <button class="link-btn x" title="Remove this class" @click="setClasses(x => x.splice(i, 1))">✕</button>
+        <button class="link-btn x" title="Remove this class" @click="setClasses(x => x.splice(i, 1))"><Ico n="close" /></button>
       </div>
       <p v-if="levelOver" class="error small">The class levels add up to more than 20; the sheet counts 20.</p>
     </section>
@@ -301,10 +301,10 @@ onBeforeUnmount(() => {
 
     <!-- features and traits: in play right below the abilities, the uses on them clicked often -->
     <section ref="featuresRef" class="cs-features">
-      <h4>Features &amp; traits <button v-if="build && rule('feats', pc) !== 'none'" class="link-btn" title="A feat of the world, with its ability increases" @click="addingFeat = true">＋ {{ term('feat', pc) }}</button> <button v-if="build" class="link-btn" title="Anything else, typed: a boon, a homebrew feature" @click="addFeature">＋ Other</button>
+      <h4>Features &amp; traits <button v-if="build && rule('feats', pc) !== 'none'" class="link-btn" title="A feat of the world, with its ability increases" @click="addingFeat = true"><Ico n="plus" /> {{ term('feat', pc) }}</button> <button v-if="build" class="link-btn" title="Anything else, typed: a boon, a homebrew feature" @click="addFeature"><Ico n="plus" /> Other</button>
         <!-- building: the picks still to make are in their features' lines below; this jumps to the first -->
         <button v-if="build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="toFirstPick">{{ openChoices }} to pick ↓</button>
-        <button v-if="!build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="choosing = true">{{ openChoices }} to pick ✎</button></h4>
+        <button v-if="!build && openChoices && !ro" type="button" class="link-btn sp-open small" :title="`${openChoices} pick${openChoices === 1 ? '' : 's'} still to make`" @click="choosing = true">{{ openChoices }} to pick <Ico n="edit" /></button></h4>
       <template v-if="build">
         <label v-if="(background || s.originFeat !== undefined) && rule('originFeat', pc) !== 'none'" class="cs-origin"><span>Origin feat</span>
           <Dropdown :value="originValue" @change="setOrigin(($event.target as HTMLSelectElement).value)">
@@ -324,12 +324,12 @@ onBeforeUnmount(() => {
             <input :value="f.name" placeholder="Name, e.g. Bardic Inspiration (d6)" aria-label="The feature's name" @change="edit(x => x.features[i].name = ($event.target as HTMLInputElement).value)" />
             <LinkTextarea rows="2" :value="f.text" placeholder="What it does" aria-label="What the feature does" @change="edit(x => x.features[i].text = ($event.target as HTMLTextAreaElement).value)" />
           </template>
-          <button class="link-btn" :title="featOfFeature(f) ? 'Take this feat off the character' : 'Remove'" @click="edit(x => x.features.splice(i, 1))">✕</button>
+          <button class="link-btn" :title="featOfFeature(f) ? 'Take this feat off the character' : 'Remove'" @click="edit(x => x.features.splice(i, 1))"><Ico n="close" /></button>
         </div>
       </template>
       <!-- everything from the classes, species, background, the sheet and the gear, each with its source (species.ts) -->
       <FeatureList v-else :pc="pc" :s="s" :gear="fromGear" />
-      <p v-if="build && !s.features.length" class="muted small"><template v-if="rule('feats', pc) !== 'none'">＋ {{ term('feat', pc) }} adds one of the world's {{ term('feat', pc, 'plural') }};</template> ＋ Other adds anything else, typed: a boon, a homebrew feature.</p>
+      <p v-if="build && !s.features.length" class="muted small"><template v-if="rule('feats', pc) !== 'none'"><Ico n="plus" /> {{ term('feat', pc) }} adds one of the world's {{ term('feat', pc, 'plural') }};</template> <Ico n="plus" /> Other adds anything else, typed: a boon, a homebrew feature.</p>
       <!-- building: the features that come by themselves (classes, species, background, feats), each with its choices -->
       <h5 v-if="build" class="cs-auto-head muted small">From the classes, {{ term('species', pc, 'lower') }}, {{ term('background', pc, 'lower') }} and {{ term('feat', pc, 'plural') }}</h5>
       <FeatureList v-if="build" edit :pc="pc" :s="s" :gear="fromGear" />

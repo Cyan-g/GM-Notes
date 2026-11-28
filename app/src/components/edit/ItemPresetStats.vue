@@ -43,13 +43,13 @@ const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || unde
   <div v-if="shown" class="item-preset-stats">
     <h4>Under other rule presets <span class="muted small">only what differs; the rest is as above</span></h4>
     <div v-for="(b, id) in blocks" :key="id" class="ips-block">
-      <div class="ips-head"><b>{{ nameOf(String(id)) }}</b> <button type="button" class="link-btn small danger" title="Remove this preset's numbers" @click="remove(String(id))">×</button></div>
+      <div class="ips-head"><b>{{ nameOf(String(id)) }}</b> <button type="button" class="link-btn small danger" title="Remove this preset's numbers" @click="remove(String(id))"><Ico n="close" /></button></div>
       <div class="ips-grid">
         <template v-if="kind === 'Armor'">
           <label>Armor class <input type="number" min="0" :value="b.armorClass ?? ''" :placeholder="String(entry.fields.armorClass ?? '')" @change="put(String(id), { armorClass: num($event) })" /></label>
           <label>Armor type <Dropdown :value="b.armorType ?? ''" @change="put(String(id), { armorType: ($event.target as HTMLSelectElement).value || undefined })">
             <option value="">as above</option><option v-for="o in listOptions('item.armorType')" :key="o.id" :value="o.id">{{ o.label }}</option></Dropdown></label>
-          <label class="check-chip"><input type="checkbox" :checked="!!b.stealthDis" @change="put(String(id), { stealthDis: ($event.target as HTMLInputElement).checked || undefined })" /> Stealth disadvantage</label>
+          <label class="check-chip"><input type="checkbox" role="switch" :checked="!!b.stealthDis" @change="put(String(id), { stealthDis: ($event.target as HTMLInputElement).checked || undefined })" /> Stealth disadvantage</label>
         </template>
         <template v-if="kind === 'Weapon'">
           <label>Damage <input :value="b.damage ?? ''" :placeholder="String(entry.fields.damage ?? '')" @change="put(String(id), { damage: text($event) })" /></label>
@@ -66,7 +66,7 @@ const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || unde
     </div>
     <label v-if="addable.length" class="ips-add">
       <Dropdown value="" aria-label="Numbers for another rule preset" @change="add(($event.target as HTMLSelectElement).value)">
-        <option value="">＋ Changes for another preset…</option><option v-for="p in addable" :key="p.id" :value="p.id">{{ p.name }}</option>
+        <option value="">+ Changes for another preset…</option><option v-for="p in addable" :key="p.id" :value="p.id">{{ p.name }}</option>
       </Dropdown>
     </label>
   </div>

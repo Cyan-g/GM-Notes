@@ -111,7 +111,7 @@
 :where(.fx[data-fx="runecarved"]) :where(.card, .item-card, .spell-card, .start-card, .cs-hp, .cs-classes, .pc-notes, .cs-inventory, .cs-features, .player-notes, .race-glance, .race-bonus, .char-sheet > .feature-choices) {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent), var(--shadow);
 }
-:where(.fx[data-fx="runecarved"]) :where(.modal, .table-wrap, .theme-panel) { border-radius: 2px; }
+:where(.fx[data-fx="runecarved"]) :where(.modal, .qs.transfer, .qs.new-entry, .table-wrap, .theme-panel) { border-radius: 2px; }
 .fx[data-fx="runecarved"] :is(.md h1, .md h2, .entry-main h2) { letter-spacing: .06em; }
 .fx[data-fx="runecarved"] .tabs a { border-radius: 0; }
 :where(.fx[data-fx="runecarved"]) :where(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual) { padding-left: .8em; padding-right: .8em; }
@@ -121,9 +121,9 @@
 .fx[data-fx="runecarved"] .pip:hover { box-shadow: none; filter: brightness(1.15); }
 .fx[data-fx="runecarved"] .ds-box { border-radius: 0; clip-path: var(--hex); border: none; background: color-mix(in srgb, currentColor 25%, transparent); }
 .fx[data-fx="runecarved"] .ds-box.on { background: currentColor; }
-:where(.fx[data-fx="runecarved"]) input[type=checkbox]:not(.settings-switch input):indeterminate::after { transform: scale(.7); }
+:where(.fx[data-fx="runecarved"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(.7); }
 /* menus: square and bevelled */
-:where(.fx[data-fx="runecarved"]) :where(.menu-panel, .settings-list, .picker-list, .qs, .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }
+:where(.fx[data-fx="runecarved"]) :where(.menu-panel, .settings-list, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }
 :where(.fx[data-fx="runecarved"]) :where(.menu-row, .settings-list button, .picker-list li, .qs li) { border-radius: 0; }
 /* buttons: square corners to match */
 :where(.fx[data-fx="runecarved"]) :where(button, a.button):not(.pip, .ds-box, .chip-btn, .chip-toggle, .x, .link-btn) { border-radius: 2px; }

@@ -37,10 +37,10 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
           <option v-for="a in ABILITIES" :key="a.key" :value="a.key">{{ a.label }}</option>
         </Dropdown>
         <input type="number" min="1" max="30" class="effect-value" :value="x.min" aria-label="Minimum" @change="setScore(i, { min: Number(($event.target as HTMLInputElement).value) || 10 })" />
-        <button type="button" class="link-btn" title="Remove" @click="put({ scores: scores.filter((_, k) => k !== i) })">×</button>
+        <button type="button" class="link-btn" title="Remove" @click="put({ scores: scores.filter((_, k) => k !== i) })"><Ico n="close" /></button>
       </span>
-      <button type="button" class="chip-btn" @click="put({ scores: [...scores, { ability: 'str', min: 13 }] })">＋ Score</button>
-      <label v-if="scores.length > 1" class="check-chip small effect-check"><input type="checkbox" :checked="!!r.anyScore" @change="put({ anyScore: ($event.target as HTMLInputElement).checked })" /> one of them is enough</label>
+      <button type="button" class="chip-btn" @click="put({ scores: [...scores, { ability: 'str', min: 13 }] })"><Ico n="plus" /> Score</button>
+      <label v-if="scores.length > 1" class="check-chip small effect-check"><input type="checkbox" role="switch" :checked="!!r.anyScore" @change="put({ anyScore: ($event.target as HTMLInputElement).checked })" /> one of them is enough</label>
     </div>
     <div v-if="features" class="req-row">
       <span class="req-label">Has feature</span>
@@ -49,11 +49,11 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
     <div class="req-row">
       <span class="req-label">Class</span>
       <ProfChips :values="r.classes ?? []" :suggest="classOptions" placeholder="Add a class…" @change="v => put({ classes: v })" />
-      <label class="check-chip small effect-check"><input type="checkbox" :checked="!!r.spellcaster" @change="put({ spellcaster: ($event.target as HTMLInputElement).checked })" /> or any spellcaster</label>
+      <label class="check-chip small effect-check"><input type="checkbox" role="switch" :checked="!!r.spellcaster" @change="put({ spellcaster: ($event.target as HTMLInputElement).checked })" /> or any spellcaster</label>
     </div>
     <div class="req-row">
       <span class="req-label">Race</span>
-      <span v-for="id in r.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="put({ races: (r.races ?? []).filter(x => x !== id) })">×</button></span>
+      <span v-for="id in r.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="put({ races: (r.races ?? []).filter(x => x !== id) })"><Ico n="close" /></button></span>
       <EntryPicker add :types="['race']" :exclude="r.races ?? []" placeholder="Add a race (subraces count)…" @pick="id => put({ races: [...(r.races ?? []), id] })" />
     </div>
     <div class="req-row">

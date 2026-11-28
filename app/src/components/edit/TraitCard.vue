@@ -73,8 +73,8 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
     <span class="fhead-actions">
       <button type="button" class="link-btn" :disabled="!canUp" :title="`Move up${grouped ? ' (within its level)' : ''}`" aria-label="Move up" @click="emit('up')">↑</button>
       <button type="button" class="link-btn" :disabled="!canDown" :title="`Move down${grouped ? ' (within its level)' : ''}`" aria-label="Move down" @click="emit('down')">↓</button>
-      <button type="button" class="link-btn" :title="`A copy of this ${word}, right after it`" :aria-label="`Copy this ${word}`" @click="emit('copy')">⧉</button>
-      <button type="button" class="link-btn danger" :title="`Remove this ${word}`" :aria-label="`Remove this ${word}`" @click="emit('remove')">✕</button>
+      <button type="button" class="link-btn" :title="`A copy of this ${word}, right after it`" :aria-label="`Copy this ${word}`" @click="emit('copy')"><Ico n="copy" /></button>
+      <button type="button" class="link-btn danger" :title="`Remove this ${word}`" :aria-label="`Remove this ${word}`" @click="emit('remove')"><Ico n="close" /></button>
     </span>
   </div>
 
@@ -136,14 +136,14 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
     </template>
 
     <template #add>
-      <button v-if="!t.choice" type="button" class="chip-btn" title="The player picks skills, a language, feats, spells or one of several options" @click="patch({ choice: newChoice('skill') })">+ Player’s choice</button>
-      <button v-if="!t.uses" type="button" class="chip-btn" title="Used a number of times, back on a rest" @click="patch({ uses: { count: 1, recharge: 'long' } })">+ Limited uses</button>
-      <button v-if="!t.scale" type="button" class="chip-btn" title="A value that grows with the level (Rage Damage, Sneak Attack)" @click="setScale('Value', undefined)">+ Scaling value</button>
-      <button v-if="!t.toggle" type="button" class="chip-btn" title="Switched on and off in play (Rage): its effects only count while it's on" @click="patch({ toggle: true })">+ On/off switch</button>
-      <button v-if="!t.restUse" type="button" class="chip-btn" title="Shown on the rest screen to read and spend its uses then (by default: when its text says it's used during a rest)" @click="patch({ restUse: 'short' })">+ Rest screen</button>
-      <button v-if="!t.onSheet" type="button" class="chip-btn" title="Listed on the sheet always, or never (by default: when there's something to use or read there)" @click="patch({ onSheet: 'show' })">+ On the sheet</button>
-      <button v-if="!t.castWith && hasSpells(t)" type="button" class="chip-btn" title="The ability its spells are cast with: the player's pick, or as another feature" @click="setCastMode('pick')">+ Casting ability</button>
-      <button v-if="forClass && !showLists" type="button" class="chip-btn" title="Its class can also take spells from other lists (Magical Secrets)" @click="listsOpen = true">+ Extra spell lists</button>
+      <button v-if="!t.choice" type="button" class="chip-btn" title="The player picks skills, a language, feats, spells or one of several options" @click="patch({ choice: newChoice('skill') })"><Ico n="plus" /> Player’s choice</button>
+      <button v-if="!t.uses" type="button" class="chip-btn" title="Used a number of times, back on a rest" @click="patch({ uses: { count: 1, recharge: 'long' } })"><Ico n="plus" /> Limited uses</button>
+      <button v-if="!t.scale" type="button" class="chip-btn" title="A value that grows with the level (Rage Damage, Sneak Attack)" @click="setScale('Value', undefined)"><Ico n="plus" /> Scaling value</button>
+      <button v-if="!t.toggle" type="button" class="chip-btn" title="Switched on and off in play (Rage): its effects only count while it's on" @click="patch({ toggle: true })"><Ico n="plus" /> On/off switch</button>
+      <button v-if="!t.restUse" type="button" class="chip-btn" title="Shown on the rest screen to read and spend its uses then (by default: when its text says it's used during a rest)" @click="patch({ restUse: 'short' })"><Ico n="plus" /> Rest screen</button>
+      <button v-if="!t.onSheet" type="button" class="chip-btn" title="Listed on the sheet always, or never (by default: when there's something to use or read there)" @click="patch({ onSheet: 'show' })"><Ico n="plus" /> On the sheet</button>
+      <button v-if="!t.castWith && hasSpells(t)" type="button" class="chip-btn" title="The ability its spells are cast with: the player's pick, or as another feature" @click="setCastMode('pick')"><Ico n="plus" /> Casting ability</button>
+      <button v-if="forClass && !showLists" type="button" class="chip-btn" title="Its class can also take spells from other lists (Magical Secrets)" @click="listsOpen = true"><Ico n="plus" /> Extra spell lists</button>
     </template>
   </TraitOptionFields>
 </template>

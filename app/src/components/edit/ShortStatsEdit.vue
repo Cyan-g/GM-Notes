@@ -56,11 +56,11 @@ const dropTrait = (id: string, i: number) => { const l = traits(id).filter((_, j
         <div class="sse-row">
           <label v-for="a in ABILITY_KEYS" :key="a">{{ ABILITY_UPPER[a] }} <input type="number" :value="blocks[id]?.mods?.[a] ?? ''" placeholder="+0" @change="setMod(id, a, $event)" /></label>
         </div>
-        <h4>Traits <button type="button" class="link-btn small" @click="addTrait(id)">＋ Trait</button></h4>
+        <h4>Traits <button type="button" class="link-btn small" @click="addTrait(id)"><Ico n="plus" /> Trait</button></h4>
         <div v-for="(t, i) in traits(id)" :key="i" class="sse-trait">
           <input :value="t.name" placeholder="Name" aria-label="The trait's name" @change="setTrait(id, i, { name: ($event.target as HTMLInputElement).value })" />
           <textarea rows="2" :value="t.text" placeholder="What it does" aria-label="What the trait does" @change="setTrait(id, i, { text: ($event.target as HTMLTextAreaElement).value })" />
-          <button type="button" class="link-btn x" title="Remove this trait" @click="dropTrait(id, i)">✕</button>
+          <button type="button" class="link-btn x" title="Remove this trait" @click="dropTrait(id, i)"><Ico n="close" /></button>
         </div>
       </div>
       <ShortStatblockView :sb="blocks[id] ?? {}" :name="e.name" :preset="nameOf(id)" />

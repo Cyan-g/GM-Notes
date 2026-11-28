@@ -3,6 +3,7 @@
 // plain mention in that entry into [[id|the words as written]].
 import type { Entry, Id } from './model/types'
 import { entries, hiddenFromPlayers } from './store'
+import { plainMarkdown } from './search'
 import { changed } from './edit'
 import { isShared } from './sync'
 
@@ -70,8 +71,11 @@ export async function findUnlinked(target: Entry, found: (m: UnlinkedMention) =>
     const ms = plainMentions(e.body, f)
     if (!ms.length) continue
     const [a, b] = ms[0]
-    const before = e.body.slice(Math.max(0, a - 50), a).replace(/\s+/g, ' ').replace(/^\S*\s/, '…')
-    const after = e.body.slice(b, b + 50).replace(/\s+/g, ' ').replace(/\s\S*$/, '…')
+    // the words around it as they read (no link brackets, headings or list marks), cut at whole words; the space next
+    // to the mention stays
+    const near = (s: string) => { const p = plainMarkdown(s).trim(); return p ? (/^\s/.test(s) ? ' ' : '') + p + (/\s$/.test(s) ? ' ' : '') : ' ' }
+    const before = near(e.body.slice(Math.max(0, a - 60), a)).replace(/^\S*\s/, '…')
+    const after = near(e.body.slice(b, b + 60)).replace(/\s\S*$/, '…')
     found({ id: e.id, count: ms.length, before, words: e.body.slice(a, b), after })
   }
   return true

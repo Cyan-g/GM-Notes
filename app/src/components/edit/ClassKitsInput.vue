@@ -27,12 +27,12 @@ const letter = (o: number) => String.fromCharCode(65 + o)
     <div v-for="(k, o) in resolved()" :key="o" class="ck-option">
       <div class="ck-head"><b>{{ letter(o) }}</b>
         <span class="muted small">{{ k.items?.length ? `${k.items!.length} item${k.items!.length === 1 ? '' : 's'}` : 'coins only' }}</span>
-        <button type="button" class="link-btn small" :title="`Remove option ${letter(o)}`" @click="removeOption(o)">×</button></div>
+        <button type="button" class="link-btn small" :title="`Remove option ${letter(o)}`" @click="removeOption(o)"><Ico n="close" /></button></div>
       <KitLines :lines="k.items ?? []" @change="l => setItems(o, l)" />
       <div class="ck-foot">
         <label class="small">and coins <MoneyInput :model-value="k.money" placeholder="0" @update:model-value="v => setMoney(o, v)" /></label>
       </div>
     </div>
-    <button type="button" class="chip-btn" @click="addOption">＋ Option {{ letter(kits.length) }}</button>
+    <button type="button" class="chip-btn" @click="addOption"><Ico n="plus" /> Option {{ letter(kits.length) }}</button>
   </div>
 </template>

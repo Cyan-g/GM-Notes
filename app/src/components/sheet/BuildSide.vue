@@ -75,7 +75,7 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
       <ProfChips label="Languages" :values="profs.languages" :given="givenOf('language')" :suggest="listOptions('language')" :create="newLanguage" placeholder="Add a language…" @change="setProfs('languages', $event)" />
       <p v-if="given.some(g => g.kind !== 'skill')" class="muted small">Greyed: from the classes, {{ term('species', pc, 'lower') }}, {{ term('background', pc, 'lower') }} and {{ term('feat', pc, 'plural') }} (they come by themselves).</p>
       <textarea v-if="profs.other || otherOpen" rows="2" :value="profs.other ?? ''" placeholder="Other proficiencies, e.g. vehicles (land)" aria-label="Other proficiencies" @change="edit(x => profsToEdit(x).other = text($event))" />
-      <button v-else type="button" class="link-btn small cs-other-add" @click="otherOpen = true">＋ Other proficiencies</button>
+      <button v-else type="button" class="link-btn small cs-other-add" @click="otherOpen = true"><Ico n="plus" /> Other proficiencies</button>
     </div>
   </section>
 </template>

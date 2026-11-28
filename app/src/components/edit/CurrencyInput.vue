@@ -60,14 +60,14 @@ const val = (e: Event) => (e.target as HTMLInputElement).value
           </td>
           <td class="cur-check"><input type="radio" name="cur-main" :checked="draft.main === c.abbr" :disabled="disabled || !c.abbr" :aria-label="`${c.abbr} is the main coin`" @change="draft.main = c.abbr; save()" /></td>
           <td class="cur-check"><input type="checkbox" :checked="!i || !c.noSplit" :disabled="disabled || !i" :aria-label="`Show amounts in ${c.abbr}`" @change="put(i, { noSplit: !($event.target as HTMLInputElement).checked })" /></td>
-          <td><button v-if="!disabled && i" class="link-btn small danger" :title="`Remove ${c.abbr || 'this coin'}: the coin above it takes over its worth`" @click="remove(i)">✕</button></td>
+          <td><button v-if="!disabled && i" class="link-btn small danger" :title="`Remove ${c.abbr || 'this coin'}: the coin above it takes over its worth`" @click="remove(i)"><Ico n="close" /></button></td>
         </tr>
       </tbody>
     </table>
     <p v-if="problem" class="cur-problem small">{{ problem }} Not saved yet.</p>
     <p v-else-if="example" class="muted small">Shown as: {{ example }}. Changing a worth keeps every amount as counted in {{ draft.coins[0].abbr }}, so it reads differently in the bigger coins.</p>
     <div v-if="!disabled" class="cur-actions">
-      <button class="chip-btn" title="A larger coin on top" @click="add">＋ Add a coin</button>
+      <button class="chip-btn" title="A larger coin on top" @click="add"><Ico n="plus" /> Add a coin</button>
       <button class="link-btn small" @click="standard">Standard coins</button>
     </div>
   </div>

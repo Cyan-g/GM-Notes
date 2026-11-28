@@ -72,7 +72,7 @@ const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({
   <div class="traits-input">
     <template v-for="sec in sections" :key="sec.level">
       <h4 v-if="grouped" class="trait-level-head">{{ levelWord }} {{ sec.level }}
-        <button type="button" class="link-btn small" :title="`A new ${word} at ${levelWord.toLowerCase()} ${sec.level}`" @click="add(sec.level)">+ {{ forClass ? 'Feature' : 'Trait' }} here</button></h4>
+        <button type="button" class="link-btn small" :title="`A new ${word} at ${levelWord.toLowerCase()} ${sec.level}`" @click="add(sec.level)"><Ico n="plus" /> {{ forClass ? 'Feature' : 'Trait' }} here</button></h4>
       <p v-if="forClass && !sec.cards.length" class="muted small trait-gap">No feature yet: the other {{ className }} subclasses have one at this level.</p>
       <details v-for="{ i, pos } in sec.cards" :key="list[i].id" class="trait-card" :open="opened === list[i].id">
         <summary>
@@ -90,6 +90,6 @@ const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({
       </details>
     </template>
     <button v-if="entryType === 'feat' && !list.length && entryName" type="button" class="chip-btn primary" title="A feature named like the feat, coming with it: add its effects, choices and spells" @click="startFromCard">Start from the card</button>
-    <button type="button" class="chip-btn" @click="add()">+ {{ word === 'feature' ? 'Feature' : 'Trait' }}</button>
+    <button type="button" class="chip-btn" @click="add()"><Ico n="plus" /> {{ word === 'feature' ? 'Feature' : 'Trait' }}</button>
   </div>
 </template>

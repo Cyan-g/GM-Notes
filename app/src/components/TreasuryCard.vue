@@ -76,7 +76,7 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
           <span v-if="l.money" class="muted small cs-in">{{ formatMoney(l.money) }} in it</span>
         </td>
         <td class="cs-toggles"><button v-if="!ro" class="chip-toggle" title="Into the inventory (carried)" @click="takeOut(i)">Take out</button></td>
-        <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)">✕</button></td>
+        <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
     </table>
     <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped to store them; they're not carried or weighed.</p>

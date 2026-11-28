@@ -15,7 +15,7 @@ const shops = (p: Entry) => (byType.value.get('place') ?? []).filter(s => s.fiel
 
 <template>
   <p v-for="x in list" :key="x.c.id" class="party-at small">
-    ⚑ <template v-if="!campaign"><EntryLink :id="x.c.id" />: </template>the party is at <EntryLink :id="x.place.id" icon />
+    <Ico n="flag" /> <template v-if="!campaign"><EntryLink :id="x.c.id" />: </template>the party is at <EntryLink :id="x.place.id" icon />
     <span v-if="residents(x.place)" class="muted"> · {{ residents(x.place) }} living there</span>
     <template v-if="shops(x.place).length"><span class="muted"> · shops:</span> <template v-for="(s, i) in shops(x.place)" :key="s.id"><template v-if="i">, </template><EntryLink :id="s.id" /></template></template>
   </p>

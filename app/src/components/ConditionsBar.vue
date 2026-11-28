@@ -42,10 +42,10 @@ const what = (x: string) => (x === 'Exhaustion' ? `Level ${level.value} (${rule(
           <b>{{ level }}</b>
           <button type="button" class="cond-x" :disabled="ro || level >= 6" title="One level more" @click="step(1)">+</button>
         </span>
-        <button type="button" class="cond-x" :disabled="ro" :title="`Remove ${conditionName(x, pc)}`" @click="remove(x)">×</button>
+        <button type="button" class="cond-x" :disabled="ro" :title="`Remove ${conditionName(x, pc)}`" @click="remove(x)"><Ico n="close" /></button>
       </span>
       <Dropdown v-if="!ro" class="cond-add" aria-label="Add a condition" @change="add">
-        <option value="">＋ Condition</option>
+        <option value="">+ Condition</option>
         <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x, pc) }}</option>
       </Dropdown>
     </div>

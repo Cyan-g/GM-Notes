@@ -114,8 +114,8 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
           <tbody>
             <tr v-for="(o, i) in options" :key="o.id">
               <td class="lists-move">
-                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)">▲</button>
-                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)">▼</button>
+                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)"><Ico n="up" /></button>
+                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)"><Ico n="down" /></button>
               </td>
               <td>
                 <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
@@ -134,14 +134,14 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
               <td>
                 <button class="link-btn x" :disabled="ro || fixed(o) || !!users.get(o.id)?.length"
                         :title="fixed(o) ? 'The app relies on this option' : users.get(o.id)?.length ? 'In use: change those entries first' : 'Remove this option'"
-                        @click="remove(o)">✕</button>
+                        @click="remove(o)"><Ico n="close" /></button>
               </td>
             </tr>
           </tbody>
         </table>
         <form v-if="!ro" class="lists-add" @submit.prevent="add">
           <input v-model="newLabel" placeholder="New option…" />
-          <button type="submit" :disabled="!newLabel.trim()">＋ Add</button>
+          <button type="submit" :disabled="!newLabel.trim()"><Ico n="plus" /> Add</button>
         </form>
       </section>
     </div>

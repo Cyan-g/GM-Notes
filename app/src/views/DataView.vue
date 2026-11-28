@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { errorText } from '../errors'
+import { dateTimeText } from '../dates'
 import { ask, tell } from '../ask'
 import AppIcon from '../components/AppIcon.vue'
 import { TYPES } from '../model/schema'
@@ -54,7 +56,7 @@ async function moveHere() {
   const w = here.value
   if (!w || !(await ask({ title: `Move “${w.title}” into GM Notes' own folder?`, text: "It's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.", yes: 'Move it' }))) return
   moving.value = 'Moving… (a big world takes a moment)'
-  try { await moveWorld(w) } catch (e) { moving.value = ''; void tell(`“${w.title}” couldn't be moved`, (e as Error).message) }
+  try { await moveWorld(w) } catch (e) { moving.value = ''; void tell(`“${w.title}” couldn't be moved`, errorText(e)) }
 }
 /** Desktop: open another data folder (the app starts over with it). */
 async function changeDataFolder() {
@@ -79,7 +81,7 @@ async function run(choose: boolean) {
     const folder = await backupTo(new DesktopStorage('backup', folderName(destPath.value)), (done, total) => { progress.value = { done, total } })
     message.value = `Copied to “${folderName(destPath.value)}”, into the folder ${folder}.`
   } catch (e) {
-    error.value = (e as Error).message
+    error.value = errorText(e)
   } finally {
     progress.value = null
   }
@@ -92,7 +94,7 @@ async function restore(name: string) {
     await restoreBackup(name)
     message.value = `Restored ${name}.`
     backups.value = await listBackups()
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
 }
 const pretty = (n: string) => {
   const m = n.match(/(\d{4})-(\d\d)-(\d\d)-(\d\d)-?(\d\d)-?(\d\d)?/)
@@ -102,7 +104,7 @@ const pretty = (n: string) => {
 /** Links open in the browser (desktop app) or a new tab. */
 const open = (url: string) => (desktop ? desktop.open(url) : window.open(url, '_blank'))
 /** One way to write a moment on this page: "22 Nov 2026, 14:03". */
-const when = (t: string | number | Date) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const when = (t: string | number | Date) => dateTimeText(t)
 </script>
 
 <template>
@@ -158,7 +160,7 @@ const when = (t: string | number | Date) => new Date(t).toLocaleString(undefined
     <section v-if="deleted.length" class="card">
       <h3>Deleted entries <span class="muted small">{{ deleted.length }}</span></h3>
       <p class="small muted">The last version of every deleted entry is kept. Bringing one back restores the entry; its relations have to be added again.</p>
-      <p v-if="broughtBack" class="ok small">✓ <a :href="hrefEntry(broughtBack.id)">{{ broughtBack.name }}</a> is back. Add its relations again on its page.</p>
+      <p v-if="broughtBack" class="ok small"><Ico n="done" /> <a :href="hrefEntry(broughtBack.id)">{{ broughtBack.name }}</a> is back. Add its relations again on its page.</p>
       <ul class="rel deleted-list">
         <li v-for="d in deleted" :key="d.entry.id + d.saved">
           <span>{{ d.entry.name }}</span><span class="role">{{ TYPES[d.entry.type]?.label ?? d.entry.type }}, deleted {{ when(d.saved) }}</span>

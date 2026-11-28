@@ -38,10 +38,10 @@ async function remove() {
       <span v-else-if="!editing" class="muted small">None: add them if they might fight, or for their skills and saves.</span>
       <span class="spacer" />
       <template v-if="sb || editing">
-        <button type="button" class="chip-btn" @click="editing = !editing">{{ editing ? 'Fold' : '✎ Edit stats' }}</button>
+        <button type="button" class="chip-btn" @click="editing = !editing"><Ico v-if="!editing" n="edit" />{{ editing ? 'Fold' : 'Edit stats' }}</button>
         <button v-if="sb" type="button" class="link-btn small" @click="remove">Remove</button>
       </template>
-      <button v-else type="button" class="chip-btn" @click="editing = true">＋ Add stats</button>
+      <button v-else type="button" class="chip-btn" @click="editing = true"><Ico n="plus" /> Add stats</button>
     </div>
     <div v-if="editing" class="npc-stats-body">
       <CreatureForm :entry="entry" />

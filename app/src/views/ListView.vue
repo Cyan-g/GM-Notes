@@ -52,7 +52,7 @@ const cfg = computed(() => {
   <div class="list-view">
     <header class="list-head">
       <h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1>
-      <button class="primary" @click="newEntry(type)">＋ New {{ typeWord(type) }}</button>
+      <button class="primary" @click="newEntry(type)"><Ico n="plus" /> New {{ typeWord(type) }}</button>
     </header>
     <DataTable :key="type" :rows="rows" :cols="cfg.cols" :facets="cfg.facets" :sort="cfg.sort" :tree="cfg.tree" :groups="cfg.groups" :type="type" />
   </div>

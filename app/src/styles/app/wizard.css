@@ -90,7 +90,7 @@
 .wz-sp-tabs { flex-wrap: wrap; }
 .wz-sp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
 .wz-sp-filters .wz-filter { width: 14rem; margin: 0; }
-.wz-sp-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .35rem; align-content: start; padding: .35rem; margin-bottom: 1rem; border-radius: 10px; }
+.wz-sp-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .35rem; align-content: start; padding: .35rem; margin-bottom: 1rem; border-radius: var(--r-lg); }
 .wz-sp-tile { display: grid; gap: .1rem; text-align: left; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--ink-2); cursor: pointer; min-width: 0; }
 .wz-sp-tile:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--ink); }
 .wz-sp-tile.looked { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); box-shadow: inset 2px 0 0 var(--accent); color: var(--ink); }
@@ -253,8 +253,8 @@
 /* Class features on the sheet (SpeciesCard kind="class") and in the wizard */
 .sp-fold > summary { cursor: pointer; list-style: none; }
 .sp-fold > summary::-webkit-details-marker { display: none; }
-.sp-fold > summary::before { content: '▸'; color: var(--muted); font-size: var(--fs-small); margin-right: .35rem; }
-.sp-fold[open] > summary::before { content: '▾'; }
+.sp-fold > summary::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .3em; vertical-align: -.05em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); rotate: -90deg; transition: rotate .15s; }
+.sp-fold[open] > summary::before { rotate: 0deg; }
 .sp-fold .sp-text { margin: .3rem 0 .2rem 1rem; }
 .sp-scale { font-size: var(--fs-small); }
 .sp-later { margin: .4rem 0 0; }
@@ -421,12 +421,12 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .speeds-input input[type=number] { width: 4rem; }
 .speeds-note { flex-basis: 100%; }
 .inherit-hint { display: block; margin-top: .15rem; }
-.race-bonus { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .8rem; margin-bottom: 1rem; background: var(--panel); }
+.race-bonus { border: 1px solid var(--line); border-radius: var(--r-lg); padding: .5rem .8rem; margin-bottom: 1rem; background: var(--panel); }
 .race-bonus h4 { margin: 0 0 .3rem; }
 .race-bonus .rb-preview { margin-top: .5rem; }
 .cs-speeds { display: block; font-size: var(--fs-small); text-align: center; }
 /* a race at a glance, at the top of its page */
-.race-glance { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-start; justify-content: space-between; padding: .6rem .9rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.race-glance { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-start; justify-content: space-between; padding: .6rem .9rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .race-glance dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0; font-size: var(--fs-ui); }
 .race-glance dt { color: var(--muted); }
 .race-glance dd { margin: 0; }
@@ -455,7 +455,7 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .feat-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem 1.5rem; }
 .ff-top { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; }
 .ff-top .sheet-field > select { max-width: 22rem; }
-.ff-col { display: grid; gap: .6rem; align-content: start; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); }
+.ff-col { display: grid; gap: .6rem; align-content: start; padding: .6rem .8rem; border-radius: var(--r-lg); border: 1px solid var(--line); }
 .ff-col > h4 { margin: 0; font-size: var(--fs-list); }
 .ff-gives { border-left: 3px solid var(--flash-up); }
 .ff-needs { border-left: 3px solid var(--accent); }
@@ -483,7 +483,7 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .if-part > h5 .muted { font-family: var(--sans); font-weight: normal; text-transform: none; letter-spacing: 0; }
 /* a spell's form in parts; its rolls as short sentences; the upcast table */
 .spell-form-sections { display: grid; gap: .8rem; }
-.sf-part { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .8rem .7rem; }
+.sf-part { border: 1px solid var(--line); border-radius: var(--r-lg); padding: .5rem .8rem .7rem; }
 .sf-part > h4 { margin: 0 0 .5rem; font-size: var(--fs-list); }
 
 .sf-quick .chip-btn { font-size: var(--fs-small); padding: .05rem .45rem; }

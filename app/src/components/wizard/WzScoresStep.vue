@@ -122,7 +122,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
       <template v-if="bonus && d.bonusFrom !== 'custom'"> · place them with − and + in the Bonus column<template v-if="spread.cap.value !== 20"> (up to {{ spread.cap.value }})</template>.</template>
       </span>
       Every 2 points over 10 is +1 to the modifier, which is what the dice use.</p>
-    <p v-if="priorities" class="wz-priority">★ {{ priorities }} Then <b>Constitution</b> (hit points, concentration) and <b>Dexterity</b> (AC, initiative) help every class.</p>
+    <p v-if="priorities" class="wz-priority"><Ico n="star" /> {{ priorities }} Then <b>Constitution</b> (hit points, concentration) and <b>Dexterity</b> (AC, initiative) help every class.</p>
   </div>
   <!-- the scores as the sheet will have them, with what each does (points still being placed count already) -->
   <ScoreTable :s="sheet" :prof="prof" :level="d.level" :pending="pending" :primary="primary.list" :hp="hp" :die="dieOfDraft(d)" :casting="casting" :spell="spell">
@@ -134,7 +134,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
             <option v-for="n in [...new Set(arrayLeft(a))]" :key="n" :value="n">{{ n }}</option>
           </Dropdown>
           <span v-else-if="d.method === 'pointbuy'" class="wz-buy">
-            <button type="button" class="chip-btn" :disabled="(d.base[a] ?? 8) <= 8" @click="buy(a, -1)">−</button><b>{{ d.base[a] ?? 8 }}</b><button type="button" class="chip-btn" :disabled="!canBuy(a)" :title="(d.base[a] ?? 8) >= TOP ? `${TOP} is the most point buy allows` : !canBuy(a) ? 'Not enough points left' : undefined" @click="buy(a, 1)">＋</button>
+            <button type="button" class="chip-btn" :disabled="(d.base[a] ?? 8) <= 8" @click="buy(a, -1)">−</button><b>{{ d.base[a] ?? 8 }}</b><button type="button" class="chip-btn" :disabled="!canBuy(a)" :title="(d.base[a] ?? 8) >= TOP ? `${TOP} is the most point buy allows` : !canBuy(a) ? 'Not enough points left' : undefined" @click="buy(a, 1)"><Ico n="plus" /></button>
           </span>
           <input v-else type="number" min="1" max="30" :class="{ 'wz-todo': d.base[a] == null }" :value="d.base[a] ?? ''" @change="setBase(a, num($event) || undefined)" />
         </td>

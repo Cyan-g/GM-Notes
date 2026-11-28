@@ -139,7 +139,7 @@ const shortCols = computed(() => new Set(columns.value.filter(c => {
 }).map(c => c.key)))
 /** A column of numbers (money, weight, a number field): right-aligned, header too, in figures of one width. */
 const isNumCol = (c: { kind?: string; field?: { kind: string } }) => c.kind === 'money' || ['money', 'weight', 'number'].includes(c.field?.kind ?? '')
-const arrow = (k: string) => (sortKey.value === k ? (sortDir.value > 0 ? '▲' : '▼') : '')
+const arrow = (k: string) => (sortKey.value === k ? (sortDir.value > 0 ? 'up' : 'down') : '')
 
 // ---- every shown spell or item as a printed card, in the order shown (the filters pick) ----
 const cardRows = computed(() => shown.value.filter(printable))
@@ -209,8 +209,8 @@ defineExpose({ count: computed(() => shown.value.length) })
       <table class="grid">
         <thead>
           <tr>
-            <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow">{{ arrow('name') }}</span></th>
-            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow">{{ arrow(c.key) }}</span></th>
+            <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow"><Ico v-if="arrow('name')" n="sortUp" :class="arrow('name')" /></span></th>
+            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow"><Ico v-if="arrow(c.key)" n="sortUp" :class="arrow(c.key)" /></span></th>
             <th v-if="spells" class="book-col" />
             <th v-if="knownCol" class="known-col" :title="allKnown ? 'All shown are known to players; untick to make them DM only' : 'Tick to make every row shown known to players'">
               <label><input type="checkbox" :checked="allKnown" :indeterminate="someKnown && !allKnown" :aria-label="'Known to players: every row shown'" @change="setAllKnown(($event.target as HTMLInputElement).checked, $event)" /> Players see</label>
@@ -222,7 +222,7 @@ defineExpose({ count: computed(() => shown.value.length) })
           <tr v-if="grouped" class="group-row"><td :colspan="columns.length + 1 + (spells ? 1 : 0) + (knownCol ? 1 : 0)">{{ g.label || `No ${groupCols.find(c => c.key === groupBy)?.label.toLowerCase()}` }} <span class="muted small">{{ g.rows.length }}</span></td></tr>
           <tr v-for="{ e, depth, kids } in (grouped ? g.rows.map(e => ({ e, depth: 0, kids: 0 })) : tableRows)" :key="e.id" :class="{ 'tree-child': depth }">
             <td class="name" :style="tree ? { paddingLeft: `${0.6 + depth * 1.3}rem` } : undefined" @click.capture="open($event, e)"><button v-if="tree" type="button" class="tree-toggle" :class="{ none: !kids }" :disabled="!kids"
-                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)">{{ kids ? (collapsed.has(e.id) ? '▸' : '▾') : '' }}</button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
+                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)"><Ico v-if="kids" :n="collapsed.has(e.id) ? 'caretRight' : 'caret'" /></button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
             <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key), clip: c.field?.kind === 'longtext' }]">
               <template v-if="isEmpty(c.value(e))" />
               <FieldValue v-else-if="c.field" :def="c.field" :value="c.value(e)" :entry="e" />
@@ -233,7 +233,7 @@ defineExpose({ count: computed(() => shown.value.length) })
             <td v-if="spells" class="book-col">
               <template v-if="e.type === 'spell'">
                 <span v-if="inBook(e.id)" class="muted small" :title="`In ${bookName}`">in book</span>
-                <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(e.id)">＋ Book</button>
+                <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(e.id)"><Ico n="plus" /> Book</button>
               </template>
             </td>
             <td v-if="knownCol" class="known-col">
@@ -243,13 +243,13 @@ defineExpose({ count: computed(() => shown.value.length) })
           </template>
         </tbody>
       </table>
-      <p v-if="!base.length" class="muted pad">No {{ (TYPES[creates ?? type ?? 'note']?.plural ?? 'entries').toLowerCase() }} yet<template v-if="creates ?? type"> — <button class="link-btn" @click="newEntry((creates ?? type)!)">＋ New {{ typeWord((creates ?? type)!) }}</button></template>.</p>
+      <p v-if="!base.length" class="muted pad">No {{ (TYPES[creates ?? type ?? 'note']?.plural ?? 'entries').toLowerCase() }} yet<template v-if="creates ?? type"> — <button class="link-btn" @click="newEntry((creates ?? type)!)"><Ico n="plus" /> New {{ typeWord((creates ?? type)!) }}</button></template>.</p>
       <p v-else-if="!shown.length" class="muted pad">Nothing matches.</p>
     </div>
     <SpellModal v-if="quick" :id="quick" @close="quick = null">
       <template v-if="spells" #actions>
         <span v-if="inBook(quick)" class="muted small">in {{ bookName }}</span>
-        <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(quick!)">＋ Book</button>
+        <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(quick!)"><Ico n="plus" /> Book</button>
       </template>
     </SpellModal>
   </div>

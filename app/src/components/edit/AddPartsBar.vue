@@ -8,6 +8,6 @@ const emit = defineEmits<{ add: [k: K] }>()
 <template>
   <div v-if="parts.length">
     <span v-if="lead" class="muted small">{{ lead }}</span>
-    <button v-for="k in parts" :key="k" type="button" class="chip-btn" :title="title?.(k)" @click="emit('add', k)">＋ {{ label(k) }}</button>
+    <button v-for="k in parts" :key="k" type="button" class="chip-btn" :title="title?.(k)" @click="emit('add', k)"><Ico n="plus" /> {{ label(k) }}</button>
   </div>
 </template>

@@ -83,7 +83,7 @@ async function resetAll() {
     <div class="rs-head"><b>Conditions</b><span v-if="conditionsChanged" class="rs-mark small" title="Not as in the Standard preset">changed</span>
       <span v-if="!ro" class="rs-actions">
         <span v-if="adding" class="cd-add"><input v-model="newName" placeholder="Name of the new condition" aria-label="Name of the new condition" @keydown.enter="add" @keydown.escape="adding = false" /><button type="button" class="chip-btn" :disabled="!newName.trim()" @click="add">Add</button><button type="button" class="link-btn small" @click="adding = false">Cancel</button></span>
-        <button v-else type="button" class="chip-btn" @click="adding = true; newName = ''">＋ Condition</button>
+        <button v-else type="button" class="chip-btn" @click="adding = true; newName = ''"><Ico n="plus" /> Condition</button>
         <button v-if="conditionsChanged" type="button" class="link-btn small" @click="resetAll">Back to standard</button>
       </span>
     </div>
@@ -140,8 +140,8 @@ async function resetAll() {
               </Dropdown>
             </div>
             <span class="cd-flags">
-              <button type="button" class="chip-toggle" :class="{ on: c.speed0 }" :aria-pressed="!!(c.speed0)" :disabled="ro" @click="change(c.id, { speed0: c.speed0 ? undefined : true })">Speed 0</button>
-              <button type="button" class="chip-toggle" :class="{ on: c.incapacitating }" :aria-pressed="!!(c.incapacitating)" :disabled="ro" title="Ends concentration, and features like Rage" @click="change(c.id, { incapacitating: c.incapacitating ? undefined : true })">Incapacitating</button>
+              <label class="check-chip small"><input type="checkbox" role="switch" :checked="!!c.speed0" :disabled="ro" @change="change(c.id, { speed0: c.speed0 ? undefined : true })" />Speed 0</label>
+              <label class="check-chip small" title="Ends concentration, and features like Rage"><input type="checkbox" role="switch" :checked="!!c.incapacitating" :disabled="ro" @change="change(c.id, { incapacitating: c.incapacitating ? undefined : true })" />Incapacitating</label>
             </span>
           </div>
           <div v-if="!ro" class="cd-foot">

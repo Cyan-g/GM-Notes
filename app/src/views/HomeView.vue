@@ -140,7 +140,7 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
         <ul v-if="characters.length" class="rel">
           <li v-for="c in characters" :key="c.p.id"><EntryLink :id="c.p.id" /><span class="when">{{ [c.cls, c.ac, c.hp].filter(Boolean).join(' · ') }}</span></li>
         </ul>
-        <button class="chip-btn" @click="newEntry('pc')">＋ {{ characters.length ? 'Another character' : 'Your character' }}</button>
+        <button class="chip-btn" @click="newEntry('pc')"><Ico n="plus" /> {{ characters.length ? 'Another character' : 'Your character' }}</button>
       </section>
       <section class="card home-campaign">
         <h3><TypeIcon type="campaign" /> Campaign</h3>
@@ -150,7 +150,7 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
           <ul class="rel">
             <li v-for="s in current.sessions.slice(0, 3)" :key="s.id"><EntryLink :id="s.id" /><span class="when">{{ sessionDate(s) }}</span></li>
           </ul>
-          <button class="chip-btn" :title="notesOnly ? 'Your own notes for a session: they stay in your world' : undefined" @click="newSession">＋ {{ notesOnly ? 'My session notes' : `Session ${nextNumber}` }}</button>
+          <button class="chip-btn" :title="notesOnly ? 'Your own notes for a session: they stay in your world' : undefined" @click="newSession"><Ico n="plus" /> {{ notesOnly ? 'My session notes' : `Session ${nextNumber}` }}</button>
         </template>
         <h4 v-if="others.length">Others</h4>
         <ul class="rel compact">
@@ -183,7 +183,7 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
           <li v-for="e in favourites" :key="e.id">
             <EntryLink :id="e.id" icon />
             <span class="role">{{ describe(e, { parent: false }) }}</span>
-            <button class="link-btn unfav" title="Remove from favourites" @click="toggleFavourite(e.id)">✕</button>
+            <button class="link-btn unfav" title="Remove from favourites" @click="toggleFavourite(e.id)"><Ico n="close" /></button>
           </li>
         </ul>
         <p v-else class="muted small">Star an entry with <AppIcon ui="star" /> next to its Edit button (or press F on its page) to keep it here.</p>
@@ -241,11 +241,11 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
       </section>
 
       <section class="card home-links">
-        <h3><AppIcon ui="link" /> Links <button class="link-btn" :title="adding ? 'Cancel' : 'Add a link'" @click="adding = !adding">{{ adding ? '×' : '＋' }}</button></h3>
+        <h3><AppIcon ui="link" /> Links <button class="link-btn" :title="adding ? 'Cancel' : 'Add a link'" @click="adding = !adding"><Ico :n="adding ? 'close' : 'plus'" /></button></h3>
         <ul v-if="links.length" class="rel compact">
           <li v-for="(l, i) in links" :key="l.url + i">
             <a :href="l.url" target="_blank" rel="noopener">{{ l.label }}</a>
-            <button class="link-btn unfav" title="Remove this link" @click="removeLink(i)">✕</button>
+            <button class="link-btn unfav" title="Remove this link" @click="removeLink(i)"><Ico n="close" /></button>
           </li>
         </ul>
         <p v-else-if="!adding" class="muted small">Web pages you keep at hand, like a watch-together room. Entries go in <AppIcon ui="star" /> Favourites.</p>

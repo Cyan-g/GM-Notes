@@ -104,7 +104,7 @@ const seat = (o: Entry) => o.fields.seat
         </section>
 
         <section v-if="partyPlaces" class="card">
-          <h3>⚑ The party</h3>
+          <h3><Ico n="flag" /> The party</h3>
           <PartyAt />
         </section>
         <section class="card">

@@ -54,7 +54,7 @@ function give() {
     </template>
     <p v-if="!carriers.length && !shops.length" class="muted small">Nobody carries it and no shop sells it.</p>
     <div v-if="giver" class="iw-give">
-      <button type="button" class="chip-btn" :title="`Put one in ${giver.name}'s inventory, free (loot)`" @click="give">＋ Give to</button>
+      <button type="button" class="chip-btn" :title="`Put one in ${giver.name}'s inventory, free (loot)`" @click="give"><Ico n="plus" /> Give to</button>
       <Dropdown compact :value="giver.id" aria-label="The character to give it to" @change="to = ($event.target as HTMLSelectElement).value">
         <option v-for="p in pcs" :key="p.id" :value="p.id">{{ p.name }}{{ p.id === currentPc?.id ? ' (current)' : '' }}</option>
       </Dropdown>

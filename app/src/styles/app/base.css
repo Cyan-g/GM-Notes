@@ -14,27 +14,45 @@
   --fs-h3: 21px;
   --fs-h2: 28px;
   --fs-h1: 36px;
-  /* corner radii: small (fields, chips), medium (cards, boxes), round (pills) */
+  /* corner radii: xs (marks, swatches, code), sm (small boxes), md (fields, buttons, badges), lg (menus and boxes inside
+     a card), card, dialog, pill (chips, switches) */
+  --r-xs: 3px;
   --r-sm: 6px;
   --r-md: 8px;
+  --r-lg: 10px;
+  --r-card: 12px;
+  --r-dialog: 14px;
   --r-pill: 999px;
-  --bg: #f6f1e7;
-  --panel: #fffdf8;
-  --panel-2: #efe7d8;
+  /* the item rarities' colours (the same in every theme, as in the books) */
+  --rarity-uncommon: #3f8f4f; --rarity-rare: #3a6fc4; --rarity-very-rare: #8a4fc7; --rarity-legendary: #d08a1e; --rarity-artifact: #b8432e;
+  /* colours before the theme is applied: theme.ts tokens() for Parchment, and Candlelight in dark mode */
+  --bg: #f4ecdc;
+  --panel: #fffaf0;
+  --panel-2: #f2ede4;
   --ink: #2a2420;
-  --ink-2: #5e544a;
-  --muted: #8a7f73;
-  --line: #e2d7c4;
+  --ink-2: #5d564f;
+  --muted: #716a62;
+  --line: #dad2c4;
+  --line-strong: #888278;
+  --focus: #8c2f1f;
   --accent: #8c2f1f;
-  --accent-2: #b5562f;
+  --accent-2: #a35949;
+  --on-accent: #ffffff;
+  --good: #2f793d;
+  --bad: #b3261e;
+  --on-bad: #ffffff;
+  --info: #2f62b3;
+  --caution: #8a5a00;
   --link: #7a2a1b;
-  --chip: #f1e6d3;
-  --secret-bg: #f8ece9;
-  --secret-line: #d9a79c;
-  --warn: #fff4d6;
-  --sb-bg: #fdf6e7;
-  --sb-line: #9c2b1b;
-  --shadow: 0 1px 2px rgb(60 40 20 / .06), 0 4px 16px rgb(60 40 20 / .06);
+  --paper: #f3e6c8;
+  --book-cover: #6b4426;
+  --chip: #eee3da;
+  --secret-bg: #f7ece1;
+  --secret-line: #cb9f92;
+  --warn: #faedd1;
+  --sb-bg: #fdf4e4;
+  --sb-line: #8c2f1f;
+  --shadow: 0 1px 2px rgb(60 40 20 / .07), 0 4px 16px rgb(60 40 20 / .07);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
@@ -42,22 +60,32 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #171412;
-    --panel: #201c19;
-    --panel-2: #2a2521;
+    --panel: #211c18;
+    --panel-2: #2b2622;
     --ink: #ece4d8;
-    --ink-2: #c3b8a9;
-    --muted: #8f8579;
-    --line: #3a332d;
+    --ink-2: #b7b0a7;
+    --muted: #968f88;
+    --line: #393532;
+    --line-strong: #756f69;
+    --focus: #e0835f;
     --accent: #e0835f;
-    --accent-2: #f0a27f;
+    --accent-2: #e69c7f;
+    --on-accent: #1a1410;
+    --good: #5fbf6f;
+    --bad: #ef6a5a;
+    --on-bad: #1a1410;
+    --info: #7aa7e6;
+    --caution: #e0a83a;
     --link: #f0a27f;
-    --chip: #2f2924;
-    --secret-bg: #2e1f1b;
-    --secret-line: #7a4134;
-    --warn: #3a3020;
-    --sb-bg: #241e19;
-    --sb-line: #c4553d;
-    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 16px rgb(0 0 0 / .25);
+    --paper: #2c241d;
+    --book-cover: #5a1a16;
+    --chip: #3c312a;
+    --secret-bg: #382821;
+    --secret-line: #774a38;
+    --warn: #403119;
+    --sb-bg: #29221b;
+    --sb-line: #e0835f;
+    --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 4px 16px rgb(0 0 0 / .3);
     color-scheme: dark;
   }
 }
@@ -82,23 +110,55 @@ a { color: var(--link); text-decoration: none; }
 :is(h1, h2, h3, h4, h5) a:not(.button):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--serif); font-weight: 600; line-height: 1.25; }
-code { background: var(--chip); padding: .05em .35em; border-radius: 4px; font-size: .9em; }
+code { background: var(--chip); padding: .05em .35em; border-radius: var(--r-xs); font-size: .9em; }
+/* Controls come in two sizes: regular (--ctl-h) and compact (--ctl-h-sm: class "compact", or inside a dense row that
+   sets --ctl-h itself). Every field shows its value in one size (--fs-list; --fs-ui when compact), with one line
+   height, so a form's fields line up. Their edge is --line-strong (3:1 on the panel), not the faint --line of cards. */
+:root { --ctl-h: 2.25rem; --ctl-h-sm: 1.875rem; }
 button {
-  font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-  padding: .45em .9em; border-radius: var(--r-md); cursor: pointer;
+  /* the family and weight of the text around it; the size comes from the :where() rules below, so any class can set it */
+  font-family: inherit; font-weight: inherit; font-style: inherit; line-height: 1.35; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+  /* as tall as a field (--ctl-h) at any text size; chips, links and icon buttons set their own padding */
+  padding: calc((var(--ctl-h) - 1.35em - 2px) / 2) .9em; border-radius: var(--r-md); cursor: pointer;
 }
+:where(button) { font-size: var(--fs-ui); }
 button:hover { border-color: var(--accent-2); }
 /* checkboxes, radios and progress bars in the theme's accent, not the system's blue */
 :where(input[type=checkbox], input[type=radio], input[type=range], progress) { accent-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 input, select, textarea {
-  font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--r-md); padding: .4em .65em;
+  font-family: inherit; font-weight: inherit; font-style: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong);
+  border-radius: var(--r-md); padding: .35em .65em;
 }
-input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); border-color: var(--accent-2); }
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select) { font-size: var(--fs-list); line-height: 1.35; min-height: var(--ctl-h); }
+:where(textarea) { font-size: var(--fs-list); line-height: 1.5; }
+/* compact: the control itself, or every control inside a dense part (a compact card, a table row) */
+.compact { --ctl-h: var(--ctl-h-sm); }
+/* dense rows and small boxes are compact too: a level pill, quantities in a table, a cell being typed in */
+:is(.fhead-lv, .cs-inv, .inv-qty, .wb-owned, .wb-qty, .cb-table, .tgrid, .cf-skill, .token-free, .members-card h3, .lists-table, .roll-pick, .if-charges, .cs-ab-head, .abi-score, .rel-line, .cond-on-input, .saved-name-input) { --ctl-h: var(--ctl-h-sm); }
+:is(.fhead-lv, .cs-inv, .inv-qty, .wb-owned, .wb-qty, .cb-table, .tgrid, .cf-skill, .token-free, .members-card h3, .lists-table, .roll-pick, .if-charges, .cs-ab-head, .abi-score, .rel-line, .cond-on-input, .saved-name-input) :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select), :where(input, select).cond-on-input, :where(input).saved-name-input { font-size: var(--fs-ui); }
+:where(input, select, button).compact { font-size: var(--fs-ui); }
+/* Focus: one ring for everything reached by keyboard (2 px in --focus, 2 px off the edge); fields show it while typed
+   in, buttons only when reached by keyboard, never after a click. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(input, select, textarea):focus-visible { outline-offset: 1px; border-color: var(--focus); }
 .muted { color: var(--muted); }
 .pad { padding: .75rem 1rem; }
 .icon { display: inline-block; width: 1.4em; text-align: center; margin-right: .2em; }
+/* action icons (Ico.vue, icons/actions.ts): one line weight, the text's colour and size */
+.ai { width: 1.05em; height: 1.05em; vertical-align: -.16em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ai .f { fill: currentColor; stroke: none; }
+.ai:is(.ai-caret, .ai-caretRight, .ai-sortUp) { width: .8em; height: .8em; vertical-align: -.02em; opacity: .75; }
+/* a list sorted the other way (DataTable) */
+.ai-sortUp.down { rotate: 180deg; }
+/* an icon next to words gets a little room; an icon alone on a button is centred */
+.ai + :not(.ai), :not(.ai) + .ai { margin-inline-start: 0; }
+button:has(> .ai:only-child), a:has(> .ai:only-child) { display: inline-flex; align-items: center; justify-content: center; }
+:is(button, a, span, small, h3, h4, p) > .ai:not(:last-child) { margin-inline-end: .35em; }
+:is(button, a, span) > .ai:not(:first-child):last-child { margin-inline-start: .3em; }
+/* the same caret drawn by CSS (dropdowns, the search pickers): icons/actions.ts caret */
+:root { --caret-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 9h13L12 16.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .error { color: var(--bad); }
 
 /* ---------- shell: menu bar on top ---------- */
@@ -123,7 +183,7 @@ a.menu-title { display: inline-block; text-decoration: none; }
 .bar-tools { margin-left: auto; display: flex; align-items: center; gap: .5rem; min-width: 0; }
 /* (narrower in a narrower window, so the bar fits before it wraps to two rows) */
 .search-btn { display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; color: var(--muted); min-width: clamp(120px, 12vw, 200px); }
-kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--muted); }
+kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 1px 5px; color: var(--muted); }
 .new-btn { padding: .45em .7em; }
 .save-status { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; min-width: 4.5em; }
 .save-status.err { color: var(--accent); }
@@ -131,7 +191,7 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 /* dropdowns: position: fixed, placed by MenuPanel.vue */
 .menu-panel {
   position: fixed; z-index: 30; min-width: 210px; max-width: 320px; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px;
   box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .18);
 }
 .menu-panel hr { border: none; border-top: 1px solid var(--line); margin: 4px 6px; }
@@ -150,7 +210,7 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 .main { padding: 1.5rem 2rem 4rem; min-width: 0; }
 
 /* ---------- cards ---------- */
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; box-shadow: var(--shadow); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); padding: .8rem 1rem; box-shadow: var(--shadow); }
 .card h3 { margin: 0 0 .5rem; font-size: var(--fs-lead); color: var(--accent); font-variant: small-caps; letter-spacing: .04em; }
 .card.warn { background: var(--warn); }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .9rem; margin: 0; }
@@ -239,7 +299,7 @@ table.mini tfoot td { font-weight: 600; border-bottom: none; }
 .filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .filters input[type=search] { width: 240px; }
 .facet { display: flex; align-items: center; gap: .35rem; font-size: var(--fs-small); color: var(--muted); }
-.table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; box-shadow: var(--shadow); }
+.table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); overflow-x: auto; box-shadow: var(--shadow); }
 table.grid { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
 table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; }
 table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
@@ -255,8 +315,10 @@ table.grid td.name { font-weight: 500; }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1.5rem; align-items: start; }
 
 /* ---------- quick switcher ---------- */
-.qs-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .35); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
-.qs { width: min(640px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); overflow: hidden; }
+.qs-backdrop { position: fixed; inset: 0; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
+.qs { width: min(640px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-dialog); box-shadow: 0 20px 60px rgb(0 0 0 / .35); overflow: hidden; }
+/* the dialogs drawn in it (New, Export, Import, Copy, Share) wear the dialog frame (world.css .modal) */
+.qs:is(.transfer, .new-entry) { overflow-y: auto; }
 .qs input { width: 100%; border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: .9rem 1.1rem; font-size: var(--fs-lead); outline: none; }
 .qs ul { list-style: none; margin: 0; padding: .3rem; max-height: 60vh; overflow-y: auto; }
 .qs li { display: flex; align-items: baseline; gap: .5rem; padding: .45rem .7rem; border-radius: var(--r-md); cursor: pointer; }

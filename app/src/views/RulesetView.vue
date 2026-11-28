@@ -5,6 +5,7 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+import { errorText } from '../errors'
 import { ask, tell } from '../ask'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -69,7 +70,7 @@ async function exportPreset() {
   try {
     const { blob, name } = await withProgress('Exporting the preset', () => buildExport(planPresetExport(p.value)))
     download(blob, name)
-  } catch (e) { void tell("The preset couldn't be exported", (e as Error).message) }
+  } catch (e) { void tell("The preset couldn't be exported", errorText(e)) }
 }
 async function remove() {
   if (whyNot.value) return
@@ -102,7 +103,7 @@ function setNumber(r: { id: string; default: string; number?: { min: number; max
         · {{ players.length ? `${players.length} character${players.length === 1 ? '' : 's'} play${players.length === 1 ? 's' : ''} by it` : 'no character plays by it' }}</span>
       <span v-if="!ro" class="rs-actions">
         <button v-if="p.id !== activePreset.id" class="link-btn small" title="New characters get this preset; pages without a character use it" @click="setActivePreset(p.id)">Make default</button>
-        <button class="chip-btn" title="A new preset, starting as a copy of this one" @click="startNaming('new')">＋ New preset</button>
+        <button class="chip-btn" title="A new preset, starting as a copy of this one" @click="startNaming('new')"><Ico n="plus" /> New preset</button>
         <button class="link-btn small" @click="startNaming('rename')">Rename</button>
         <button v-if="presets.length > 1" class="link-btn small danger" :disabled="!!whyNot" :title="whyNot ?? 'Remove this preset'" @click="remove">Remove</button>
       </span>

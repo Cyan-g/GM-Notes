@@ -152,7 +152,7 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
       <ProfChips label="Tools" :values="profs.tools" :suggest="tools" disabled />
       <ProfChips label="Languages" :values="profs.languages" :suggest="listOptions('language')" disabled />
       <p v-if="profs.other" class="cs-other">{{ profs.other }}</p>
-      <p v-if="none('armor') && none('weapons') && none('tools') && none('languages') && !profs.other" class="muted small">Set them on the character's ✎ Edit page.</p>
+      <p v-if="none('armor') && none('weapons') && none('tools') && none('languages') && !profs.other" class="muted small">Set them on the character's <Ico n="edit" /> Edit page.</p>
     </div>
     <ItemModal v-if="shown" :id="shown" @close="shown = null" />
   </div>

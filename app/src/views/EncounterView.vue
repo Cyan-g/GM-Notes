@@ -65,7 +65,7 @@ async function remove() {
       <button class="export-btn" title="Earlier versions of this encounter" @click="showHistory = true"><AppIcon ui="history" /> History</button>
       <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
       <button class="danger" @click="remove">Delete</button>
-      <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run">▶ Run</button>
+      <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run"><Ico n="play" /> Run</button>
     </header>
 
     <div class="enc-grid">

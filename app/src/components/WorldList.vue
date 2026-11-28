@@ -2,6 +2,8 @@
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the DM's live session on this network) and online (the DM's shared
 // folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
+import { errorText } from '../errors'
+import { dayText } from '../dates'
 import { ask, tell } from '../ask'
 import AppIcon from './AppIcon.vue'
 import LiveJoin from './LiveJoin.vue'
@@ -19,7 +21,7 @@ const nameBox = ref<HTMLInputElement>()
 watch(naming, on => { if (on) void nextTick(() => nameBox.value?.focus()) })
 const name = ref('')
 onMounted(loadWorlds)
-const when = (iso: string) => { const d = new Date(iso); return isNaN(+d) ? '' : d.toLocaleDateString() }
+const when = (iso: string) => dayText(iso)
 /** Join: the worlds found in a shared folder. */
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
 async function scan() { found.value = await desktop!.shared.scan() }
@@ -30,7 +32,7 @@ const busy = ref('')
 async function moving(w: import('../worlds').KnownWorld) {
   if (!(await ask({ title: `Move “${w.title}” into GM Notes' own folder?`, text: "It's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.", yes: 'Move it' }))) return
   busy.value = `Moving ${w.title}…`
-  try { await moveWorld(w) } catch (e) { void tell(`“${w.title}” couldn't be moved`, (e as Error).message) } finally { busy.value = '' }
+  try { await moveWorld(w) } catch (e) { void tell(`“${w.title}” couldn't be moved`, errorText(e)) } finally { busy.value = '' }
 }
 async function create() {
   if (!name.value.trim()) return
@@ -54,7 +56,7 @@ async function fromFile(ev: Event) {
     await keepWorldFile(file)
     await newWorld(String(b.from ?? '').trim() || file.name.replace(/\.json$/i, ''))
   } catch (e) {
-    fileError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : (e as Error).message
+    fileError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : errorText(e)
   }
 }
 </script>
@@ -68,7 +70,7 @@ async function fromFile(ev: Event) {
           <span class="hint">{{ w.current ? 'open' : !w.exists ? 'folder missing' : when(w.opened) }}</span>
         </button>
         <button v-if="w.exists && !w.inApp" class="link-btn small" :title="`${w.dir}: move it into GM Notes' own folder, where new worlds go (the old folder is renamed, not deleted)`" @click="moving(w)">Move into GM Notes' folder</button>
-        <button v-if="!w.current" class="link-btn x" :title="`Take ${w.title} off the list (its folder stays)`" @click="forgetWorld(w)">✕</button>
+        <button v-if="!w.current" class="link-btn x" :title="`Take ${w.title} off the list (its folder stays)`" @click="forgetWorld(w)"><Ico n="close" /></button>
       </li>
     </ul>
     <p v-else-if="worlds.loaded" class="muted small">No worlds yet.</p>
@@ -81,13 +83,13 @@ async function fromFile(ev: Event) {
         <input ref="nameBox" v-model="name" placeholder="Name of the new world" aria-label="Name of the new world" />
         <button type="submit" class="primary" :disabled="!name.trim()">Create</button>
         <button type="button" @click="naming = false">Cancel</button>
-        <p class="muted small" :title="worlds.worldsDir || undefined">It's kept in GM Notes' own folder (⚙ → Data shows where).</p>
+        <p class="muted small" :title="worlds.worldsDir || undefined">It's kept in GM Notes' own folder (<Ico n="settings" /> → Data shows where).</p>
       </form>
       <DeviceJoin v-else-if="joiningDevice" @cancel="joiningDevice = false" />
       <template v-else>
         <p class="muted small">On this computer: a new world, one from a world's file, or a copy of yours from your other device, kept in sync with it.</p>
         <div class="world-actions">
-          <button type="button" @click="naming = true">＋ New world…</button>
+          <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" @click="fileInput?.click()"><AppIcon ui="download" /> From a file…</button>
           <button v-if="desktop?.devices" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
         </div>

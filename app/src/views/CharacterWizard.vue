@@ -125,7 +125,7 @@ function makeBlank() {
         <nav class="wizard-steps" aria-label="Steps">
           <button v-for="(s, i) in all" :key="s.id" type="button" class="wz-step" :class="{ on: s.id === step.id, done: isDone(s, i), small: isDone(s, i) && s.id !== step.id }"
                   :aria-current="s.id === step.id ? 'step' : undefined" :title="s.open.length ? `Still to choose: ${s.open.join(', ')}` : s.chosen ? `${s.label}: ${s.chosen}` : undefined" @click="wizard.step = s.id">
-            <span class="wz-dot">{{ isDone(s, i) ? '✓' : i + 1 }}</span>
+            <span class="wz-dot"><Ico v-if="isDone(s, i)" n="done" /><template v-else>{{ i + 1 }}</template></span>
             <span class="wz-step-text"><span>{{ s.label }}</span>
               <small v-if="s.open.length" class="wz-chosen wz-to-choose">{{ s.open.length }} to choose</small>
               <!-- a finished step shrinks to its tick and name (the choice on hover): all the steps fit in one row -->

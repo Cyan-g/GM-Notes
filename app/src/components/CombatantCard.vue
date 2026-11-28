@@ -118,7 +118,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 <template>
   <article class="fighter card" :class="[state, { current, selected, compact, party: isParty(c) }]" @click="emit('select')">
     <header class="fighter-head">
-      <span v-if="current" class="turn-mark" title="Their turn">▶</span>
+      <span v-if="current" class="turn-mark" title="Their turn"><Ico n="play" /></span>
       <button type="button" class="fighter-name link-btn" title="Show the statblock" @click.stop="emit('stats')">{{ c.name }}</button>
       <span v-if="c.isPlayer" class="badge">PC</span>
       <span class="spacer" />
@@ -129,8 +129,8 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <b v-if="st.acFromSheet" class="fighter-ac">{{ st.ac }}</b>
         <input v-else type="number" :value="c.ac ?? ''" @click.stop @focus="selectAll" @change="setNum('ac', ($event.target as HTMLInputElement).value)" />
       </label>
-      <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click.stop="switchSide">⇄</button>
-      <button type="button" class="x" title="Remove from the fight" @click.stop="removeCombatant(c.id)">×</button>
+      <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click.stop="switchSide"><Ico n="swap" /></button>
+      <button type="button" class="x" title="Remove from the fight" @click.stop="removeCombatant(c.id)"><Ico n="close" /></button>
     </header>
 
     <div class="hp-row">
@@ -161,7 +161,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     <p v-if="noStats && hint" class="small muted cc-nostats" @click.stop>No stats: type its HP and AC here, or give it a statblock on its page (or one from the SRD).</p>
     <p v-if="dying && dyingTimer(c) && c.conditions.includes('Dying')" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds (at least 1) on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button> <button type="button" class="chip-btn" title="An ally's check stabilized them (Shadowdark: DC 15 Intelligence, in reach): no longer dying, unconscious at 0 HP until healed" @click="stabilize(c)">Stabilized</button></p>
     <p v-else-if="dying && dyingTimer(c)" class="small muted cc-dying" @click.stop>Stable: unconscious at 0 HP until healed.</p>
-    <p v-if="c.morale" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()">×</button></p>
+    <p v-if="c.morale" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()"><Ico n="close" /></button></p>
     <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
@@ -176,10 +176,10 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
         <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i><SuggestInput v-else class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="on…" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value)" /></template>
         <input type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="∞" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" />
-        <button type="button" class="cond-x" :title="`Remove ${conditionName(x, who)}`" @click="remove(x)">×</button>
+        <button type="button" class="cond-x" :title="`Remove ${conditionName(x, who)}`" @click="remove(x)"><Ico n="close" /></button>
       </span>
       <Dropdown class="cond-add" :aria-label="`Add a condition to ${c.name}`" @change="add">
-        <option value="">{{ compact ? '＋' : '＋ Condition' }}</option>
+        <option value="">{{ compact ? '+' : '+ Condition' }}</option>
         <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x, who) }}</option>
       </Dropdown>
     </div>

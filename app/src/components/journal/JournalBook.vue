@@ -305,11 +305,11 @@ function remembered() { return lastOpenByCampaign }
       <span class="muted small journal-where">{{ where }}</span>
       <div class="journal-nav">
         <button type="button" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
-        <button type="button" title="The page before (←)" :disabled="page <= 0" @click="turnTo(page - 1)">◀</button>
-        <button type="button" title="The page after (→)" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)">▶</button>
+        <button type="button" title="The page before (←)" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
+        <button type="button" title="The page after (→)" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
         <button type="button" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
       </div>
-      <a v-if="editable" class="button" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour">✎ Campaign</a>
+      <a v-if="editable" class="button" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour"><Ico n="edit" /> Campaign</a>
     </header>
 
     <div class="book" :class="{ single: narrow }">

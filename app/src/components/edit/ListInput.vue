@@ -28,7 +28,7 @@ function key(ev: KeyboardEvent) {
 
 <template>
   <div class="list-input">
-    <span v-for="(v, i) in modelValue ?? []" :key="v + i" class="chip">{{ v }}<button type="button" class="x" :title="`Remove ${v}`" :aria-label="`Remove ${v}`" @click="remove(i)">×</button></span>
+    <span v-for="(v, i) in modelValue ?? []" :key="v + i" class="chip">{{ v }}<button type="button" class="x" :title="`Remove ${v}`" :aria-label="`Remove ${v}`" @click="remove(i)"><Ico n="close" /></button></span>
     <SuggestInput v-model="q" :options="(options ?? []).filter(o => !(modelValue ?? []).includes(o))" :placeholder="placeholder || 'Add…'" @keydown="key" @blur="add" />
   </div>
 </template>

@@ -74,7 +74,7 @@ function addCharges(r: RegainRoll, v: string | number) {
       <div v-if="rolls.length" class="cs-regain">
         <div v-for="r in rolls" :key="r.i" class="cs-regain-row small">Roll <b>{{ r.dice }}</b> for {{ r.name }}'s charges:
           <input type="number" min="0" class="effect-value" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
-          <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)">×</button></div>
+          <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)"><Ico n="close" /></button></div>
       </div>
       <button v-if="oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A rest (${restLengths(pc).long}): full HP, no temp HP, lost spells and everything that recharges on a rest back`" @click="restNow('long')">Rest</button>
       <button v-else class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest', pc) === 'half' ? 'half your' : 'all'} Hit Dice back, and one level of exhaustion off`" @click="restNow('long')">Long rest</button>

@@ -137,17 +137,17 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
       <!-- a basic that's a list of options: the spellcasting focus types it is -->
       <template v-for="d in wide(basics)" :key="d.key">
         <!-- a spellcasting focus is rare: a button until it's one (or the button's pressed) -->
-        <button v-if="d.key === 'focus' && !focusShown" type="button" class="chip-btn if-focus-add" title="Make it an arcane focus, a druidic focus or a holy symbol" @click="focusOpen = true">＋ Spellcasting focus</button>
+        <button v-if="d.key === 'focus' && !focusShown" type="button" class="chip-btn if-focus-add" title="Make it an arcane focus, a druidic focus or a holy symbol" @click="focusOpen = true"><Ico n="plus" /> Spellcasting focus</button>
         <label v-else class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
       </template>
-      <div v-if="bools(basics).length" class="chip-toggles if-bools">
-        <button class="chip-toggle" v-for="d in bools(basics)" :key="d.key" type="button" :class="{ on: !!f[d.key] }" :aria-pressed="!!(!!f[d.key])" @click="toggleBool(d.key)">{{ d.label }}</button>
+      <div v-if="bools(basics).length" class="if-bools">
+        <label v-for="d in bools(basics)" :key="d.key" class="check-chip"><input type="checkbox" role="switch" :checked="!!f[d.key]" @change="toggleBool(d.key)" />{{ d.label }}</label>
       </div>
     </section>
 
     <!-- an item that can be made but has no recipe yet: one button instead of an empty Crafting part and Recipe card -->
     <div v-if="groups.some(([g]) => g === 'Crafting') && !recipeShown(entry)" class="if-add">
-      <button type="button" class="chip-btn" title="What it's made of, the tool it's made with, the crafting time and its effect" @click="openRecipe(entry)">＋ Recipe</button>
+      <button type="button" class="chip-btn" title="What it's made of, the tool it's made with, the crafting time and its effect" @click="openRecipe(entry)"><Ico n="plus" /> Recipe</button>
     </div>
     <section v-for="[g, ds] in groups.filter(([g]) => g !== 'Crafting' || recipeShown(entry))" :key="g" class="if-section">
       <h4>{{ g }}</h4>
@@ -165,8 +165,8 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
           <label v-if="f.armorType === 'Heavy'" class="sheet-field"><span>Strength needed</span><input type="number" min="0" max="30" :value="strNeeded ?? ''" placeholder="e.g. 15" @change="setStr(val($event))" /><small class="muted">worn without it: −10 ft speed</small></label>
         </template>
       </div>
-      <div v-if="g === 'Armor' && (realArmor || f.stealthDis)" class="chip-toggles if-bools">
-        <button class="chip-toggle" type="button" :class="{ on: !!f.stealthDis }" :aria-pressed="!!(!!f.stealthDis)" title="Disadvantage on Stealth checks while worn" @click="toggleBool('stealthDis')">Stealth disadvantage</button>
+      <div v-if="g === 'Armor' && (realArmor || f.stealthDis)" class="if-bools">
+        <label class="check-chip" title="Disadvantage on Stealth checks while worn"><input type="checkbox" role="switch" :checked="!!f.stealthDis" @change="toggleBool('stealthDis')" />Stealth disadvantage</label>
       </div>
       <label v-for="d in wide(ds)" :key="d.key" class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
     </section>
@@ -180,7 +180,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
             <option v-for="w in WHEN" :key="w.id" :value="w.id">{{ w.label }}</option>
           </Dropdown></label>
         <section v-for="x in visible" :key="x.id" class="if-part">
-          <h5>{{ x.label }} <span class="muted small">{{ x.hint }}</span> <button type="button" class="link-btn if-close" :title="has(x.id) ? `Remove the ${x.label.toLowerCase()}` : 'Hide this part'" @click="close(x.id)">✕</button></h5>
+          <h5>{{ x.label }} <span class="muted small">{{ x.hint }}</span> <button type="button" class="link-btn if-close" :title="has(x.id) ? `Remove the ${x.label.toLowerCase()}` : 'Hide this part'" @click="close(x.id)"><Ico n="close" /></button></h5>
           <template v-if="x.id === 'spells'">
             <!-- one line: how many charges, how many come back and when -->
             <div class="if-charges small">
@@ -196,7 +196,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
             <!-- an older item's regains as written, until it's turned into the line above -->
             <p v-if="f.recharge" class="small if-written"><span class="muted">Written as</span> “{{ f.recharge }}”
               <button v-if="parsed && !regain.amount" type="button" class="link-btn small" :title="`Regains ${parsed.amount}, ${parsed.when}: the sheet gives them back (or asks for the roll) on that rest`" @click="useParsed">use it as Regains</button>
-              <button type="button" class="link-btn small" title="Remove the written version" @click="setText('recharge', '')">×</button></p>
+              <button type="button" class="link-btn small" title="Remove the written version" @click="setText('recharge', '')"><Ico n="close" /></button></p>
             <p v-if="needsCharges && !f.charges" class="small warn-text">Some spells cost charges: give the item its Charges.</p>
             <FieldInput v-if="fieldOf('spells')" :def="fieldOf('spells')!" :entry="entry" />
           </template>

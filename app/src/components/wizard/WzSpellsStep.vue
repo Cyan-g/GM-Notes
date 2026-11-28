@@ -172,7 +172,7 @@ function pick(id: Id) {
         <button v-for="e in tiles" :key="e.id" type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
                 :class="{ on: isPicked(e.id), looked: looked === e.id, had: !!hasIt(e.id) }" :title="hasIt(e.id) ? `Already has it: ${hasIt(e.id)}` : ''"
                 @click="clickTile(e.id)" @keydown="keyTile($event, e.id)">
-          <span class="wz-sp-name"><span class="wz-sp-tick">{{ isPicked(e.id) ? '✓' : '' }}</span>{{ e.name }}</span>
+          <span class="wz-sp-name"><span class="wz-sp-tick"><Ico v-if="isPicked(e.id)" n="done" /></span>{{ e.name }}</span>
           <span class="wz-sp-facts">{{ facts(e).join(' · ') }}<template v-if="bookCaster && d.spells.includes(e.id)"> · prepared</template><template v-else-if="d.book.includes(e.id)"> · in the book</template></span>
         </button>
         <p v-if="!tiles.length" class="muted small">{{ sc.cantrips.length || sc.spells.length ? 'No spell matches.' : 'The world has no spells for this class (a spell\'s Classes field lists who can cast it).' }}</p>
@@ -184,16 +184,16 @@ function pick(id: Id) {
       <template v-if="lookedEntry">
         <div class="wz-spell-pick">
           <template v-if="counts.tiers">
-            <button type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleKnown(lookedEntry.id)">{{ d.spells.includes(lookedEntry.id) ? '✓ Known' : 'Know this spell' }}</button>
+            <button type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleKnown(lookedEntry.id)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Known' : 'Know this spell' }}</button>
           </template>
           <template v-else-if="isCantrip(lookedEntry.id)">
-            <button type="button" class="chip-btn" :class="{ on: isPicked(lookedEntry.id), primary: !isPicked(lookedEntry.id) }" @click="toggleSpell('cantrips', lookedEntry.id, counts.cantrips)">{{ isPicked(lookedEntry.id) ? '✓ Cantrip taken' : 'Take this cantrip' }}</button>
+            <button type="button" class="chip-btn" :class="{ on: isPicked(lookedEntry.id), primary: !isPicked(lookedEntry.id) }" @click="toggleSpell('cantrips', lookedEntry.id, counts.cantrips)"><Ico v-if="isPicked(lookedEntry.id)" n="done" />{{ isPicked(lookedEntry.id) ? 'Cantrip taken' : 'Take this cantrip' }}</button>
           </template>
           <template v-else-if="bookCaster">
-            <button type="button" class="chip-btn" :class="{ on: inBook(lookedEntry.id), primary: !inBook(lookedEntry.id) }" :title="inBook(lookedEntry.id) ? 'In the spellbook. Click to take it out' : 'Put it in the spellbook'" @click="toBook(lookedEntry.id)">{{ inBook(lookedEntry.id) ? '✓ In the spellbook' : 'Into the spellbook' }}</button>
-            <button v-if="inBook(lookedEntry.id)" type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id) }" :title="d.spells.includes(lookedEntry.id) ? 'Prepared. Click to keep it in the book only' : 'Prepare it as well'" @click="togglePrepared(lookedEntry.id)">{{ d.spells.includes(lookedEntry.id) ? '✓ Prepared' : 'Prepare it' }}</button>
+            <button type="button" class="chip-btn" :class="{ on: inBook(lookedEntry.id), primary: !inBook(lookedEntry.id) }" :title="inBook(lookedEntry.id) ? 'In the spellbook. Click to take it out' : 'Put it in the spellbook'" @click="toBook(lookedEntry.id)"><Ico v-if="inBook(lookedEntry.id)" n="done" />{{ inBook(lookedEntry.id) ? 'In the spellbook' : 'Into the spellbook' }}</button>
+            <button v-if="inBook(lookedEntry.id)" type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id) }" :title="d.spells.includes(lookedEntry.id) ? 'Prepared. Click to keep it in the book only' : 'Prepare it as well'" @click="togglePrepared(lookedEntry.id)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Prepared' : 'Prepare it' }}</button>
           </template>
-          <button v-else type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleSpell('spells', lookedEntry.id, counts.prepared)">{{ d.spells.includes(lookedEntry.id) ? '✓ Prepared' : 'Prepare it' }}</button>
+          <button v-else type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleSpell('spells', lookedEntry.id, counts.prepared)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Prepared' : 'Prepare it' }}</button>
           <span v-if="hasIt(lookedEntry.id)" class="small muted">Already has it: {{ hasIt(lookedEntry.id) }}</span>
         </div>
         <h3 class="wz-page-head">{{ lookedEntry.name }}</h3>

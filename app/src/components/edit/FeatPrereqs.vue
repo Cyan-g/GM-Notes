@@ -94,7 +94,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
 
 <template>
   <div class="feat-prereqs">
-    <label class="check-chip fp-switch"><input type="checkbox" :checked="has" @change="setOn(($event.target as HTMLInputElement).checked)" /> <b>This feat has prerequisites</b></label>
+    <label class="check-chip fp-switch"><input type="checkbox" role="switch" :checked="has" @change="setOn(($event.target as HTMLInputElement).checked)" /> <b>This feat has prerequisites</b></label>
 
     <template v-if="has">
       <div class="seg fp-mode">
@@ -115,9 +115,9 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
               <span v-for="(x, i) in scores" :key="i" class="req-score">
                 <Dropdown :value="x.ability" aria-label="Ability" @change="setScore(i, { ability: ($event.target as HTMLSelectElement).value as any })"><option v-for="a in ABILITIES" :key="a.key" :value="a.key">{{ a.label }}</option></Dropdown>
                 <input type="number" min="1" max="30" class="effect-value" :value="x.min" aria-label="Minimum" @change="setScore(i, { min: Number(($event.target as HTMLInputElement).value) || 13 })" />+
-                <button type="button" class="link-btn" title="Remove" @click="putReq({ scores: scores.filter((_, k) => k !== i) })">×</button>
+                <button type="button" class="link-btn" title="Remove" @click="putReq({ scores: scores.filter((_, k) => k !== i) })"><Ico n="close" /></button>
               </span>
-              <button type="button" class="chip-btn" @click="putReq({ scores: [...scores, { ability: 'dex', min: 13 }] })">＋ Score</button>
+              <button type="button" class="chip-btn" @click="putReq({ scores: [...scores, { ability: 'dex', min: 13 }] })"><Ico n="plus" /> Score</button>
               <div v-if="scores.length > 1" class="seg">
                 <button type="button" :class="{ on: !req.anyScore }" @click="putReq({ anyScore: undefined })">all of them</button>
                 <button type="button" :class="{ on: !!req.anyScore }" @click="putReq({ anyScore: true })">one of them is enough</button>
@@ -127,16 +127,16 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
             <ProfChips v-else-if="c.id === 'features'" :values="req.features ?? []" :suggest="featureNames()" :create="(x: string) => x" placeholder="e.g. Fighting Style…" @change="v => putReq({ features: v })" />
             <ProfChips v-else-if="c.id === 'classes'" :values="req.classes ?? []" :suggest="classOptions" placeholder="Add a class…" @change="v => putReq({ classes: v })" />
             <template v-else-if="c.id === 'races'">
-              <span v-for="id in req.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="putReq({ races: (req.races ?? []).filter(x => x !== id) })">×</button></span>
+              <span v-for="id in req.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="putReq({ races: (req.races ?? []).filter(x => x !== id) })"><Ico n="close" /></button></span>
               <EntryPicker add :types="['race']" :exclude="req.races ?? []" placeholder="Add a race (subraces count)…" @pick="id => putReq({ races: [...(req.races ?? []), id] })" />
             </template>
             <ProfChips v-else-if="c.id === 'skills'" :values="req.skills ?? []" :suggest="skillOptions" placeholder="Add a skill…" @change="v => putReq({ skills: v })" />
           </div>
-          <button type="button" class="link-btn fp-x" :title="`Remove the ${c.label.toLowerCase()} check`" @click="remove(c.id)">×</button>
+          <button type="button" class="link-btn fp-x" :title="`Remove the ${c.label.toLowerCase()} check`" @click="remove(c.id)"><Ico n="close" /></button>
         </div>
         <div v-if="offered.length" class="fp-add">
           <span class="muted small">{{ shown.length ? 'Add another check:' : 'What does it need?' }}</span>
-          <button v-for="c in offered" :key="c.id" type="button" class="chip-btn" :title="c.hint" @click="add(c.id)">＋ {{ c.label }}</button>
+          <button v-for="c in offered" :key="c.id" type="button" class="chip-btn" :title="c.hint" @click="add(c.id)"><Ico n="plus" /> {{ c.label }}</button>
         </div>
         <label class="fp-text">As written <small class="muted">(optional: shown on the card instead of the checks' own words)</small>
           <input :value="String(f.prerequisite ?? '')" :placeholder="[f.level && `Level ${f.level}+`, describeRequirements(e)].filter(Boolean).join(', ') || 'e.g. Strength or Dexterity 13+'" @change="setText(($event.target as HTMLInputElement).value)" /></label>

@@ -2,6 +2,8 @@
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
 // a new world in a folder without one (5e, empty, or from a world's file; as the DM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
+import { errorText } from '../errors'
+import { dayText } from '../dates'
 import { onMounted, ref, watch } from 'vue'
 import { createWorld, open, save, state, type WorldStart } from '../store'
 import { stage, withProgress } from '../progress'
@@ -48,7 +50,7 @@ async function useWorldFile(file: File) {
     if (!worldName.value.trim() && b.from) worldName.value = String(b.from)
   } catch (e) {
     worldFile.value = null
-    startError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : (e as Error).message
+    startError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : errorText(e)
   }
 }
 
@@ -62,7 +64,7 @@ async function start(dir?: string) {
     if (found) phase.value = 'ready'
     else { emptyName.value = desktop ? folderName(dir!) : 'data'; phase.value = 'new-world' }
   } catch (e) {
-    startError.value = (e as Error).message
+    startError.value = errorText(e)
     phase.value = 'need-folder'
   }
 }
@@ -112,7 +114,7 @@ async function startWorld() {
     phase.value = 'ready'
     // A joined world gets its shared world right away.
     await startSharing()
-  } catch (e) { startError.value = (e as Error).message }
+  } catch (e) { startError.value = errorText(e) }
 }
 
 async function choose() {
@@ -143,7 +145,7 @@ async function choose() {
           </label>
           <button type="button" class="start-choice" :class="{ on: worldStart === 'file' }" role="radio" :aria-checked="worldStart === 'file'" @click="pickWorldFile">
             <b>From a file…</b>
-            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${new Date(worldFile.exported).toLocaleDateString()}` : '' }}{{ worldFile.dmText === false ? ', without DM-only text' : '' }}. Click to pick another.</span>
+            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${dayText(worldFile.exported)}` : '' }}{{ worldFile.dmText === false ? ', without DM-only text' : '' }}. Click to pick another.</span>
             <span v-else class="muted small">A world's file, made with Settings → Export the world: its entries, lists, calendar and pictures, nothing else.</span>
           </button>
           <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readWorldFile" />
@@ -161,7 +163,7 @@ async function choose() {
             <span class="muted small">Your character, your notes, and what your DM shares with you.</span>
           </label>
         </div>
-        <p class="muted small">⚙ → DM mode switches it later.</p>
+        <p class="muted small"><Ico n="settings" /> → DM mode switches it later.</p>
         <button class="primary" :disabled="!worldMode" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
         <button v-if="desktop" class="link-btn small" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>

@@ -101,7 +101,7 @@ const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(p
           <input v-flash="s.tempHp ?? 0" type="number" :value="s.tempHp ?? ''" placeholder="0" :disabled="roShared" title="Temporary HP" @change="editShared(x => x.tempHp = num($event) || undefined)" /></label>
       </div>
       <!-- no class yet: nothing to work max HP out from, so it's typed here (homebrew, other rulesets) until one is picked -->
-      <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)">✎ Edit page</a>, or type a max HP here.</p>
+      <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)"><Ico n="edit" /> Edit page</a>, or type a max HP here.</p>
       <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /><b v-if="s.tempHp" class="cs-hp-tempbar" :title="`${s.tempHp} temporary HP`" :style="{ width: Math.min(100 - Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)), Math.round(100 * s.tempHp / maxHp)) + '%' }" /></div>
     </div>
     <label class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />

@@ -122,7 +122,7 @@ const firstLast = computed(() => {
     <template v-else-if="leaf.kind === 'session' && s">
       <header class="jpage-head">
         <span class="jpage-no">Session {{ s.fields.number ?? '' }}</span>
-        <button v-if="!state.readOnly && !isShared(s)" type="button" class="link-btn small" :title="details ? 'Done' : 'Its date, who was there…'" @click="details = !details">{{ details ? 'Done' : '✎ Details' }}</button>
+        <button v-if="!state.readOnly && !isShared(s)" type="button" class="link-btn small" :title="details ? 'Done' : 'Its date, who was there…'" @click="details = !details"><Ico v-if="!details" n="edit" />{{ details ? 'Done' : 'Details' }}</button>
       </header>
       <h2 v-if="heading && heading !== s.name" class="jpage-title">{{ heading }}</h2>
       <h2 v-else class="jpage-title">{{ s.name }}</h2>
@@ -139,7 +139,7 @@ const firstLast = computed(() => {
       <div class="jnext">
         <p class="jpage-no">Session {{ nextNo }}</p>
         <p class="muted">{{ notesOnly ? 'Your notes for the next session.' : 'The next session starts here.' }}</p>
-        <button v-if="!state.readOnly" type="button" class="primary" @click="newPage">＋ {{ notesOnly ? 'My session notes' : `Session ${nextNo}` }}</button>
+        <button v-if="!state.readOnly" type="button" class="primary" @click="newPage"><Ico n="plus" /> {{ notesOnly ? 'My session notes' : `Session ${nextNo}` }}</button>
       </div>
     </template>
     </div>
@@ -154,14 +154,14 @@ const firstLast = computed(() => {
     <div class="jbody">
     <template v-if="textOf">
       <div v-if="writable" class="jpen">
-        <button type="button" class="link-btn small" :title="writing ? 'Done writing (Ctrl+S)' : 'Write on this page'" @click="writing = !writing">{{ writing ? 'Done' : '✎ Write' }}</button>
+        <button type="button" class="link-btn small" :title="writing ? 'Done writing (Ctrl+S)' : 'Write on this page'" @click="writing = !writing"><Ico v-if="!writing" n="edit" />{{ writing ? 'Done' : 'Write' }}</button>
       </div>
       <BodyEditor v-if="writing" :model-value="textOf.body" compact narrow @update:model-value="setText" />
       <template v-else>
         <!-- the whole outline, headings not filled in yet too: a journal page shows its template -->
         <MarkdownView v-if="textOf.body.trim()" :source="textOf.body" :tasks="canTick" all-headings @update:source="setText" />
         <p v-else-if="writable || leaf.kind !== 'cover'" class="muted jempty">{{ leaf.kind === 'cover' ? 'The campaign in a few lines: where it starts, what it is about.' : 'Nothing written yet.' }}
-          <button v-if="writable" type="button" class="link-btn" @click="writing = true">✎ Write</button></p>
+          <button v-if="writable" type="button" class="link-btn" @click="writing = true"><Ico n="edit" /> Write</button></p>
       </template>
       <p v-if="leaf.kind === 'cover' && notesOnly" class="muted small">Your DM's campaign: the pages after this one are your own session notes.</p>
       <!-- page 2: the campaign's notes, under its overview -->

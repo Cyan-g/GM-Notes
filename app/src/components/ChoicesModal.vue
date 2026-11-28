@@ -20,7 +20,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
         <header class="modal-head">
           <h2>Choices to make</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <FeatureChoices :pc="pc" :s="s" />
         <footer class="lu-foot"><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></footer>

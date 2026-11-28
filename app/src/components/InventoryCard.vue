@@ -176,7 +176,7 @@ function onDrop(ev: DragEvent) {
         <template v-if="!side">
           <td class="cs-toggles"><GearToggles :pc="pc" :i="i" /><button v-if="e && usedUp(e)" class="chip-toggle" :disabled="ro || !l.qty" :title="`Use one (drink, read, throw): one less`" @click="useOne(i)">Use</button></td>
         </template>
-        <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))">✕</button></td>
+        <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))"><Ico n="close" /></button></td>
       </tr>
     </table>
     <p v-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; open a weapon or armor for its Equip button, or drag it onto Equipped.</p>
@@ -187,13 +187,13 @@ function onDrop(ev: DragEvent) {
         <tr v-for="{ l, i } in pouch" :key="lineKey(l)">
           <td class="cs-qty"><input v-flash="l.qty" type="number" min="0" :value="l.qty" aria-label="How many" :disabled="ro" @change="edit(x => x.inventory[i].qty = num($event) ?? 0)" /></td>
           <td class="cs-iname"><button class="link-btn cs-item" @click="shown = i">{{ itemOf(i)!.name }}</button></td>
-          <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))">✕</button></td>
+          <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))"><Ico n="close" /></button></td>
         </tr>
       </table>
     </template>
     <div v-if="!ro" class="cs-inv-add">
       <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Add an item…" @pick="addItem" @text="addText" />
-      <button class="link-btn" @click="addNamed">＋ Other</button>
+      <button class="link-btn" @click="addNamed"><Ico n="plus" /> Other</button>
     </div>
     <label class="cs-money"><span>Money</span><MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span class="muted small">{{ formatMoney(s.money) }}</span></label>
     <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>

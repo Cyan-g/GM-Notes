@@ -34,7 +34,7 @@ function onEnter(ev: KeyboardEvent, r: number, c: number) {
     <table>
       <thead>
         <tr class="tgrid-cols">
-          <th v-for="(_, c) in table.head" :key="c"><button v-if="table.head.length > 1" type="button" class="link-btn tgrid-x" :title="`Remove column ${c + 1}`" :aria-label="`Remove column ${c + 1}`" @click="removeColumn(c)">×</button></th>
+          <th v-for="(_, c) in table.head" :key="c"><button v-if="table.head.length > 1" type="button" class="link-btn tgrid-x" :title="`Remove column ${c + 1}`" :aria-label="`Remove column ${c + 1}`" @click="removeColumn(c)"><Ico n="close" /></button></th>
           <th />
         </tr>
         <tr>
@@ -45,13 +45,13 @@ function onEnter(ev: KeyboardEvent, r: number, c: number) {
       <tbody>
         <tr v-for="(row, r) in table.rows" :key="r">
           <td v-for="(cell, c) in row" :key="c"><input :value="cell" :data-cell="`${r}:${c}`" :aria-label="`Row ${r + 1}, column ${c + 1}`" @change="setCell(r, c, val($event))" @keydown.enter="onEnter($event, r, c)" /></td>
-          <td class="tgrid-act"><button type="button" class="link-btn tgrid-x" :title="`Remove row ${r + 1}`" :aria-label="`Remove row ${r + 1}`" @click="removeRow(r)">×</button></td>
+          <td class="tgrid-act"><button type="button" class="link-btn tgrid-x" :title="`Remove row ${r + 1}`" :aria-label="`Remove row ${r + 1}`" @click="removeRow(r)"><Ico n="close" /></button></td>
         </tr>
       </tbody>
     </table>
     <div class="tgrid-bar">
-      <button type="button" class="chip-btn" @click="addRow()">+ Row</button>
-      <button type="button" class="chip-btn" @click="addColumn">+ Column</button>
+      <button type="button" class="chip-btn" @click="addRow()"><Ico n="plus" /> Row</button>
+      <button type="button" class="chip-btn" @click="addColumn"><Ico n="plus" /> Column</button>
       <button type="button" class="link-btn small danger" @click="remove">Remove table</button>
     </div>
   </div>

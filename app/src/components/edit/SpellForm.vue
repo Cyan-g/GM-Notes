@@ -143,9 +143,9 @@ function addCondition(ev: Event) {
         </div>
         <div class="sf-cell">
           <span class="sf-label">Casting</span>
-          <div class="chip-toggles">
-            <button class="chip-toggle" type="button" :class="{ on: f.concentration }" :aria-pressed="!!(f.concentration)" @click="toggle('concentration')">Concentration</button>
-            <button class="chip-toggle" type="button" :class="{ on: f.ritual }" :aria-pressed="!!(f.ritual)" @click="toggle('ritual')">Ritual</button>
+          <div class="if-bools">
+            <label class="check-chip"><input type="checkbox" role="switch" :checked="!!f.concentration" @change="toggle('concentration')" />Concentration</label>
+            <label class="check-chip"><input type="checkbox" role="switch" :checked="!!f.ritual" @change="toggle('ritual')" />Ritual</label>
           </div>
         </div>
       </div>
@@ -175,7 +175,7 @@ function addCondition(ev: Event) {
         <div class="sf-cell full">
           <span class="sf-label">Conditions it can cause</span>
           <div class="conds">
-            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)">×</button></span>
+            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
             <SuggestInput class="cond-add-box" :options="missingOpts" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
           </div>
         </div>

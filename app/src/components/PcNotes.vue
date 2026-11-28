@@ -20,7 +20,7 @@ function setBody(v: string) {
 <template>
   <section class="pc-notes">
     <h4>Notes
-      <button v-if="!state.readOnly" class="link-btn" :title="writing ? 'Show the notes' : 'Write in the notes'" @click="writing = !writing">{{ writing ? '✓ Done' : '✎ Write' }}</button>
+      <button v-if="!state.readOnly" class="link-btn" :title="writing ? 'Show the notes' : 'Write in the notes'" @click="writing = !writing"><Ico :n="writing ? 'done' : 'edit'" />{{ writing ? 'Done' : 'Write' }}</button>
     </h4>
     <BodyEditor v-if="writing" :model-value="pc.body" :hint="pc.name" @update:model-value="setBody" />
     <MarkdownView v-else-if="pc.body.trim()" :source="pc.body" />

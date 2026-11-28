@@ -9,7 +9,7 @@ input.init { width: 4em; }
 
 /* ---------- maps ---------- */
 .map-view { margin-bottom: 1.5rem; }
-.map-box { position: relative; height: 480px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); cursor: grab; touch-action: none; user-select: none; }
+.map-box { position: relative; height: 480px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel-2); cursor: grab; touch-action: none; user-select: none; }
 .map-view.banner { margin: .9rem 0 0; }
 .map-view.banner .map-box { height: clamp(300px, 50vh, 640px); }
 .map-view.tall .map-box { height: calc(100vh - 190px - var(--bar-h)); min-height: 360px; }
@@ -19,7 +19,7 @@ input.init { width: 4em; }
 .map-layer img { display: block; width: 100%; height: 100%; pointer-events: none; }
 .pin { position: absolute; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; color: var(--ink); text-decoration: none !important; z-index: 1; }
 .pin-head { font-size: var(--fs-h3); line-height: 1; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
-.pin-label { margin-top: 2px; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+.pin-label { margin-top: 2px; font-size: var(--fs-small); font-weight: 600; white-space: nowrap; padding: 0 5px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
 .pin:hover { z-index: 3; }
 .pin:hover .pin-label { background: var(--panel); color: var(--link); }
 .pin.sel .pin-label { outline: 2px solid var(--accent); }
@@ -31,6 +31,11 @@ input.init { width: 4em; }
 .pin-editor h4 { margin: .3rem 0 0; }
 .unpinned { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 .chip-btn { font-size: var(--fs-small); padding: .15em .6em; border-radius: var(--r-pill); }
+/* "+ add" has two looks everywhere: at the end of a list a dashed pill (a part, a trait, an effect, a section), inside a
+   line a link (a feature at this level, a birth date). Both start with the plus icon. */
+.chip-btn:has(> .ai-plus:first-child):not(.primary, .on) { border-style: dashed; background: transparent; color: var(--ink-2); }
+.chip-btn:has(> .ai-plus:first-child):not(.primary, .on):hover { color: var(--ink); border-color: var(--accent-2); }
+.link-btn:has(> .ai-plus:first-child) { color: var(--link); white-space: nowrap; }
 
 /* ---------- data ---------- */
 .row-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -64,7 +69,7 @@ input.init { width: 4em; }
 .theme-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 360px; max-width: calc(100vw - 16px);
   max-height: calc(100vh - var(--bar-h) - 16px); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .4rem 1rem 1rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); padding: .4rem 1rem 1rem;
   box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 12px 36px rgb(0 0 0 / .2);
 }
 .theme-panel h4 { display: flex; justify-content: space-between; align-items: baseline; font: 600 var(--fs-body) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent); margin: .9rem 0 .45rem; }
@@ -72,7 +77,7 @@ input.init { width: 4em; }
 .preset { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: .5rem; text-align: left; padding: .4rem; border-radius: var(--r-md); }
 .preset.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .preset-prev { grid-row: span 2; position: relative; width: 34px; height: 34px; border-radius: var(--r-sm); overflow: hidden; background: var(--p-bg); border: 1px solid rgb(128 128 128 / .35); }
-.preset-prev b { position: absolute; left: 5px; right: 5px; top: 5px; height: 12px; border-radius: 2px; background: var(--p-panel); box-shadow: inset 0 -2px 0 var(--p-ink); }
+.preset-prev b { position: absolute; left: 5px; right: 5px; top: 5px; height: 12px; border-radius: var(--r-xs); background: var(--p-panel); box-shadow: inset 0 -2px 0 var(--p-ink); }
 .preset-prev i { position: absolute; left: 5px; bottom: 5px; width: 14px; height: 5px; background: var(--p-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .preset-prev.split { background: linear-gradient(135deg, var(--p-a) 50%, var(--p-b) 50%); }
 .preset-name { font: 600 var(--fs-small) var(--sans); color: var(--ink); align-self: end; }
@@ -92,8 +97,8 @@ input.init { width: 4em; }
 .sub-tree li { margin: .15rem 0; }
 .sub-tree summary { cursor: pointer; list-style: none; }
 .sub-tree summary::-webkit-details-marker { display: none; }
-.sub-tree summary::before { content: '▸'; display: inline-block; width: 1em; color: var(--muted); transition: transform .15s; }
-.sub-tree details[open] > summary::before { transform: rotate(90deg); }
+.sub-tree summary::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .2em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); rotate: -90deg; transition: rotate .15s; }
+.sub-tree details[open] > summary::before { rotate: 0deg; }
 .sub-tree .tree-leaf { padding-left: 1em; display: inline-block; }
 .sub-tree .tree-count { margin-left: .4rem; font-size: var(--fs-small); color: var(--muted); background: var(--chip); border-radius: var(--r-pill); padding: 0 .45em; }
 
@@ -111,7 +116,7 @@ input.init { width: 4em; }
 .sb-legend li { display: flex; align-items: center; gap: .5rem; padding: 3px 6px; border-radius: var(--r-sm); font-size: var(--fs-ui); }
 .sb-legend li.on { background: var(--chip); }
 .sb-legend a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.sb-swatch { width: 12px; height: 12px; border-radius: var(--r-xs); flex: none; }
 .sb-count { font-size: var(--fs-small); color: var(--muted); }
 .sb-slice { cursor: pointer; stroke: var(--panel); stroke-width: .5; transition: filter .12s; }
 .sb-slice:hover { filter: brightness(1.18); }
@@ -160,7 +165,7 @@ input.init { width: 4em; }
 .slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
 .slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
-.pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: 3px; }
+.pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: var(--r-xs); }
 .pip.on { background: var(--accent); }
 .pip:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .slot-left { font-size: var(--fs-small); color: var(--muted); }
@@ -259,10 +264,13 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .link-btn.always.on { color: var(--accent); }
 
 /* ---------- pop-up ---------- */
-.modal-back { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 16px; }
-.modal { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
+/* Every dialog: one scrim, one frame (the style's flourish edge), a title with × at the top right. The search box (Ctrl+K)
+   keeps its search-first layout in the same scrim; the theme dialog's scrim is light, so the page shows the theme being picked. */
+:root { --scrim: rgb(0 0 0 / .55); }
+.modal-back { position: fixed; inset: 0; z-index: 40; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
+.modal { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-dialog); padding: 1rem 1.2rem; box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
 .modal-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
-.modal-head h2 { margin: 0; font-size: var(--fs-h3); color: var(--accent); }
+.modal-head h2 { margin: 0; font-size: var(--fs-h3); color: var(--ink); }
 .modal-head .spacer { flex: 1; }
 .modal .spell-card { margin-bottom: 0; box-shadow: none; }
 
@@ -282,7 +290,7 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .atlas .card h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .atlas-today { font: 600 var(--fs-h3) var(--serif); margin: 0 0 .6rem; }
 .map-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .8rem; }
-.map-tile { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel-2); color: var(--ink); text-decoration: none; transition: transform .12s, box-shadow .12s; }
+.map-tile { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--panel-2); color: var(--ink); text-decoration: none; transition: transform .12s, box-shadow .12s; }
 .map-tile:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--accent-2); }
 .map-tile img { width: 100%; height: 120px; object-fit: cover; display: block; }
 .map-tile-text { display: flex; flex-direction: column; padding: .45rem .6rem; gap: .1rem; min-width: 0; }

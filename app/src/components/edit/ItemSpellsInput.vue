@@ -38,7 +38,7 @@ const anyNum = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.
     <div v-for="(x, i) in list" :key="i" class="if-spell" :title="howCast(x)">
       <div class="if-spell-top">
         <EntryPicker class="if-spell-name" no-clear :model-value="x.spell" :types="['spell']" @update:model-value="v => v ? put(i, { spell: v }) : remove(i)" />
-        <button type="button" class="x" title="Remove this spell" aria-label="Remove this spell" @click="remove(i)">×</button>
+        <button type="button" class="x" title="Remove this spell" aria-label="Remove this spell" @click="remove(i)"><Ico n="close" /></button>
       </div>
       <div class="if-spell-how">
         <label><span>How</span><Dropdown compact :value="x.how" aria-label="How it's cast" @change="put(i, { how: ($event.target as HTMLSelectElement).value as ItemSpell['how'] })">

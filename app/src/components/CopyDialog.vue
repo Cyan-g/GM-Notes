@@ -2,6 +2,7 @@
 // Copy an entry to another of your worlds (copyToWorld.ts): pick the world, see what it lacks of what the entry uses
 // (copy those too, or copy anyway with them as plain names), and the app switches there to finish in the import
 // preview.
+import { errorText } from '../errors'
 import { computed, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import type { Id } from '../model/types'
@@ -30,7 +31,7 @@ watch(open, async v => {
 }, { immediate: true })
 async function pick(w: KnownWorld) {
   target.value = w; theirs.value = null; error.value = ''
-  try { theirs.value = await desktop!.worlds.entries(w.dir) } catch (err) { error.value = (err as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') }
+  try { theirs.value = await desktop!.worlds.entries(w.dir) } catch (err) { error.value = errorText(err) }
 }
 
 const plan = computed(() => (open.value ? copyPlan(props.id) : null))
@@ -45,7 +46,7 @@ const count = computed(() => (plan.value ? plan.value.entries.length - (withMiss
 async function go() {
   if (!target.value || !theirs.value) return
   busy.value = 'Copying…'; error.value = ''
-  try { await copyTo(target.value, props.id, withMissing.value ? undefined : new Set(missing.value.map(x => x.id))) } catch (err) { error.value = (err as Error).message; busy.value = '' }
+  try { await copyTo(target.value, props.id, withMissing.value ? undefined : new Set(missing.value.map(x => x.id))) } catch (err) { error.value = errorText(err); busy.value = '' }
 }
 // the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
 const dlg = ref<HTMLElement>()
@@ -55,7 +56,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
 <template>
   <div v-if="open && e && plan" class="qs-backdrop" @mousedown.self="requestClose">
     <form ref="dlg" class="qs transfer copy-dialog" @submit.prevent="go">
-      <h3>Copy {{ e.name }} to another world</h3>
+      <header class="modal-head"><h2>Copy {{ e.name }} to another world</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <p class="muted small">With everything it uses, DM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
       <p v-if="!others.length && worlds.loaded" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
       <div v-else class="copy-worlds">

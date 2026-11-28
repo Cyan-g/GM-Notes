@@ -58,7 +58,7 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
           <div v-if="head" class="wz-ch-group">{{ head }}</div>
           <div :id="`wzc-${x.id}`" :data-id="x.id" class="wz-ch-row" role="option" :aria-selected="isPicked(x.id)" :title="x.title"
                :class="{ on: isPicked(x.id), shown: shown?.id === x.id && marked, off: x.off && !isPicked(x.id) }" @click="click(x)">
-            <span class="wz-ch-tick" aria-hidden="true">{{ isPicked(x.id) ? '✓' : '' }}</span>
+            <span class="wz-ch-tick" aria-hidden="true"><Ico v-if="isPicked(x.id)" n="done" /></span>
             <span class="wz-ch-label">{{ x.label }}<small v-if="x.mark" class="wz-ch-mark">{{ x.mark }}</small></span>
             <small v-if="x.hint" class="wz-ch-hint">{{ x.hint }}</small>
           </div>

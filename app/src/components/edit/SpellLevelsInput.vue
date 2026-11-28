@@ -57,7 +57,7 @@ const nextLevel = computed(() => newLevel.value ?? Math.min(20, (rows.value.at(-
           <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, Number(val($event)))" /></td>
           <td class="slt-spells">
             <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap" class="muted small"> ({{ HOW_SPECIES[x.how] }}{{ x.swap ? ', swappable' : '' }})</span>
-              <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)">×</button></span>
+              <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
             <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
           </td>
         </tr>

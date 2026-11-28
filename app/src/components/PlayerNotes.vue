@@ -16,7 +16,7 @@ const text = computed(() => state.db?.playerNotes?.[props.entry.id] ?? '')
 <template>
   <section class="player-notes">
     <h4>Your notes
-      <button v-if="!state.readOnly" class="link-btn" @click="writing = !writing">{{ writing ? '✓ Done' : '✎ Write' }}</button>
+      <button v-if="!state.readOnly" class="link-btn" @click="writing = !writing"><Ico :n="writing ? 'done' : 'edit'" />{{ writing ? 'Done' : 'Write' }}</button>
     </h4>
     <BodyEditor v-if="writing" :model-value="text" :hint="entry.name" @update:model-value="v => setPlayerNote(entry.id, v)" />
     <MarkdownView v-else-if="text.trim()" :source="text" />

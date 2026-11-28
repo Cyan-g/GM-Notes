@@ -47,7 +47,7 @@ const age = computed(() => ageOf(props.entry))
         <DateInput :model-value="f.born" @update:model-value="v => { set('born', v); if (!v) bornOpen = false }" />
       </div>
       <small v-if="age" class="muted">{{ age.atDeath ? `Died at ${age.years}` : `${age.years} years old` }} (born {{ formatDate(f.born) }})</small>
-      <button v-else-if="!showBorn" type="button" class="link-btn small" title="Give a birth date instead, and the age follows the world's date" @click="bornOpen = true">＋ birth date</button>
+      <button v-else-if="!showBorn" type="button" class="link-btn small" title="Give a birth date instead, and the age follows the world's date" @click="bornOpen = true"><Ico n="plus" /> birth date</button>
     </div>
 
     <PartRow v-for="k in shownLooks" :key="k" :label="label(k)" :label-for="`f-${k}`" @remove="close(k)">

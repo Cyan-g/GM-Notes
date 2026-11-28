@@ -10,7 +10,7 @@ const emit = defineEmits<{ remove: [] }>()
     <header class="fsec-head">
       <b>{{ title }}</b>
       <span v-if="summary" class="fsec-sum">{{ summary }}</span>
-      <button type="button" class="link-btn fsec-x" :title="`Take ${title.toLowerCase()} off this feature`" :aria-label="`Remove ${title.toLowerCase()}`" @click="emit('remove')">×</button>
+      <button type="button" class="link-btn fsec-x" :title="`Take ${title.toLowerCase()} off this feature`" :aria-label="`Remove ${title.toLowerCase()}`" @click="emit('remove')"><Ico n="close" /></button>
     </header>
     <div class="fsec-body"><slot /></div>
   </section>

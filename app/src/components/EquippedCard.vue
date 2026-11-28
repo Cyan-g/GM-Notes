@@ -209,7 +209,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
                 <button type="button" role="radio" :aria-checked="!!g.x.l.twoHands" :class="{ on: !!g.x.l.twoHands }" :disabled="ro" title="Held in both hands: its two-handed damage; what's in the off hand goes back to the pack" @click="!g.x.l.twoHands && holdTwo(g.x)">2 hands</button>
               </span>
               <span v-else-if="twoHandsOf(g.x)" class="muted small">{{ twoHandsOf(g.x) }}</span>
-              <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')">×</button>
+              <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')"><Ico n="close" /></button>
             </span>
           </template>
           <span v-else class="muted small">empty</span>
@@ -265,7 +265,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
           <span v-if="g.max" class="eq-charges tip" :data-tip="`Charges left${g.recharge ? '; regains ' + g.recharge : ''}`">
             <button class="link-btn" :disabled="ro || !g.left" title="Spend a charge" @click="charge(g.i, (g.left ?? 0) - 1)">−</button>
             <span v-flash="g.left"><AppIcon ui="charges" /> {{ g.left }} / {{ g.max }}</span>
-            <button class="link-btn" :disabled="ro || g.left === g.max" title="Get a charge back" @click="charge(g.i, (g.left ?? 0) + 1)">＋</button>
+            <button class="link-btn" :disabled="ro || g.left === g.max" title="Get a charge back" @click="charge(g.i, (g.left ?? 0) + 1)"><Ico n="plus" /></button>
           </span>
         </li>
       </ul>

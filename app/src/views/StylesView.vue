@@ -46,7 +46,7 @@ onUnmounted(applyTheme)
             <div class="sg-line">
               <span class="chip">Arcana</span><span class="badge">Known</span><button type="button" class="chip-btn on" tabindex="-1">Light</button>
               <span class="sg-pips"><button type="button" class="pip on" tabindex="-1" /><button type="button" class="pip" tabindex="-1" /></span>
-              <span class="death-saves sg-ds"><span class="ds-row ok">✓ <button type="button" class="ds-box on" tabindex="-1" /><button type="button" class="ds-box" tabindex="-1" /></span></span>
+              <span class="death-saves sg-ds"><span class="ds-row ok"><Ico n="done" /> <button type="button" class="ds-box on" tabindex="-1" /><button type="button" class="ds-box" tabindex="-1" /></span></span>
               <label><input type="checkbox" checked /> Prepared</label><label><input type="checkbox" /> Ritual</label>
             </div>
             <div class="sg-stats"><div class="cs-stat"><span>Armor class</span><b>17</b></div><div class="cs-stat"><span>Speed</span><b>30 ft</b></div></div>

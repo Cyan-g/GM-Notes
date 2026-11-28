@@ -473,11 +473,11 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         <button v-if="owner && !oneRest(owner)" :title="`A short rest (${restLengths(owner).short}): what recharges on one comes back (pact slots, item spells, features); then the rest screen for Hit Dice`" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
         <button :title="owner ? `A long rest (${restLengths(owner).long}), as on the sheet; the rest screen shows what came back` : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? (oneRest(owner) ? 'Rest' : 'Long rest') : 'Restore spell slots' }}</button>
         <button title="Print these spells as cards (PDF, poker size)" :disabled="!knownList.length" @click="printCards(`${owner?.name ?? 'Spellbook'} spells`, [{ label: 'Prepared', ids: preparedList.map(e => e.id) }, { label: 'Known', ids: knownList.map(e => e.id) }])"><AppIcon ui="cards" /> Cards</button>
-        <button v-if="!playerMode" @click="newEntry('spell')">＋ New spell</button>
+        <button v-if="!playerMode" @click="newEntry('spell')"><Ico n="plus" /> New spell</button>
       </div>
     </header>
 
-    <p v-if="!owner && playerMode" class="warn-note small">No character is yours here yet: open your character's page and press ☆ Make current, and its spellbook opens here.</p>
+    <p v-if="!owner && playerMode" class="warn-note small">No character is yours here yet: open your character's page and press <Ico n="starOff" /> Make current, and its spellbook opens here.</p>
     <!-- a character with no casting class and no slots: only what species and features give (below) -->
     <div v-if="!noCasting" class="sbk-top">
       <section class="card sbk-stats">
@@ -518,9 +518,9 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
           <span v-flash="s.max - s.used" class="slot-left">{{ s.max - s.used }} / {{ s.max }}</span>
           <template v-if="editSlots">
             <input class="slot-max" type="number" min="0" max="9" :value="s.max" :title="classesKnown ? 'Slots of this level: typing a number replaces the one from the class levels' : 'Slots of this level'" @change="setMax(s, ($event.target as HTMLInputElement).value)" />
-            <button v-if="s.rule != null" class="link-btn small" :title="`Back to the class levels' ${s.rule}`" @click="resetMax(s)">↺ {{ s.rule }}</button>
+            <button v-if="s.rule != null" class="link-btn small" :title="`Back to the class levels' ${s.rule}`" @click="resetMax(s)"><Ico n="undo" /> {{ s.rule }}</button>
           </template>
-          <span v-else-if="s.rule != null" class="slot-own" :title="`Typed in; the class levels give ${s.rule}`">✎</span>
+          <span v-else-if="s.rule != null" class="slot-own" :title="`Typed in; the class levels give ${s.rule}`"><Ico n="edit" /></span>
         </div>
         <div v-for="a in arcana" :key="a.key" class="slot-row arcanum">
           <span class="slot-lvl" title="Mystic Arcanum: one casting of a spell of this level per long rest"><small class="slot-kind">Arcanum</small>{{ ORD[a.level] }}</span>
@@ -529,7 +529,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         </div>
         </div>
         <p v-if="!shownSlots.length && !arcana.length" class="muted small">{{ classesKnown ? 'Their classes give no spell slots.' : 'No slots yet: click Edit to set them.' }}</p>
-        <p v-else-if="classesKnown && !editSlots" class="muted small slot-src">From the class levels{{ rows.some(r => r.rule != null) ? ', with typed changes (✎)' : '' }}.</p>
+        <p v-else-if="classesKnown && !editSlots" class="muted small slot-src">From the class levels{{ rows.some(r => r.rule != null) ? ', with typed changes (marked with a pencil)' : '' }}.</p>
         <SlotHelpers v-if="owner && !editSlots" :pc="owner" />
       </section>
     </div>
@@ -550,8 +550,8 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
               <td>{{ levelLabel(e) }}</td>
               <td class="sbk-actions">
                 <span v-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>
-                <button v-else-if="e.fields.level === 'Cantrip'" class="chip-btn" :class="{ on: isKnownCantrip(e.id) }" :aria-pressed="isKnownCantrip(e.id)" @click="learnCantrip(e.id)">{{ isKnownCantrip(e.id) ? '✓ Known' : 'Learn' }}</button>
-                <button v-else class="chip-btn" :class="{ on: isPrepared(e.id) }" :aria-pressed="isPrepared(e.id)" :disabled="!isPrepared(e.id) && atLimit" :title="!isPrepared(e.id) && atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : undefined" @click="togglePrepared(e.id)">{{ isPrepared(e.id) ? '✓ Prepared' : 'Prepare' }}</button>
+                <button v-else-if="e.fields.level === 'Cantrip'" class="chip-btn" :class="{ on: isKnownCantrip(e.id) }" :aria-pressed="isKnownCantrip(e.id)" @click="learnCantrip(e.id)"><Ico v-if="isKnownCantrip(e.id)" n="done" />{{ isKnownCantrip(e.id) ? 'Known' : 'Learn' }}</button>
+                <button v-else class="chip-btn" :class="{ on: isPrepared(e.id) }" :aria-pressed="isPrepared(e.id)" :disabled="!isPrepared(e.id) && atLimit" :title="!isPrepared(e.id) && atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : undefined" @click="togglePrepared(e.id)"><Ico v-if="isPrepared(e.id)" n="done" />{{ isPrepared(e.id) ? 'Prepared' : 'Prepare' }}</button>
               </td>
             </tr>
           </tbody>
@@ -583,11 +583,11 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
                 </template>
                 <span v-else-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>
                 <span v-else-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>
-                <button v-else-if="isPrepared(e.id)" class="chip-btn on small" aria-pressed="true" title="Prepared. Click to unprepare it" @click="unprepare(e.id)">✓ Prepared</button>
+                <button v-else-if="isPrepared(e.id)" class="chip-btn on small" aria-pressed="true" title="Prepared. Click to unprepare it" @click="unprepare(e.id)"><Ico n="done" /> Prepared</button>
                 <button v-else class="chip-btn small" :disabled="atLimit" :title="atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : 'Prepare it (or drag it to Prepared spells)'" @click="prepare(e.id)">Prepare</button>
                 <!-- Ritual Adept: a Wizard casts a ritual from the book without preparing it -->
                 <button v-if="!byChecks && e.fields.ritual && !isPrepared(e.id) && bookClasses.length && caster" class="chip-btn" title="Cast it as a ritual from the book: 10 minutes longer, no slot, no need to prepare it" @click="castRitual(e)">Ritual</button>
-                <button v-if="!freeKnown.has(e.id)" class="link-btn x" title="Remove from the spellbook" @click="forget(e.id)">✕</button>
+                <button v-if="!freeKnown.has(e.id)" class="link-btn x" title="Remove from the spellbook" @click="forget(e.id)"><Ico n="close" /></button>
               </td>
             </tr>
           </tbody>
@@ -624,7 +624,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
               <td class="sbk-actions">
                 <span v-if="spellLevel(e) && given.get(e.id)?.how === 'atWill' && onlyGiven(e.id)" class="muted small" title="Cast without a spell slot">at will</span>
                 <span v-else-if="spellLevel(e)" class="cast-wrap"><span class="cast-split">
-                  <button class="chip-btn" :disabled="!canCast(e)" :title="canCast(e) ? 'Spend a slot of this level (or the next free higher one)' : 'No slot left for this level'" @click="cast(e)">Cast</button><button v-if="higher(e).length || e.fields.ritual" class="chip-btn cast-more" :aria-expanded="upcastOf === e.id" :title="e.fields.ritual ? 'Cast as a ritual, or with a higher slot' : 'Cast with a higher slot'" @click="upcastOf = upcastOf === e.id ? null : e.id">▾</button><button v-if="freeFor(e)" class="chip-btn" :title="freeTip(e)" @click="castFree(e)">Free</button></span>
+                  <button class="chip-btn" :disabled="!canCast(e)" :title="canCast(e) ? 'Spend a slot of this level (or the next free higher one)' : 'No slot left for this level'" @click="cast(e)">Cast</button><button v-if="higher(e).length || e.fields.ritual" class="chip-btn cast-more" :aria-expanded="upcastOf === e.id" :title="e.fields.ritual ? 'Cast as a ritual, or with a higher slot' : 'Cast with a higher slot'" @click="upcastOf = upcastOf === e.id ? null : e.id"><Ico n="caret" /></button><button v-if="freeFor(e)" class="chip-btn" :title="freeTip(e)" @click="castFree(e)">Free</button></span>
                   <span v-if="upcastOf === e.id" class="cast-menu" role="menu">
                     <button v-if="e.fields.ritual" type="button" class="menu-row" role="menuitem" @click="castRitual(e)">
                       <b>As a ritual</b> <span class="muted small">10 minutes longer, no slot</span>
@@ -661,13 +661,13 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
                 <template v-if="g.spell.how === 'prepared'"><span class="muted small" title="Cast with your own spell slots, from Prepared spells' Cast or the slots above">own slots</span></template>
                 <template v-else-if="g.spell.how === 'atWill'"><span class="muted small">at will</span></template>
                 <button v-else-if="g.ready" class="chip-btn" :title="g.spell.how === 'charges' ? 'Spend the charges' : 'Mark it used until the rest'" @click="castItem(g)">Cast</button>
-                <button v-else-if="g.spell.how !== 'charges'" class="link-btn small" title="Give this use back" @click="giveBack(g)">↺</button>
+                <button v-else-if="g.spell.how !== 'charges'" class="link-btn small" title="Give this use back" @click="giveBack(g)"><Ico n="undo" /></button>
                 <span v-else class="muted small">no charges</span>
               </td>
             </tr>
             <template v-for="row in innateRows" :key="row.key">
             <tr v-if="row.group" class="sbk-group">
-              <td colspan="8"><button class="link-btn" :aria-expanded="openGroups.has(row.key)" @click="toggleGroup(row.key)">{{ openGroups.has(row.key) ? '▾' : '▸' }} {{ row.key }}</button>
+              <td colspan="8"><button class="link-btn" :aria-expanded="openGroups.has(row.key)" @click="toggleGroup(row.key)"><Ico :n="openGroups.has(row.key) ? 'caret' : 'caretRight'" /> {{ row.key }}</button>
                 <span class="muted small"> {{ row.count }} spells, always prepared: {{ row.names }}</span></td>
             </tr>
             <tr v-else-if="row.x" :class="{ dim: !row.x.ready }">
@@ -682,7 +682,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
                 <template v-if="row.x!.spell.how === 'prepared'"><span class="muted small" title="Always prepared; cast with your own spell slots">own slots</span></template>
                 <template v-else-if="row.x!.spell.how === 'atWill'"><span class="muted small">at will</span></template>
                 <button v-else-if="row.x!.ready" class="chip-btn" title="Mark it used until the rest" @click="castInnate(row.x!)">Cast</button>
-                <button v-else class="link-btn small" title="Give this use back" @click="castInnate(row.x!, true)">↺</button>
+                <button v-else class="link-btn small" title="Give this use back" @click="castInnate(row.x!, true)"><Ico n="undo" /></button>
               </td>
             </tr>
             </template>

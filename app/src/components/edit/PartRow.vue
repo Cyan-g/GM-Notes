@@ -12,12 +12,12 @@ const emit = defineEmits<{ remove: [] }>()
   <template v-if="labelFor">
     <label :for="labelFor">{{ label }}</label>
     <div class="npc-look"><slot />
-      <button type="button" class="x" :title="`Remove ${label.toLowerCase()}`" @click="emit('remove')">×</button></div>
+      <button type="button" class="x" :title="`Remove ${label.toLowerCase()}`" @click="emit('remove')"><Ico n="close" /></button></div>
   </template>
   <div v-else class="npc-part" :class="{ 'npc-secret': dmOnly }">
     <span class="sf-label" :title="labelTitle">{{ label }}<DmOnlyBadge v-if="dmOnly" /></span>
     <slot />
     <span v-if="fixed" />
-    <button v-else type="button" class="x" :title="`Remove ${label.toLowerCase()}`" @click="emit('remove')">×</button>
+    <button v-else type="button" class="x" :title="`Remove ${label.toLowerCase()}`" @click="emit('remove')"><Ico n="close" /></button>
   </div>
 </template>

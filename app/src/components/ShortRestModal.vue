@@ -85,7 +85,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
         <header class="modal-head">
           <h2>{{ title }}</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p class="small">{{ summary }}</p>
         <p v-if="kind === 'long' && !longRestHeals(pc)" class="small muted">This world's rules: a long rest heals no hit points by itself; spend Hit Dice below.</p>

@@ -61,7 +61,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
         <header class="modal-head">
           <h2>Add {{ term('feat', pc, 'a') }}</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p v-if="asiOnly" class="small muted">This world's Ruleset allows the Ability Score Improvement only at level-up; here any feat can be added.</p>
         <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pick(($event.target as HTMLSelectElement).value)">

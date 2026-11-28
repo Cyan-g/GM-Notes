@@ -42,7 +42,7 @@ const back = (a: ActiveTrait) => (oneRest(props.pc) ? 'rest' : a.trait.uses!.rec
         </template>
         <template v-else>
           <button class="chip-btn" :disabled="ro || !left(a)" title="Use one" @click="use(a, 1)">−</button>
-          <button class="chip-btn" :disabled="ro || left(a) >= max(a)" title="Get one back" @click="use(a, -1)">＋</button>
+          <button class="chip-btn" :disabled="ro || left(a) >= max(a)" title="Get one back" @click="use(a, -1)"><Ico n="plus" /></button>
         </template>
         <span v-flash="left(a)" class="muted small">{{ left(a) }}/{{ max(a) }} · {{ back(a) }}</span>
       </span>
@@ -55,7 +55,7 @@ const back = (a: ActiveTrait) => (oneRest(props.pc) ? 'rest' : a.trait.uses!.rec
         </template>
         <template v-else>
           <button class="chip-btn" :disabled="ro || !c.left" title="Spend a charge" @click="charge(c.i, c.left - 1)">−</button>
-          <button class="chip-btn" :disabled="ro || c.left >= c.max" title="Get a charge back" @click="charge(c.i, c.left + 1)">＋</button>
+          <button class="chip-btn" :disabled="ro || c.left >= c.max" title="Get a charge back" @click="charge(c.i, c.left + 1)"><Ico n="plus" /></button>
         </template>
         <span v-flash="c.left" class="muted small">{{ c.left }}/{{ c.max }} charges</span>
       </span>

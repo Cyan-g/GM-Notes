@@ -42,7 +42,7 @@ const c = computed(() => props.a.trait.choice!)
 const n = computed(() => choiceCount(props.a))
 const options = computed(() => choiceOffer(c.value, props.have, props.a.picks, w => categoryOf(w), w => MASTERY_OF[w]))
 /** A skill (or skill or tool) pick the character has already: marked, picking it gives nothing new. */
-const hadSkill = (id: string) => (['skill', 'skillTool'].includes(c.value.kind) && props.have?.skills.includes(id) && !props.a.picks.includes(id) ? ' ✓ has it' : '')
+const hadSkill = (id: string) => (['skill', 'skillTool'].includes(c.value.kind) && props.have?.skills.includes(id) && !props.a.picks.includes(id) ? ' (has it)' : '')
 const words = computed(() => choiceWords(c.value, n.value))
 const picked = computed(() => props.a.picks.filter(Boolean).length)
 const full = computed(() => picked.value >= n.value)
@@ -178,7 +178,7 @@ const { requestClose } = useDialog(dlg, () => { close() })
       <header class="modal-head">
         <h2>{{ a.trait.name }}</h2>
         <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="close">×</button>
+        <button class="x" title="Close (Esc)" @click="close"><Ico n="close" /></button>
       </header>
       <div class="sp-pick-head small">
         <span class="muted">{{ c.roll ? (n > 1 ? `Roll ${c.roll} on the table for each of ${n} picks` : `Roll ${c.roll} on the table and pick the row`) : `Choose ${n} ${words}` }}</span>
@@ -196,7 +196,7 @@ const { requestClose } = useDialog(dlg, () => { close() })
             <!-- taken more than once (a repeatable option): how often, and once more or once less -->
             <span v-if="r.option?.repeatable && a.picks.includes(r.id)" class="sp-again small" @click.stop.prevent>
               <b v-if="copiesOf(r)">× {{ copiesOf(r) + 1 }}</b>
-              <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)">＋ again</button>
+              <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)"><Ico n="plus" /> again</button>
               <button v-if="copiesOf(r) && !disabled" type="button" class="link-btn" title="Take it once less" @click="dropCopy(r)">− one</button>
             </span></span>
           <span v-if="lacking(r) && !a.picks.includes(r.id)" class="small sp-opt-lacks">Not yet: {{ lacking(r) }}</span>
@@ -218,15 +218,15 @@ const { requestClose } = useDialog(dlg, () => { close() })
     <!-- tools and languages: chips -->
     <div v-if="chipKinds && !(folded && full)" class="sp-chips">
       <button v-for="o in chipOptions" :key="o.id" type="button" class="chip-btn" :class="{ on: a.picks.includes(o.id) }" :aria-pressed="a.picks.includes(o.id)"
-              :disabled="disabled || (!a.picks.includes(o.id) && (hadChip(o.id) || (full && n > 1)))" :title="hadChip(o.id) ? 'Known already' : ''" @click="toggleId(o.id)">{{ o.label }}<small v-if="hadChip(o.id)" class="muted"> ✓</small></button>
+              :disabled="disabled || (!a.picks.includes(o.id) && (hadChip(o.id) || (full && n > 1)))" :title="hadChip(o.id) ? 'Known already' : ''" @click="toggleId(o.id)">{{ o.label }}<small v-if="hadChip(o.id)" class="muted"> <Ico n="done" /></small></button>
     </div>
     <!-- everything else: one dropdown per pick -->
     <div v-if="!listed && !grid && !chipKinds" class="sp-pick-selects">
       <Dropdown v-for="k in n" :key="k" :value="a.picks[k - 1] ?? ''" :disabled="disabled" :aria-label="`${a.trait.name}: pick ${k}`" :data-tip="masteryTip(a.picks[k - 1])" @change="set(k - 1, ($event.target as HTMLSelectElement).value)">
         <option value="">—</option>
-        <option v-for="o in options" :key="o.id" :value="o.id" :disabled="a.picks.includes(o.id) && a.picks[k - 1] !== o.id" :data-tip="masteryTip(o.id)">{{ weaponLabel(o) }}{{ hasIt(o.id) ? ` ✓ has it: ${hasIt(o.id)}` : '' }}{{ hadSkill(o.id) }}</option>
+        <option v-for="o in options" :key="o.id" :value="o.id" :disabled="a.picks.includes(o.id) && a.picks[k - 1] !== o.id" :data-tip="masteryTip(o.id)">{{ weaponLabel(o) }}<template v-if="hasIt(o.id)"> (has it: {{ hasIt(o.id) }})</template>{{ hadSkill(o.id) }}</option>
       </Dropdown>
-      <template v-if="c.kind === 'spell'"><span v-for="id in a.picks" :key="id"><EntryLink :id="id" /><span v-if="hasIt(id)" class="wz-had small" :title="`Already has it: ${hasIt(id)}`">✓ also from {{ hasIt(id) }}</span></span></template>
+      <template v-if="c.kind === 'spell'"><span v-for="id in a.picks" :key="id"><EntryLink :id="id" /><span v-if="hasIt(id)" class="wz-had small" :title="`Already has it: ${hasIt(id)}`"><Ico n="done" /> also from {{ hasIt(id) }}</span></span></template>
     </div>
   </div>
 </template>

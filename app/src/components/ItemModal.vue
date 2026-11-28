@@ -31,7 +31,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
         <span class="spacer" />
         <slot name="actions" />
         <a class="button" :href="hrefEntry(e.id)" @click="emit('close')">Open page</a>
-        <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+        <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
       </header>
       <slot name="own" />
       <ItemCard :e="e" />

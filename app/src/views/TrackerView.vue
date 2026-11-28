@@ -235,8 +235,8 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
       <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">
-        <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)">◀</button>
-        <button class="primary" title="Next turn (N or Space)" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next ▶</template></button>
+        <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>
+        <button class="primary" title="Next turn (N or Space)" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next <Ico n="play" /></template></button>
       </div>
     </header>
 
@@ -256,7 +256,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
       <template v-else>
         <div class="init-side left">
           <template v-for="(it, k) in order.left" :key="it.kind === 'chip' ? it.c.id : 'w' + k">
-            <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`">↻ {{ it.round || '' }}</span>
+            <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`"><Ico n="round" /> {{ it.round || '' }}</span>
             <button v-else type="button" class="init-chip done" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''} · already went`" @click="selected = it.c.id">
               <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
@@ -273,7 +273,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
         </button>
         <div class="init-side right">
           <template v-for="(it, k) in order.right" :key="it.kind === 'chip' ? it.c.id : 'w' + k">
-            <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`">↻ {{ it.round || '' }}</span>
+            <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`"><Ico n="round" /> {{ it.round || '' }}</span>
             <button v-else type="button" class="init-chip" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''}`" @click="selected = it.c.id">
               <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
@@ -325,7 +325,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
         <header class="stat-panel-head">
           <h2 class="side-title">{{ panelC.name }} <span v-if="current(panelC)" class="muted small">acting</span><span v-else-if="panelWhy" class="muted small">{{ panelWhy }}</span></h2>
           <a v-if="panelC.entry" class="small" :href="hrefEntry(panelC.entry)">Open page</a>
-          <button v-if="!current(panelC) && panelC.id === pinned" type="button" class="x" title="Close" @click="pinned = null">×</button>
+          <button v-if="!current(panelC) && panelC.id === pinned" type="button" class="x" title="Close" @click="pinned = null"><Ico n="close" /></button>
         </header>
         <ShortStatblockView v-if="panelShort" :sb="panelShort" :name="panelC.name" :preset="shortFor(panelC)!.preset" />
         <StatblockView v-else-if="panelStats" :sb="panelStats" :name="panelC.name" />
@@ -338,7 +338,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
           <h2>{{ shownC.name }}</h2>
           <span class="spacer" />
           <a v-if="shownC.entry" class="button" :href="hrefEntry(shownC.entry)" @click="shown = null">Open page</a>
-          <button class="x" title="Close (Esc)" @click="shown = null">×</button>
+          <button class="x" title="Close (Esc)" @click="shown = null"><Ico n="close" /></button>
         </header>
         <ShortStatblockView v-if="shortOf(shownC)" :sb="shortOf(shownC)!" :name="shownC.name" :preset="shortFor(shownC)!.preset" />
         <StatblockView v-else-if="shownStats" :sb="shownStats" :name="shownC.name" />

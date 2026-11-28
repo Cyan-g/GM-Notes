@@ -25,8 +25,8 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
         <span class="spacer" />
         <slot name="actions" />
         <a class="button" :href="hrefEntry(e.id)" @click="emit('close')">Open page</a>
-        <a v-if="!playerMode" class="button" :href="hrefEntry(e.id, true)" title="Edit" @click="emit('close')">✎</a>
-        <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+        <a v-if="!playerMode" class="button" :href="hrefEntry(e.id, true)" title="Edit" @click="emit('close')"><Ico n="edit" /></a>
+        <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
       </header>
       <SpellCard :e="e" />
     </div>

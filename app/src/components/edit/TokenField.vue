@@ -39,7 +39,7 @@ function add() {
       <button v-for="o in options" :key="o" type="button" class="token-opt" :class="{ on: has(o) }" @click="toggle(o)">{{ o }}</button>
     </div>
     <div class="token-free">
-      <span v-for="t in others" :key="t" class="chip">{{ t }}<button type="button" class="x" title="Remove" @click="remove(t)">×</button></span>
+      <span v-for="t in others" :key="t" class="chip">{{ t }}<button type="button" class="x" title="Remove" @click="remove(t)"><Ico n="close" /></button></span>
       <SuggestInput v-model="draft" :options="suggestions ?? []" :placeholder="placeholder ?? (options?.length ? 'Other…' : 'Add…')"
              @keydown.enter.prevent="add" @keydown.,.prevent="add" @blur="add" />
     </div>

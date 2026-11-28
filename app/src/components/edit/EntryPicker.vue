@@ -122,11 +122,11 @@ function blur() { setTimeout(() => { editing.value = false; q.value = '' }, 150)
         <template v-if="current"><span class="icon"><EntryIcon :e="current" /></span>{{ current.name }}</template>
         <span v-else class="muted">{{ placeholder || 'Choose…' }}</span>
       </button>
-      <button v-if="modelValue && !noClear" type="button" class="x" title="Clear" @click="emit('update:modelValue', null)">×</button>
+      <button v-if="modelValue && !noClear" type="button" class="x" title="Clear" @click="emit('update:modelValue', null)"><Ico n="close" /></button>
     </div>
     <template v-else>
       <input ref="input" v-model="q" :class="{ 'picker-dd': dropdown }" :placeholder="placeholder || 'Type a name…'" @keydown="key" @blur="blur" @focus="editing = true" @input="editing = true" @click="editing = true" />
-      <span v-if="dropdown" class="picker-caret" aria-hidden="true">▾</span>
+      <span v-if="dropdown" class="picker-caret" aria-hidden="true"><Ico n="caret" /></span>
       <Teleport to="body">
       <ul v-if="showList" class="picker-list floating" :style="place">
         <li v-for="(o, i) in options" :key="o.e?.id ?? o.kind" :class="{ sel: i === sel }" @mousedown.prevent="choose(i)" @mousemove="sel = i; moved = true">
@@ -134,8 +134,8 @@ function blur() { setTimeout(() => { editing.value = false; q.value = '' }, 150)
             <span class="icon"><EntryIcon :e="o.e!" /></span>{{ o.e!.name }}<span v-if="presetTag(o.e!)" class="muted small ep-preset"> · {{ presetTag(o.e!) }}</span>
             <span class="muted small">{{ TYPES[o.e!.type].label }}</span>
           </template>
-          <template v-else-if="o.kind === 'text'">＋ Add “{{ q.trim() }}” <span class="muted small">{{ freeText }}</span></template>
-          <template v-else>＋ Create {{ typeWord(createType!) }} “{{ q.trim() }}”</template>
+          <template v-else-if="o.kind === 'text'"><Ico n="plus" /> Add “{{ q.trim() }}” <span class="muted small">{{ freeText }}</span></template>
+          <template v-else><Ico n="plus" /> Create {{ typeWord(createType!) }} “{{ q.trim() }}”</template>
         </li>
       </ul>
       </Teleport>

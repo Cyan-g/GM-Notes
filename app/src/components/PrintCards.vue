@@ -5,6 +5,7 @@
 // A card whose text doesn't fit gets smaller text first (down to 6.5 pt); then its end moves, sentence by sentence,
 // to a card marked "(continued)" right after it. The layout is measured at 100 %, as it prints.
 // In print only the pages are shown (see style.css, @media print).
+import { errorText } from '../errors'
 import Dropdown from './Dropdown.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ui } from '../ui'
@@ -157,7 +158,7 @@ async function save() {
     try { await desktop.cardsMakePdf(paper.value) } finally { finish() }
     const file = await desktop.cardsPdf(paper.value, name)
     if (file) saved.value = file
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
   finally { busy.value = false }
 }
 const close = () => { ui.printCards = null }

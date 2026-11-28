@@ -2,6 +2,7 @@
 // Joining a world from another of the user's devices (it shows a code in ⚙ → My devices → Add a device): the
 // computers pairing on this network are found by themselves; one elsewhere (Tailscale) is typed in by address. The
 // copy of the world (pictures included) arrives in GM Notes' own folder and opens.
+import { errorText } from '../errors'
 import { onMounted, ref } from 'vue'
 import { findPairing, joinDevice } from '../devicesync/devices'
 import { desktop } from '../storage/desktop'
@@ -29,7 +30,7 @@ async function join() {
   error.value = ''
   busy.value = 'Pairing…'
   try { await joinDevice(target, code.value) } catch (e) {
-    error.value = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    error.value = errorText(e)
     busy.value = ''
   }
 }
@@ -37,7 +38,7 @@ async function join() {
 
 <template>
   <form class="world-join dev-join" @submit.prevent="join">
-    <p class="small"><b>Join from my other device</b>: on the computer that has the world, open ⚙ → My devices → Add a device. It shows a code.</p>
+    <p class="small"><b>Join from my other device</b>: on the computer that has the world, open <Ico n="settings" /> → My devices → Add a device. It shows a code.</p>
     <div v-if="found.length" class="dev-found small">
       <label v-for="f in found" :key="`${f.host}:${f.port}`"><input v-model="chosen" type="radio" :value="`${f.host}:${f.port}`" /> <b>{{ f.title }}</b> on {{ f.name || f.host }}</label>
       <label><input v-model="chosen" type="radio" value="typed" /> Another address</label>

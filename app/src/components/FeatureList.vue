@@ -120,7 +120,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
             <span v-if="l.a.trait.dc" class="chip sp-scale" :title="`8 + proficiency bonus + ${l.a.trait.dc.toUpperCase()} modifier`">DC {{ dcOf(l.a) }}</span>
             <button v-if="l.a.trait.toggle" class="chip-btn sbk-on" :class="{ on: isOn(l.a, s) }" :aria-pressed="isOn(l.a, s)" :disabled="ro" :title="isOn(l.a, s) ? 'On: its effects count on the sheet. Click to end it' : 'Switch it on: its effects count on the sheet until you end it or take a long rest'" @click.stop.prevent="flip(l.a)">{{ isOn(l.a, s) ? 'On' : 'Off' }}</button>
             <span v-if="pickNames(l.a).length" class="muted small">{{ pickNames(l.a).join(', ') }}</span>
-            <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick ✎</button>
+            <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick <Ico n="edit" /></button>
             <span v-else-if="choiceOpen(l.a) && edit" class="sp-open small">{{ picksLeft(l.a) }} to pick</span>
             <span v-if="max(l.a)" class="sp-uses" :title="oneRest(pc) ? 'Uses; back on a rest' : `Uses; back on a ${l.a.trait.uses!.recharge} rest${l.a.trait.uses!.shortBack ? `, ${l.a.trait.uses!.shortBack} on a short rest` : ''}`" @click.stop.prevent>
               <template v-if="max(l.a) <= 10 && !isPool(l.a)">
@@ -129,7 +129,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
               </template>
               <template v-else>
                 <button class="chip-btn" :disabled="ro || !left(l.a)" title="Use one" @click="use(l.a, 1)">−</button>
-                <button class="chip-btn" :disabled="ro || left(l.a) >= max(l.a)" title="Get one back" @click="use(l.a, -1)">＋</button>
+                <button class="chip-btn" :disabled="ro || left(l.a) >= max(l.a)" title="Get one back" @click="use(l.a, -1)"><Ico n="plus" /></button>
               </template>
               <span v-flash="left(l.a)" class="muted small">{{ left(l.a) }}/{{ max(l.a) }} · {{ oneRest(pc) ? '' : l.a.trait.uses!.recharge === 'short' || (l.a.trait.uses!.shortFrom && l.a.level >= l.a.trait.uses!.shortFrom) ? 'short ' : 'long ' }}rest</span>
             </span>
@@ -150,7 +150,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
             <!-- what the option asks for in turn (Agonizing Blast's cantrip): picked, or a link to pick it -->
             <template v-for="p in optionPicks(l.a, l.o)" :key="p.x.key">
               <span v-if="p.text" class="muted small">{{ p.text }}</span>
-              <button v-else-if="!ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ subLabel(p.x) }} to pick ✎</button>
+              <button v-else-if="!ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ subLabel(p.x) }} to pick <Ico n="edit" /></button>
               <span v-else-if="edit" class="sp-open small">{{ subLabel(p.x) }} to pick</span>
             </template></summary>
           <MarkdownView v-if="l.o.text" class="small sp-text" :source="l.o.text" />
@@ -198,7 +198,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
     <div v-for="(r, i) in gear.immunities" :key="'i' + i" class="sp-trait sp-head"><b><ConditionIcon :name="r.condition" /> Immune: {{ r.condition.toLowerCase() }}</b> <span class="feat-tag tag-gear">{{ r.from }}</span></div>
     <div v-for="(f, i) in gear.features" :key="'f' + i" class="sp-trait sp-head"><b>{{ f.text }}</b> <span class="feat-tag tag-gear">{{ f.from }}</span></div>
 
-    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, {{ term('species', pc, 'lower') }} and {{ term('background', pc, 'lower') }}; {{ term('feat', pc, 'plural') }} and anything else are added with ✎ Edit.</p>
+    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, {{ term('species', pc, 'lower') }} and {{ term('background', pc, 'lower') }}; {{ term('feat', pc, 'plural') }} and anything else are added with <Ico n="edit" /> Edit.</p>
 
     <!-- still to come -->
     <details v-if="later.length" class="sp-later small">

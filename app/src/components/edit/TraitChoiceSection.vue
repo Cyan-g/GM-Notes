@@ -67,7 +67,7 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
           <span v-if="o.choices?.length" class="chip">+ {{ o.choices.length }} choice{{ o.choices.length > 1 ? 's' : '' }}</span></summary>
         <TraitOptionFields :model-value="o" :trait-level="traitLevel" :siblings="siblings" :level-word="optionLevelWord" :by-level="levelWord" @update:model-value="v => setOption(k, v)">
           <template #add>
-            <button type="button" class="chip-btn" title="A choice the player makes once this option is picked (Pact of the Tome: cantrips)" @click="setSubChoice(k, (o.choices ?? []).length, newChoice('spell'))">+ Choice with this option</button>
+            <button type="button" class="chip-btn" title="A choice the player makes once this option is picked (Pact of the Tome: cantrips)" @click="setSubChoice(k, (o.choices ?? []).length, newChoice('spell'))"><Ico n="plus" /> Choice with this option</button>
           </template>
         </TraitOptionFields>
         <div v-for="(c, n) in o.choices ?? []" :key="n" class="trait-row">
@@ -76,12 +76,12 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
             <option v-for="ck in CHOICE_KINDS.filter(x => x.id !== 'option')" :key="ck.id" :value="ck.id">{{ ck.label }}</option>
           </Dropdown>
           <ChoiceFields with-label :model-value="c" @update:model-value="v => setSubChoice(k, n, v)" />
-          <button type="button" class="link-btn" title="Remove this choice" @click="setSubChoice(k, n, undefined)">×</button>
+          <button type="button" class="link-btn" title="Remove this choice" @click="setSubChoice(k, n, undefined)"><Ico n="close" /></button>
         </div>
         <div class="trait-row"><span class="spacer" /><button type="button" class="link-btn small danger" @click="removeOption(k)">Remove this option</button></div>
       </details>
       <p v-if="!shown.length" class="muted small">No option matches.</p>
-      <button type="button" class="chip-btn" @click="addOption">+ Option</button>
+      <button type="button" class="chip-btn" @click="addOption"><Ico n="plus" /> Option</button>
     </div>
   </TraitSection>
 </template>

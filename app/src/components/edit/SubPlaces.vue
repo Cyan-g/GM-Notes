@@ -14,6 +14,6 @@ const kids = computed(() => (byType.value.get('place') ?? []).filter(p => p.fiel
   <div class="card sub-places">
     <h3>Places inside <span v-if="kids.length" class="muted small">{{ kids.length }}</span></h3>
     <p v-if="kids.length" class="chips"><EntryLink v-for="k in kids" :key="k.id" :id="k.id" class="chip" /></p>
-    <button type="button" class="chip-btn" :title="`A new place, located in ${place.name}`" @click="newEntry('place', { parent: place.id })">＋ Place inside {{ place.name }}</button>
+    <button type="button" class="chip-btn" :title="`A new place, located in ${place.name}`" @click="newEntry('place', { parent: place.id })"><Ico n="plus" /> Place inside {{ place.name }}</button>
   </div>
 </template>

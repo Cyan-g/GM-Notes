@@ -55,7 +55,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { onEscape: () 
         <header class="modal-head">
           <h2>Theme &amp; colours</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <div class="theme-cols">
           <section>
@@ -81,8 +81,8 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { onEscape: () 
                   <span v-else class="preset-name">{{ t.name }}</span>
                   <span class="preset-note">{{ mine.theme?.id === t.id && mine.changed ? 'changed since saved' : `from ${PRESETS.find(p => p.id === t.base)?.name ?? 'a theme'}` }}</span>
                   <span class="saved-actions">
-                    <button type="button" class="link-btn" title="Rename" @click.stop="startRename(t)">✎</button>
-                    <button type="button" class="link-btn" title="Delete" @click.stop="remove(t)">×</button>
+                    <button type="button" class="link-btn" title="Rename" @click.stop="startRename(t)"><Ico n="edit" /></button>
+                    <button type="button" class="link-btn" title="Delete" @click.stop="remove(t)"><Ico n="close" /></button>
                   </span>
                 </div>
               </div>
@@ -124,7 +124,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { onEscape: () 
                 <input type="color" :value="colors[k]" @input="setColor(k, ($event.target as HTMLInputElement).value)" />
                 <span>{{ COLOR_LABELS[k] }}</span>
                 <code>{{ colors[k] }}</code>
-                <button v-if="changed.includes(k)" class="link-btn" title="Back to the theme's colour" @click.prevent="resetColor(k)">↺</button>
+                <button v-if="changed.includes(k)" class="link-btn" title="Back to the theme's colour" @click.prevent="resetColor(k)"><Ico n="undo" /></button>
               </label>
             </div>
             <h4>Heading font</h4>

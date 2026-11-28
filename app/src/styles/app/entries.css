@@ -18,7 +18,7 @@
 .seg button.att-hostile.on, .badge.att-hostile { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); border-color: var(--bad); color: var(--ink); }
 .seg button.att-indifferent.on, .badge.att-indifferent { background: var(--ink-2); border-color: var(--ink-2); color: var(--bg); }
 .npc-status-badge { border: 1px solid var(--line); }
-.npc-status-badge.st-dead, .npc-status-badge.st-undead { background: #2b2b2b; color: #ddd; border-color: #555; }
+.npc-status-badge.st-dead, .npc-status-badge.st-undead { background: var(--ink); color: var(--bg); border-color: var(--ink-2); }
 .npc-stats { margin-top: 1rem; }
 .npc-stats-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
 .npc-stats-head h3 { margin: 0; }

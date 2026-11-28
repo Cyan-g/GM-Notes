@@ -62,7 +62,7 @@
 
 /* live sessions: the host box in Share with players, the code, the join form, the top bar tag */
 .live-box { border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .8rem; margin: .6rem 0; background: var(--panel-2); }
-.live-box.on { border-color: color-mix(in srgb, #2e8b57 55%, var(--line)); }
+.live-box.on { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
 .live-box h4 { margin: .2rem 0 .3rem; }
 .live-box .actions { margin-top: .3rem; }
 .live-dot, .live-tag { color: var(--good); font: 600 var(--fs-small) var(--sans); }
@@ -84,7 +84,7 @@ button.live-tag { cursor: pointer; }
 
 /* a number that just changed (flash.ts): its background and text tinted for a moment, green when it went up, red when
    down; no ring or glow around it */
-:root { --flash-up: #3fb873; --flash-down: #e0533f; }
+:root { --flash-up: var(--good); --flash-down: var(--bad); }
 .flash, .flash-up, .flash-down { --flash-c: var(--accent); animation: flash-glow 1.2s ease-out; }
 .flash-up { --flash-c: var(--flash-up); }
 .flash-down { --flash-c: var(--flash-down); }

@@ -52,7 +52,7 @@ const skillsOf = (a: Ability) => SKILLS.filter(x => x.ability === a).map(x => ({
     <thead><tr><th /><slot name="head" /><th>Score</th><th>Mod</th><th class="wz-does-h">What it does now</th></tr></thead>
     <tbody>
       <tr v-for="a in ABILITY_KEYS" :key="a" :class="{ 'wz-key': isKey(a), 'st-dim': dim?.(a) }">
-        <th>{{ ABILITY_NAME[a] }}<span v-if="isKey(a)" class="wz-key-mark" title="One of the class's main scores"> ★</span></th>
+        <th>{{ ABILITY_NAME[a] }}<span v-if="isKey(a)" class="wz-key-mark" title="One of the class's main scores"><Ico n="star" /></span></th>
         <slot name="cols" :a="a" />
         <td><b v-flash="now(a)" :class="{ 'st-up': pend(a) > 0 }">{{ now(a) }}</b></td>
         <td>{{ signed(mod(now(a))) }}</td>

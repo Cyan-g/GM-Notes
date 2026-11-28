@@ -40,7 +40,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
         <header class="modal-head">
           <h2><TypeIcon :type="e.type" /> {{ e.name }}</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <SpellCard v-if="e.type === 'spell'" :e="e" />
         <ItemCard v-else-if="e.type === 'item'" :e="e" />

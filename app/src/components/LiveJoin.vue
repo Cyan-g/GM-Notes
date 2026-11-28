@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Find a DM's live session on this network (or type its address), then check the code. Used to join a world live
 // (the world list) and to connect a world that already follows the DM's world, e.g. through Drive (⚙).
+import { errorText } from '../errors'
 import { onMounted, ref } from 'vue'
 import { desktop, type FoundSession } from '../storage/desktop'
 
@@ -33,7 +34,7 @@ async function connect() {
     if (!r.ok) { error.value = r.error; return }
     if (props.worldId && r.worldId !== props.worldId) { error.value = `That session is “${r.title}”, not the world this one follows.`; return }
     emit('chosen', { host: r.host, port: r.port, worldId: r.worldId, title: r.title }, code.value.trim().toUpperCase())
-  } catch (e) { error.value = (e as Error).message } finally { checking.value = false }
+  } catch (e) { error.value = errorText(e) } finally { checking.value = false }
 }
 </script>
 

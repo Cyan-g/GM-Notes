@@ -291,7 +291,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </div>
 
     <div class="map-tools">
-      <button title="Zoom in" @click="zoomButton(1.4)">＋</button>
+      <button title="Zoom in" @click="zoomButton(1.4)"><Ico n="plus" /></button>
       <button title="Zoom out" @click="zoomButton(1 / 1.4)">－</button>
       <button title="Fit" @click="fit">⤢</button>
       <label class="toggle"><input v-model="showLabels" type="checkbox" /> Labels</label>
@@ -357,7 +357,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <label class="toggle"><input type="checkbox" :checked="shownRoutes.has(r.id)" @change="toggleShown(r.id)" /> {{ r.name }}</label>
             <span v-if="trip(r)" class="muted small">{{ trip(r)!.distance }} · {{ trip(r)!.time }} · {{ trip(r)!.mode.label.toLowerCase() }}</span>
             <button class="link-btn" @click="openRoute(r)">Open</button>
-            <button v-if="canSave" class="link-btn x" title="Delete this route" @click="deleteRoute(r)">✕</button>
+            <button v-if="canSave" class="link-btn x" title="Delete this route" @click="deleteRoute(r)"><Ico n="close" /></button>
           </li>
         </ul>
       </template>
@@ -368,15 +368,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <input :value="m.label" class="travel-name" aria-label="Name" @change="setMode(i, { label: ($event.target as HTMLInputElement).value })" />
           <input :value="m.mph" type="number" min="0.1" step="any" class="travel-num" aria-label="Miles per hour" @change="setMode(i, { mph: Number(($event.target as HTMLInputElement).value) || 1 })" /> mph
           <label class="toggle small"><input type="checkbox" :checked="!!m.allDay" @change="setMode(i, { allDay: ($event.target as HTMLInputElement).checked || undefined })" /> all day</label>
-          <button class="link-btn x" title="Remove" @click="putModes(ownModes.filter((_, k) => k !== i))">✕</button>
+          <button class="link-btn x" title="Remove" @click="putModes(ownModes.filter((_, k) => k !== i))"><Ico n="close" /></button>
         </div>
-        <button class="chip-btn" @click="addMode">＋ Pace or vehicle</button>
+        <button class="chip-btn" @click="addMode"><Ico n="plus" /> Pace or vehicle</button>
       </details>
     </div>
 
     <div v-if="editable" class="card pin-editor">
       <div class="row">
-        <button :class="{ primary: placing && !placing.entry }" @click="placing = placing ? false : {}">{{ placing ? 'Click on the map… (Esc)' : '＋ Add pin' }}</button>
+        <button :class="{ primary: placing && !placing.entry }" @click="placing = placing ? false : {}"><Ico v-if="!placing" n="plus" />{{ placing ? 'Click on the map… (Esc)' : 'Add pin' }}</button>
         <span class="muted small">Drag pins to move them.</span>
       </div>
       <div v-if="unpinned.length" class="unpinned">

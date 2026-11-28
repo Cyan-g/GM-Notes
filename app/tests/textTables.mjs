@@ -1,4 +1,4 @@
-// Tables inside a text, split for editing and put back: node --experimental-strip-types tests/textTables.mjs
+// Tables inside a text, split for editing and put back: npx jiti tests/textTables.mjs
 import assert from 'node:assert'
 import { splitTables, joinTables, editParts, tableText, cells } from '../src/textTables.ts'
 

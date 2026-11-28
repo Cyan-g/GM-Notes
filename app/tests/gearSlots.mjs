@@ -1,4 +1,4 @@
-// Gear slots: which slots items fit and where equipped lines sit: node --experimental-strip-types tests/gearSlots.mjs
+// Gear slots: which slots items fit and where equipped lines sit: npx jiti tests/gearSlots.mjs
 import assert from 'node:assert'
 import { slotsFor, placeGear, pickSlot, isTwoHanded } from '../src/gearSlots.ts'
 

@@ -145,6 +145,7 @@ npm run build      # type-check and build into dist/
 npm run desktop    # build and open the desktop app
 npm run dist       # Windows installer, into %LOCALAPPDATA%\GM-Notes-build
 npm run seed       # rebuild the starting world from ../data (or a folder given after it)
+npm test           # run the tests in tests/ (one alone: npx jiti tests/<file>)
 ```
 
 - **Schema:** `app/src/model/schema.ts` describes every entry type and its fields; forms, pages, the data check

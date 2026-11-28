@@ -1,5 +1,4 @@
-// Data version 33: parts and lines get ids, keeping every stored key. It imports app modules, so it runs bundled:
-// npx rolldown tests/migration33.mjs --file <tmp>/m33.mjs --platform node && node <tmp>/m33.mjs
+// Data version 33: parts and lines get ids, keeping every stored key. npx jiti tests/migration33.mjs
 import assert from 'node:assert/strict'
 import { upgrade } from '../src/migrations.ts'
 

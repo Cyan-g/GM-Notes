@@ -10,7 +10,8 @@ import { desktop } from '../storage/desktop'
 import { clone } from '../transfer'
 import { changed } from '../edit'
 import { toCarryOut, type Removals } from '../partySync'
-import { PUBLISH_FORMAT, Published, content, decode } from './common'
+import { PUBLISH_FORMAT, Published, decode } from './common'
+import { content, makeRoomForShared, releaseAdopted } from './takeIn'
 
 // ---------- a player's side ----------
 
@@ -99,28 +100,13 @@ export async function syncNow(): Promise<SyncResult | null> {
   const newIds = new Set(pub.entries.map(e => e.id))
   const name = (id: Id) => d.entries[id]?.name ?? pub.names[id] ?? id
 
-  // An entry here with the id of a newly shared one: if it's the same (a spell of the starting world, unchanged) it
-  // becomes the shared one and is remembered as the player's (adopted); anything else of the player's own, even with
-  // the same name, moves aside under a new id and stays theirs (references follow).
+  // The player's own entry with the id of a newly shared one: adopted when it's the same, else moved aside (takeIn.ts).
   const adopted = new Set(old.adopted ?? [])
-  for (const e of pub.entries) {
-    const here = d.entries[e.id]
-    if (here && !oldIds.has(e.id) && content(here) === content(e)) adopted.add(e.id)
-    else if (here && !oldIds.has(e.id)) {
-      const mine = d.entries[e.id]
-      let to = `${e.id}-own`
-      for (let i = 2; d.entries[to] || newIds.has(to); i++) to = `${e.id}-own-${i}`
-      delete d.entries[e.id]
-      mine.id = to
-      d.entries[to] = mine
-      for (const x of Object.values(d.entries)) if (!oldIds.has(x.id)) mapRefs(x, id => (id === e.id ? to : id), name)
-      for (const r of d.relations) { if (r.a === e.id) r.a = to; if (r.b === e.id) r.b = to }
-    }
-  }
+  makeRoomForShared(d, pub.entries, oldIds, adopted, name)
 
   // No longer shared: removed; the player's own entries keep the name where they pointed at it. One the player had
   // before it was shared (adopted) stays, as theirs again.
-  for (const id of [...oldIds]) if (!newIds.has(id) && adopted.has(id)) { oldIds.delete(id); adopted.delete(id) }
+  releaseAdopted(oldIds, newIds, adopted)
   const gone = new Set([...oldIds].filter(id => !newIds.has(id) && d.entries[id]))
   // A backup first: the first update after opening the world, then at most every hour, and whenever entries go
   // (live sessions can send many small updates in an evening).

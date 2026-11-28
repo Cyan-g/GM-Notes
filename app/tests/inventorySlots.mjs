@@ -1,4 +1,4 @@
-// Inventory slots: a stack's slots and the coins': node --experimental-strip-types tests/inventorySlots.mjs
+// Inventory slots: a stack's slots and the coins': npx jiti tests/inventorySlots.mjs
 import assert from 'node:assert'
 import { stackSlots, coinSlots } from '../src/inventorySlots.ts'
 

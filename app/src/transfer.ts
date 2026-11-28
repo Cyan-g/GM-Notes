@@ -25,7 +25,7 @@ import { RELATION_KINDS, TYPES } from './model/schema'
 import { mapRefs, refsOf } from './model/refs'
 import { addImportedPresets, presets, type RulePreset } from './rules'
 import { checkEntry, checkField } from './validate'
-import { hasSecrets, stripSecrets } from './model/text'
+import { hasSecrets, stable, stripSecrets } from './model/text'
 import { DATA_VERSION, OLDEST_VERSION, upgradeEntries } from './migrations'
 
 export const FORMAT = 'dndesk-export'
@@ -74,8 +74,6 @@ const SAFE_PATH = /^(images|files)\/[^/]+$/
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 const norm = (s: string) => s.trim().toLowerCase()
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
-/** JSON with sorted keys, to tell whether two things are the same. */
-export const stable = (v: unknown) => JSON.stringify(v, (_k, x) => (isObj(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x))
 
 /** The keys of a type's picture fields (a place's map, a deity's symbol). */
 const imageKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.kind === 'image').map(f => f.key)

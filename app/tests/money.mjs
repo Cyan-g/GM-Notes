@@ -1,4 +1,4 @@
-// The money field's reading of what's typed: node tests/money.mjs
+// The money field's reading of what's typed: npx jiti tests/money.mjs
 import assert from 'node:assert'
 import { parseMoney } from '../src/money.ts'
 const cp = (t, cur) => { const r = parseMoney(t, cur); return 'cp' in r ? r.cp : r.error }

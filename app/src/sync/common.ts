@@ -5,7 +5,6 @@ import { type ListOption } from '../model/lists'
 import { state } from '../store'
 import type { RulesMeta } from '../rules'
 import type { TravelMode } from '../travel'
-import { stable } from '../transfer'
 import { type Removals } from '../partySync'
 
 export const PUBLISH_FORMAT = 'dndesk-publish'
@@ -41,7 +40,6 @@ async function hashOf(blob: Blob) {
   const buf = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
 }
-export const content = (e: Entry) => stable({ ...e, updated: undefined, created: undefined })
 /**
  * The content names of pictures and files already worked out, by path and size: the app never rewrites a picture in
  * place (a new one gets a new name), so a send only reads the files again, without hashing each one.

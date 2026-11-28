@@ -1,14 +1,17 @@
-// Tests the change log (sync step 1) on a copy of a world in a temporary folder.
-// node tests/devicesync-log.cjs <a world folder>   (the world itself is only read)
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert')
+// Tests the change log (sync step 1) on a small world built for the test (fixtureWorld.cjs) in a temp folder, which is
+// removed at the end. npx jiti tests/devicesync-log.cjs
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert')
 const { WorldDb } = require('../electron/db.cjs')
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-log-test-'))
-fs.copyFileSync(path.join(process.argv[2], 'dndesk.sqlite'), path.join(tmp, 'dndesk.sqlite'))
-const w = new WorldDb(tmp, { device: 'dev-A' })
+const { makeWorld } = require('./fixtureWorld.cjs')
+const world = makeWorld('gm-log-test-'), tmp = world.dir
+const backup = path.join(tmp, 'backups', 'before-the-test.sqlite')
+let w = new WorldDb(tmp, { device: 'dev-A' }), r
+process.on('exit', () => { w.close(); r?.close(); world.cleanUp() })
 const ok = (name, f) => { f(); console.log('ok  ', name) }
 
 const s0 = w.logState()
-ok('an existing world gets a log ID and an empty log', () => { assert.ok(s0.log); assert.equal(s0.seq, 0) })
+ok('a new copy of a world has a log ID and an empty log', () => { assert.ok(s0.log); assert.equal(s0.seq, 0) })
+w.copyTo(backup)
 
 let { data: d, rev } = w.load()
 const e = structuredClone(Object.values(d.entries).find(x => x.type === 'npc'))
@@ -51,12 +54,29 @@ ok('pictures are logged, backups and sub-folders are not', () => {
   assert.deepEqual(files, ['images/abc.png'])
 })
 
-const id1 = w.logState().log; w.newLog()
-ok('a restore gives the log a new ID', () => assert.notEqual(w.logState().log, id1))
-
-ok('the world still loads and checks out', () => { assert.equal(w.integrity(), 'ok'); assert.ok(Object.keys(w.load().data.entries).length > 1000) })
+// going back to the backup made at the start, as main.cjs does it (db:restore)
+const fresh = { ...e, id: 'log-test-new', name: 'Made after the backup' }
+rev = w.save({ rev, upsert: [fresh], relUpsert: [{ id: 'log-test-rel', a: fresh.id, b: e.id, kind: 'ally', visibility: 'known' }] })
+const id1 = w.logState().log, had = w.ids()
 w.close()
-const r = new WorldDb(tmp, { readOnly: true })
+fs.copyFileSync(backup, path.join(tmp, 'dndesk.sqlite'))
+w = new WorldDb(tmp, { device: 'dev-A' })
+w.newLog(); w.logRestored(had)
+ok('a restore gives the log a new ID', () => assert.notEqual(w.logState().log, id1))
+ok('…and logs the restored world as changed now on this device, so it spreads to the others', () => {
+  const l = w.changesSince(0), op = key => l.find(x => x.key === key)?.op
+  assert.equal(op(victim.id), 'put', 'an entry deleted after the backup comes back')
+  assert.equal(op(rel.id), 'put', 'so does a deleted connection')
+  assert.equal(op(e.id), 'put', 'an entry changed after the backup is sent as it was')
+  assert.equal(op(fresh.id), 'delete', 'an entry made after the backup goes')
+  assert.equal(op('log-test-rel'), 'delete', 'so does its connection')
+  assert.equal(l.filter(x => x.kind === 'entry' && x.op === 'put').length, world.entries)
+  assert.ok(l.some(x => x.key === 'meta.today') && !l.some(x => x.key === 'meta.theme'), 'shared settings, not the look')
+  assert.ok(l.every(x => x.device === 'dev-A' && x.at === l[0].at), 'all by this device, at one time')
+})
+
+ok('the world still loads and checks out', () => { assert.equal(w.integrity(), 'ok'); assert.equal(Object.keys(w.load().data.entries).length, world.entries) })
+w.close()
+r = new WorldDb(tmp, { readOnly: true })
 ok('a read-only copy reads the log too', () => assert.ok(r.changesSince(0).length >= 6))
-r.close()
 console.log('all passed')

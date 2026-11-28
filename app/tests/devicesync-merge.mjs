@@ -1,6 +1,6 @@
 // Two copies of the world as two devices, A and B: changes made on each are merged into the other through the real
-// change log (electron/db.cjs) and the real merge (src/devicesync/merge.ts), on copies in a temporary folder.
-// node tests/devicesync-merge.mjs <a world folder>   (the world itself is only read)
+// change log (electron/db.cjs) and the real merge (src/devicesync/merge.ts), on copies of a small world built for the
+// test (fixtureWorld.cjs) in a temp folder, which is removed at the end. npx jiti tests/devicesync-merge.mjs
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert'
@@ -8,17 +8,21 @@ import { createRequire } from 'node:module'
 import { planMerge, applyPlan } from '../src/devicesync/merge.ts'
 const require = createRequire(import.meta.url)
 const { WorldDb } = require('../electron/db.cjs')
-import os from 'node:os'
-const here = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-sync-test-'))
+const { makeWorld } = require('./fixtureWorld.cjs')
+const world = makeWorld('gm-sync-test-'), here = world.dir
+const devices = []
+process.on('exit', () => { for (const x of devices) x.db.close(); world.cleanUp() })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 function device(name) {
   const dir = path.join(here, `mergetest-${name}`)
-  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir)
-  fs.copyFileSync(path.join(process.argv[2], 'dndesk.sqlite'), path.join(dir, 'dndesk.sqlite'))
+  fs.mkdirSync(dir)
+  fs.copyFileSync(path.join(here, 'dndesk.sqlite'), path.join(dir, 'dndesk.sqlite'))
   const db = new WorldDb(dir, { device: `device-${name}` })
   const l = db.load()
-  return { name, db, d: l.data, rev: l.rev, got: 0, since: '' }
+  const dev = { name, db, d: l.data, rev: l.rev, got: 0, since: '' }
+  devices.push(dev)
+  return dev
 }
 // what the app's store does: save what differs from the last saved state
 function snapshot(d) { return { e: new Map(Object.values(d.entries).map(x => [x.id, JSON.stringify(x)])), r: new Map(d.relations.map(x => [x.id, JSON.stringify(x)])), meta: JSON.stringify(d.meta), play: Object.fromEntries(['tracker', 'spellbook', 'crafting', 'playerNotes'].map(k => [k, JSON.stringify(d[k] ?? null)])) } }

@@ -98,7 +98,7 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
         </div>
       </div>
       <dl v-if="rows.length" class="ic-stats">
-        <template v-for="[k, v] in rows" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
+        <div v-for="[k, v] in rows" :key="k" class="ic-fact"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
       </dl>
     </div>
   </div>

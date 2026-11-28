@@ -133,11 +133,15 @@ input.init { width: 4em; }
 .item-top > .item-card { margin-bottom: 0; container-type: inline-size; }
 .entry-main .item-top > section { margin-top: 0; }
 .item-top > section h2 { margin-top: 0; }
-.ic-body { display: grid; gap: .2rem 1.5rem; }
-@container (min-width: 600px) {
-  .ic-body { grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); align-items: start; }
-  .ic-stats { margin: .4rem 0 0; padding-left: 1.2rem; border-left: 1px solid var(--line); }
-}
+/* an item's facts (value, weight, rarity…) as a strip at the top, its text and features across the full width under
+   it (a narrow features column beside 1,200 px of empty card read badly) */
+.ic-body { display: flex; flex-direction: column; gap: .2rem; }
+.ic-stats { order: -1; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin: 0 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--line); }
+.ic-fact { display: flex; flex-direction: column; }
+.ic-fact dt { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ic-fact dd { margin: 0; font-weight: 600; }
+/* a feature's name, the thing to find: in the ink, bold, not the faintest text on the card */
+.ic-features .trait-list dt { color: var(--ink); font-weight: 700; font-size: var(--fs-body); }
 
 /* ---------- spellbook ---------- */
 /* The top cards sit on the same columns as the lists below, and are as tall as each other. */

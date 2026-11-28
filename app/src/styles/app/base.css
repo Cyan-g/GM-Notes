@@ -243,6 +243,10 @@ table.mini tfoot td { font-weight: 600; border-bottom: none; }
 table.grid { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
 table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; }
 table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
+/* columns of short values take only their content's width; the name keeps room; a chip never breaks inside */
+table.grid :is(td, th).short { width: 1%; white-space: nowrap; }
+table.grid td.name { min-width: 11rem; }
+table.grid .chips .chip, table.grid .chip { white-space: nowrap; }
 table.grid tr:hover td { background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
 table.grid td.name { font-weight: 500; }
 

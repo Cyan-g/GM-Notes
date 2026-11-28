@@ -8,7 +8,7 @@
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
 import { ask } from '../ask'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
 import { subclassLevelOf } from '../classRules'
 import { levelCap } from '../rules'
@@ -53,7 +53,10 @@ function nextOpen() {
   el.classList.remove('wz-flash'); void el.offsetWidth; el.classList.add('wz-flash')
 }
 /** The steps that show the character's numbers themselves: no panel beside them. */
-const stats = computed(() => !['scores', 'profs', 'summary'].includes(step.value.id))
+// the open step stays in view in the step bar (it scrolls sideways on a narrow window)
+watch(() => wizard.step, () => { void nextTick(() => document.querySelector('.wizard-steps .wz-step.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })) })
+// the character so far, beside every step but the summary (it used to vanish on two steps, so the page's width jumped)
+const stats = computed(() => step.value.id !== 'summary')
 /** A link to an entry clicked in the creator: shown in a pop-up, the creator stays (a new tab or window still opens the page). */
 const popup = ref<string | null>(null)
 function linkClick(ev: MouseEvent) {

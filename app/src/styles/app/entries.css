@@ -87,6 +87,19 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; max-height: 22rem; overflow: auto; }
 .outline-list li.sub { padding-left: 1rem; font-size: var(--fs-small); }
 .outline-list .link-btn { text-align: left; }
+.outline-list li.at > .link-btn { color: var(--accent); font-weight: 700; }
+.outline-list li.at { box-shadow: inset 2px 0 0 var(--accent); padding-left: .4rem; }
+.outline-list li.sub.at { padding-left: 1rem; }
+.outline-card h3 { display: flex; align-items: baseline; }
+.outline-top { margin-left: auto; font-variant: normal; letter-spacing: 0; }
+/* On a wide window the outline goes to the end of the side column and stays in view while the page scrolls (a long
+   place's side column used to end 17,000 px before its text did) */
+@media (min-width: 1101px) {
+  .entry-grid:has(.outline-card) { align-items: stretch; }
+  .entry-side:has(> .outline-card) { columns: auto; display: flex; flex-direction: column; }
+  .entry-side > .outline-card { order: 99; position: sticky; top: calc(var(--bar-h, 52px) + 1rem); }
+  .entry-side > .outline-card .outline-list { max-height: calc(100vh - var(--bar-h, 52px) - 7rem); }
+}
 .party-here.on { border-color: var(--accent); }
 .party-here select { width: 100%; margin-top: .4rem; }
 .party-at { margin: .3rem 0; }

@@ -37,9 +37,9 @@
 .cs-ac b { color: var(--accent); }
 .cs-insp { cursor: pointer; }
 .cs-insp.on b { color: var(--accent); }
-.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: start; }
 @media (max-width: 560px) { .cs-hp-cards { grid-template-columns: 1fr; } }
-.cs-hp { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem .8rem; padding: .45rem .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.cs-hp { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem .8rem; padding: .45rem .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .cs-hp-main { flex: 1 1 10rem; }
 .cs-dice { justify-content: space-between; }
 /* each use a small box of its own: its name, then its pips and count right beside it */
@@ -63,7 +63,8 @@
 .cs-hitdice { display: flex; flex-direction: column; gap: .2rem; }
 /* six ability cards (score, save, skills) in a grid, attacks and spellcasting beside them */
 .cs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
-.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: .5rem; align-items: stretch; }
+/* each ability card as tall as its own skills (stretched to the tallest, STR and CON were 110 px of empty box) */
+.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: start; }
 @media (max-width: 900px) { .cs-top.with-portrait:not(.no-portrait) { grid-template-columns: 160px minmax(0, 1fr); } }
 @media (max-width: 800px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -385,8 +386,10 @@ h1 .icon svg.gi { color: var(--accent); }
 .lt-chip.out { padding-bottom: .2rem; color: var(--muted); }
 .tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
 .tr-rules select { width: auto; }
-.short-statblock .ssb-desc { margin: .2rem 0 .35rem; font-style: italic; white-space: pre-line; }
-.short-statblock .ssb-line { margin: .2rem 0; }
+.short-statblock .ssb-desc { margin: .6rem 0 .2rem; font-style: italic; white-space: pre-line; color: var(--ink-2); }
+.short-statblock .ssb-line { margin: .2rem 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; }
+.ssb-part { white-space: nowrap; }
+.ssb-part b { color: var(--sb-line, var(--accent)); }
 .short-statblock .ssb-trait { margin: .35rem 0 0; }
 .short-stats-edit .sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }
 @media (max-width: 900px) { .short-stats-edit .sse-grid { grid-template-columns: 1fr; } }

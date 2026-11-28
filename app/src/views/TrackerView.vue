@@ -58,6 +58,23 @@ function addAlly(id: Id) {
 // ---- the two sides and the order of play ----
 const party = computed(() => t.value.combatants.filter(isParty))
 const enemies = computed(() => t.value.combatants.filter(c => !isParty(c)))
+// ---- the enemy side as shown: copies of one creature together in one card (a compact row each, so six mephits
+// don't push the golem off the screen), the defeated at the end as one-line rows (a click shows one in full again) ----
+const openDown = ref(new Set<string>())
+const groupKey = (c: Combatant) => c.entry ?? c.name.replace(/\s*\d+$/, '').trim()
+const enemyLayout = computed(() => {
+  const isDown = (c: Combatant) => stripState(c) === 'down' && !openDown.value.has(c.id)
+  const groups: { key: string; list: Combatant[] }[] = [], byKey = new Map<string, { key: string; list: Combatant[] }>()
+  for (const c of enemies.value.filter(c => !isDown(c))) {
+    const k = groupKey(c)
+    let g = byKey.get(k)
+    if (!g) { g = { key: k, list: [] }; byKey.set(k, g); groups.push(g) }
+    g.list.push(c)
+  }
+  return { groups, down: enemies.value.filter(isDown) }
+})
+const groupName = (g: { list: Combatant[] }) => (g.list[0].entry ? get(g.list[0].entry)?.name : undefined) ?? groupKey(g.list[0])
+function toggleDown(id: string) { const s = new Set(openDown.value); if (s.has(id)) s.delete(id); else s.add(id); openDown.value = s }
 /** The first creature without stats (allies, then enemies): only its card says how to give them. */
 const firstBare = computed(() => [...party.value, ...enemies.value].find(c => !c.isPlayer && !statsOf(get(c.entry)) && c.maxHp == null && c.ac == null)?.id)
 /**
@@ -242,7 +259,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
             <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`">↻ {{ it.round || '' }}</span>
             <button v-else type="button" class="init-chip done" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''} · already went`" @click="selected = it.c.id">
-              <span class="init-num">{{ it.c.init ?? '–' }}</span><span class="init-name">{{ it.c.name }}</span>
+              <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
               <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
@@ -250,7 +267,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
         </div>
         <button v-if="order.centre" type="button" class="init-chip centre" :class="[stripState(order.centre), { now: t.turn >= 0, party: isParty(order.centre), sel: selected === order.centre.id }]"
                 :title="t.turn >= 0 ? `${order.centre.name}'s turn` : `${order.centre.name} goes first`" @click="selected = order.centre!.id">
-          <span class="init-num">{{ order.centre.init ?? '–' }}</span><span class="init-name">{{ order.centre.name }}</span>
+          <span v-if="order.centre.init != null" class="init-num">{{ order.centre.init }}</span><span class="init-name">{{ order.centre.name }}</span>
           <span v-if="order.centre.conditions.length" class="init-cond" :title="order.centre.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in order.centre.conditions" :key="x" :name="x" /></span>
           <span v-if="hpPct(order.centre) != null" class="init-hp"><span :style="{ width: hpPct(order.centre) + '%' }" /></span>
         </button>
@@ -259,7 +276,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
             <span v-if="it.kind === 'wrap'" class="init-wrap" :title="`Round ${it.round} starts`">↻ {{ it.round || '' }}</span>
             <button v-else type="button" class="init-chip" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''}`" @click="selected = it.c.id">
-              <span class="init-num">{{ it.c.init ?? '–' }}</span><span class="init-name">{{ it.c.name }}</span>
+              <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
               <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
@@ -285,7 +302,18 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
       </section>
       <section class="side-col enemies">
         <h2 class="side-title"><AppIcon ui="skull" /> Enemies <span v-if="enemies.length" class="muted small">{{ enemies.filter(c => stripState(c) !== 'down').length }} / {{ enemies.length }} standing</span></h2>
-        <CombatantCard v-for="c in enemies" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id; if (hasStats(c)) pinned = c.id" @stats="showStats(c)" />
+        <template v-for="g in enemyLayout.groups" :key="g.key">
+          <CombatantCard v-if="g.list.length === 1" :c="g.list[0]" :hint="g.list[0].id === firstBare" :current="current(g.list[0])" :selected="selected === g.list[0].id" :compact="compact" @select="selected = g.list[0].id; if (hasStats(g.list[0])) pinned = g.list[0].id" @stats="showStats(g.list[0])" />
+          <div v-else class="card fighter-group" :class="{ current: g.list.some(current) }">
+            <header class="fg-head"><b>{{ groupName(g) }}</b><span class="muted small">× {{ g.list.length }}</span></header>
+            <CombatantCard v-for="c in g.list" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" compact @select="selected = c.id; if (hasStats(c)) pinned = c.id" @stats="showStats(c)" />
+          </div>
+        </template>
+        <div v-if="enemyLayout.down.length" class="down-list">
+          <button v-for="c in enemyLayout.down" :key="c.id" type="button" class="down-row" :class="{ current: current(c) }" :title="`${c.name} is down. Click to show the card again`" @click="toggleDown(c.id)">
+            <AppIcon ui="skull" /> <s>{{ c.name }}</s> <span class="muted small">defeated</span>
+          </button>
+        </div>
         <div class="card side-add" :class="{ slim: enemies.length }">
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->

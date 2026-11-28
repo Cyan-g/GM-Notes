@@ -134,7 +134,7 @@
 /* ---------- encounter page: one sheet, no read view ---------- */
 .enc-head { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .enc-head .icon { font-size: var(--fs-h2); }
-.enc-head .name-input { flex: 0 1 28rem; }
+.enc-head .name-input { flex: 1 1 24rem; min-width: 0; }
 .enc-head .spacer { flex: 1; }
 .enc-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
 @media (max-width: 900px) { .enc-grid { grid-template-columns: 1fr; } }
@@ -193,6 +193,14 @@ tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
 .home-lore { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 /* player mode has four cards on the desk (character, campaign, tools, favourites): two by two */
 .home-desk.four { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* the DM's home: the campaign down the left, the desk and the favourites stacked beside it (side by side, the short
+   desk card left a 340 px hole under it) */
+@media (min-width: 1101px) {
+  .home-desk:not(.four) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-areas: "camp tools" "camp fav"; }
+  .home-desk:not(.four) > .home-campaign { grid-area: camp; }
+  .home-desk:not(.four) > .home-tools { grid-area: tools; }
+  .home-desk:not(.four) > .favourites { grid-area: fav; }
+}
 @media (max-width: 1100px) { .home-desk, .home-lore { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 700px) { .home-desk, .home-lore { grid-template-columns: 1fr; } }
 .home h3 { display: flex; align-items: baseline; gap: .5rem; }
@@ -369,3 +377,16 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .settings-switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--panel); transition: left .15s; box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
 .settings-switch input:checked { background: var(--accent); }
 .settings-switch input:checked::after { left: 16px; }
+
+/* copies of one creature in one card (TrackerView enemyLayout): a header, then a compact row per copy */
+.fighter-group { padding: .45rem .6rem .3rem; margin-bottom: .6rem; }
+.fighter-group.current { box-shadow: 0 0 0 2px var(--accent); }
+.fg-head { display: flex; align-items: baseline; gap: .4rem; margin: 0 0 .3rem; font-size: var(--fs-list); }
+.fighter-group .fighter { margin: 0; border: none; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; padding-left: .2rem; padding-right: .2rem; }
+.fighter-group .fighter.current { box-shadow: inset 3px 0 0 var(--accent); }
+/* defeated enemies: a line each at the end of their side */
+.down-list { display: flex; flex-direction: column; gap: .2rem; margin: 0 0 .6rem; }
+.down-row { display: flex; align-items: center; gap: .45rem; width: 100%; padding: .3rem .6rem; text-align: left; font-size: var(--fs-ui);
+  color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: var(--r-md); }
+.down-row:hover { color: var(--ink); border-style: solid; }
+.down-row.current { border-color: var(--accent); color: var(--ink); }

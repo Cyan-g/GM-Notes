@@ -243,10 +243,10 @@ const journalOf = computed(() => {
         <SpellCard v-if="e.type === 'spell'" :e="e" upcast />
 
         <CharacterSheet v-if="e.type === 'pc'" :pc="e" />
-        <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" class="wide" />
-        <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
-        <!-- a creature with only a short block (one of Shadowdark's) goes into fights too -->
+        <!-- a creature with only a short block (one of Shadowdark's) goes into fights too; above its stats, where it's seen -->
         <AddToTracker v-if="(statblock || shortBlocks.length) && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
+        <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" no-title class="wide" />
+        <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
         <p v-if="!statblock && !shortBlocks.length && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to fill in the statblock</template>.</p>
         <FeatCard v-if="e.type === 'feat'" :e="e" source />
         <FeatInfo v-if="e.type === 'feat'" :e="e" />

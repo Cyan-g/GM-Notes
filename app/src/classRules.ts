@@ -7,7 +7,7 @@
 import type { CharacterSheet, ClassBasics, ClassLine, Copper, Entry, Id } from './model/types'
 import { computed } from 'vue'
 import { entries, get } from './store'
-import { fitsPreset, type RulesFor } from './rules'
+import { forPreset, type RulesFor } from './rules'
 import { CLASS_DIE, classesOf, totalLevel } from './model/classes'
 import { dieSize, type Ability } from './model/dnd'
 import { traitsOf } from './model/traits'
@@ -160,7 +160,7 @@ export const className = (cls: string | undefined): string => (cls ? classEntry(
 /** The world's classes, by name: what class pickers offer (the forms: every class). */
 export const classOptions = computed(() => entries.value.filter(e => e.type === 'class').map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
 /** The classes a character of a preset can take (rules.ts fitsPreset). */
-export const classOptionsFor = (who?: RulesFor) => classOptions.value.filter(o => fitsPreset(get(o.id), who))
+export const classOptionsFor = (who?: RulesFor) => forPreset(classOptions.value, who, o => get(o.id))
 /** The name of the class a class or subclass entry belongs to ("Warlock"). */
 export function classLabel(e: Entry): string {
   return e.type === 'class' ? e.name : className(String(e.fields.class ?? ''))

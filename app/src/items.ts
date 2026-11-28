@@ -204,6 +204,21 @@ export function regainText(item: Entry | undefined): string {
 }
 /** Charges a rest gives back whose dice the player rolls: which line, the item, the dice. */
 export interface RegainRoll { i: number; name: string; dice: string }
+/** Charges the player rolled after a rest, added to the item's (up to its maximum). */
+export function addRolledCharges(s: CharacterSheet, r: RegainRoll, n: number) {
+  const l = s.inventory[r.i], item = get(l?.item)
+  if (l && item && n > 0) setCharges(s, r.i, (chargesLeft(l, item) ?? 0) + n)
+}
+/** What a weapon with the Ammunition property shoots, by its kind (a crossbow's bolts, a bow's arrows). */
+const AMMO: [RegExp, RegExp][] = [[/crossbow/i, /bolt/i], [/bow/i, /arrow/i], [/sling/i, /bullet|stone/i], [/blowgun/i, /needle/i], [/musket|pistol/i, /bullet/i]]
+/** The inventory line a weapon's ammunition is on (the first that fits: Arrows for a bow), with how many are left. */
+export function ammoFor(s: CharacterSheet | undefined, weapon: Entry | undefined): { i: number; name: string; qty: number } | undefined {
+  if (!s || !weapon || !(weapon.fields.properties ?? []).some(p => /ammunition/i.test(String(p)))) return undefined
+  const kind = AMMO.find(([w]) => w.test(`${weapon.name} ${weapon.fields.baseWeapon ?? ''} ${weapon.fields.subtype ?? ''}`))
+  if (!kind) return undefined
+  const i = s.inventory.findIndex(l => kind[1].test(get(l.item)?.name ?? l.name ?? ''))
+  return i < 0 ? undefined : { i, name: s.inventory[i].label || get(s.inventory[i].item)?.name || s.inventory[i].name || 'Ammunition', qty: s.inventory[i].qty }
+}
 /**
  * A rest: once-per-rest item spells come back, and charges that come back on it ("at dawn" counts as a long rest).
  * A number or "all" is given back here; dice are returned for the player to roll and type in.

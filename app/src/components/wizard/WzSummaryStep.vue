@@ -6,7 +6,7 @@ import { hpFirstMode, hpMode } from '../../hitPoints'
 import { draftRules } from '../../wizard'
 import { computed } from 'vue'
 import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../wizard'
-import { speciesGrants, speciesSpells, speciesTraits } from '../../species'
+import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../species'
 import { MASTERY_OF } from '../../model/schema'
 import { SKILLS, profBonus } from '../../model/dnd'
 import { ABILITY_KEYS, ABILITY_SHORT, mod, signed } from '../../model/dnd'
@@ -18,7 +18,7 @@ import SkillGrid from '../SkillGrid.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 // ---- the character as it will be: its sheet, worked out ----
-const preview = computed(() => { const sh = draftSheet(d.value); draftPc(d.value, sh); return sh })
+const preview = computed(() => { const sh = draftSheet(d.value, true); draftPc(d.value, sh); return sh })
 const prof = computed(() => profFor(d.value.level, draftRules(d.value)))
 const worn = computed(() => preview.value.inventory.filter(l => l.equipped).map(l => get(l.item)?.name).filter(Boolean).join(', '))
 /** Every language known: picked, and given by the species, background or class (Thieves' Cant). */
@@ -26,7 +26,8 @@ const languages = computed(() => {
   const names = listOptions('language'), given = speciesGrants(draftPc(d.value, preview.value)).filter(g => g.kind === 'language').map(g => g.id)
   return [...new Set([...(preview.value.proficiencies?.languages ?? []), ...given])].map(id => names.find(o => o.id === id)?.label ?? id).join(', ')
 })
-const tools = computed(() => [...(preview.value.proficiencies?.tools ?? []).map(id => get(id)?.name ?? id), ...(preview.value.proficiencies?.other ? [preview.value.proficiencies.other] : [])].join(', '))
+const tools = computed(() => [...new Set([...(preview.value.proficiencies?.tools ?? []).map(id => get(id)?.name ?? id), ...(preview.value.proficiencies?.other ? [preview.value.proficiencies.other] : []),
+  ...speciesGrants(draftPc(d.value, preview.value)).filter(g => g.kind === 'tool').map(grantLabel)])].join(', '))
 const expertise = computed(() => SKILLS.filter(x => skillLevel(preview.value, x.name) === 2).map(x => x.name).join(', '))
 const traits = computed(() => speciesTraits(draftPc(d.value, preview.value), preview.value).filter(a => a.active))
 const masteries = computed(() => traits.value.filter(a => a.trait.choice?.kind === 'mastery').flatMap(a => a.picks).map(w => `${w}${MASTERY_OF[w] ? ` (${MASTERY_OF[w]})` : ''}`).join(', '))

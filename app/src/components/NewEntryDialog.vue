@@ -11,7 +11,8 @@ import { carryOver } from '../checklist'
 import { sessionNo, sessionsOf } from '../sessions'
 import { search } from '../search'
 import { norm as normName } from '../model/text'
-import { go, hrefEntry, route } from '../router'
+import { go, hrefEntry, hrefWizard, route } from '../router'
+import { wizard } from '../wizard'
 
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ type?: EntryType; fields?: Record<string, unknown> }>()
@@ -58,6 +59,8 @@ const similar = computed(() => {
 // going to another page closes it (it would sit over the new page)
 watch(() => route.current, () => { open.value = false })
 function openExisting(e: Entry) { open.value = false; go(hrefEntry(e.id)) }
+/** The creation guide instead of a blank sheet, with the name typed so far. */
+function toGuide() { open.value = false; wizard.started = true; if (name.value.trim()) wizard.d.name = name.value.trim(); go(hrefWizard) }
 
 /** Arrow keys move through the type grid (left/right, and up/down by its row length); Enter creates. */
 function gridKey(ev: KeyboardEvent) {
@@ -108,6 +111,7 @@ function create() {
           <TypeIcon :type="t" /><span>{{ TYPES[t].label }}</span>
         </button>
       </div>
+      <p v-if="type === 'pc' && !Object.keys(fields ?? {}).length" class="small muted new-guide">A blank sheet with this name. <button type="button" class="link-btn" @click="toGuide">Make it with the guide instead →</button></p>
       <label v-if="place && placeText" class="new-in"><input v-model="inPlace" type="checkbox" /> {{ placeText }} <b>{{ place.name }}</b></label>
       <div class="actions">
         <button type="button" @click="open = false">Cancel</button>

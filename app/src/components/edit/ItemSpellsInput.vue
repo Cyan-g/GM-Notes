@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The spells an item lets its user cast (items.ts), as a table: the spell, how it's cast, what it costs in charges
-// and the level it's cast at (blank: its own).
+// The spells an item lets its user cast (items.ts), as a table: the spell, how it's cast, what it costs in charges,
+// the level it's cast at (blank: its own), and the item's own save DC and attack bonus (blank: the caster's).
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { ItemSpell } from '../../model/types'
@@ -20,17 +20,21 @@ function put(i: number, patch: Partial<ItemSpell>) {
   if (l[i].how !== 'charges') delete l[i].cost
   else if (!l[i].cost) l[i].cost = 1
   if (!l[i].level) delete l[i].level
+  if (l[i].dc == null) delete l[i].dc
+  if (l[i].attack == null) delete l[i].attack
   model.value = l
 }
 const add = (spell: string) => (model.value = [...list.value, { spell, how: 'long' }])
 const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model.value = l.length ? l : undefined }
 const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
+/** A number that may be 0 or negative (an attack bonus); blank: none. */
+const anyNum = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' || isNaN(Number(v)) ? undefined : Number(v) }
 </script>
 
 <template>
   <div class="item-spells">
     <table v-if="list.length" class="mini edit-table if-spells">
-      <thead><tr><th>Spell</th><th>How</th><th class="num" title="Charges each casting costs">Cost</th><th class="num" title="Cast at this level (blank: its own level)">Level</th><th /></tr></thead>
+      <thead><tr><th>Spell</th><th>How</th><th class="num" title="Charges each casting costs">Cost</th><th class="num" title="Cast at this level (blank: its own level)">Level</th><th class="num" title="The item's own save DC (blank: the caster's)">DC</th><th class="num" title="The item's own spell attack bonus (blank: the caster's)">Attack</th><th /></tr></thead>
       <tbody>
         <tr v-for="(x, i) in list" :key="i" :title="howCast(x)">
           <td><EntryPicker :model-value="x.spell" :types="['spell']" @update:model-value="v => v ? put(i, { spell: v }) : remove(i)" /></td>
@@ -42,6 +46,8 @@ const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || unde
             <option value="">its own</option>
             <option v-for="l in 9" :key="l" :value="l">{{ ORD[l] }}</option>
           </Dropdown></td>
+          <td class="num"><input type="number" min="1" class="effect-value" :value="x.dc ?? ''" placeholder="—" aria-label="Its save DC" @change="put(i, { dc: anyNum($event) })" /></td>
+          <td class="num"><input type="number" class="effect-value" :value="x.attack ?? ''" placeholder="—" aria-label="Its spell attack bonus" @change="put(i, { attack: anyNum($event) })" /></td>
           <td><button type="button" class="x" title="Remove this spell" @click="remove(i)">×</button></td>
         </tr>
       </tbody>

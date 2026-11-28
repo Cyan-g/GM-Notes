@@ -5,7 +5,7 @@ import type { CharacterSheet, Entry, Id } from './model/types'
 import { crNum } from './model/dnd'
 import { statsOf } from './encounter'
 import { byType } from './store'
-import { scaleAt, spendUse, type ActiveTrait } from './species'
+import { scaleAt, speciesTraits, spendUse, type ActiveTrait } from './species'
 import { score } from './sheet'
 import { srdClassLevel, featureNamed } from './classHelpers'
 
@@ -19,11 +19,15 @@ export function formRules(pc: Entry, a: ActiveTrait): FormRules {
   const base: FormRules = lvl >= 8 ? { count: 8, cr: 1, crText: '1', fly: true } : lvl >= 4 ? { count: 6, cr: 0.5, crText: '1/2', fly: false } : { count: 4, cr: 0.25, crText: '1/4', fly: false }
   const t = String(scaleAt(a) ?? '')
   const n = t.match(/^\s*(\d+)/), c = t.match(/CR\s*([\d/]+)/i)
-  return {
+  const r: FormRules = {
     count: n ? Number(n[1]) : base.count,
     cr: c ? crNum(c[1]) : base.cr, crText: c ? c[1] : base.crText,
     fly: t ? !/no fly/i.test(t) : base.fly,
   }
+  // Circle Forms (Circle of the Moon): up to CR = the Druid level divided by 3, rounded down
+  const moon = Math.floor(lvl / 3)
+  if (moon > r.cr && speciesTraits(pc, pc.fields.sheet as CharacterSheet | undefined).some(x => x.active && /^circle forms$/i.test(x.trait.name.trim()))) { r.cr = moon; r.crText = `${moon} (Circle Forms)` }
+  return r
 }
 
 /** A creature's type, from its entry or its statblock. */

@@ -55,8 +55,8 @@ export function rollText(e: Entry, r: SpellRoll, o: RollOptions = {}): string {
   if (r.cantrip && o.level) dice = times(dice, cantripTier(o.level))
   const lvl = spellLevel(e), above = o.slot && o.slot > lvl ? o.slot - lvl : 0
   if (r.slot && above && !r.beams) dice = plus(dice, r.slot, above)
-  // what features add to its damage (Agonizing Blast, Elemental Affinity), on top of the spellcasting modifier
-  const add = (r.mod && o.mod != null ? o.mod : 0) + (o.add?.(r) ?? 0)
+  // what features add to its damage or healing (Agonizing Blast, Disciple of Life), on top of the spellcasting modifier
+  const add = (r.mod && o.mod != null ? o.mod : 0) + (o.add?.(r, Math.max(lvl, o.slot ?? 0)) ?? 0)
   const m = r.mod && o.mod == null ? ' + mod' : add ? ` ${signed(add, '−', ' ')}` : ''
   const what = r.kind === 'healing' ? ' healing' : r.kind === 'tempHp' ? ' temp HP' : r.type ? ` ${r.type.toLowerCase()}` : ' damage'
   // made several times (Eldritch Blast, Magic Missile): how many at the character's level (a cantrip) or the slot level
@@ -77,7 +77,7 @@ export function beamCount(e: Entry, r: SpellRoll, o: RollOptions = {}): number |
 }
 /** A roll's numbers: the character's level (cantrips), the slot level, the spellcasting modifier, and what features
  * add to a roll (`add`). */
-export interface RollOptions { level?: number; slot?: number; mod?: number; add?: (r: SpellRoll) => number }
+export interface RollOptions { level?: number; slot?: number; mod?: number; add?: (r: SpellRoll, slot: number) => number }
 /** How a roll grows, in words: "more dice at levels 5, 11 and 17", "+1d6 per slot level above 1st". */
 export function growthText(e: Entry, r: SpellRoll): string {
   if (r.beams && spellLevel(e) > 0) { const k = r.perSlot ?? 1; return `+${k} ${r.beams}${k === 1 ? '' : 's'} per slot level above ${ORD[spellLevel(e)] ?? spellLevel(e)}` }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fitsPreset } from '../../rules'
+import { forPreset } from '../../rules'
 import LinkTextarea from './LinkTextarea.vue'
 import { campaignColor } from '../../sessions'
 import Dropdown from '../Dropdown.vue'
@@ -70,7 +70,7 @@ const hasList = computed(() => !!listKeyOf(props.def))
 const only = computed(() => {
   const p = props.def.pick
   // a character's race and background: only those of its rule preset
-  if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => fitsPreset(e, props.entry)).map(e => e.id)
+  if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return forPreset((props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []), props.entry).map(e => e.id)
   if (!p) return undefined
   return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => p.is.includes(String(byKey(e.fields)[p.field] ?? ''))).map(e => e.id)
 })

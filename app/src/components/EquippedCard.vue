@@ -82,7 +82,8 @@ function putToUse(slot?: GearSlot) {
   const i = dragged.i, from = dragged.from
   const l = draggedLine(props.pc)
   const why = l && from !== 'equipped' && ((canEquip(l, props.pc) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l, props.pc) && blockedFor(props.pc, l, 'attuned')))
-  if (why) return refuse(why)
+  // requirements not met: asked, not refused
+  if (why && !confirm(`${why}. Put it to use anyway?`)) return
   let msg = ''
   editSheet(props.pc, x => {
     // out of the treasury first: one of it
@@ -104,6 +105,7 @@ function onDrop(ev: DragEvent) {
 }
 
 /** Take an item off, or end its attunement: it stays in the inventory. */
+const equipToo = (i: number) => { let said = ''; editSheet(props.pc, y => { said = setInUse(y, i, 'equipped', true) }); tell(said) }
 const off = (i: number, key: 'equipped' | 'attuned') => { if (!ro.value) editSheet(props.pc, x => { setInUse(x, i, key, false) }) }
 
 // ---- the slot board (gear slots on) ----
@@ -136,7 +138,7 @@ function onSlotDrop(ev: DragEvent, slot: GearSlot) {
 }
 const twoHandsOf = (x: { l: InventoryLine; e?: Entry }) => isTwoHanded(x.e?.fields) ? 'two-handed' : x.l.twoHands ? 'in two hands' : ''
 const canHoldTwo = (x: { i: number; e?: Entry }) => isVersatile(x.e?.fields) && !!sheetOf(props.pc) && canTwoHand(sheetOf(props.pc)!, x.i)
-const holdTwo = (x: { i: number; l: InventoryLine }) => { if (!ro.value) editSheet(props.pc, y => setTwoHands(y, x.i, !x.l.twoHands)) }
+const holdTwo = (x: { i: number; l: InventoryLine }) => { if (ro.value) return; let said = ''; editSheet(props.pc, y => { said = setTwoHands(y, x.i, !x.l.twoHands) }); tell(said) }
 /** Equipped, but it needs attunement it doesn't have: its magic doesn't work. Why, for its warning (empty: fine). */
 function notAttuned(x: { l: InventoryLine; e?: Entry }): string {
   if (!x.e?.fields.attunement || x.l.attuned) return ''
@@ -248,7 +250,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <span v-if="x && unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
         <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
-        <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="editSheet(pc, y => { setInUse(y, x.i, 'equipped', true) })">Equip</button>
+        <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="equipToo(x.i)">Equip</button>
         <button v-if="x && !ro" class="link-btn eq-off" :title="`End the attunement to ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'attuned')">Unattune</button>
       </li>
     </ol>

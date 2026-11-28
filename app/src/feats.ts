@@ -6,7 +6,7 @@ import { entries, get } from './store'
 import { backgroundOf, featGivesSave, featOfFeature, speciesTraits } from './species'
 import { castingAbility } from './sheet'
 import { unmet } from './requirements'
-import { featsAllowed, fitsPreset, isAsiFeat, type RulesFor } from './rules'
+import { featsAllowed, forPreset, isAsiFeat, type RulesFor } from './rules'
 
 /** Feats the character already has: the background's Origin feat and the sheet's feat lines. */
 export function takenFeats(pc: Entry, s: CharacterSheet): Set<string> {
@@ -37,7 +37,7 @@ const KINDS = ['Epic Boon', 'General Feat', 'Origin Feat', 'Fighting Style', 'Ot
 const KIND_LABEL: Record<string, string> = { 'Epic Boon': 'Epic Boons', 'General Feat': 'General feats', 'Origin Feat': 'Origin feats', 'Fighting Style': 'Fighting styles', Other: 'Other' }
 export function featGroups(boons: boolean, ignoreRule = false, who?: RulesFor): { kind: string; label: string; list: Entry[] }[] {
   // the Ruleset's "Ability Score Improvement only": that feat alone
-  const all = entries.value.filter(e => e.type === 'feat' && fitsPreset(e, who) && (ignoreRule || featsAllowed(who) || isAsiFeat(e.name))).sort((a, b) => a.name.localeCompare(b.name))
+  const all = forPreset(entries.value.filter(e => e.type === 'feat' && (ignoreRule || featsAllowed(who) || isAsiFeat(e.name))), who).sort((a, b) => a.name.localeCompare(b.name))
   const kinds = boons ? KINDS : KINDS.filter(k => k !== 'Epic Boon')
   const kindOf = (f: Entry) => (KINDS.includes(String(f.fields.category)) ? String(f.fields.category) : 'Other')
   return kinds.map(k => ({ kind: k, label: KIND_LABEL[k], list: all.filter(f => kindOf(f) === k) })).filter(g => g.list.length)

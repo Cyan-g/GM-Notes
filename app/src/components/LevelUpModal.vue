@@ -21,8 +21,8 @@ import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../sheetData'
 import { SKILLS, mod, signed, ABILITY_KEYS, ORD, profBonus } from '../model/dnd'
 import { itemNamed } from '../lookup'
-import { featsAllowed, fitsPreset, isAsiFeat, levelCap, rule, term } from '../rules'
-import { gearTotals, scoreWith } from '../effects'
+import { featsAllowed, forPreset, isAsiFeat, levelCap, rule, term } from '../rules'
+import { gearTotals, scoreWith, sum } from '../effects'
 import { backgroundOf, choiceOpen, featBonusFor, featGivesSave, featOfFeature, speciesTraits, isToolKind } from '../species'
 import { traitsOf } from '../model/traits'
 import { applyFeat, featGroups as featGroups_, featLacks } from '../feats'
@@ -59,7 +59,7 @@ const conAdds = computed(() => (rule('hpCon', props.pc) === 'first' ? 0 : con.va
 const gain = computed(() => hpGain(hpMode(props.pc), roll.value, size.value, conAdds.value))
 
 // ---- subclass and features ----
-const subclasses = computed(() => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls.value && fitsPreset(e, props.pc)).sort((a, b) => a.name.localeCompare(b.name)))
+const subclasses = computed(() => forPreset((byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls.value), props.pc).sort((a, b) => a.name.localeCompare(b.name)))
 const needsSub = computed(() => newLevel.value === subclassLevelOf(cls.value) && !line.value?.subclass && subclasses.value.length > 0)
 const sub = ref('')
 const subId = computed(() => line.value?.subclass ?? (needsSub.value ? sub.value : ''))
@@ -129,8 +129,10 @@ const spells = computed(() => {
   const r = rulesOf(cls.value)
   if (castsByCheck(cls.value) || (!r?.cantrips && !r?.prepared)) return undefined
   const was = (l?: number[]) => (newLevel.value > 1 ? l?.[newLevel.value - 2] ?? 0 : 0), now = (l?: number[]) => l?.[newLevel.value - 1] ?? 0
+  // more cantrips from features (Thaumaturge, Magician): the numbers match the Spellbook's
+  const more = sum(gearTotals(props.s).cantrips)
   return {
-    cantrips: [was(r.cantrips), now(r.cantrips)] as const,
+    cantrips: [was(r.cantrips) + (r.cantrips ? more : 0), now(r.cantrips) + (r.cantrips ? more : 0)] as const,
     prepared: [was(r.prepared), now(r.prepared)] as const,
     book: r.spellbook ? (newLevel.value === 1 ? r.spellbook : 2) : 0,
   }
@@ -164,9 +166,14 @@ const restOf = (t: string) => t.split(/\n\s*\n/).slice(1).join('\n\n')
 const phase = ref<'level' | 'choices'>('level')
 
 // ---- what's still missing ----
-const open = computed(() => [
+/** What the level can't be taken without: the class and its hit points. */
+const needed = computed(() => [
   !cls.value && 'a class',
   gain.value == null && (roll.value != null ? `a roll from 1 to ${size.value} (${roll.value} isn't one)` : `a roll from 1 to ${size.value}`),
+].filter(Boolean) as string[])
+/** Everything still to pick: what's needed, and what can be picked later on the sheet (asked before levelling up). */
+const open = computed(() => [
+  ...needed.value,
   needsSub.value && !sub.value && 'a subclass',
   featDue.value && !feat.value && (boon.value ? 'an Epic Boon' : 'a feat'),
   featDue.value && feat.value && bonusOpen(featBonus.value, choice.value) > 0 && 'the feat’s ability scores',
@@ -176,7 +183,9 @@ const open = computed(() => [
 ].filter(Boolean) as string[])
 
 function apply() {
-  if (open.value.length || total.value >= levelCap(props.pc)) return
+  if (needed.value.length || total.value >= levelCap(props.pc)) return
+  const later = open.value.filter(x => !needed.value.includes(x))
+  if (later.length && !confirm(`Still to pick: ${later.join(', ')}. Level up anyway? They can be picked later on the sheet (its Edit page, or "to pick").`)) return
   const pc = props.pc
   // what was picked, taken before the class line changes (the dialog's numbers follow the class level)
   const hp = gain.value!, takeFeat = featDue.value && feat.value ? get(feat.value) : undefined, epic = boon.value
@@ -306,7 +315,8 @@ function apply() {
       </section>
 
       <section v-if="featDue">
-        <h3>{{ boon ? 'Epic Boon' : `${term('feat', pc)} or Ability Score Improvement` }}</h3>
+        <h3>{{ boon ? 'Epic Boon' : featsAllowed(pc) ? `${term('feat', pc)} or Ability Score Improvement` : 'Ability Score Improvement' }}</h3>
+        <p v-if="!boon && !featsAllowed(pc)" class="muted small">This world's Ruleset allows only the Ability Score Improvement here, not other {{ term('feat', pc, 'plural') }}.</p>
         <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pickFeat(($event.target as HTMLSelectElement).value)">
           <option value="">Pick one…</option>
           <optgroup v-for="g in featGroups" :key="g.kind" :label="g.label">
@@ -338,7 +348,7 @@ function apply() {
         <span v-if="open.length" class="muted small">Still to pick: {{ open.join(', ') }}</span>
         <span class="spacer" />
         <button @click="emit('close')">Cancel</button>
-        <button class="primary" :disabled="open.length > 0" @click="apply">Level up</button>
+        <button class="primary" :disabled="needed.length > 0" :title="needed.length ? `Needs ${needed.join(' and ')}` : open.length ? 'Some picks are still open: asks first' : undefined" @click="apply">Level up</button>
       </footer>
       </template>
     </div>

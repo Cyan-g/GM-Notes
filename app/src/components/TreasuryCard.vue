@@ -9,6 +9,7 @@ import { formatMoney, get, optionLabel, playerMode } from '../store'
 import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
 import { editSheet, sheetOrBlank } from '../sheetData'
 import { fromTreasury, toTreasury } from '../gear'
+import { noteUndo } from '../undoNote'
 import EntryPicker from './edit/EntryPicker.vue'
 import MoneyInput from './edit/MoneyInput.vue'
 import ItemModal from './ItemModal.vue'
@@ -22,7 +23,15 @@ const lines = computed(() => (s.value.treasury ?? []).map((l, i) => ({ l, i, e: 
 const inOf = (l: InventoryLine) => { const c = l.inside ? s.value.treasury?.find(x => x.id === l.inside && x !== l) : undefined; return c ? c.label || get(c.item)?.name || c.name || 'a container' : '' }
 const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
+/** Store an item: the character's carried one moves (a crowbar they have), else a new one is put in. */
 function add(id: string) {
+  const carried = s.value.inventory.findIndex(l => l.item === id && l.qty > 0 && !l.equipped && !l.attuned)
+  if (carried >= 0) {
+    const name = get(id)?.name ?? 'It'
+    edit(x => toTreasury(x, carried))
+    noteUndo(`${name}: the carried one went to the treasury.`)
+    return
+  }
   edit(x => {
     const t = (x.treasury ??= []), same = t.find(l => l.item === id && !l.label && !l.note)
     if (same) same.qty += 1; else t.push({ item: id, qty: 1 })
@@ -70,7 +79,7 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
     </table>
     <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped to store them; they're not carried or weighed.</p>
     <div v-if="!ro" class="cs-inv-add">
-      <EntryPicker add :types="['item']" :no-create="playerMode" free-text="as a line of its own" placeholder="Store an item…" @pick="add" @text="addText" />
+      <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Store an item (a carried one moves)…" @pick="add" @text="addText" />
     </div>
     <label class="cs-money"><span>Coins</span><MoneyInput :model-value="s.treasuryMoney" :disabled="ro" @update:model-value="v => edit(x => { if (v) x.treasuryMoney = v; else delete x.treasuryMoney })" /><span class="muted small">{{ formatMoney(s.treasuryMoney) }}</span></label>
 

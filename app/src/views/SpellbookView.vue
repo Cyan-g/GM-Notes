@@ -5,16 +5,16 @@ import { useReadOnly } from '../composables/useReadOnly'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { optionLabel } from '../store'
-import type { Entry, Id, Spellbook } from '../model/types'
+import type { Entry, Id, ItemSpell, Spellbook } from '../model/types'
 import { db, get, playerMode, touch } from '../store'
 import { activeSpellbook, currentPc, levelOf as charLevel, longRest, restSummary, score, shortRest as sheetShortRest, spellDamageAdd, spellStats } from '../sheet'
 import ShortRestModal from '../components/ShortRestModal.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { editSheet, sheetOf, sheetOrBlank } from '../sheetData'
-import { ORD, mod, spellLevel, type Ability } from '../model/dnd'
+import { ORD, mod, signed, spellLevel, type Ability } from '../model/dnd'
 import { activeEffectsOf, isActive, rollsLine, toggleActive } from '../spells'
 import { endConcentration, startConcentration } from '../conditions'
-import { castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, unuse, type FocusType, type GrantedSpell } from '../items'
+import { addRolledCharges, castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, unuse, type FocusType, type GrantedSpell, type RegainRoll } from '../items'
 import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
 import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
@@ -70,18 +70,23 @@ function pip(r: SlotRow, p: number) {
 }
 /** A character's rest is the sheet's whole one, with the same rest screen after it (what came back, Hit Dice to spend,
  * the features used during the rest, a ration); the world's book only gets its slots back. */
-const resting = ref(''), restKind = ref<'short' | 'long'>('long')
+const resting = ref(''), restKind = ref<'short' | 'long'>('long'), restRolls = ref<RegainRoll[]>([])
 function restAs(kind: 'short' | 'long') {
   const pc = owner.value
   if (!pc) { if (kind === 'long') { restSlots(book.value, 'long'); touch() } return }
   const before = snapSheet(pc)
-  if (kind === 'long') longRest(pc); else sheetShortRest(pc)
+  restRolls.value = kind === 'long' ? longRest(pc) : sheetShortRest(pc)
   const what = restSummary(pc, before, kind)
   noteUndo(what, () => { restoreSheet(pc, before)(); resting.value = '' })
   restKind.value = kind
   resting.value = what
 }
 const rest = () => restAs('long')
+/** Charges the player rolled on the rest screen. */
+function restCharges(r: RegainRoll, n: number) {
+  if (owner.value && n > 0) editSheet(owner.value, x => addRolledCharges(x, r, n))
+  restRolls.value = restRolls.value.filter(x => x !== r)
+}
 /** Cast a levelled spell: spend a slot of its level (or the lowest higher one left), or the one picked to upcast. */
 function cast(e: Entry, slot?: SlotRow) {
   const r = slot ?? slotFor(rows.value, Number(e.fields.level))
@@ -95,8 +100,11 @@ function cast(e: Entry, slot?: SlotRow) {
 function begin(e: Entry) {
   const pc = caster.value
   if (!pc || !e.fields.concentration && !switchable(e)) return
+  const before = sheetOf(pc)?.concentrating
   if (switchable(e)) { if (!on(e)) toggleOn(e) }
   else if (!concentrating(e)) toggleConc(e)
+  // concentration moved: said, as it ends the other spell
+  if (e.fields.concentration && before && before !== e.id) noteUndo(`${get(before)?.name ?? 'The spell before'} ended: concentration moved to ${e.name}.`)
 }
 // ---- upcasting: the ▾ beside Cast lists the higher slots that are free, with what the spell does at each ----
 const upcastOf = ref<Id | null>(null)
@@ -186,7 +194,12 @@ const castInnate = (x: SpeciesSpell, back = false) => {
   const e = get(x.spell.spell)
   if (!back && e) begin(e)
 }
-const castItem = (g: GrantedSpell) => { if (owner.value) editSheet(owner.value, s => castFromItem(s, g)) }
+const castItem = (g: GrantedSpell) => {
+  if (!owner.value) return
+  editSheet(owner.value, s => castFromItem(s, g))
+  const e = get(g.spell.spell)
+  if (e) begin(e)
+}
 const giveBack = (g: GrantedSpell) => { if (owner.value) editSheet(owner.value, s => unuse(s, g)) }
 const shortRest = () => restAs('short')
 const hasShort = computed(() => granted.value.some(g => g.spell.how === 'short') || innate.value.some(x => x.spell.how === 'short') || rows.value.some(r => r.kind === 'pact'))
@@ -212,20 +225,29 @@ function prepare(id: Id) {
   if (atLimit.value && !alwaysIds.value.has(id)) { noteUndo(`${preparedLimit.value} of ${preparedLimit.value} spells prepared: unprepare one first`, undefined, 5000); return }
   learn(id); book.value.prepared.push(id); touch()
 }
+/** A change to what's prepared, said with Undo (a stray click on ✓ Prepared or the star). */
+function noteBook(what: string) {
+  const b = book.value, was = { prepared: [...b.prepared], always: [...b.always] }
+  return () => noteUndo(what, () => { b.prepared = was.prepared; b.always = was.always; touch() })
+}
 /** Unprepare a spell (a cantrip stays: it's always ready). */
 function unprepare(id: Id) {
   if (isCantrip(id)) return
+  const say = noteBook(`${get(id)?.name ?? 'The spell'} unprepared`)
   book.value.prepared = book.value.prepared.filter(x => x !== id); book.value.always = book.value.always.filter(x => x !== id); touch()
+  say()
 }
 /** Always prepared <-> prepared (always-prepared spells don't count against the limit). */
 function toggleAlways(id: Id) {
   const b = book.value
+  const say = noteBook(`${get(id)?.name ?? 'The spell'} ${b.always.includes(id) ? 'counts as prepared again' : 'is now always prepared (not counted)'}`)
   if (b.always.includes(id)) {
     if (atLimit.value) { noteUndo(`${preparedLimit.value} of ${preparedLimit.value} spells prepared: it can't count as prepared now`, undefined, 5000); return }
     b.always = b.always.filter(x => x !== id); b.prepared.push(id)
   }
   else { b.prepared = b.prepared.filter(x => x !== id); b.always.push(id) }
   touch()
+  say()
 }
 
 // ---- lists ----
@@ -275,8 +297,14 @@ const toggleConc = (e: Entry) => {
   if (pc) editSheet(pc, s => (s.concentrating === e.id ? endConcentration(pc, s) : startConcentration(pc, s, e.id)))
 }
 /** What the spell asks for, with this caster's numbers filled in. */
-function check(e: Entry, ability?: Ability) {
+function check(e: Entry, ability?: Ability, item?: ItemSpell) {
   const f = e.fields
+  // a spell from an item: the item's own DC or attack, else the caster's, else the DM says
+  if (item) {
+    const save = `${f.savingThrow ? optionLabel('ability', f.savingThrow).slice(0, 3).toUpperCase() + ' ' : ''}save DC`
+    if (f.spellType === 'Saving throw') return item.dc != null ? `${save} ${item.dc} (the item's)` : dc.value != null ? `${save} ${dc.value}` : `${save}: ask the DM`
+    if (f.spellType === 'Attack') return item.attack != null ? `Spell attack ${signed(item.attack)} (the item's)` : attack.value != null ? `Spell attack ${signed(attack.value)}` : 'Spell attack: ask the DM'
+  }
   if (ability && caster.value) {
     // a trait's spell cast with its own ability (a High Elf's cantrip: Intelligence)
     const st = spellStats(caster.value, ability), short = ability.toUpperCase()
@@ -436,7 +464,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
 
 <template>
   <div class="spellbook">
-    <ShortRestModal v-if="resting && owner" :pc="owner" :s="sheetOrBlank(owner)" :summary="resting" :kind="restKind" @close="resting = ''" />
+    <ShortRestModal v-if="resting && owner" :pc="owner" :s="sheetOrBlank(owner)" :summary="resting" :kind="restKind" :rolls="restRolls" @charges="restCharges" @close="resting = ''" />
     <!-- read-only here: every button and field in the book is off at once -->
     <fieldset class="ro-fieldset" :disabled="ro">
     <header class="list-head">
@@ -566,7 +594,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
         <p v-if="!knownShown.length" class="muted small">No known spell matches.</p>
         </div>
         <p v-else class="muted small">No spells in the book yet.</p>
-        <EntryPicker add dropdown :types="['spell']" :exclude="book.known" :only="bookOffer" :no-create="playerMode" :placeholder="bookOffer ? `Add a ${className(bookClasses[0].class)} spell to the book…` : 'Add a spell to the book…'" @pick="learn" />
+        <EntryPicker add dropdown :types="['spell']" :who="owner ?? undefined" :exclude="book.known" :only="bookOffer" :no-create="playerMode" :placeholder="bookOffer ? `Add a ${className(bookClasses[0].class)} spell to the book…` : 'Add a spell to the book…'" @pick="learn" />
       </section>
 
       <!-- the right-hand column: prepared spells, then the spells the character's items grant -->
@@ -627,7 +655,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
               <td><span v-flash="g.status.match(/(\d+) left/)?.[1] ?? g.status">{{ g.status }}</span></td>
               <td>{{ get(g.spell.spell)!.fields.castingTime ?? '' }}</td>
               <td>{{ get(g.spell.spell)!.fields.range ?? '' }}</td>
-              <td class="sbk-check">{{ check(get(g.spell.spell)!) }}<div v-if="rolls(get(g.spell.spell))" class="sbk-rolls">{{ rolls(get(g.spell.spell)) }}</div></td>
+              <td class="sbk-check">{{ check(get(g.spell.spell)!, undefined, g.spell) }}<div v-if="rolls(get(g.spell.spell))" class="sbk-rolls">{{ rolls(get(g.spell.spell)) }}</div></td>
               <td class="sbk-actions">
                 <template v-if="g.spell.how === 'prepared'"><span class="muted small" title="Cast with your own spell slots, from Prepared spells' Cast or the slots above">own slots</span></template>
                 <template v-else-if="g.spell.how === 'atWill'"><span class="muted small">at will</span></template>

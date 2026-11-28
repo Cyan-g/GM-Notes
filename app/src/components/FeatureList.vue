@@ -115,8 +115,8 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
       <div v-if="l.kind === 'trait'" class="sp-trait" :class="{ 'sp-pending': choiceOpen(l.a) }">
         <details class="sp-fold">
           <summary class="sp-head">
-            <b>{{ l.a.trait.name }}</b>
-            <span class="feat-tag" :class="'tag-' + l.a.race.type" :title="`From ${l.a.race.name}`">{{ tag(l.a) }}</span>
+            <b>{{ l.a.race.type === 'item' ? `${l.a.race.name}: ${l.a.trait.name}` : l.a.trait.name }}</b>
+            <span class="feat-tag" :class="'tag-' + l.a.race.type" :title="`From ${l.a.race.name}`">{{ l.a.race.type === 'item' ? 'item' : tag(l.a) }}</span>
             <span v-if="scaleAt(l.a)" class="chip sp-scale">{{ l.a.trait.scale!.label }} {{ scaleAt(l.a) }}</span>
             <span v-if="l.a.trait.dc" class="chip sp-scale" :title="`8 + proficiency bonus + ${l.a.trait.dc.toUpperCase()} modifier`">DC {{ dcOf(l.a) }}</span>
             <button v-if="l.a.trait.toggle" class="chip-btn sbk-on" :class="{ on: isOn(l.a, s) }" :aria-pressed="isOn(l.a, s)" :disabled="ro" :title="isOn(l.a, s) ? 'On: its effects count on the sheet. Click to end it' : 'Switch it on: its effects count on the sheet until you end it or take a long rest'" @click.stop.prevent="flip(l.a)">{{ isOn(l.a, s) ? 'On' : 'Off' }}</button>

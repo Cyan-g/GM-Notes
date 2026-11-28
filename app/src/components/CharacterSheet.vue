@@ -26,7 +26,7 @@ import { profsToEdit, sheetOrBlank, sheetToEdit } from '../sheetData'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { ABILITIES, ABILITY_NAME, SKILLS, concentrationDc, dieSize, mod, profBonus, signed, type Ability } from '../model/dnd'
 import { advOf, breakdown, concentrationAdv, deathSaveAdv, gearTotals, scoreBreakdown, scoreWith, sum, type Part } from '../effects'
-import { armorItemOptions, chargesLeft, setCharges, type RegainRoll } from '../items'
+import { addRolledCharges, armorItemOptions, type RegainRoll } from '../items'
 import ProfChips from './ProfChips.vue'
 import ItemModal from './ItemModal.vue'
 import GearToggles from './GearToggles.vue'
@@ -35,7 +35,7 @@ import FeatureList from './FeatureList.vue'
 import MarkdownView from './MarkdownView.vue'
 import EntryLink from './EntryLink.vue'
 import UsesCard from './UsesCard.vue'
-import { abilitiesBeside, alignmentsFor, distanceBand, fitsPreset, term, levelCap, longRestHeals, oneRest, profFor, restLengths, rule } from '../rules'
+import { abilitiesBeside, alignmentsFor, distanceBand, forPreset, term, levelCap, longRestHeals, oneRest, profFor, restLengths, rule } from '../rules'
 import ActiveSpellsCard from './ActiveSpellsCard.vue'
 import ConditionsBar from './ConditionsBar.vue'
 import DeathSaves from './DeathSaves.vue'
@@ -155,7 +155,7 @@ function setClasses(fn: (l: ClassLine[]) => void) {
   changed(props.pc)
 }
 const classOptions = (cur: string) => classOptionsFor(props.pc).filter(o => o.id === cur || !classes.value.some(l => l.class === o.id))
-const subclassesOf = (cls: string) => (byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls && fitsPreset(e, props.pc))
+const subclassesOf = (cls: string) => forPreset((byType.value.get('subclass') ?? []).filter(e => e.fields.class === cls), props.pc)
 function addClass() {
   const free = classOptions('')[0]
   if (!free) return
@@ -280,9 +280,9 @@ const rest = () => restNow('long')
 const short = () => restNow('short')
 /** Item charges a rest gives back by a dice roll: the player rolls and types the number. */
 const rolls = ref<RegainRoll[]>([])
-function addCharges(r: RegainRoll, v: string) {
+function addCharges(r: RegainRoll, v: string | number) {
   const n = Math.max(0, Number(v) || 0)
-  if (n) edit(x => { const l = x.inventory[r.i], item = get(l?.item); if (l && item) setCharges(x, r.i, (chargesLeft(l, item) ?? 0) + n) })
+  if (n) edit(x => addRolledCharges(x, r, n))
   rolls.value = rolls.value.filter(x => x !== r)
 }
 
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
     <LevelUpModal v-if="leveling" :pc="pc" :s="s" @close="leveling = false" />
     <ChoicesModal v-if="choosing" :pc="pc" :s="s" @close="choosing = false" />
     <AddFeatDialog v-if="addingFeat" :pc="pc" :s="s" @close="addingFeat = false" />
-    <ShortRestModal v-if="resting" :pc="pc" :s="s" :summary="resting" :kind="restKind" @close="resting = ''" />
+    <ShortRestModal v-if="resting" :pc="pc" :s="s" :summary="resting" :kind="restKind" :rolls="rolls" @charges="addCharges" @close="resting = ''" />
     <!-- the strip at the top: the numbers looked at most -->
     <!-- building: what the sheet works out, in one line; below it, what's set by hand -->
     <div v-if="build" class="cs-build">
@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
       <p v-else-if="dying && rule('death', pc) === 'timer' && !s.conditions?.includes('Dead')" class="small muted">Stable: unconscious at 0 HP until healed.</p>
       <DeathSaves v-else-if="dying && rule('death', pc) !== 'timer'" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(pc, x, b, 1, false) })" />
       <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
-        <span>Concentration: <b>CON save DC {{ concDc }}</b><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
+        <span>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
         <button type="button" class="chip-btn" @click="concDone(true)">Kept</button>
         <button type="button" class="chip-btn" @click="concDone(false)">Lost</button>
       </div>

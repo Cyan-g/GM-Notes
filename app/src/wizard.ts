@@ -13,10 +13,10 @@ import { ruleSlots } from './slots'
 import { blankSheet, emptyBook, own } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from './model/traits'
-import { byType, entries, get } from './store'
+import { byType, entries, get, standIns } from './store'
 import { isShield } from './items'
 import { currentCampaign } from './sessions'
-import { activePreset, bonusSources, conLevels, currency, fitsPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
+import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
 import { worths } from './money'
 import { slotsOn } from './gear'
 import { dieAverage, dieCounted, hpFirstMode, hpMode, type HpMode } from './hitPoints'
@@ -302,6 +302,14 @@ export function kitLineSource(l: KitLine): 'world' | 'srd' | 'new' | 'none' {
   if (itemNamed(l.name)) return 'world'
   return srdItemNamed(l.name) ? 'srd' : 'new'
 }
+/** The SRD item a kit line names as a stand-in (not stored), for a preview; its id. */
+function standIn(name: string): Id | undefined {
+  const e = srdItemNamed(name)
+  if (!e) return undefined
+  const id = `srd-preview:${e.id}`
+  if (!standIns.has(id)) standIns.set(id, { ...e, id })
+  return id
+}
 /** Kit lines the world has no item for get one: the SRD's, else a plain item with the line's name. */
 function addKitItems(d: Draft) {
   for (const l of kitsOf(d).items) {
@@ -480,12 +488,12 @@ export function steps(d: Draft): Step[] {
   return s
 }
 
-export const subclassesOf = (cls: string) => entries.value.filter(e => e.type === 'subclass' && e.fields.class === cls && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
-export const backgrounds = () => entries.value.filter(e => e.type === 'background' && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
+export const subclassesOf = (cls: string) => forPreset(entries.value.filter(e => e.type === 'subclass' && e.fields.class === cls), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
+export const backgrounds = () => forPreset(entries.value.filter(e => e.type === 'background'), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
 /** The playable main races (no "Subrace of"), by name. */
-export const species = () => entries.value.filter(e => e.type === 'race' && !get(e.fields.parent as Id | undefined) && isPlayable(e) && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name))
+export const species = () => forPreset(entries.value.filter(e => e.type === 'race' && !get(e.fields.parent as Id | undefined) && isPlayable(e)), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
 /** A race's playable subraces, by name. */
-export const subracesOf = (id: Id | undefined) => (id ? entries.value.filter(e => e.type === 'race' && e.fields.parent === id && isPlayable(e) && fitsPreset(e, draftRules())).sort((a, b) => a.name.localeCompare(b.name)) : [])
+export const subracesOf = (id: Id | undefined) => (id ? forPreset(entries.value.filter(e => e.type === 'race' && e.fields.parent === id && isPlayable(e)), draftRules()).sort((a, b) => a.name.localeCompare(b.name)) : [])
 /** The main race of a race (itself if it has none). */
 export const mainRace = (id: Id | undefined): Entry | undefined => raceChain(id, true).at(-1)
 
@@ -525,7 +533,9 @@ export function defaultCampaigns(): Id[] {
 }
 
 /** The finished sheet (also what checks on the draft read: scores, proficiencies). */
-export function draftSheet(d: Draft): CharacterSheet {
+/** The draft as a sheet. `preview`: kit items the world doesn't have yet are the SRD's, as stand-ins (store.ts
+ * standIns), so the preview's AC and gear match the sheet that's made. */
+export function draftSheet(d: Draft, preview = false): CharacterSheet {
   const r = rules(d), s = blankSheet()
   s.rules = draftRules(d).id
   if (d.alignment) s.alignment = d.alignment
@@ -554,7 +564,7 @@ export function draftSheet(d: Draft): CharacterSheet {
   const kits = kitsOf(d)
   const inventory: InventoryLine[] = []
   for (const l of kits.items) {
-    const id = l.item ?? (l.among ? undefined : itemNamed(l.name)?.id), qty = l.amount ?? 1
+    const id = l.item ?? (l.among ? undefined : itemNamed(l.name)?.id ?? (preview ? standIn(l.name) : undefined)), qty = l.amount ?? 1
     if (!id) continue
     const same = inventory.find(x => x.item === id)
     if (same) same.qty += qty

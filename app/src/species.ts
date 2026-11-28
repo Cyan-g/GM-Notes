@@ -8,7 +8,7 @@
 // player for another of the same kind (an overlap with the class's skills, a DM's ruling).
 // A character's classes and subclasses count the same way too: their Features, each from a level in that class, with
 // uses that can grow by level (Rage), scaling values (Sneak Attack), and picks (Fighting Style, Expertise, Metamagic).
-import { fitsPreset, oneRest, presetFor, restText, rule, type RulesFor } from './rules'
+import { forPreset, oneRest, presetFor, restText, rule, type RulesFor } from './rules'
 import type { AbilityBonus, CharacterSheet, Entry, GearEffect, Id, SpeciesState, Speeds, Trait, TraitChoice, TraitGrant, TraitOption, TraitSpell } from './model/types'
 import { computed } from 'vue'
 import { classesOf, totalLevel, withoutClass } from './model/classes'
@@ -16,6 +16,7 @@ import { classEntry, classLabel, className } from './classRules'
 import { byType, entries, get, listOptions, state } from './store'
 import { sheetOf } from './sheetData'
 import { ABILITY_KEYS, SKILLS, mod, ord, profBonus, type Ability } from './model/dnd'
+import { ruleSlots } from './slots'
 import { inUse, isWearable } from './items'
 import { entryNamed } from './lookup'
 import { traitsOf } from './model/traits'
@@ -538,7 +539,7 @@ export function classSpellsFrom(pc: Entry | undefined, how: 'list' | 'book', cls
 export function classSpellList(pc: Entry, cls: string, maxLevel: number, s?: CharacterSheet): { cantrips: Entry[]; spells: Entry[] } {
   const lists = new Set([cls, ...speciesTraits(pc, s).filter(a => a.active && isClassOrigin(a.race) && a.race.fields.class === cls).flatMap(a => a.trait.spellLists ?? [])])
   const extra = new Set([...classSpellsFrom(pc, 'list', cls, s), ...classSpellsFrom(pc, 'book', cls, s)].map(x => x.spell))
-  const ofClass = entries.value.filter(e => e.type === 'spell' && fitsPreset(e, pc) && ((e.fields.classes ?? []).some(c => lists.has(c)) || extra.has(e.id)))
+  const ofClass = forPreset(entries.value.filter(e => e.type === 'spell' && ((e.fields.classes ?? []).some(c => lists.has(c)) || extra.has(e.id))), pc)
     .sort((a, b) => a.name.localeCompare(b.name))
   const lvl = (e: Entry) => (e.fields.level === 'Cantrip' ? 0 : Number(e.fields.level) || 0)
   return { cantrips: ofClass.filter(e => lvl(e) === 0), spells: ofClass.filter(e => lvl(e) >= 1 && lvl(e) <= maxLevel) }
@@ -653,8 +654,18 @@ export function choiceCandidates(c: TraitChoice, who?: RulesFor): { id: string; 
   // a kind of armor: the world's plain (not magical) armor and shields
   else if (c.kind === 'armor') { const gear = presetGear(who); all = entries.value.filter(e => e.type === 'item' && e.fields.kind === 'Armor' && !e.fields.magical && (!gear || gear(e))).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)) }
   else if (c.kind === 'skillTool') all = [...grantOptions('skill'), ...grantOptions('tool')]
-  else if (c.kind === 'spell') all = spellsMatching(c.spell, who).map(e => ({ id: e.id, label: e.name }))
-  else if (c.kind === 'feat') all = Object.values(state.db?.entries ?? {}).filter(e => e.type === 'feat' && fitsPreset(e, who) && (!c.category || e.fields.category === c.category))
+  else if (c.kind === 'spell') {
+    const list = spellsMatching(c.spell, who)
+    if (c.spell?.level) all = list.map(e => ({ id: e.id, label: e.name }))
+    else {
+      // no level set: spells (not cantrips), by level, the ones beyond the character's slots said
+      const top = who && 'type' in who && who.type === 'pc' ? highestSlot(who) : undefined
+      const lvl = (e: Entry) => Number(e.fields.level) || 0
+      all = list.filter(e => e.fields.level !== 'Cantrip').sort((a, b) => lvl(a) - lvl(b) || a.name.localeCompare(b.name))
+        .map(e => ({ id: e.id, label: `${e.name} (${ord(lvl(e))})${top != null && lvl(e) > top ? ' · no slot of this level yet' : ''}` }))
+    }
+  }
+  else if (c.kind === 'feat') all = forPreset(Object.values(state.db?.entries ?? {}).filter(e => e.type === 'feat' && (!c.category || e.fields.category === c.category)), who)
     .map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
   else all = grantOptions(c.kind)
   // a tool choice's list naming particular items ("Elmar's Lyre") offers their kinds (Lyre), each once
@@ -662,6 +673,13 @@ export function choiceCandidates(c: TraitChoice, who?: RulesFor): { id: string; 
     ? [...new Set(c.among.map(id => { const e = get(id); return e?.type === 'item' ? toolKindOf(e)?.id ?? id : id }))] : c.among
   const list = among?.length ? among.map(id => all.find(o => o.id === id) ?? { id, label: get(id)?.name ?? id }) : all
   return c.kind === 'tool' ? [...list].sort((a, b) => a.label.localeCompare(b.label)) : list
+}
+/** A character's highest spell slot level (pact slots too); 0 without slots. */
+function highestSlot(pc: Entry): number {
+  const r = ruleSlots(pc)
+  if (!r) return 0
+  const i = r.slots.reduce((top, n, k) => (n > 0 ? k + 1 : top), 0)
+  return Math.max(i, r.pact?.level ?? 0)
 }
 /** What a character has, for filtering and marking a choice's options: skills they're proficient in, weapon
  * proficiencies (categories or base weapons), languages. */
@@ -705,10 +723,10 @@ const allFeatureNames = computed(() => {
 export function spellsMatching(f: TraitChoice['spell'], who?: RulesFor): Entry[] {
   const classes = f?.classes ?? []
   const schools = f?.schools ?? []
-  return entries.value.filter(e => e.type === 'spell' && fitsPreset(e, who) && (!f?.level || e.fields.level === f.level)
+  return forPreset(entries.value.filter(e => e.type === 'spell' && (!f?.level || e.fields.level === f.level)
     && (!classes.length || (e.fields.classes ?? []).some(x => classes.includes(x))) && (!f?.ritual || !!e.fields.ritual)
     && (!schools.length || schools.includes(String(e.fields.school ?? '')))
-    && (!f?.damaging || (e.fields.rolls ?? []).some(r => r.kind === 'damage')))
+    && (!f?.damaging || (e.fields.rolls ?? []).some(r => r.kind === 'damage'))), who)
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 /** A spell choice's spells in words: "Wizard cantrip", "level 1 ritual spell", "level 1 Divination or Enchantment spell". */

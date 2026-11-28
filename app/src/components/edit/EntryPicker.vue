@@ -6,6 +6,7 @@
 import EntryIcon from '../EntryIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Entry, EntryType } from '../../model/types'
+import { forPreset, presetNames, presets } from '../../rules'
 import { TYPES, typeWord } from '../../model/schema'
 import { search } from '../../search'
 import { entries, get } from '../../store'
@@ -29,6 +30,9 @@ const props = withDefaults(defineProps<{
   dropdown?: boolean
   /** Put the cursor in it when it shows (opened by a button: "＋ Parent"). */
   focus?: boolean
+  /** A character whose rules the list follows (rules.ts forPreset: no other preset's entries, no look-alikes). Without
+   * one, entries made for a preset say which, while the world has more than one. */
+  who?: Entry
 }>(), { modelValue: null, add: false })
 const emit = defineEmits<{ 'update:modelValue': [string | null]; pick: [string]; text: [string] }>()
 
@@ -38,13 +42,16 @@ const sel = ref(0)
 const input = ref<HTMLInputElement>()
 const current = computed(() => get(props.modelValue))
 const allowed = (e: Entry) => (!props.types?.length || props.types.includes(e.type)) && !props.exclude?.includes(e.id) && (!props.only || props.only.includes(e.id))
-const results = computed(() => {
+const found = computed(() => {
   // a dropdown with nothing typed: everything it offers, by name
   if (!props.only && props.dropdown && !q.value.trim()) return entries.value.filter(allowed).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 300)
   if (!props.only) return search(q.value, props.dropdown ? 100 : 10, allowed)
   if (q.value.trim()) return search(q.value, props.only.length, allowed)
   return props.only.map(id => get(id)).filter((e): e is Entry => !!e && allowed(e)).sort((a, b) => a.name.localeCompare(b.name))
 })
+const results = computed(() => (props.who ? forPreset(found.value, props.who) : found.value))
+/** A row's preset, said on the DM's pickers in a world with more than one ("Shadowdark"). */
+const presetTag = (e: Entry) => (!props.who && presets.value.length > 1 && e.fields.presets?.length ? presetNames(e.fields.presets) : '')
 const createType = computed(() => props.types?.length === 1 && !props.only && !props.noCreate ? props.types[0] : null)
 const options = computed(() => [
   ...results.value.map(e => ({ kind: 'pick' as const, e })),
@@ -124,7 +131,7 @@ function blur() { setTimeout(() => { editing.value = false; q.value = '' }, 150)
       <ul v-if="showList" class="picker-list floating" :style="place">
         <li v-for="(o, i) in options" :key="o.e?.id ?? o.kind" :class="{ sel: i === sel }" @mousedown.prevent="choose(i)" @mousemove="sel = i; moved = true">
           <template v-if="o.kind === 'pick'">
-            <span class="icon"><EntryIcon :e="o.e!" /></span>{{ o.e!.name }}
+            <span class="icon"><EntryIcon :e="o.e!" /></span>{{ o.e!.name }}<span v-if="presetTag(o.e!)" class="muted small ep-preset"> · {{ presetTag(o.e!) }}</span>
             <span class="muted small">{{ TYPES[o.e!.type].label }}</span>
           </template>
           <template v-else-if="o.kind === 'text'">＋ Add “{{ q.trim() }}” <span class="muted small">{{ freeText }}</span></template>

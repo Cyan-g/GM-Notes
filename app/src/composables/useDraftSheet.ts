@@ -10,7 +10,7 @@ import { get } from '../store'
 
 export function useDraftSheet() {
   const d = computed(() => wizard.d)
-  const sheet = computed(() => { const sh = draftSheet(d.value); draftPc(d.value, sh); return sh })
+  const sheet = computed(() => { const sh = draftSheet(d.value, true); draftPc(d.value, sh); return sh })
   const pc = computed(() => draftPc(d.value, sheet.value))
   const prof = computed(() => profFor(d.value.level, draftRules(d.value)))
   /** What the draft's preset leaves out: the proficiency bonus, skills, saving throws. */

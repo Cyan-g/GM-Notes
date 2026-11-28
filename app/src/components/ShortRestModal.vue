@@ -6,6 +6,7 @@
 // a long rest.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { CharacterSheet, Entry } from '../model/types'
+import type { RegainRoll } from '../items'
 import { hitDiceOf, maxHpOf, score } from '../sheet'
 import { editSheet } from '../sheetData'
 import { hpChanged } from '../conditions'
@@ -16,9 +17,11 @@ import { restFeatures, spendUse, usesLeft, usesMax } from '../species'
 import { renderInline } from '../markdown'
 import { get } from '../store'
 
-const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long' }>()
+const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long'
+  /** Item charges the rest gives back by a roll (a wand's 1d6 + 1 at dawn): the player rolls and types it. */ rolls?: RegainRoll[] }>()
 const title = computed(() => `${oneRest(props.pc) ? 'Rest' : props.kind === 'long' ? 'Long rest' : 'Short rest'} (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; charges: [r: RegainRoll, n: number] }>()
+const typed = (ev: Event) => Number((ev.target as HTMLInputElement).value) || 0
 const con = computed(() => mod(score(props.s, 'con')))
 const pools = computed(() => hitDiceOf(props.pc, props.s).map(p => ({ ...p, left: p.total - p.spent })))
 const max = computed(() => maxHpOf(props.s))
@@ -84,6 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
         </header>
         <p class="small">{{ summary }}</p>
+        <p v-if="kind === 'long' && !longRestHeals(pc)" class="small muted">This world's rules: a long rest heals no hit points by itself; spend Hit Dice below.</p>
         <!-- a ration for the long rest -->
         <p v-if="rations" class="small sr-ration" :class="{ warn: !rationLeft && !ate }">
           <template v-if="ate">Ate a ration: {{ rationLeft }} left.</template>
@@ -101,6 +105,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           </div>
           <p v-if="used.length" class="small">Used: {{ used.join(' · ') }}</p>
         </template>
+        <!-- item charges that come back by a roll -->
+        <div v-if="rolls?.length" class="sr-charges">
+          <p v-for="r in rolls" :key="r.i" class="small">{{ r.name }} regains <b>{{ r.dice }}</b> charges: roll and type it
+            <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, typed($event))" @change="emit('charges', r, typed($event))" /></p>
+        </div>
         <template v-if="hitDice">
         <h3>Spend Hit Dice <span class="muted small">HP {{ hp }} / {{ max ?? '?' }}</span></h3>
         <p class="small muted">Roll the dice you spend and type what they show together; each die adds CON {{ signed(con) }}.</p>

@@ -77,7 +77,7 @@ export interface GearEffect {
     // Medium Armor Master (Dex up to `value` in medium armor with DEX 16+), a speed equal to the walking one (Athlete's
     // climb), any one-handed melee weapon for the off-hand attack (Dual Wielder), the butt-end attack (Polearm
     // Master), advantage on death saves (Durable), and save proficiency in the ability the feat raised (Resilient)
-    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'hpRollAdv' | 'saveFromIncrease'
+    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'hpRollAdv' | 'spellHealing' | 'saveFromIncrease'
     // half the proficiency bonus on skill checks without proficiency (Jack of All Trades); spell damage (a spell's, or
     // a damage type's: Agonizing Blast, Elemental Affinity); advantage on Initiative (Remarkable Athlete); more
     // cantrips (Magician); Heroic Inspiration on a long rest (Resourceful)
@@ -101,6 +101,8 @@ export interface GearEffect {
   proficient?: boolean
   /** Initiative: plus the proficiency bonus (Alert). */
   pb?: boolean
+  /** Healing spells: plus the level of the spell slot it's cast with (Disciple of Life). */
+  slotLevel?: boolean
   sense?: string
   /** `speedType`: the kind of speed, equal to the walking speed. */
   speedType?: 'climb' | 'swim' | 'fly' | 'burrow'
@@ -157,6 +159,9 @@ export interface ItemSpell {
   how: 'charges' | 'short' | 'long' | 'day' | 'atWill' | 'prepared'
   cost?: number
   level?: number
+  /** The item's own save DC and spell attack bonus for it (Wand of Fireballs: DC 15); else the caster's. */
+  dc?: number
+  attack?: number
 }
 /**
  * A roll a spell makes (spells.ts): damage of a type, healing or temporary hit points; `dice` like "2d10", plus the

@@ -161,7 +161,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
-      <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
+      <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><span v-if="rollNotes.conSave" class="muted"> ({{ c.name }}'s CON save {{ rollNotes.conSave }})</span><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
       <button type="button" class="chip-btn" @click="concDone(i, true)">Kept</button>
       <button type="button" class="chip-btn" @click="concDone(i, false)">Lost</button>
     </div>

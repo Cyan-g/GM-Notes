@@ -35,7 +35,7 @@ const kit = computed(() => crawlingKit())
 const kitItems = computed(() => kitContents(kit.value).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`).join(', '))
 const setGold = (v: string) => { const n = parseInt(v, 10); wizard.d.goldRoll = Number.isFinite(n) ? n : undefined }
 /** The gear slots the starting gear takes, against the character's (Shadowdark: STR, at least 10). */
-const slots = computed(() => (gold.value ? loadOf(draftSheet(d.value)) : undefined))
+const slots = computed(() => (gold.value ? loadOf(draftSheet(d.value, true)) : undefined))
 </script>
 
 <template>

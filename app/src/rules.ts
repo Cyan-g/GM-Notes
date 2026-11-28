@@ -546,6 +546,18 @@ export function fitsPreset(e: Entry | undefined, who?: RulesFor): boolean {
   const tags = e?.fields.presets
   return !Array.isArray(tags) || !tags.length || tags.includes(presetFor(who).id)
 }
+/**
+ * A list as a character (or preset) sees it: entries tagged for another preset left out, and an untagged entry giving
+ * way to one of the same type and name made for this preset (the 5e Dwarf, for a Shadowdark character). `entryOf`:
+ * the entry of a list item (default: the item itself).
+ */
+export function forPreset<T>(list: T[], who?: RulesFor, entryOf: (x: T) => Entry | undefined = x => x as unknown as Entry): T[] {
+  const id = presetFor(who).id
+  const key = (e: Entry) => `${e.type}:${e.name.trim().toLowerCase()}`
+  const fit = list.filter(x => fitsPreset(entryOf(x), who))
+  const own = new Set(fit.map(entryOf).filter((e): e is Entry => !!e && (e.fields.presets ?? []).includes(id)).map(key))
+  return fit.filter(x => { const e = entryOf(x); return !e || !!e.fields.presets?.length || !own.has(key(e)) })
+}
 /** The names of presets by their ids ("Shadowdark"; an id the world doesn't have reads as itself). */
 export const presetNames = (ids: string[] | undefined) => (ids ?? []).map(id => presets.value.find(p => p.id === id)?.name ?? id).join(', ')
 /** The characters playing by a preset (by its id; those with none or an unknown one play by the default). */

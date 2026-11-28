@@ -2,16 +2,17 @@
 import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from './model/types'
 import { byType, db, get, touch } from './store'
 import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, statsOf } from './encounter'
-import { concentrationDc, mod } from './model/dnd'
-import { armorClass, initiative, maxHpOf } from './sheet'
+import { concentrationDc, mod, signed } from './model/dnd'
+import { armorClass, initiative, levelOf, maxHpOf, saveBonus } from './sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from './effects'
 import { sheetOf, sheetToEdit } from './sheetData'
 import { changed } from './edit'
 import { fromPlayer, isShared } from './sync'
-import { activePreset, presetFor, presets, rule, type RulePreset } from './rules'
+import { activePreset, presetFor, presets, profFor, rule, type RulePreset } from './rules'
 import { membersOf } from './sessions'
 import { deathSaveFromDamage, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from './conditions'
 import { noteUndo } from './undoNote'
+import { conditionName } from './conditionList'
 
 export function tracker(): Tracker {
   const d = db()
@@ -25,12 +26,13 @@ const d20 = () => 1 + Math.floor(Math.random() * 20)
 
 /** The character whose sheet a combatant's numbers come from. */
 const sheetPc = (c: Combatant) => (c.isPlayer && c.entry ? get(c.entry) : undefined)
-/** A party member's advantage on Concentration saves (War Caster) and death saves (Durable), from their sheet. */
-export function saveRollNotes(c: Combatant): { conc?: string; death?: string } {
+/** A party member's advantage on Concentration saves (War Caster) and death saves (Durable), and their CON save, from
+ * their sheet. */
+export function saveRollNotes(c: Combatant): { conc?: string; death?: string; conSave?: string } {
   const pc = sheetPc(c), s = pc && sheetOf(pc)
   if (!s) return {}
   const t = gearTotals(s)
-  return { conc: concentrationAdv(t), death: deathSaveAdv(t) }
+  return { conc: concentrationAdv(t), death: deathSaveAdv(t), conSave: signed(saveBonus(s, 'con', profFor(levelOf(pc), pc))) }
 }
 
 export interface FighterStats {
@@ -243,7 +245,7 @@ function endTurn(c: Combatant) {
     // out of time on the dying timer: dead
     // (a stabilized character isn't Dying any more: its leftover rounds just go)
     else if (x === 'Dying') { delete c.rounds[x]; if (c.conditions.includes('Dying')) { c.conditions = [...c.conditions.filter(y => y !== 'Dying'), 'Dead']; noteUndo(`${c.name} ran out of rounds on the dying timer: dead.`) } }
-    else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x) }
+    else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x); noteUndo(`${c.name}: ${conditionName(x, get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset())} ended (its rounds ran out).`) }
   }
   if (!Object.keys(c.rounds).length) delete c.rounds
 }

@@ -249,14 +249,15 @@ export function haveNow(s: CharacterSheet): HaveNow {
   return { skills: SKILLS.filter(x => skillLevel(s, x.name) > 0).map(x => x.name), weapons: p.weapons, languages: p.languages, classes: pc ? classesOf(pc).map(l => l.class) : [], spells, who: s }
 }
 /**
- * What features add to a spell's damage rolls (Agonizing Blast to Eldritch Blast, Elemental Affinity to fire spells):
- * for `rollText`'s `add`.
+ * What features add to a spell's damage rolls (Agonizing Blast to Eldritch Blast, Elemental Affinity to fire spells)
+ * and to its healing at a slot level (Disciple of Life: 2 + the spell's level, for spells of level 1 and up): for
+ * `rollText`'s `add`.
  */
-export function spellDamageAdd(s: CharacterSheet | undefined, e: Entry): ((r: SpellRoll) => number) | undefined {
+export function spellDamageAdd(s: CharacterSheet | undefined, e: Entry): ((r: SpellRoll, slot: number) => number) | undefined {
   if (!s) return undefined
   const t = gearTotals(s)
-  if (!t.spellDamage.length) return undefined
-  return r => r.kind !== 'damage' ? 0 : t.spellDamage
+  if (!t.spellDamage.length && !t.spellHealing.length) return undefined
+  return (r, slot) => r.kind === 'healing' ? (slot > 0 ? t.spellHealing.reduce((n, x) => n + x.n + (x.slotLevel ? slot : 0), 0) : 0) : r.kind !== 'damage' ? 0 : t.spellDamage
     .filter(x => (!x.spell || x.spell === e.id) && (!x.type || x.type.toLowerCase() === (r.type ?? '').toLowerCase()))
     .reduce((n, x) => n + x.n + (x.ability ? mod(scoreWith(s, x.ability, t)) : 0), 0)
 }

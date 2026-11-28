@@ -65,15 +65,20 @@ export function equipInto(s: CharacterSheet, i: number, target?: GearSlot, attun
   delete me.inside
   me.slot = need.length > 1 ? 'main' : slot
   if (!pl.twoHands || me.slot !== 'main') delete me.twoHands
+  const back: string[] = []
   for (const o of occupants) {
     // a swap: the one in the way goes where this line was, if it fits there and the line left it free
     const oPl: PlaceLine = { twoHands: o.twoHands, fits: fitsOf(o, s), twoHanded: isTwoHanded(fieldsOf(o, s)) }
     if (from && occupants.length === 1 && oPl.fits.includes(from) && takes(oPl, from).every(x => !need.includes(x))) { o.slot = from; continue }
     delete o.slot; delete o.twoHands
+    back.push(lineName(o))
     rawSetInUse(s, s.inventory.indexOf(o), 'equipped', false)
   }
-  return attune ? attuneIfNeeded(s, me) : ''
+  // what went back to the pack is said (the Equipped card's note, or the sheet's)
+  return [back.length ? `${listWords(back)} went back to the pack.` : '', attune ? attuneIfNeeded(s, me) : ''].filter(Boolean).join(' ')
 }
+const lineName = (l: InventoryLine) => l.label || get(l.item)?.name || l.name || 'Something'
+const listWords = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0])
 
 /** Take line `i` off (and end its attunement with `attuned`); back on its stack in the pack. Its new index. */
 export function unequip(s: CharacterSheet, i: number, attuned = false): number {
@@ -111,13 +116,18 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
 /** Whether a line's weapon can be held in two hands (a Versatile weapon in the main hand). */
 export const canTwoHand = (s: CharacterSheet, i: number) => slotsOn(s) && isVersatile(fieldsOf(s.inventory[i], s)) && gearPlacement(s).slotOf.get(i) === 'main'
 /** Hold a versatile weapon in two hands (what's in the off hand goes back to the pack), or in one. */
-export function setTwoHands(s: CharacterSheet, i: number, on: boolean) {
+/** Hold a versatile weapon in two hands (what's in the off hand goes back to the pack), or in one; what went back, in
+ * words. */
+export function setTwoHands(s: CharacterSheet, i: number, on: boolean): string {
   const l = s.inventory[i]
-  if (!l) return
-  if (!on) { delete l.twoHands; return }
+  if (!l) return ''
+  if (!on) { delete l.twoHands; return '' }
   const off = gearPlacement(s).at.off
   l.twoHands = true; l.slot = 'main'
-  if (off != null && off !== i) unequip(s, off)
+  if (off == null || off === i) return ''
+  const name = lineName(s.inventory[off])
+  unequip(s, off)
+  return `${name} went back to the pack.`
 }
 
 // ---- the treasury ----

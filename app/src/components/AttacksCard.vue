@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { byType, get, listOptions } from '../store'
-import { armorItemOptions } from '../items'
+import { ammoFor, armorItemOptions } from '../items'
 import { attacks, castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
 import { sheetOrBlank } from '../sheetData'
 import { ORD, critDamage, mod, profBonus, signed, type Ability } from '../model/dnd'
@@ -27,6 +27,9 @@ const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
 const prof = computed(() => profFor(levelOf(props.pc), props.pc))
 const atks = computed(() => attacks(s.value, prof.value))
+/** A weapon's ammunition carried (Arrows for a bow), and spending one. */
+const ammo = (id: Id) => ammoFor(s.value, get(id))
+const shoot = (id: Id) => { const a = ammo(id); if (a && a.qty > 0 && !ro.value) editSheet(props.pc, x => { const l = x.inventory[a.i]; if (l && l.qty > 0) l.qty -= 1 }) }
 const cast = computed(() => castingAbility(props.pc, s.value))
 // Gear counts: a raised casting score, a +1 to spell attacks or the save DC (an Amulet of the Devout).
 const gt = computed(() => gearTotals(s.value))
@@ -102,6 +105,7 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
               <button v-else class="link-btn cs-item" @click="shown = a.id">{{ a.name }}</button><span v-if="a.untrained" class="cs-untrained" title="Not proficient with this weapon: no proficiency bonus to hit"> <AppIcon ui="warning" /></span>
               <span v-if="a.mastery" class="chip atk-mastery tip" :data-tip="a.mastery.rule ? `${a.mastery.name}: ${a.mastery.rule}` : a.mastery.name">{{ a.mastery.name }}</span>
               <span v-if="a.tag" class="muted small"> · {{ a.tag }}</span>
+              <span v-if="!a.noItem && ammo(a.id)" class="muted small atk-ammo" :class="{ 'warn-text': !ammo(a.id)!.qty }"> · {{ ammo(a.id)!.name }} {{ ammo(a.id)!.qty }}<button v-if="!ro" type="button" class="link-btn small" :disabled="!ammo(a.id)!.qty" :title="`Spend one (${ammo(a.id)!.name} left: ${ammo(a.id)!.qty})`" @click="shoot(a.id)">−</button></span>
             </td>
             <td><b v-flash="a.toHit" :class="{ 'gear-mod tip': a.gear }" :data-tip="a.gear">{{ signed(a.toHit) }}</b></td>
             <td><span v-for="(part, j) in a.damage.split(' / ')" :key="j" v-flash="a.damage" class="atk-dmg" :class="{ tip: !!crit(part) }" :data-tip="crit(part) ? `Critical hit: ${crit(part)}` : undefined">{{ part }}<span v-if="j === a.damage.split(' / ').length - 1 && a.type" class="muted small">{{ ' ' + a.type.toLowerCase() }}</span></span>

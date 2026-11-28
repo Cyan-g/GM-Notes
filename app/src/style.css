@@ -1279,6 +1279,8 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .cs-inv .cs-iname input { width: 100%; }
 .chip-toggle { font-size: 12px; padding: .15rem .55rem; border-radius: 999px; white-space: nowrap; }
 .chip-toggle.on { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+/* a requirement not met: it can still be turned on, after a question */
+.chip-toggle.unmet:not(.on) { border-style: dashed; }
 .cs-inv-add { display: flex; align-items: center; gap: .8rem; margin-top: .5rem; }
 .cs-inv-add > :first-child { flex: 1; }
 .cs-money { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; font-size: 14px; }

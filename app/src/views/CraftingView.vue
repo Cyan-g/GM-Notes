@@ -57,9 +57,11 @@ const proficient = (e: Entry) => !e.fields.craftingType || c.value.tools.include
 /** Whether the character carries the tool (crafting needs it at hand; said, not blocked). */
 const carries = (tool: Id) => !!owner.value?.fields.sheet?.inventory?.some(l => l.item === tool && l.qty > 0)
 const enough = (e: Entry) => lines(e).every(l => have(l.item) >= (l.amount || 1))
-const canCraft = (e: Entry) => proficient(e) && enough(e) && lines(e).length > 0
+/** The ingredients are there (the tool proficiency is asked about, not required). */
+const canCraft = (e: Entry) => enough(e) && lines(e).length > 0
 function craft(e: Entry) {
   if (!canCraft(e)) return
+  if (!proficient(e) && !confirm(`${owner.value?.name ?? 'The character'} isn't proficient with ${get(String(e.fields.craftingType))?.name ?? 'the tool'}. Craft ${e.name} anyway?`)) return
   for (const l of lines(e)) addTo('pouch', l.item, -(l.amount || 1))
   addTo('made', e.id, 1)
   // said where it's seen (the note at the bottom), with where it went
@@ -87,7 +89,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
           <table v-if="known.length" class="grid wb-recipes">
             <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num">Currently in inventory</th><th></th></tr></thead>
             <tbody>
-              <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) }">
+              <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) && proficient(e) }">
                 <td><EntryLink :id="e.id" icon /></td>
                 <td :class="{ missing: !proficient(e) }"><EntryLink v-if="e.fields.craftingType" :id="e.fields.craftingType" /><template v-else>—</template>
                   <!-- what's missing, in words: the proficiency (it can't be crafted), or the tool itself (said, not blocked) -->
@@ -103,14 +105,14 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
                 <td class="num">{{ craftingTime(e.fields.value) }}</td>
                 <td class="num wb-owned"><input type="number" min="0" :value="owned(e.id)" :aria-label="`${e.name} in the inventory`" @change="setOwned(e.id, ($event.target as HTMLInputElement).value)" /></td>
                 <td class="wb-actions">
-                  <button class="chip-btn" :disabled="!canCraft(e)" :title="canCraft(e) ? 'Use the ingredients from the pouch' : !proficient(e) ? 'Needs the tool proficiency' : 'Not enough ingredients'" @click="craft(e)">Craft</button>
+                  <button class="chip-btn" :disabled="!canCraft(e)" :title="!canCraft(e) ? 'Not enough ingredients' : proficient(e) ? 'Use the ingredients from the pouch' : 'Not proficient with the tool: asks before crafting anyway'" @click="craft(e)">Craft</button>
                   <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)">✕</button>
                 </td>
               </tr>
             </tbody>
           </table>
           <p v-else class="muted small">No recipes yet.</p>
-          <EntryPicker add :types="['item']" :exclude="c.known" placeholder="Learn a recipe: type an item…"
+          <EntryPicker add :types="['item']" :who="owner ?? undefined" :exclude="c.known" placeholder="Learn a recipe: type an item…"
                        :only="learnable" @pick="learn" />
         </section>
 

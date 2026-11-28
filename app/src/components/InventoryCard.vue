@@ -158,7 +158,7 @@ function onDrop(ev: DragEvent) {
       </table>
     </template>
     <div v-if="!ro" class="cs-inv-add">
-      <EntryPicker add :types="['item']" :no-create="playerMode" free-text="as a line of its own" placeholder="Add an item…" @pick="addItem" @text="addText" />
+      <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Add an item…" @pick="addItem" @text="addText" />
       <button class="link-btn" @click="addNamed">＋ Other</button>
     </div>
     <label class="cs-money"><span>Money</span><MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span class="muted small">{{ formatMoney(s.money) }}</span></label>

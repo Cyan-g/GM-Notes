@@ -386,7 +386,10 @@ export const backlinks = computed(() => {
   return m
 })
 
-export const get = (id: Id | undefined | null) => (id ? state.db?.entries[id] : undefined)
+export const get = (id: Id | undefined | null) => (id ? state.db?.entries[id] ?? standIns.get(id) : undefined)
+/** Entries shown but not stored: the creator's preview of the SRD gear it adds when the character is made (wizard.ts
+ * draftSheet), so the summary's AC and gear match the sheet. Ids start with "srd-preview:". */
+export const standIns = new Map<Id, Entry>()
 
 /** Places from the top down to this entry: World › Region › City. */
 export function placePath(id: Id): Entry[] {

@@ -3,6 +3,7 @@
 import { withProgress } from '../progress'
 import TypeIcon from './TypeIcon.vue'
 import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { SCHEMA } from '../model/schema'
 import { applyImport, importChanges, type ImportItem, type ImportPlan } from '../transfer'
 import { go, hrefEntry } from '../router'
@@ -36,11 +37,14 @@ async function run() {
   finally { busy.value = false }
 }
 const close = () => { plan.value = null }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { close() })
 </script>
 
 <template>
-  <div v-if="plan" class="qs-backdrop" @mousedown.self="close" @keydown.esc="close">
-    <form class="qs transfer" @submit.prevent="run">
+  <div v-if="plan" class="qs-backdrop" @mousedown.self="requestClose">
+    <form ref="dlg" class="qs transfer" @submit.prevent="run">
       <h3 v-if="main">Import <TypeIcon :type="main.entry.type" /> {{ main.entry.name }}</h3>
       <h3 v-else-if="plan.presets">Import the rule preset{{ plan.bundle.presets!.length > 1 ? 's' : '' }} {{ plan.bundle.presets!.map(p => `“${p.name}”`).join(', ') }}</h3>
       <h3 v-else>Import the world “{{ plan.from }}”</h3>

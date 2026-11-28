@@ -4,7 +4,8 @@
 // them (WizardPage). Esc or a click outside closes it.
 import { stripSecrets } from '../model/text'
 import TypeIcon from './TypeIcon.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Id } from '../model/types'
 import { get } from '../store'
 import SpellCard from './SpellCard.vue'
@@ -27,15 +28,15 @@ function inner(ev: MouseEvent) {
 }
 const PAGE = ['class', 'subclass', 'race', 'background']
 
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') })
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div v-if="e" class="modal entry-modal" role="dialog" :aria-label="e.name" @click="inner">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" v-if="e" class="modal entry-modal" role="dialog" :aria-label="e.name" @click="inner">
         <header class="modal-head">
           <h2><TypeIcon :type="e.type" /> {{ e.name }}</h2>
           <span class="spacer" />

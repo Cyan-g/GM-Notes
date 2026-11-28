@@ -3,6 +3,7 @@
 // (copy those too, or copy anyway with them as plain names), and the app switches there to finish in the import
 // preview.
 import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Id } from '../model/types'
 import { SCHEMA } from '../model/schema'
 import { get } from '../store'
@@ -46,11 +47,14 @@ async function go() {
   busy.value = 'Copying…'; error.value = ''
   try { await copyTo(target.value, props.id, withMissing.value ? undefined : new Set(missing.value.map(x => x.id))) } catch (err) { error.value = (err as Error).message; busy.value = '' }
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open && e && plan" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <form class="qs transfer copy-dialog" @submit.prevent="go">
+  <div v-if="open && e && plan" class="qs-backdrop" @mousedown.self="requestClose">
+    <form ref="dlg" class="qs transfer copy-dialog" @submit.prevent="go">
       <h3>Copy {{ e.name }} to another world</h3>
       <p class="muted small">With everything it uses, DM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
       <p v-if="!others.length && worlds.loaded" class="muted">You have no other world yet. Make one from the world menu (top left).</p>

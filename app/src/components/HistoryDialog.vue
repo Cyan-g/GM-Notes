@@ -2,7 +2,8 @@
 // An entry's earlier versions (kept by the database at most every 10 minutes of editing, the last 40):
 // see what it said, and go back to one. Going back is itself a change, so it can be undone the same way.
 import AppIcon from './AppIcon.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Entry } from '../model/types'
 import type { Version } from '../storage/backend'
 import { db, keepVersion, save, state, touch } from '../store'
@@ -45,14 +46,14 @@ function restore() {
   emit('close')
 }
 
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') })
 </script>
 
 <template>
-  <div class="modal-back" @mousedown.self="emit('close')">
-    <div class="modal history-modal" role="dialog" :aria-label="`Earlier versions of ${entry.name}`">
+  <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" class="modal history-modal" role="dialog" :aria-label="`Earlier versions of ${entry.name}`">
       <header class="modal-head">
         <h2><AppIcon ui="history" /> {{ entry.name }}: earlier versions</h2>
         <span class="spacer" />

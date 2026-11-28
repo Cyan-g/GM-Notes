@@ -66,7 +66,7 @@ const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || unde
     </div>
     <label v-if="addable.length" class="ips-add">
       <Dropdown value="" aria-label="Numbers for another rule preset" @change="add(($event.target as HTMLSelectElement).value)">
-        <option value="">＋ Numbers for a preset…</option><option v-for="p in addable" :key="p.id" :value="p.id">{{ p.name }}</option>
+        <option value="">＋ Changes for another preset…</option><option v-for="p in addable" :key="p.id" :value="p.id">{{ p.name }}</option>
       </Dropdown>
     </label>
   </div>

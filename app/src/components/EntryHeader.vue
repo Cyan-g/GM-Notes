@@ -127,11 +127,11 @@ watch(() => route.current, () => { menu.value = false })
         <a v-if="e.type === 'pc' && presets.length > 1" class="badge" href="#/rules" :title="`Plays by the ${presetFor(e).name} rules (set when the character was made)`">{{ presetFor(e).name }}</a>
         <span v-if="e.type === 'item' && focusText(e)" class="badge" title="A spellcasting focus: a caster of a class that uses it can hold it instead of materials without a cost">{{ focusText(e) }}</span>
         <!-- A character: whether the Spellbook, Workbench and Character menu use them. -->
-        <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :disabled="!!state.readOnly"
+        <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :aria-pressed="!!(currentPc?.id === e.id)" :disabled="!!state.readOnly"
                 :title="currentPc?.id === e.id ? 'The Spellbook, Workbench and Character menu use this character' : 'Use this character in the Spellbook, Workbench and Character menu'"
                 @click="setCurrent(currentPc?.id === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(currentPc?.id === e.id) }" /> {{ currentPc?.id === e.id ? 'Current character' : 'Make current' }}</button>
         <!-- A campaign: whether Home, the Campaign menu and new characters follow it. -->
-        <button v-if="e.type === 'campaign' && !playerMode" class="chip-toggle current-toggle" :class="{ on: currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign }" :disabled="!!state.readOnly"
+        <button v-if="e.type === 'campaign' && !playerMode" class="chip-toggle current-toggle" :class="{ on: currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign }" :aria-pressed="!!(currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign)" :disabled="!!state.readOnly"
                 :title="currentCampaign?.id === e.id && state.db?.meta.currentCampaign ? 'Home, the Campaign menu, new characters and the combat tracker follow this campaign' : 'Make this the campaign being played: Home, the Campaign menu, new characters and the combat tracker follow it'"
                 @click="setCurrentCampaign(state.db?.meta.currentCampaign === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(state.db?.meta.currentCampaign === e.id) }" /> {{ state.db?.meta.currentCampaign === e.id ? 'Current campaign' : 'Make current' }}</button>
         <span v-if="status" class="badge npc-status-badge" :class="'st-' + String(e.fields.status).toLowerCase()">{{ status }}</span>

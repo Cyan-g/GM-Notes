@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A spell's card in a pop-up, so the spellbook stays where it is. Esc or a click outside closes it.
 import TypeIcon from './TypeIcon.vue'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Id } from '../model/types'
 import { get, playerMode } from '../store'
 import { hrefEntry } from '../router'
@@ -11,14 +12,14 @@ const props = defineProps<{ id: Id }>()
 const emit = defineEmits<{ close: [] }>()
 const e = computed(() => get(props.id))
 
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') })
 </script>
 
 <template>
-  <div class="modal-back" @mousedown.self="emit('close')">
-    <div v-if="e" class="modal spell-modal" role="dialog" :aria-label="e.name">
+  <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" v-if="e" class="modal spell-modal" role="dialog" :aria-label="e.name">
       <header class="modal-head">
         <h2><TypeIcon type="spell" /> {{ e.name }}</h2>
         <span class="spacer" />

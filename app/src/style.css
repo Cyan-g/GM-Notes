@@ -73,7 +73,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb
 .muted { color: var(--muted); }
 .pad { padding: .75rem 1rem; }
 .icon { display: inline-block; width: 1.4em; text-align: center; margin-right: .2em; }
-.error { color: var(--accent); }
+.error { color: var(--bad); }
 
 /* ---------- shell: menu bar on top ---------- */
 :root { --bar-h: 52px; }
@@ -135,7 +135,7 @@ dd { margin: 0; }
 ul.rel, ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
 ol.plain { counter-reset: none; }
 ul.rel li, ol.plain li { padding: .2rem 0; display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; }
-ul.rel li.ended { opacity: .55; }
+ul.rel li.ended { opacity: .72; }
 ul.rel.nested { padding-left: 1.6rem; width: 100%; }
 .role { color: var(--ink-2); font-size: 13px; }
 .when { color: var(--muted); font-size: 12px; }
@@ -308,6 +308,7 @@ textarea { width: 100%; resize: vertical; }
 
 .list-input { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: .25rem; background: var(--panel); }
 .list-input input { border: none; flex: 1; min-width: 6em; padding: .2em .3em; outline: none; background: transparent; }
+.list-input:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .list-input .chip { display: inline-flex; align-items: center; }
 
 .date-input { display: inline-flex; gap: .25rem; flex-wrap: nowrap; align-items: center; }
@@ -550,7 +551,7 @@ input.init { width: 4em; }
 
 /* ---------- data ---------- */
 .row-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
-.ok { color: #3f8f4f; }
+.ok { color: var(--good); }
 .backups-card { margin-top: 1rem; }
 .backups-card li { justify-content: space-between; border-bottom: 1px solid var(--line); }
 
@@ -763,7 +764,7 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 /* Known spells only need names; the prepared ones get the room for the details. */
 .sbk-columns { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); gap: 1rem; align-items: start; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
-.sbk-list tr.dim td:not(.sbk-actions) { opacity: .55; }
+.sbk-list tr.dim td:not(.sbk-actions) { opacity: .72; }
 .sbk-list .over { color: var(--accent); font-weight: 600; }
 .spell-link { font-weight: 500; }
 .link-btn.always { color: var(--line); font-size: 15px; margin-right: .3rem; }
@@ -809,7 +810,7 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .init-chip.party { background: color-mix(in srgb, var(--link) 9%, var(--panel)); }
 .init-chip.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 600; transform: scale(1.04); margin: 0 .25rem; }
 .init-chip.sel { outline: 1px dashed var(--accent-2); }
-.init-chip.down:not(.party) { opacity: .4; text-decoration: line-through; }
+.init-chip.down:not(.party) { opacity: .65; text-decoration: line-through; }
 .init-chip.down.party { color: var(--accent); }
 .init-num { font-weight: 700; color: var(--accent); min-width: 1.4em; text-align: right; }
 .init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--accent); }
@@ -832,7 +833,7 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 /* a decorative style's frame only on the acting and the selected card: the others quiet, so the eye finds whose turn it is */
 .fx[data-fx] .fighter:not(.current, .selected) { border-top-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--line); outline: none; }
 .fx[data-fx] .fighter:not(.current, .selected)::before, .fx[data-fx] .fighter:not(.current, .selected)::after { content: none; }
-.fighter.down:not(.party) { opacity: .55; }
+.fighter.down:not(.party) { opacity: .72; }
 .fighter.down:not(.party) .fighter-name { text-decoration: line-through; }
 /* a party member at 0 HP is dying, not gone: marked, still fully usable */
 .fighter.down.party { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
@@ -853,13 +854,13 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .hp-text { position: relative; display: flex; align-items: center; justify-content: center; gap: .2rem; height: 100%; font-size: 16px; color: var(--ink);
   text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel); }
 .hp-max { width: 3.6em; padding: 0 .2em; height: 26px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--panel) 70%, transparent); text-align: center; }
-.hp-temp-text { color: #3a6fc4; font-weight: 600; }
+.hp-temp-text { color: var(--info); font-weight: 600; }
 .hp-amount { width: 6.2em; height: 34px; text-align: center; font-size: 16px; }
 .hp-amount::placeholder { font-size: 13px; }
 .hp-btn { height: 34px; min-width: 38px; padding: 0 .5em; font-size: 16px; }
-.hp-btn.dmg:hover { border-color: #b33; }
-.hp-btn.heal { color: #3f8a3b; }
-.hp-btn.tmp:hover { border-color: #3a6fc4; }
+.hp-btn.dmg:hover { border-color: var(--bad); }
+.hp-btn.heal { color: var(--good); }
+.hp-btn.tmp:hover { border-color: var(--info); }
 
 /* conditions in effect as chips (rounds left inside), then the add menu */
 .conds { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .35rem; }
@@ -889,10 +890,10 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .death-saves { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; font-size: 13px; }
 .ds-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .ds-row { display: inline-flex; align-items: center; gap: .2rem; }
-.ds-row.ok { color: #5fae5f; } .ds-row.fail { color: var(--accent); }
+.ds-row.ok { color: var(--good); } .ds-row.fail { color: var(--accent); }
 .ds-box { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; cursor: pointer; }
 .ds-box.on { background: currentColor; }
-.ds-fate.stable { color: #5fae5f; } .ds-fate.dead { color: var(--accent); }
+.ds-fate.stable { color: var(--good); } .ds-fate.dead { color: var(--accent); }
 
 /* encounter: adding sits in each column; big while the side is empty, slim and quiet once there are fighters */
 .init-strip.empty { min-height: 48px; align-items: center; justify-content: center; border-style: dashed; box-shadow: none; }
@@ -937,7 +938,7 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .cf-ability b { color: var(--accent); font-size: 13px; letter-spacing: .05em; }
 .cf-ability input { width: 3.6em; text-align: center; font-size: 1.15rem; font-weight: 700; }
 .cf-mod { font-size: 13px; color: var(--ink-2); }
-.cf-save { font-size: 11px; padding: 0 .5em; border-radius: 99px; opacity: .55; }
+.cf-save { font-size: 11px; padding: 0 .5em; border-radius: 99px; opacity: .72; }
 .cf-save.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--panel); }
 .cf-save-n { width: 3.4em !important; font-size: 12px !important; font-weight: 600 !important; padding: 0 .2em; }
 .cf-skills { display: flex; flex-wrap: wrap; gap: .3rem; }
@@ -1098,7 +1099,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .init-side { display: flex; gap: .4rem; align-items: stretch; overflow: hidden; min-width: 0; }
 .init-side.left { justify-content: flex-end; -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem); mask-image: linear-gradient(to right, transparent, #000 3rem); }
 .init-side.right { justify-content: flex-start; -webkit-mask-image: linear-gradient(to left, transparent, #000 3rem); mask-image: linear-gradient(to left, transparent, #000 3rem); }
-.init-chip.done { opacity: .55; }
+.init-chip.done { opacity: .72; }
 .init-chip.done:hover { opacity: .9; }
 .init-chip.centre { margin: 0 .6rem; font-size: 15px; padding: .45rem .9rem .6rem; }
 .init-chip.centre:not(.now) { border-style: dashed; }
@@ -1106,7 +1107,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 /* saving stopped: say why, right under the menu bar */
 .save-banner { position: sticky; top: var(--bar-h); z-index: 25; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .55rem 1rem;
   background: color-mix(in srgb, #d08a24 18%, var(--panel)); border-bottom: 1px solid #d08a24; font-size: 14px; }
-.save-banner.err { background: color-mix(in srgb, #b33 14%, var(--panel)); border-bottom-color: #b33; }
+.save-banner.err { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-bottom-color: var(--bad); }
 .save-banner > span { flex: 1 1 30rem; }
 /* an update downloading in the background */
 .update-progress { flex: 0 1 12rem; height: .5rem; accent-color: var(--accent); }
@@ -1123,7 +1124,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .transfer-items li .name { flex: 1; font-weight: 500; }
 .transfer .check { display: flex; align-items: center; gap: .5rem; font-size: 14px; }
 .transfer .check input { width: auto; border: none; padding: 0; }
-.transfer .error { color: #b33; font-size: 14px; }
+.transfer .error { color: var(--bad); font-size: 14px; }
 .transfer .chip-btn.on .muted { color: inherit; opacity: .8; }
 .transfer-table { font-size: 14px; }
 .transfer-table td:not(:first-child), .transfer-table th:not(:first-child) { text-align: right; }
@@ -1307,7 +1308,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .attune-slots li::before { content: '◆'; color: var(--accent); font-size: 11px; }
 .attune-slots li.empty { border-style: dashed; }
 .attune-slots li.empty::before { content: '◇'; color: var(--muted); }
-.attune-slots li.over { border-color: #b33; }
+.attune-slots li.over { border-color: var(--bad); }
 /* drag and drop between the inventory and the Equipped card */
 .cs-inv tr[draggable="true"] { cursor: grab; }
 .equipped-card li[draggable="true"], .attune-slots .cs-item[draggable="true"] { cursor: grab; }
@@ -1349,7 +1350,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 
 /* the data check on the Data page */
 .data-check { margin-top: 1rem; }
-.data-check li.serious .role { color: #b33; font-weight: 600; }
+.data-check li.serious .role { color: var(--bad); font-weight: 600; }
 
 .update-banner { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border-bottom-color: var(--accent); }
 
@@ -1540,7 +1541,8 @@ h1 .icon svg.gi { color: var(--accent); }
 .rel-dm { font-size: 11px; padding: .05rem .4rem; }
 .warn-note { margin: .2rem 0 .4rem; padding: .25rem .5rem; background: var(--warn); color: var(--ink); border-left: 3px solid #e0a020; border-radius: 0 6px 6px 0; }
 .cs-xp input { width: 5.5rem; }
-.cs-title input { width: 9rem; }
+.cs-strip .cs-title { grid-column: span 2; }
+.cs-title input { width: 100%; min-width: 0; }
 .rs-group h2 { margin: 1rem 0 .4rem; }
 .rs-rule { margin-bottom: .6rem; }
 .rs-rule.changed { border-left: 3px solid var(--accent); }
@@ -1582,7 +1584,7 @@ h1 .icon svg.gi { color: var(--accent); }
 .eq-charges .link-btn { padding: 0 .25rem; }
 .sbk-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .sbk-col > .sbk-list { margin: 0; }
-.sbk-items tr.dim td { opacity: .55; }
+.sbk-items tr.dim td { opacity: .72; }
 
 /* The item Edit form (ItemForm.vue): sections with a heading, optional features added from the bar at the bottom. */
 .item-form { display: flex; flex-direction: column; }
@@ -1615,11 +1617,11 @@ h1 .icon svg.gi { color: var(--accent); }
 /* Advantage / disadvantage from gear on a skill or a save. */
 .cs-adv { font-style: normal; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-left: auto; padding: 0 .35em; border-radius: 6px; background: var(--chip); color: var(--ink-2); }
 .cs-adv.adv { color: #3c8d4f; }
-.cs-adv.dis { color: #b33; }
-.cs-adv.fail { color: #fff; background: #b33; }
+.cs-adv.dis { color: var(--bad); }
+.cs-adv.fail { color: var(--panel); background: var(--bad); }
 /* an option or feat whose prerequisite isn't met yet */
 .sp-opt-lacks { display: block; color: var(--accent); }
-.wz-ch-row.off { opacity: .55; }
+.wz-ch-row.off { opacity: .72; }
 .effect-check { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
 /* Rows take the full width so a feature's text (or a save's "when") can grow into it. */
 .effects-input > .effect-row { align-self: stretch; }
@@ -1818,13 +1820,13 @@ svg.gi.off { opacity: .35; }
 .live-box.on { border-color: color-mix(in srgb, #2e8b57 55%, var(--line)); }
 .live-box h4 { margin: .2rem 0 .3rem; }
 .live-box .actions { margin-top: .3rem; }
-.live-dot, .live-tag { color: #3aa86b; font: 600 12px var(--sans); }
+.live-dot, .live-tag { color: var(--good); font: 600 12px var(--sans); }
 .live-code code { font-size: 20px; letter-spacing: .12em; padding: .1rem .5rem; border-radius: 6px; background: var(--panel); user-select: all; }
 .live-join .live-found { list-style: none; margin: .3rem 0; padding: 0; }
 .live-join .live-found li { margin: .2rem 0; }
 .live-address { width: 11em; }
 .live-code-input { width: 8em; text-transform: uppercase; letter-spacing: .08em; }
-.live-tag { border: 1px solid color-mix(in srgb, #3aa86b 50%, var(--line)); border-radius: 999px; padding: .15rem .55rem; background: transparent; white-space: nowrap; }
+.live-tag { border: 1px solid color-mix(in srgb, var(--good) 50%, var(--line)); border-radius: 999px; padding: .15rem .55rem; background: transparent; white-space: nowrap; }
 button.live-tag { cursor: pointer; }
 /* not hosting or not connected: a quiet tag; something wrong: the accent */
 .live-tag.off { color: var(--ink-2); border-color: var(--line); }
@@ -1863,7 +1865,7 @@ button.live-tag { cursor: pointer; }
 .sp-optlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .35rem; margin-top: .4rem; max-height: 28rem; overflow: auto; padding-right: .2rem; }
 .sp-opt { display: flex; gap: .45rem; align-items: flex-start; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .sp-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.sp-opt.off { opacity: .55; cursor: default; }
+.sp-opt.off { opacity: .72; cursor: default; }
 .sp-opt input { width: auto; margin-top: .25rem; flex: none; }
 .sp-opt-body { display: grid; gap: .1rem; min-width: 0; }
 .sp-opt-head { display: flex; flex-wrap: wrap; gap: .3rem; align-items: baseline; }
@@ -1907,8 +1909,8 @@ button.live-tag { cursor: pointer; }
 /* A race's or feat's ability score bonus (AbilityBonusInput) */
 .ability-bonus-input { display: grid; gap: .45rem; }
 .ab-fixed { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
-.ab-score { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: 11px; color: var(--muted); }
-.ab-score input { width: 100%; text-align: center; padding-left: 2px; padding-right: 2px; }
+.abi-score { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: 11px; color: var(--muted); }
+.abi-score input { width: 100%; text-align: center; padding-left: 2px; padding-right: 2px; }
 .ab-picks { display: grid; gap: .3rem; }
 .ab-picks > .chip-btn { justify-self: start; }
 .ab-pick { flex-wrap: wrap; }
@@ -2108,7 +2110,7 @@ button.live-tag { cursor: pointer; }
 .wizard-body h2 { margin-top: 0; }
 .wizard-body h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; }
 .wz-open { color: var(--accent); margin: -.3rem 0 .8rem; }
-.wz-bad { color: var(--danger, #d55); }
+.wz-bad { color: var(--bad); }
 .wz-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
 .wz-tile { display: grid; gap: .15rem; text-align: left; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .wz-tile.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -2200,7 +2202,7 @@ button.live-tag { cursor: pointer; }
 .feat-tag { font-size: 11px; padding: 0 .45rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .feat-tag.tag-class, .feat-tag.tag-subclass { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); }
 .feat-tag.tag-gear { font-style: italic; }
-.feature-list .sp-trait.dim { opacity: .55; }
+.feature-list .sp-trait.dim { opacity: .72; }
 .feature-list .sp-trait.sp-pending { box-shadow: inset 3px 0 0 var(--accent); padding-left: .7rem; }
 /* a PC's conditions at the top of the play sheet */
 .cs-conds { display: grid; gap: .3rem; margin-bottom: .5rem; }
@@ -2249,9 +2251,9 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .lu-warn ul { margin: .2rem 0 .3rem; padding-left: 1.1rem; }
 .lu-pick { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .35rem; }
 .lu-pick select { width: auto; }
-.spread p { margin: .2rem 0 .4rem; }
-.spread-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; max-width: 40rem; }
-@media (max-width: 560px) { .spread-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.spread-pick p { margin: .2rem 0 .4rem; }
+/* six cells, or fewer to a row where they'd be too narrow for their − and + */
+.spread-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .4rem; max-width: 40rem; }
 .spread-cell { display: grid; justify-items: center; gap: .15rem; padding: .35rem .2rem; border: 1px solid var(--line); border-radius: 8px; }
 .spread-cell.up { border-color: var(--accent); }
 .spread-cell b { font: 600 1.25rem var(--serif); }
@@ -2364,7 +2366,7 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .bg-edit .race-bonus > .muted.small { display: block; margin: .4rem 0 .2rem; }
 .bg-tools { margin-top: .4rem; }
 .bg-feat { margin-top: .5rem; }
-.warn-text { color: var(--accent); }
+.warn-text { color: var(--caution); }
 .feat-bonus { display: grid; gap: .4rem; }
 .feat-bonus .seg { justify-self: start; }
 .feat-info { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-start; justify-content: space-between; margin: .8rem 0; }
@@ -2503,8 +2505,8 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .cs-set input { width: 6.5rem; }
 .cs-set-hp { display: flex; flex-direction: column; gap: .15rem; }
 .cs-set-hp small { font-size: 12px; }
-.prof-chip.given, .chip-toggle.given { opacity: .55; border-style: dashed; cursor: default; }
-.chip-toggle.given:disabled { opacity: .55; }
+.prof-chip.given, .chip-toggle.given { opacity: .72; border-style: dashed; cursor: default; }
+.chip-toggle.given:disabled { opacity: .72; }
 .fc-fold > summary { list-style: none; cursor: pointer; }
 .fc-fold > summary::-webkit-details-marker { display: none; }
 .fc-fold > summary h4::before { content: '▸ '; color: var(--muted); }
@@ -2552,7 +2554,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .party-at { margin: .3rem 0; }
 .sub-places .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .5rem; }
 .residents-card .badge.small { font-size: 11px; margin-left: .3rem; }
-.stock-table tr.sold-out td { opacity: .5; }
+.stock-table tr.sold-out td { opacity: .72; }
 .stock-table .chip-btn { font-size: 12px; white-space: nowrap; }
 /* ---- items: charges on one line, spells as a table, pictures on cards, where it is ---- */
 .if-charges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-bottom: .5rem; }
@@ -2644,7 +2646,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .dev-list li { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
 .dev-name { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .dev-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-.dev-dot.connected { background: #4caf50; }
+.dev-dot.connected { background: var(--good); }
 .dev-dot.connecting { background: color-mix(in srgb, var(--accent) 60%, var(--muted)); }
 .dev-pairing { padding: .6rem .8rem; border: 1px dashed var(--accent); border-radius: 10px; }
 .dev-code { font: 700 2rem ui-monospace, Consolas, monospace; letter-spacing: .12em; margin: .3rem 0; user-select: all; color: var(--accent); }
@@ -2654,7 +2656,7 @@ table.grid tr.group-row td { background: var(--panel-2); font-family: var(--seri
 .sync-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: 12px; padding: .2em .65em; border-radius: 999px; color: var(--muted); white-space: nowrap; min-width: 0; max-width: 10rem; }
 /* a long device name is cut short (it's whole in the chip's tooltip) */
 .sync-label { overflow: hidden; text-overflow: ellipsis; }
-.sync-chip.live { color: var(--ink); border-color: color-mix(in srgb, #4caf50 55%, var(--line)); }
+.sync-chip.live { color: var(--ink); border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
 .sync-chip.err { border-color: var(--accent); }
 .sync-notice { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100vw - 32px)); padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
 .sync-notice p { margin: 0 0 .3rem; }

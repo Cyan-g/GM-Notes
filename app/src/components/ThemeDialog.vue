@@ -2,7 +2,8 @@
 // The theme in a dialog, opened from the ⚙ menu: on the left the big choices (the theme and the decorative style), on
 // the right the fine-tuning (each colour and the heading and text fonts). Every change shows on the page at once; the
 // backdrop is light so the page behind can be judged.
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { COLOR_LABELS, FLOURISHES, FONTS, PRESETS, TEXT_FONTS, deleteSaved, effectiveColors, renameSaved, saveTheme, savedState, savedThemes, setColor, setTheme, settings, updateSaved, useSaved, type SavedTheme, type ThemeColors } from '../theme'
 
 const emit = defineEmits<{ close: [] }>()
@@ -41,19 +42,15 @@ function resetColor(k: keyof ThemeColors) {
 }
 const preview = (p: { colors: ThemeColors }) => ({ '--p-bg': p.colors.bg, '--p-panel': p.colors.panel, '--p-ink': p.colors.ink, '--p-accent': p.colors.accent })
 
-const onKey = (ev: KeyboardEvent) => {
-  if (ev.key !== 'Escape') return
-  ev.stopPropagation()
-  if (naming.value || renaming.value) { naming.value = false; renaming.value = '' } else emit('close')
-}
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') }, { onEscape: () => { if (!naming.value && !renaming.value) return false; naming.value = false; renaming.value = ''; return true } })
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back theme-dialog-back" @mousedown.self="emit('close')">
-      <div class="modal theme-dialog" role="dialog" aria-label="Theme and colours">
+    <div class="modal-back theme-dialog-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal theme-dialog" role="dialog" aria-label="Theme and colours">
         <header class="modal-head">
           <h2>Theme &amp; colours</h2>
           <span class="spacer" />

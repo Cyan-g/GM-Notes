@@ -181,13 +181,13 @@ function drop(ev: DragEvent) {
              @dragstart="startDrag($event, pc, container ?? -1, 'coins')" @dragend="endDrag" @dragover="overAt($event, 'end')" @drop="drop">
           <span class="sg-name">Coins</span><small v-if="p.first" class="muted">{{ coins }} slot{{ coins === 1 ? '' : 's' }}</small>
         </div>
-        <div v-else class="sg-box" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)"
+        <button v-else type="button" class="sg-box" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :tabindex="p.first ? 0 : -1"
              :title="tipOf(byKey.get(p.key)!)" :draggable="!ro && !!byKey.get(p.key)!.e"
              @dragstart="startDrag($event, pc, byKey.get(p.key)!.i, 'inventory')" @dragend="endDrag" @click="emit('open', byKey.get(p.key)!.i)"
              @dragover="overAt($event, p.key)" @drop="drop">
           <span class="sg-name">{{ nameOf(byKey.get(p.key)!) }}<span v-if="p.first && byKey.get(p.key)!.l.qty > 1" class="sg-qty"> ×{{ byKey.get(p.key)!.l.qty }}</span></span>
           <small v-if="p.first && markOf(byKey.get(p.key)!)" class="sg-mark">{{ markOf(byKey.get(p.key)!) }}</small>
-        </div>
+        </button>
       </template>
       <div v-for="c in grid.free" :key="`free-${c.row}-${c.col}`" class="sg-free" :style="{ gridRow: c.row + 1, gridColumn: c.col + 1 }" @dragover="overAt($event, 'end')" @drop="drop" />
       <!-- where the dragged box would go -->

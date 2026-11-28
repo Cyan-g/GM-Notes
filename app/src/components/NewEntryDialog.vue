@@ -3,6 +3,7 @@
 // place it belongs to. Names that already exist are pointed out. The new entry then opens in edit mode.
 import TypeIcon from './TypeIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Entry, EntryType } from '../model/types'
 import { TYPES, typeWord } from '../model/schema'
 import { addRelation, createEntry } from '../edit'
@@ -91,11 +92,14 @@ function create() {
   open.value = false
   go(hrefEntry(e.id, true))
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false }, { dirty: () => !!name.value.trim(), ask: 'Close it without making the entry?' })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <form class="qs new-entry" @submit.prevent="create">
+  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
+    <form ref="dlg" class="qs new-entry" @submit.prevent="create">
       <h3>New {{ typeWord(type) }}</h3>
       <input ref="input" v-model="name" class="new-name" placeholder="Name" aria-label="Name" />
       <ul v-if="similar.length" class="new-similar">

@@ -4,7 +4,8 @@
 // they showed, and the sheet adds the CON modifier per die, heals and counts the dice; the features used during this
 // rest (Song of Rest, Arcane Recovery) with their uses to spend; and, where the preset tracks them, a ration to eat on
 // a long rest.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { CharacterSheet, Entry } from '../model/types'
 import type { RegainRoll } from '../items'
 import { hitDiceOf, maxHpOf, score } from '../sheet'
@@ -72,15 +73,15 @@ function eat() {
   })
   ate.value = true
 }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => Object.values(rolled.value).some(v => v != null), ask: 'Close it? The Hit Dice rolls typed here aren\u2019t spent.' })
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal short-rest" role="dialog" :aria-label="title">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal short-rest" role="dialog" :aria-label="title">
         <header class="modal-head">
           <h2>{{ title }}</h2>
           <span class="spacer" />

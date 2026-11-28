@@ -10,7 +10,7 @@ import { membersOf, sessionNo, sessionsOf } from './sessions'
 import { abilityBonusText } from './abilityBonus'
 import { describeRequirements } from './requirements'
 import { lineInfo, statsOf } from './encounter'
-import { basicsOf } from './classRules'
+import { basicsOf, classTagName } from './classRules'
 import { ABILITY_SHORT } from './model/dnd'
 import { statusText } from './npc'
 import { partyLine } from './sheet'
@@ -186,6 +186,8 @@ export function facet(key: string, type?: EntryType): Facet {
     if (field?.kind === 'bool') return [v ? 'Yes' : 'No']
     if (v == null || v === '') return []
     if (field?.kind === 'ref') return [nameOf(v as string)]
+    // a spell's classes by name ("Wizard (Shadowdark)"), not their ids
+    if (key === 'classes') return (Array.isArray(v) ? v : [v]).map(x => classTagName(String(x)))
     // Choices filter by their label (see model/lists.ts).
     if (listKeyOf(field)) return (Array.isArray(v) ? v : [v]).map(x => fieldLabel(field, x))
     if (Array.isArray(v)) return v.map(String)

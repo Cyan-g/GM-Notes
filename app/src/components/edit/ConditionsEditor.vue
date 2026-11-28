@@ -126,14 +126,14 @@ function resetAll() {
               </Dropdown>
             </label>
             <div class="cd-saves">Saving throws
-              <button v-for="a in ABILITY_KEYS" :key="a" type="button" class="chip-toggle" :class="{ on: c.saves?.abilities.includes(a) }" :disabled="ro" @click="toggleSave(c, a)">{{ a.toUpperCase() }}</button>
+              <button v-for="a in ABILITY_KEYS" :key="a" type="button" class="chip-toggle" :class="{ on: c.saves?.abilities.includes(a) }" :aria-pressed="!!(c.saves?.abilities.includes(a))" :disabled="ro" @click="toggleSave(c, a)">{{ a.toUpperCase() }}</button>
               <Dropdown v-if="c.saves" compact :value="c.saves.mode" :disabled="ro" aria-label="How those saves go" @change="change(c.id, { saves: { abilities: c.saves!.abilities, mode: val($event) === 'fail' ? 'fail' : 'dis' } })">
                 <option value="dis">at disadvantage</option><option value="fail">fail outright</option>
               </Dropdown>
             </div>
             <span class="cd-flags">
-              <button type="button" class="chip-toggle" :class="{ on: c.speed0 }" :disabled="ro" @click="change(c.id, { speed0: c.speed0 ? undefined : true })">Speed 0</button>
-              <button type="button" class="chip-toggle" :class="{ on: c.incapacitating }" :disabled="ro" title="Ends concentration, and features like Rage" @click="change(c.id, { incapacitating: c.incapacitating ? undefined : true })">Incapacitating</button>
+              <button type="button" class="chip-toggle" :class="{ on: c.speed0 }" :aria-pressed="!!(c.speed0)" :disabled="ro" @click="change(c.id, { speed0: c.speed0 ? undefined : true })">Speed 0</button>
+              <button type="button" class="chip-toggle" :class="{ on: c.incapacitating }" :aria-pressed="!!(c.incapacitating)" :disabled="ro" title="Ends concentration, and features like Rage" @click="change(c.id, { incapacitating: c.incapacitating ? undefined : true })">Incapacitating</button>
             </span>
           </div>
           <div v-if="!ro" class="cd-foot">

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// How to play an NPC, on its page: traits, ideals, bonds, flaws, voice, wants; the secret for the DM only.
+// How to play an NPC, on its page: traits, ideals, bonds, flaws, voice, wants (their [[links]] as links); the secret for
+// the DM only.
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { TYPES } from '../model/schema'
 import { secretText } from '../npc'
 import SecretNote from './SecretNote.vue'
+import { renderInline } from '../markdown'
 
 const props = defineProps<{ e: Entry }>()
 const LINES = ['voice', 'wants', 'ideals', 'bonds', 'flaws'] as const
@@ -18,11 +20,11 @@ const any = computed(() => traits.value.length || lines.value.length || secret.v
 <template>
   <div v-if="any" class="card npc-play">
     <h3>Playing them</h3>
-    <div v-if="traits.length" class="chips npc-traits"><span v-for="t in traits" :key="t" class="chip">{{ t }}</span></div>
+    <div v-if="traits.length" class="chips npc-traits"><span v-for="t in traits" :key="t" class="chip" v-html="renderInline(t)" /></div>
     <dl>
       <template v-for="k in lines" :key="k">
         <dt>{{ label(k) }}</dt>
-        <dd>{{ e.fields[k] }}</dd>
+        <dd v-html="renderInline(String(e.fields[k]))" />
       </template>
     </dl>
     <SecretNote :text="e.fields.secret" />

@@ -91,6 +91,15 @@ const isDown = (c: Combatant) => { const s = fighterStats(c); return s.hp != nul
 // ---- the rules a fight goes by ----
 /** The preset a fight goes by: the tracker's pick, else the encounter's, else the one all the party's characters play
  * by, else the world's default. Creatures show and count that preset's stat block (a short one under Shadowdark). */
+/** Where the fight's preset comes from: picked, the encounter's, the party's (all on one preset), or the world's default
+ * (no pick, and the party plays more than one). */
+export function fightSource(t: Tracker = tracker()): 'pick' | 'encounter' | 'party' | 'default' {
+  if (presets.value.some(p => p.id === t.rules)) return 'pick'
+  const enc = get(t.encounter)
+  if (enc?.fields.presets?.some(id => presets.value.some(p => p.id === id))) return 'encounter'
+  const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
+  return new Set(pcs.map(p => presetFor(p).id)).size === 1 ? 'party' : 'default'
+}
 export function fightPreset(t: Tracker = tracker()): RulePreset {
   const pick = presets.value.find(p => p.id === t.rules)
   if (pick) return pick
@@ -204,7 +213,7 @@ export function removeCombatant(id: string) {
  * or each side sharing one roll (a d20 + the side's best modifier), so a side acts together.
  */
 export function rollInitiative(includePlayers = false) {
-  const how = rule('initiative'), todo = tracker().combatants.filter(c => c.init == null && (includePlayers || !c.isPlayer))
+  const how = rule('initiative', fightPreset()), todo = tracker().combatants.filter(c => c.init == null && (includePlayers || !c.isPlayer))
   if (how === 'side') {
     for (const party of [true, false]) {
       const side = todo.filter(c => isParty(c) === party)

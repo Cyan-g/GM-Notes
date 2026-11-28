@@ -127,7 +127,7 @@ const seat = (o: Entry) => o.fields.seat
             <span v-else class="map-tile-none muted small">no picture</span>
             <span class="map-tile-text">
               <b>{{ m.p.name }}</b>
-              <span class="muted small">{{ m.path.slice(1).join(' › ') || m.path.join(' › ') }}<template v-if="m.pins"> · {{ m.pins }} pins</template></span>
+              <span class="muted small" :title="m.path.join(' › ')">{{ m.path.slice(1).join(' › ') || m.path.join(' › ') }}<template v-if="m.pins"> · {{ m.pins }} pins</template></span>
             </span>
           </a>
         </div>

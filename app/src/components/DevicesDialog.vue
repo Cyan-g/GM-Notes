@@ -4,6 +4,7 @@
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
 // device…), which then gets a copy of the world.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../devicesync/devices'
 import { state } from '../store'
 import AppIcon from './AppIcon.vue'
@@ -18,10 +19,11 @@ onMounted(async () => {
   await refreshDevices()
   name.value = s.value?.me.name ?? ''
   timer = window.setInterval(() => { now.value = Date.now() }, 1000)
-  window.addEventListener('keydown', onKey, true)
 })
-onUnmounted(() => { clearInterval(timer); window.removeEventListener('keydown', onKey, true) })
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
+onUnmounted(() => { clearInterval(timer) })
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => emit('close'))
 
 const left = computed(() => {
   const u = s.value?.pairing?.until
@@ -46,8 +48,8 @@ const forget = (id: string, n: string) => { if (confirm(`Forget ${n}?\n\nIt stop
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal devices-dialog" role="dialog" aria-label="My devices">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal devices-dialog" role="dialog" aria-label="My devices">
         <header class="modal-head">
           <h2>My devices</h2>
           <span class="spacer" />

@@ -8,6 +8,14 @@ import { changed } from './edit'
 // ---- whose sheet is this? (the totals only get a sheet; each sheet handed out here is registered) ----
 const OWNER = new WeakMap<object, Entry>()
 /** Remember which character a sheet object belongs to. */
+/** A stable key for an inventory line object (its rows don't take another line's place when one is removed). */
+const lineKeys = new WeakMap<object, number>()
+let nextLineKey = 0
+export function lineKey(l: object): number {
+  let k = lineKeys.get(l)
+  if (k == null) { k = ++nextLineKey; lineKeys.set(l, k) }
+  return k
+}
 export function own<T extends object>(s: T, pc: Entry): T { OWNER.set(s, pc); return s }
 /** The character a sheet belongs to, if known. */
 export const ownerOf = (s: object | undefined) => (s ? OWNER.get(s) : undefined)

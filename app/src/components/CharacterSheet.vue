@@ -281,6 +281,7 @@ const short = () => restNow('short')
 /** Item charges a rest gives back by a dice roll: the player rolls and types the number. */
 const rolls = ref<RegainRoll[]>([])
 function addCharges(r: RegainRoll, v: string | number) {
+  if (!rolls.value.includes(r)) return
   const n = Math.max(0, Number(v) || 0)
   if (n) edit(x => addRolledCharges(x, r, n))
   rolls.value = rolls.value.filter(x => x !== r)
@@ -405,7 +406,7 @@ onBeforeUnmount(() => {
       <label v-if="alignments.length || s.title" class="cs-stat cs-title" title="The character's title (Shadowdark: from the class's titles by level and alignment)"><span>Title</span><input :value="s.title ?? ''" :disabled="ro" placeholder="—" @change="edit(x => x.title = ($event.target as HTMLInputElement).value.trim() || undefined)" /></label>
       <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
       <div v-if="deity && !build" class="cs-stat cs-deity" title="The deity worshipped (a relation: changed on the Edit page)"><span>Deity</span><EntryLink :id="deity" /></div>
-      <div class="cs-stat cs-ac tip" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — ${untrainedText('armor', pc, ac.untrained)}` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
+      <div class="cs-stat cs-ac tip" :tabindex="ac.untrained.length ? 0 : undefined" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — ${untrainedText('armor', pc, ac.untrained)}` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b>
         <input v-if="build" class="cs-mini" type="number" :value="s.acOverride ?? ''" placeholder="auto" title="Type an AC to use instead of the worked-out one" @change="edit(x => x.acOverride = num($event))" /></div>
       <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length }">Speed</span><input v-flash="locked ? speedOf(s) : s.speed" :value="(locked ? speedOf(s) : ft(s.speed)) ?? ''" :placeholder="ft(baseSpeed(s) ?? 30)" :disabled="locked" @change="edit(x => x.speed = feet($event))" /><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
       <div v-if="beside" class="cs-stat tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative<template v-if="initAdv.tip"> <i class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i></template></span><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
@@ -466,11 +467,11 @@ onBeforeUnmount(() => {
         <button v-if="!oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths(pc).short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="short">Short rest</button>
         <div v-if="rolls.length" class="cs-regain">
           <div v-for="r in rolls" :key="r.i" class="cs-regain-row small">Roll <b>{{ r.dice }}</b> for {{ r.name }}'s charges:
-            <input type="number" min="0" class="effect-value" placeholder="?" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
+            <input type="number" min="0" class="effect-value" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
             <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)">×</button></div>
         </div>
         <button v-if="oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A rest (${restLengths(pc).long}): full HP, no temp HP, lost spells and everything that recharges on a rest back`" @click="rest">Rest</button>
-        <button v-else class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest') === 'half' ? 'half your' : 'all'} Hit Dice and one exhaustion level back`" @click="rest">Long rest</button>
+        <button v-else class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest', pc) === 'half' ? 'half your' : 'all'} Hit Dice back, and one level of exhaustion off`" @click="rest">Long rest</button>
       </div>
     </div>
     <!-- in play: the limited uses of features, to tick off without scrolling -->
@@ -559,15 +560,15 @@ onBeforeUnmount(() => {
             <MarkdownView v-if="featText(f)" class="small sp-text" :source="featText(f)" />
           </details>
           <template v-else>
-            <input :value="f.name" placeholder="Name, e.g. Bardic Inspiration (d6)" @change="edit(x => x.features[i].name = ($event.target as HTMLInputElement).value)" />
-            <LinkTextarea rows="2" :value="f.text" placeholder="What it does" @change="edit(x => x.features[i].text = ($event.target as HTMLTextAreaElement).value)" />
+            <input :value="f.name" placeholder="Name, e.g. Bardic Inspiration (d6)" aria-label="The feature's name" @change="edit(x => x.features[i].name = ($event.target as HTMLInputElement).value)" />
+            <LinkTextarea rows="2" :value="f.text" placeholder="What it does" aria-label="What the feature does" @change="edit(x => x.features[i].text = ($event.target as HTMLTextAreaElement).value)" />
           </template>
           <button class="link-btn" :title="featOfFeature(f) ? 'Take this feat off the character' : 'Remove'" @click="edit(x => x.features.splice(i, 1))">✕</button>
         </div>
       </template>
       <!-- everything from the classes, species, background, the sheet and the gear, each with its source (species.ts) -->
       <FeatureList v-else :pc="pc" :s="s" :gear="fromGear" />
-      <p v-if="build && !s.features.length" class="muted small"><template v-if="rule('feats', pc) !== 'none'">＋ {{ term('feat', pc) }} adds one of the world's {{ term('feat', pc, 'plural') }};</template> ＋ Other anything else, typed: a boon, a homebrew feature.</p>
+      <p v-if="build && !s.features.length" class="muted small"><template v-if="rule('feats', pc) !== 'none'">＋ {{ term('feat', pc) }} adds one of the world's {{ term('feat', pc, 'plural') }};</template> ＋ Other adds anything else, typed: a boon, a homebrew feature.</p>
       <!-- building: the features that come by themselves (classes, species, background, feats), each with its choices -->
       <h5 v-if="build" class="cs-auto-head muted small">From the classes, {{ term('species', pc, 'lower') }}, {{ term('background', pc, 'lower') }} and {{ term('feat', pc, 'plural') }}</h5>
       <FeatureList v-if="build" edit :pc="pc" :s="s" :gear="fromGear" />

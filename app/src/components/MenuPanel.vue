@@ -58,6 +58,35 @@ function toggle(i: number, ev: Event) {
   if (openIndex.value === i) openIndex.value = null
   else openAt(i, row)
 }
+/** This panel's rows (not a submenu's). */
+const rows = () => [...(el.value?.querySelectorAll<HTMLElement>(':scope > .menu-row') ?? [])]
+/** Keys inside a menu: ↑ ↓ Home End move, → opens a submenu and goes in, ← goes back out of one. */
+function keys(ev: KeyboardEvent) {
+  const list = rows(), at = list.indexOf(document.activeElement as HTMLElement)
+  if (at < 0 && !['ArrowDown', 'ArrowUp'].includes(ev.key)) return
+  let to: number | undefined
+  if (ev.key === 'ArrowDown') to = at < 0 ? 0 : (at + 1) % list.length
+  else if (ev.key === 'ArrowUp') to = at < 0 ? list.length - 1 : (at - 1 + list.length) % list.length
+  else if (ev.key === 'Home') to = 0
+  else if (ev.key === 'End') to = list.length - 1
+  else if (ev.key === 'ArrowRight') {
+    const row = list[at], i = Number(row.dataset.i)
+    if (Number.isNaN(i) || !props.items[i]?.children) return
+    ev.preventDefault(); ev.stopPropagation()
+    openAt(i, row)
+    nextTick(() => nextTick(() => (el.value?.querySelector(':scope > .menu-panel > .menu-row') as HTMLElement | null)?.focus()))
+    return
+  } else if (ev.key === 'ArrowLeft' && props.level > 0) { ev.preventDefault(); ev.stopPropagation(); emit('back'); return }
+  else return
+  ev.preventDefault(); ev.stopPropagation()
+  list[to]?.focus()
+}
+/** A submenu closed by ←: focus comes back to the row it opened from. */
+function back() {
+  const i = openIndex.value
+  openIndex.value = null
+  nextTick(() => rows().find(r => r.dataset.i === String(i))?.focus())
+}
 function pick(n: MenuNode, i: number, ev: Event) {
   if (n.action) { ev.preventDefault(); n.action(); emit('close') }
   else if (n.href) emit('close')
@@ -68,12 +97,12 @@ function pick(n: MenuNode, i: number, ev: Event) {
 <template>
   <div ref="el" class="menu-panel" :class="{ narrow, covered: narrow && openIndex != null }" role="menu"
        :style="{ left: pos.left + 'px', top: pos.top + 'px', maxHeight: narrow ? `calc(100vh - ${pos.top + 8}px)` : 'calc(100vh - 16px)' }"
-       @mouseenter="hold">
+       @mouseenter="hold" @keydown="keys">
     <button v-if="narrow && level > 0" class="menu-row back" @click="emit('back')">‹ Back</button>
     <template v-for="(n, i) in items" :key="i">
       <hr v-if="n.separator" />
       <component :is="n.href ? 'a' : 'button'" v-else class="menu-row" role="menuitem"
-                 :href="n.href" :class="{ open: openIndex === i, sub: !!n.children }"
+                 :href="n.href" :data-i="i" :class="{ open: openIndex === i, sub: !!n.children }"
                  :aria-haspopup="n.children ? 'menu' : undefined" :aria-expanded="n.children ? openIndex === i : undefined"
                  @mouseenter="hover(i, $event)" @click="pick(n, i, $event)">
         <span v-if="n.uiIcon" class="icon"><AppIcon :ui="n.uiIcon" /></span>
@@ -85,6 +114,6 @@ function pick(n: MenuNode, i: number, ev: Event) {
       </component>
     </template>
     <MenuPanel v-if="openIndex != null && childAnchor" :key="openIndex" :items="children" :anchor="childAnchor" :level="level + 1"
-               @close="emit('close')" @back="openIndex = null" @enter="hold" />
+               @close="emit('close')" @back="back" @enter="hold" />
   </div>
 </template>

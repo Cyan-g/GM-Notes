@@ -4,6 +4,7 @@ import AppIcon from './AppIcon.vue'
 import { withProgress } from '../progress'
 import TypeIcon from './TypeIcon.vue'
 import { computed, reactive, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { EntryType, Id } from '../model/types'
 import { SCHEMA } from '../model/schema'
 import { buildExport, download, planExport } from '../transfer'
@@ -31,11 +32,14 @@ async function save() {
   } catch (e) { error.value = (e as Error).message }
   finally { busy.value = false }
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open && plan" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <form class="qs transfer" @submit.prevent="save">
+  <div v-if="open && plan" class="qs-backdrop" @mousedown.self="requestClose">
+    <form ref="dlg" class="qs transfer" @submit.prevent="save">
       <h3>{{ plan.start ? `Export ${plan.start.name}` : 'Export the world' }}</h3>
       <p class="muted small">
         <template v-if="plan.start">Saves it with everything it points at, and what those point at.</template>

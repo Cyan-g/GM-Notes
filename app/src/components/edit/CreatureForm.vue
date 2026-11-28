@@ -343,7 +343,7 @@ import { conditionIds, conditionName } from '../../conditionList'
               <span>{{ m }}</span>
               <input type="number" step="5" min="0" :value="speed.out[m]?.n ?? ''" @change="setSpeed(m, { n: num(val($event)) })" />
             </label>
-            <button v-if="speed.out.fly" type="button" class="chip-toggle" :class="{ on: hover }" @click="toggleHover">hover</button>
+            <button v-if="speed.out.fly" type="button" class="chip-toggle" :class="{ on: hover }" :aria-pressed="!!(hover)" @click="toggleHover">hover</button>
           </div>
           <TokenField v-if="speed.rest.length" :model-value="speed.rest.join(', ')" placeholder="Other…" @update:model-value="v => setRest('speed', v)" />
         </div>

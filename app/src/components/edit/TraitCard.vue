@@ -120,7 +120,7 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
             <option value="pick">the player's pick</option><option value="same">the same as another {{ word }}</option>
           </Dropdown>
           <div v-if="castMode === 'pick'" class="chip-toggles">
-            <button class="chip-toggle" v-for="ab in ABILITY_KEYS" :key="ab" type="button" :class="{ on: t.castWith?.among?.includes(ab) }" @click="toggleCast(ab)">{{ ABILITY_UPPER[ab] }}</button>
+            <button class="chip-toggle" v-for="ab in ABILITY_KEYS" :key="ab" type="button" :class="{ on: t.castWith?.among?.includes(ab) }" :aria-pressed="!!(t.castWith?.among?.includes(ab))" @click="toggleCast(ab)">{{ ABILITY_UPPER[ab] }}</button>
           </div>
           <Dropdown v-else-if="castMode === 'same'" :value="t.castWith?.sameAs" aria-label="As which" @change="patch({ castWith: { sameAs: val($event) } })">
             <option v-for="o in others" :key="o.id" :value="o.id">{{ o.name }}</option>

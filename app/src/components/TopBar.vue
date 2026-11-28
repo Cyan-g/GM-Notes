@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The menu bar at the top: one menu per category, cascading into types and entries.
 import AppIcon from './AppIcon.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { visibleMenus } from '../menu'
 import { db, playerMode, save, setMode, state } from '../store'
 import { newEntry } from '../ui'
@@ -54,12 +54,36 @@ function clickTitle(i: number, ev: MouseEvent) {
   ev.preventDefault()
   // Hovering usually opened it already; a click keeps it open (Esc, a click elsewhere or leaving closes it).
   if (open.value !== i) show(i, ev)
+  // Enter or Space on a title button (a click with no pointer): into the menu
+  if (ev.detail === 0) focusMenu()
+}
+/** Focus the open menu's first row (after it's drawn). */
+const focusMenu = () => nextTick(() => nextTick(() => (document.querySelector('.menu-host .menu-panel > .menu-row') as HTMLElement | null)?.focus()))
+const titles = () => [...document.querySelectorAll<HTMLElement>('.menubar .menu-title')]
+/** A title's keys: ↓ (Space on a link title) opens its menu and goes into it; ← → move to the next title. */
+function titleKey(i: number, ev: KeyboardEvent) {
+  if (ev.key === 'ArrowDown' || (ev.key === ' ' && visibleMenus.value[i].home)) {
+    ev.preventDefault()
+    show(i, { currentTarget: ev.currentTarget } as unknown as Event)
+    focusMenu()
+  } else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+    ev.preventDefault()
+    const l = titles()
+    l[(i + (ev.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length]?.focus()
+  }
 }
 
 function outside(ev: PointerEvent) {
   if (!(ev.target as Element).closest?.('.menubar, .menu-panel')) close()
 }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && open.value != null) { ev.stopPropagation(); close() } }
+const onKey = (ev: KeyboardEvent) => {
+  if (ev.key !== 'Escape' || open.value == null) return
+  ev.stopPropagation()
+  const i = open.value, inside = !!(document.activeElement as HTMLElement | null)?.closest?.('.menu-panel')
+  close()
+  // back to the title the menu came from
+  if (inside) titles()[i]?.focus()
+}
 onMounted(() => { document.addEventListener('pointerdown', outside); window.addEventListener('keydown', onKey, true); window.addEventListener('resize', close) })
 onUnmounted(() => { document.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', close) })
 watch(() => route.current, close)
@@ -83,9 +107,9 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
     <nav class="menubar" role="menubar">
       <component :is="m.home ? 'a' : 'button'" v-for="(m, i) in visibleMenus" :key="m.title" class="menu-title" role="menuitem" aria-haspopup="menu"
-              :href="m.home" :title="m.home ? `Open ${m.title.toLowerCase()} (hover for the menu)` : undefined"
+              :href="m.home" :title="m.home ? `Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : undefined"
               :aria-expanded="open === i" :class="{ open: open === i, current: current === i }"
-              @pointerdown="notePointer" @click="clickTitle(i, $event)"
+              @pointerdown="notePointer" @click="clickTitle(i, $event)" @keydown="titleKey(i, $event)"
               @mouseenter="hoverTitle(i, $event)" @mouseleave="leave">{{ m.title }}</component>
     </nav>
     <div class="menu-host" @mouseenter="keep" @mouseleave="leave">

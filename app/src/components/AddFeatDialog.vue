@@ -6,7 +6,8 @@ import { term } from '../rules'
 import Dropdown from './Dropdown.vue'
 import FeatScoreTable from './FeatScoreTable.vue'
 import EntryLink from './EntryLink.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { CharacterSheet, Entry } from '../model/types'
 import { get } from '../store'
 import { totalLevel } from '../model/classes'
@@ -45,15 +46,15 @@ function take() {
   editSheet(props.pc, s => applyFeat(s, f, add, f.fields.category === 'Epic Boon'))
   emit('close')
 }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => !!feat.value, ask: 'Close it? The feat picked here isn\u2019t added.' })
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal add-feat-modal" role="dialog" :aria-label="`Add ${term('feat', pc, 'a')}`">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal add-feat-modal" role="dialog" :aria-label="`Add ${term('feat', pc, 'a')}`">
         <header class="modal-head">
           <h2>Add {{ term('feat', pc, 'a') }}</h2>
           <span class="spacer" />

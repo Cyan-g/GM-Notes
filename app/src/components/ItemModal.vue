@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // An item's card in a pop-up, so the character sheet stays where it is. Esc or a click outside closes it.
 import TypeIcon from './TypeIcon.vue'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Id } from '../model/types'
 import { formatMoney, get } from '../store'
 import { mainCoin } from '../rules'
@@ -17,14 +18,14 @@ const e = computed(() => get(props.id))
 /** A scroll is its spell. */
 const spell = computed(() => (e.value?.fields.kind === 'Scroll' ? get(e.value.fields.spell) : undefined))
 
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') })
 </script>
 
 <template>
-  <div class="modal-back" @mousedown.self="emit('close')">
-    <div v-if="e" class="modal spell-modal item-modal" role="dialog" :aria-label="e.name">
+  <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" v-if="e" class="modal spell-modal item-modal" role="dialog" :aria-label="e.name">
       <header class="modal-head">
         <h2><TypeIcon type="item" /> {{ e.name }}</h2>
         <span class="spacer" />

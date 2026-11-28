@@ -5,6 +5,7 @@
 import EntryIcon from './EntryIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { Entry, Id } from '../model/types'
 import { fullText, search, type TextHit } from '../search'
 import { TYPES } from '../model/schema'
@@ -84,11 +85,14 @@ function key(ev: KeyboardEvent) {
   else if (ev.key === 'Enter') pick()
   else if (ev.key === 'Escape') open.value = false
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="open = false">
-    <div class="qs" role="dialog" aria-label="Go to">
+  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
+    <div ref="dlg" class="qs" role="dialog" aria-label="Go to">
       <input ref="input" v-model="q" placeholder="Go to… (a name, a page, or words from the text)" @keydown="key" />
       <ul v-if="items.length" ref="list">
         <template v-for="(it, i) in items" :key="i">

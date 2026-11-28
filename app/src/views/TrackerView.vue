@@ -4,12 +4,13 @@ import Dropdown from '../components/Dropdown.vue'
 import ConditionIcon from '../components/ConditionIcon.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { Combatant, Id, Statblock } from '../model/types'
+import { useDialog } from '../composables/useDialog'
+import type { Combatant, Id, ShortStatblock, Statblock } from '../model/types'
 import { byType, get, playerMode, touch } from '../store'
 import { newCombatantId, statsOf } from '../encounter'
 import { currentCampaign } from '../sessions'
 import { rule } from '../rules'
-import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, setFightRules, tracker } from '../tracker'
+import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../tracker'
 import { hrefEntry } from '../router'
 import EntryLink from '../components/EntryLink.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
@@ -108,9 +109,22 @@ const panelStats = computed(() => statsOf(get(panelC.value?.entry)) as Statblock
 // ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), and the short stat
 // blocks it shows under Shadowdark ----
 const fight = computed(() => fightPreset(t.value))
-const shortOf = (c: Combatant | null | undefined) => (c && !isParty(c) ? shortStatsOf(get(c.entry), fight.value) : undefined)
+/** A creature's short block for this fight; with no 5e block either, the one it has for another preset (a Shadowdark-only
+ * creature in a 5e fight), with that preset's name. */
+function shortFor(c: Combatant | null | undefined): { sb: ShortStatblock; preset: string } | undefined {
+  if (!c || isParty(c)) return undefined
+  const e = get(c.entry), own = shortStatsOf(e, fight.value)
+  if (own) return { sb: own, preset: fight.value.name }
+  if (statsOf(e)) return undefined
+  const all = e?.fields.shortStats as Record<string, ShortStatblock> | undefined
+  const id = all && Object.keys(all).find(k => Object.keys(all[k] ?? {}).length)
+  return id ? { sb: all![id], preset: presets.value.find(p => p.id === id)?.name ?? 'another preset' } : undefined
+}
+const shortOf = (c: Combatant | null | undefined) => shortFor(c)?.sb
 const panelShort = computed(() => shortOf(panelC.value))
 const hasStats = (c: Combatant) => !!shortOf(c) || !!statsOf(get(c.entry))
+/** The Rules picker's first line: what the fight follows by itself, and why. */
+const autoRules = computed(() => ({ encounter: `${fight.value.name} (the encounter's)`, party: `${fight.value.name} (as the party)`, default: `${fight.value.name} (the default: the party mixes rules)`, pick: `${fight.value.name}` })[fightSource(t.value)])
 /** A card's name: its statblock beside the cards on a wide screen, in a pop-up on a narrow one. */
 function showStats(c: Combatant) {
   if (window.matchMedia('(min-width: 1200px)').matches && hasStats(c)) pinned.value = c.id
@@ -133,12 +147,12 @@ const shownC = computed(() => t.value.combatants.find(c => c.id === shown.value)
 const shownStats = computed(() => statsOf(get(shownC.value?.entry)) as Statblock | undefined)
 
 function onKey(ev: KeyboardEvent) {
-  if (playerMode.value) return
+  if (playerMode.value || ev.ctrlKey || ev.altKey || ev.metaKey || shown.value || document.querySelector('.modal-back, .qs-backdrop')) return
   const el = ev.target as HTMLElement
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
+  // a field, a button or a link keeps its own keys (Space presses the button, it doesn't end the turn)
+  if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable) return
   if (ev.key === 'n' || ev.key === ' ') { ev.preventDefault(); nextTurn() }
   if (ev.key === 'p') nextTurn(-1)
-  if (ev.key === 'Escape') shown.value = null
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => window.removeEventListener('keydown', onKey))
@@ -160,6 +174,9 @@ function startFresh() {
 }
 function clearAll() { if (confirm('Clear the tracker? The monsters go; player characters stay, keeping the HP on their sheets.')) clearTracker() }
 import { conditionName } from '../conditionList'
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { shown.value = null })
 </script>
 
 <template>
@@ -173,12 +190,12 @@ import { conditionName } from '../conditionList'
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <label v-if="presets.length > 1" class="small tr-rules" title="The rules this fight goes by: the stat blocks it shows, its morale and dying rules. Unpicked: the encounter's, else the one the party plays by, else the default">Rules
         <Dropdown :value="t.rules ?? ''" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
-          <option value="">{{ t.rules ? 'as the party' : `${fight.name} (as the party)` }}</option>
+          <option value="">{{ t.rules ? 'as it follows by itself' : autoRules }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
       <span class="spacer" />
       <button v-if="t.combatants.length" :aria-pressed="compact" :class="{ on: compact }" title="One row per fighter, so the whole fight fits on the screen" @click="toggleCompact">Compact</button>
-      <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative')] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
+      <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)">◀</button>
@@ -231,7 +248,7 @@ import { conditionName } from '../conditionList'
       </template>
     </div>
 
-    <div class="sides" :class="{ compact, 'with-panel': !!panelStats }">
+    <div class="sides" :class="{ compact, 'with-panel': !!(panelShort || panelStats) && !!panelC }">
       <section class="side-col">
         <h2 class="side-title"><AppIcon ui="shield" /> Party &amp; allies <span class="muted small">{{ party.length }}</span></h2>
         <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id" @stats="showStats(c)" />
@@ -248,7 +265,7 @@ import { conditionName } from '../conditionList'
       </section>
       <section class="side-col enemies">
         <h2 class="side-title"><AppIcon ui="skull" /> Enemies <span v-if="enemies.length" class="muted small">{{ enemies.filter(c => stripState(c) !== 'down').length }} / {{ enemies.length }} standing</span></h2>
-        <CombatantCard v-for="c in enemies" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id; if (statsOf(get(c.entry))) pinned = c.id" @stats="showStats(c)" />
+        <CombatantCard v-for="c in enemies" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id; if (hasStats(c)) pinned = c.id" @stats="showStats(c)" />
         <div class="card side-add" :class="{ slim: enemies.length }">
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->
@@ -262,20 +279,20 @@ import { conditionName } from '../conditionList'
           <a v-if="panelC.entry" class="small" :href="hrefEntry(panelC.entry)">Open page</a>
           <button v-if="!current(panelC)" type="button" class="x" title="Close" @click="pinned = null">×</button>
         </header>
-        <ShortStatblockView v-if="panelShort" :sb="panelShort" :name="panelC.name" :preset="fight.name" />
+        <ShortStatblockView v-if="panelShort" :sb="panelShort" :name="panelC.name" :preset="shortFor(panelC)!.preset" />
         <StatblockView v-else-if="panelStats" :sb="panelStats" :name="panelC.name" />
       </aside>
     </div>
 
-    <div v-if="shownC" class="modal-back" @mousedown.self="shown = null">
-      <div class="modal" role="dialog" :aria-label="shownC.name">
+    <div v-if="shownC" class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal" role="dialog" :aria-label="shownC.name">
         <header class="modal-head">
           <h2>{{ shownC.name }}</h2>
           <span class="spacer" />
           <a v-if="shownC.entry" class="button" :href="hrefEntry(shownC.entry)" @click="shown = null">Open page</a>
           <button class="x" title="Close (Esc)" @click="shown = null">×</button>
         </header>
-        <ShortStatblockView v-if="shortOf(shownC)" :sb="shortOf(shownC)!" :name="shownC.name" :preset="fight.name" />
+        <ShortStatblockView v-if="shortOf(shownC)" :sb="shortOf(shownC)!" :name="shownC.name" :preset="shortFor(shownC)!.preset" />
         <StatblockView v-else-if="shownStats" :sb="shownStats" :name="shownC.name" />
         <p v-else class="muted small">No statblock for this one.</p>
       </div>

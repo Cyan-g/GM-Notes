@@ -46,7 +46,7 @@ async function connect() {
           <label><input v-model="picked" type="radio" :value="s" name="live-session" /> <b>{{ s.title || 'A GM Notes world' }}</b> <span class="muted small">at {{ s.host }}</span></label>
         </li>
       </ul>
-      <p v-else class="muted small">No session found{{ worldId ? ' for this world' : '' }}. Is your DM hosting (⚙ → Share with players), and are you on the same network?</p>
+      <p v-else class="muted small">No session found{{ worldId ? ' for this world' : '' }}. Is your DM hosting (the Share button in their top bar), and are you on the same network?</p>
     </template>
     <p v-if="!picked" class="small"><label>Or the address your DM sees: <input v-model="address" class="live-address" placeholder="192.168.1.20" /></label></p>
     <p v-else class="small"><button type="button" class="link-btn small" @click="picked = null">Type an address instead</button></p>

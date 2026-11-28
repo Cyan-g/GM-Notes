@@ -6,7 +6,8 @@
 // Weapons to master show their mastery in the dropdown, and what it does (the Lists page's note) on hover: over an
 // option in the open list, and over the dropdown for the weapon picked.
 import Dropdown from './Dropdown.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { TraitOption } from '../model/types'
 import { choiceCount, choiceOffer, choiceWords, type ActiveTrait, type HaveNow } from '../species'
 import { categoryOf, skillLevel } from '../sheet'
@@ -137,9 +138,6 @@ function dropCopy(r: Row) {
 // ---- the dialog with the list ----
 const open = ref(false)
 const close = () => { open.value = false; filter.value = '' }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); close() } }
-watch(open, v => (v ? window.addEventListener('keydown', onKey, true) : window.removeEventListener('keydown', onKey, true)))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 function toggle(id: string) {
   if (props.disabled) return
   // an option whose level or other option isn't there yet can't be taken (one taken already can be given up)
@@ -151,6 +149,9 @@ function toggle(id: string) {
   if (n.value === 1) return emit('pick', [id])
   if (!full.value) emit('pick', [...now, id])
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { close() })
 </script>
 
 <template>
@@ -170,8 +171,8 @@ function toggle(id: string) {
     </ul>
 
     <Teleport v-if="listed && open" to="body">
-    <div class="modal-back" @mousedown.self="close">
-    <div class="modal sp-choice-modal" role="dialog" :aria-label="`${a.trait.name}: choose ${n} ${words}`">
+    <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" class="modal sp-choice-modal" role="dialog" :aria-label="`${a.trait.name}: choose ${n} ${words}`">
       <div class="sp-choice-top">
       <header class="modal-head">
         <h2>{{ a.trait.name }}</h2>

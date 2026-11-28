@@ -105,22 +105,40 @@ const luminance = (c: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 export const isDark = (c: string) => luminance(c) < 0.2
+/** The WCAG contrast ratio of two colours (1 to 21). */
+export const contrast = (a: string, b: string) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+/** A colour moved towards `toward` just far enough to read at `min`:1 on each background (WCAG AA: 4.5). */
+function readable(c: string, on: string[], toward: string, min = 4.5): string {
+  for (let t = 0; t <= 1.0001; t += 0.05) { const x = mix(c, toward, t); if (on.every(b => contrast(x, b) >= min)) return x }
+  return toward
+}
 
 /** All CSS variables for a set of base colours. */
 export function tokens(c: ThemeColors): Record<string, string> {
   const dark = isDark(c.bg)
-  const onAccent = luminance(c.accent) > 0.35 ? '#1a1410' : '#ffffff'
+  // text on the accent: black or white, whichever reads better (white on a light gold accent didn't)
+  const onAccent = contrast(c.accent, '#1a1410') >= contrast(c.accent, '#ffffff') ? '#1a1410' : '#ffffff'
+  const panel2 = mix(c.panel, c.ink, dark ? 0.05 : 0.06)
+  const grounds = [c.bg, c.panel, panel2]
+  // grey text and the status colours read at 4.5:1 on every background, in every theme (a saved one too)
+  const muted = readable(mix(c.ink, c.bg, dark ? 0.45 : 0.35), grounds, c.ink)
+  const status = (base: string) => readable(base, grounds, c.ink)
   return {
     '--bg': c.bg,
     '--panel': c.panel,
-    '--panel-2': mix(c.panel, c.ink, dark ? 0.05 : 0.06),
+    '--panel-2': panel2,
     '--ink': c.ink,
     '--ink-2': mix(c.ink, c.bg, 0.25),
-    '--muted': mix(c.ink, c.bg, 0.45),
+    '--muted': muted,
     '--line': mix(c.bg, c.ink, dark ? 0.16 : 0.13),
     '--accent': c.accent,
     '--accent-2': dark ? mix(c.accent, '#ffffff', 0.2) : mix(c.accent, c.bg, 0.22),
     '--on-accent': onAccent,
+    // what goes well, wrong, is news or asks for care: death saves, errors, temporary HP, warnings
+    '--good': status(dark ? '#5fbf6f' : '#2f7d3f'),
+    '--bad': status(dark ? '#ef6a5a' : '#b3261e'),
+    '--info': status(dark ? '#7aa7e6' : '#2f62b3'),
+    '--caution': status(dark ? '#e0a83a' : '#8a5a00'),
     '--link': c.link,
     // the campaign journal's pages (style.css .book)
     '--paper': c.paper,

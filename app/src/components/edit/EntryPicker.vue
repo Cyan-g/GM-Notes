@@ -118,7 +118,7 @@ function blur() { setTimeout(() => { editing.value = false; q.value = '' }, 150)
 <template>
   <div class="picker">
     <div v-if="!add && !editing" class="picker-current">
-      <button type="button" class="picker-value" @click="start">
+      <button type="button" class="picker-value" :title="current?.name" @click="start">
         <template v-if="current"><span class="icon"><EntryIcon :e="current" /></span>{{ current.name }}</template>
         <span v-else class="muted">{{ placeholder || 'Choose…' }}</span>
       </button>

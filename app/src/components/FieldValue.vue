@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TraitList from './TraitList.vue'
-import { classLabel } from '../classRules'
+import { classLabel, classTagName } from '../classRules'
 import { presetNames } from '../rules'
 import { presetStatsText } from '../items'
 import type { PresetStats } from '../model/types'
@@ -61,7 +61,7 @@ const stock = computed(() => {
   <template v-else-if="def.kind === 'presets'">{{ presetNames(value as string[]) }}</template>
   <template v-else-if="def.kind === 'presetStats'">{{ presetStatsText(value as Record<string, PresetStats>) }}</template>
   <template v-else-if="def.kind === 'list' && listed">
-    <span class="chips"><span v-for="(v, i) in (def.key === 'classes' ? [...(value as string[])].sort((a, b) => fieldLabel(def, a).localeCompare(fieldLabel(def, b))) : (value as string[]))" :key="i" class="chip" :class="{ tip: noteIn(state.db?.meta, listKeyOf(def), v) }" :data-tip="noteIn(state.db?.meta, listKeyOf(def), v)">{{ fieldLabel(def, v) }}</span></span>
+    <span class="chips"><span v-for="(v, i) in (def.key === 'classes' ? [...(value as string[])].sort((a, b) => fieldLabel(def, a).localeCompare(fieldLabel(def, b))) : (value as string[]))" :key="i" class="chip" :class="{ tip: noteIn(state.db?.meta, listKeyOf(def), v) }" :data-tip="noteIn(state.db?.meta, listKeyOf(def), v)"><template v-if="def.key === 'classes'">{{ classTagName(String(v)) }}</template><span v-else-if="String(fieldLabel(def, v)).includes('[[')" v-html="renderInline(fieldLabel(def, v))" /><template v-else>{{ fieldLabel(def, v) }}</template></span></span>
   </template>
   <template v-else-if="def.kind === 'list'">
     <span class="chips"><span v-for="(v, i) in (value as string[])" :key="i" class="chip" v-html="renderInline(String(v))" /></span>

@@ -14,7 +14,7 @@ import type { Entry, InventoryLine } from '../model/types'
 import { get, state } from '../store'
 import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag, untrainedText } from '../sheet'
 import { setInUse as rawSetInUse } from '../sheetData'
-import { editSheet, sheetOf } from '../sheetData'
+import { editSheet, lineKey, sheetOf } from '../sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../gear'
 import { GEAR_SLOTS, isTwoHanded, isVersatile, type GearSlot } from '../gearSlots'
 import ItemModal from './ItemModal.vue'
@@ -196,7 +196,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
             <span class="gslot-item">
               <button class="link-btn cs-item" @click="shown = g.x.i">{{ nameOf(g.x) }}</button>
               <span v-if="untrained(g.x)" class="cs-untrained" :title="untrainedText(g.x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
-              <span v-if="unfit(g.x)" class="cs-untrained tip" :data-tip="unfit(g.x)"><AppIcon ui="warning" /></span>
+              <span v-if="unfit(g.x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(g.x)"><AppIcon ui="warning" /></span>
               <button v-if="notAttuned(g.x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(g.x)" aria-label="Not attuned" @click="attuneNow(g.x)"><AppIcon ui="warning" /></button>
             </span>
             <span class="gslot-foot">
@@ -216,24 +216,24 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       <template v-if="otherGear.length || overflowed.length">
         <h4>Other gear</h4>
         <ul class="rel">
-          <li v-for="x in [...otherGear, ...overflowed]" :key="x.i" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
+          <li v-for="x in [...otherGear, ...overflowed]" :key="lineKey(x.l)" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
             <button class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
-            <span v-if="unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+            <span v-if="unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
             <button v-if="notAttuned(x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(x)" aria-label="Not attuned" @click="attuneNow(x)"><AppIcon ui="warning" /></button>
             <span class="role">{{ label(x) }}</span>
-            <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Unequip</button>
+            <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
           </li>
         </ul>
       </template>
     </template>
     <ul v-else-if="worn.length || wielded.length || other.length" class="rel">
-      <li v-for="x in [...worn, ...wielded, ...other]" :key="x.i" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
+      <li v-for="x in [...worn, ...wielded, ...other]" :key="lineKey(x.l)" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
         <button class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
         <span v-if="untrained(x)" class="cs-untrained" :title="untrainedText(x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
-        <span v-if="unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+        <span v-if="unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
             <button v-if="notAttuned(x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(x)" aria-label="Not attuned" @click="attuneNow(x)"><AppIcon ui="warning" /></button>
         <span class="role">{{ label(x) }}</span>
-        <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Unequip</button>
+        <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
       </li>
     </ul>
     <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
@@ -247,7 +247,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       <li v-for="(x, n) in slots" :key="n" :class="{ empty: !x, over: n >= ATTUNE_SLOTS }" :draggable="!ro && !!x" @dragstart="x && startDrag($event, pc, x.i, 'attuned')" @dragend="endDrag">
         <button v-if="x" class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
         <span v-else class="muted small">empty</span>
-        <span v-if="x && unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+        <span v-if="x && unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
         <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
         <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="equipToo(x.i)">Equip</button>
@@ -275,7 +275,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       <!-- the character's own copy: a name and a note of theirs -->
       <template #own>
         <div class="item-own small">
-          <label>Their name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="setOwn('label', $event)" /></label>
+          <label>Own name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="setOwn('label', $event)" /></label>
           <label>Note <input :value="shownLine.note ?? ''" placeholder="engraved, a gift from…" :disabled="ro" @change="setOwn('note', $event)" /></label>
         </div>
       </template>

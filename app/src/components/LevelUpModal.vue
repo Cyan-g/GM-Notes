@@ -8,7 +8,8 @@ import HitDieChoice from './HitDieChoice.vue'
 import { hpGain, hpMode } from '../hitPoints'
 import SkillGrid from './SkillGrid.vue'
 import { pickFrame } from '../skillFrames'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../model/types'
 import { classesOf, totalLevel } from '../model/classes'
 import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../classRules'
@@ -104,6 +105,8 @@ const prereqs = computed(() => {
 const allowAnyway = ref(false)
 const mcSkills = ref<string[]>([])
 const mcInstrument = ref('')
+// another class looked at: its multiclass picks, the DM's OK and the feat's scores start over
+watch(cls, () => { mcSkills.value = []; mcInstrument.value = ''; allowAnyway.value = false; choice.value = { picks: [] } })
 /** The new class's skills on the skill grid: only its list, its count; the picks show as they'll be. */
 const mcFrame = computed(() => {
   const from = rulesOf(cls.value)?.skills.from ?? []
@@ -242,11 +245,14 @@ function apply() {
   if (pending) phase.value = 'choices'
   else emit('close')
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => roll.value != null || !!sub.value || !!feat.value || mcSkills.value.length > 0 || !!mcInstrument.value || choice.value.picks.length > 0 || cls.value !== (main.value?.class ?? ''), ask: 'Close the level-up? The picks made here are lost.' })
 </script>
 
 <template>
-  <div class="modal-back" @mousedown.self="emit('close')" @keydown.esc="emit('close')">
-    <div class="modal levelup" role="dialog" aria-label="Level up">
+  <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" class="modal levelup" role="dialog" aria-label="Level up">
       <header class="modal-head">
         <h2>{{ phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}` }}</h2>
         <span class="spacer" />

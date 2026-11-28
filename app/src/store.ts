@@ -91,6 +91,8 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
     return true
   }
   if (upgrade(d)) touch()
+  // a current character that no longer exists (deleted, or made again under another id) is forgotten
+  if (d.meta.currentCharacter && d.entries[d.meta.currentCharacter]?.type !== 'pc') { delete d.meta.currentCharacter; touch() }
   state.problems = checkDatabase(d)
   return true
 }

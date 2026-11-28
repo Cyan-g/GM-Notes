@@ -3,7 +3,8 @@
 // after showing what would change. "Send now" writes to both and tells the players connected live. The DM can also
 // host whenever the world opens and have changes sent to the session as they're made (sync.ts).
 import TypeIcon from './TypeIcon.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { route } from '../router'
 import { SCHEMA } from '../model/schema'
 import { desktop } from '../storage/desktop'
@@ -30,9 +31,6 @@ async function prepare() {
 watch(open, v => { if (v) { done.value = ''; prepare() } }, { immediate: true })
 // it closes when the page changes, and on Escape wherever the focus is
 watch(() => route.current, () => { open.value = false })
-const onKey = (ev: KeyboardEvent) => { if (open.value && ev.key === 'Escape') open.value = false }
-window.addEventListener('keydown', onKey)
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 async function choose() { if (await desktop!.publish.pick()) await prepare() }
 
 async function startHosting() {
@@ -76,11 +74,14 @@ async function go() {
     await prepare()
   } catch (e) { error.value = (e as Error).message } finally { busy.value = '' }
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <div class="qs transfer publish">
+  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
+    <div ref="dlg" class="qs transfer publish">
       <h3>Share with players</h3>
       <p class="muted small">Sends what players may know to their GM Notes: live to the players at your table (same network), and/or into a shared folder (e.g. a Google Drive folder shared with them as <i>Viewer</i>). Nothing ever comes back.</p>
 

@@ -58,7 +58,8 @@ md.core.ruler.after('inline', 'tasks', st => {
     const n = env.taskN = (env.taskN ?? -1) + 1
     first.content = first.content.slice(m[0].length)
     const box = new st.Token('html_inline', '', 0)
-    box.content = `<input type="checkbox" class="task" data-task="${n}"${m[1] === ' ' ? '' : ' checked'}${env.tasks ? '' : ' disabled'}>`
+    const said = String(first.content ?? '').trim().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+    box.content = `<input type="checkbox" class="task" data-task="${n}" aria-label="${said || 'Done'}"${m[1] === ' ' ? '' : ' checked'}${env.tasks ? '' : ' disabled'}>`
     t.children!.unshift(box)
     toks[i - 2].attrJoin('class', 'task-item')
     if (m[1] !== ' ') toks[i - 2].attrJoin('class', 'done')

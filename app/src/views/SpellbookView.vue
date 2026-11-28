@@ -477,6 +477,7 @@ const full = computed(() => preparedLimit.value != null && preparedCount.value >
       </div>
     </header>
 
+    <p v-if="!owner && playerMode" class="warn-note small">No character is yours here yet: open your character's page and press ☆ Make current, and its spellbook opens here.</p>
     <!-- a character with no casting class and no slots: only what species and features give (below) -->
     <div v-if="!noCasting" class="sbk-top">
       <section class="card sbk-stats">

@@ -30,14 +30,16 @@ const grid = ref<HTMLDivElement>()
 
 /** The entry whose page is open. */
 const page = computed<Entry | undefined>(() => (route.current.name === 'entry' ? get(route.current.id) : undefined))
-const pageType = computed<EntryType | undefined>(() => (route.current.name === 'list' ? route.current.type : page.value?.type))
+/** The type it starts on: a list's own type, a place inside the place whose page is open; else an NPC (never the last
+ * type used, which turned a quick goblin into a campaign). */
+const pageType = computed<EntryType | undefined>(() => (route.current.name === 'list' ? route.current.type : page.value?.type === 'place' ? 'place' : undefined))
 
 watch(open, async v => {
   if (!v) return
   name.value = props.type === 'session' && props.fields?.number != null ? `Session ${props.fields.number}` : ''
   inPlace.value = true
   const want = props.type ?? pageType.value
-  if (want && types.value.includes(want)) type.value = want
+  type.value = want && types.value.includes(want) ? want : 'npc'
   if (!types.value.includes(type.value)) type.value = types.value[0]
   await nextTick()
   input.value?.focus()

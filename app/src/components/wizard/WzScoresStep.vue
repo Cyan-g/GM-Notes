@@ -73,7 +73,7 @@ const outOfRange = computed(() => (d.value.method === 'typed' ? ABILITY_KEYS.fil
 /** The scores the + buttons start from: the base ones for the background's or species' bonus. */
 const baseScores = computed(() => Object.fromEntries(ABILITY_KEYS.map(a => [a, d.value.base[a] ?? 10])) as Record<(typeof ABILITY_KEYS)[number], number>)
 // ---- guidance ----
-const { sheet, prof, hp, spell, casting, primary } = useDraftSheet()
+const { sheet, prof, hp, spell, casting, primary, lacks } = useDraftSheet()
 /** The class's main scores, in words. */
 const priorities = computed(() => {
   const p = primary.value.list
@@ -125,7 +125,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     <p v-if="priorities" class="wz-priority"><Ico n="star" /> {{ priorities }} Then <b>Constitution</b> (hit points, concentration) and <b>Dexterity</b> (AC, initiative) help every class.</p>
   </div>
   <!-- the scores as the sheet will have them, with what each does (points still being placed count already) -->
-  <ScoreTable :s="sheet" :prof="prof" :level="d.level" :pending="pending" :primary="primary.list" :hp="hp" :die="dieOfDraft(d)" :casting="casting" :spell="spell">
+  <ScoreTable :s="sheet" :prof="prof" :level="d.level" :no-skills="lacks.skills" :plain-saves="lacks.saves" :pending="pending" :primary="primary.list" :hp="hp" :die="dieOfDraft(d)" :casting="casting" :spell="spell">
     <template #head><th>Base</th><th :class="{ 'wz-todo': bonusLeft }">Bonus<span v-if="bonusLeft" class="wz-left wz-th-left">{{ spread.points.value - spread.spent.value }} left</span></th><th v-if="featLevels(d).length">Feats</th></template>
     <template #cols="{ a }">
         <td>

@@ -4,7 +4,7 @@ import { profFor, rule } from '../rules'
 import { computed } from 'vue'
 import { draftPc, draftRules, draftSheet, hpOf, ownedSpells, rules, wizard } from '../wizard'
 import { ABILITY_KEYS, SKILLS, mod, type Ability } from '../model/dnd'
-import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, spellStats } from '../sheet'
+import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, speedWhy, spellStats } from '../sheet'
 import { castingOf, multiclassOf } from '../classRules'
 import { get } from '../store'
 
@@ -26,6 +26,8 @@ export function useDraftSheet() {
   const ac = computed(() => armorClass(sheet.value).ac)
   const init = computed(() => initiative(sheet.value))
   const speed = computed(() => speedOf(sheet.value) ?? '30 ft')
+  /** Why it differs from the species' speed (armor too heavy for the STR, a load). */
+  const speedNote = computed(() => speedWhy(sheet.value).join(', '))
   const passive = computed(() => passivePerception(sheet.value, prof.value))
   /** The class's spellcasting ability, and the attack and DC it gives. */
   const casting = computed<Ability | undefined>(() => (d.value.cls ? castingOf(d.value.cls) : undefined))
@@ -42,5 +44,5 @@ export function useDraftSheet() {
     }
   })
   const r = computed(() => rules(d.value))
-  return { d, r, sheet, pc, prof, abilities, skills, hp, ac, init, speed, passive, casting, spell, primary, spells, lacks }
+  return { d, r, sheet, pc, prof, abilities, skills, hp, ac, init, speed, speedNote, passive, casting, spell, primary, spells, lacks }
 }

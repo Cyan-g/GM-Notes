@@ -521,3 +521,4 @@ select option, select optgroup { background: var(--panel); color: var(--ink); }
 .cc-legendary { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; margin-top: .4rem; color: var(--accent-text); }
 .cf-start .cf-row { flex-wrap: wrap; gap: .5rem; align-items: center; }
 .cf-srd-input { flex: 1; min-width: 14rem; }
+.wz-speed-why { display: block; font-size: var(--fs-small); line-height: 1.3; }

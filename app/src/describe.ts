@@ -71,4 +71,7 @@ export function excerpt(e: Entry, max = 260): string {
 }
 const cut = (s: string, max: number) => (s.length > max ? s.slice(0, max).replace(/\s+\S*$/, '') + '…' : s)
 
-export const typeLabel = (e: Entry) => TYPES[e.type].label
+/** Another player's character, as a player sees it: the DM shares it as an NPC with its campaigns and player
+ * (partySync.ts partyNpc), but it's a player character, not an NPC. */
+export const isPartyMember = (e: Entry) => e.type === 'npc' && (!!(e.fields as Record<string, unknown>).playedBy || !!((e.fields as Record<string, unknown>).partyOf as unknown[] | undefined)?.length)
+export const typeLabel = (e: Entry) => (isPartyMember(e) ? 'Player character' : TYPES[e.type].label)

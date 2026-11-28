@@ -9,6 +9,7 @@ import type { CharacterSheet } from '../model/types'
 import { ABILITY_KEYS, ABILITY_NAME, SKILLS, mod, signed, type Ability } from '../model/dnd'
 import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel } from '../sheet'
 import { own, ownerOf } from '../sheetData'
+import { rule } from '../rules'
 
 const props = defineProps<{
   s: CharacterSheet; prof: number; level: number
@@ -22,7 +23,13 @@ const props = defineProps<{
   casting?: Ability; spell?: { dc: number; attack: number }
   /** Abilities this table can't change: grey (a feat that raises only some). */
   dim?: (a: Ability) => boolean
+  /** Rules without skills, and with saves as the plain modifier (Shadowdark): the creator's draft says (useDraftSheet
+   * lacks); a character's own rules otherwise. */
+  noSkills?: boolean; plainSaves?: boolean
 }>()
+const owner = computed(() => ownerOf(props.s))
+const skillless = computed(() => props.noSkills ?? (!!owner.value && rule('skills', owner.value) === 'none'))
+const plain = computed(() => props.plainSaves ?? (!!owner.value && rule('saves', owner.value) === 'plain'))
 const pend = (a: Ability) => props.pending?.(a) ?? 0
 /** The sheet with the pending points added, still the character's (skills and the rest its features give count). */
 const preview = computed<CharacterSheet>(() => {
@@ -40,11 +47,11 @@ function feeds(a: Ability): string[] {
   if (a === 'str') out.push('melee weapon attacks and damage', 'carrying capacity')
   if (a === 'dex') out.push(`AC ${ac.value}`, `Initiative ${signed(initiative(preview.value))}`, 'ranged and finesse weapon attacks')
   if (a === 'con' && props.hp != null) out.push(`HP ${Math.max(1, props.hp + modUp('con') * props.level)}${props.die ? ` (the ${props.die} + CON each level)` : ''}`, 'concentration saves')
-  if (a === 'wis') out.push(`Passive Perception ${passivePerception(preview.value, props.prof)}`)
+  if (a === 'wis' && !skillless.value) out.push(`Passive Perception ${passivePerception(preview.value, props.prof)}`)
   if (props.casting === a && props.spell) out.push(`Spell save DC ${props.spell.dc + modUp(a)}`, `Spell attack ${signed(props.spell.attack + modUp(a))}`)
   return out
 }
-const skillsOf = (a: Ability) => SKILLS.filter(x => x.ability === a).map(x => ({ name: x.name, on: skillLevel(preview.value, x.name) > 0, bonus: skillBonus(preview.value, x.name, props.prof) }))
+const skillsOf = (a: Ability) => skillless.value ? [] : SKILLS.filter(x => x.ability === a).map(x => ({ name: x.name, on: skillLevel(preview.value, x.name) > 0, bonus: skillBonus(preview.value, x.name, props.prof) }))
 </script>
 
 <template>
@@ -57,7 +64,7 @@ const skillsOf = (a: Ability) => SKILLS.filter(x => x.ability === a).map(x => ({
         <td><b v-flash="now(a)" :class="{ 'st-up': pend(a) > 0 }">{{ now(a) }}</b></td>
         <td>{{ signed(mod(now(a))) }}</td>
         <td class="wz-does">
-          <span class="wz-does-save" :class="{ on: s.saves.includes(a) }">Save {{ signed(saveBonus(preview, a, prof)) }}<template v-if="s.saves.includes(a)"> (proficient)</template></span>
+          <span class="wz-does-save" :class="{ on: !plain && s.saves.includes(a) }">{{ plain ? 'Check' : 'Save' }} {{ signed(plain ? mod(now(a)) : saveBonus(preview, a, prof)) }}<template v-if="!plain && s.saves.includes(a)"> (proficient)</template></span>
           <span v-for="x in skillsOf(a)" :key="x.name" class="wz-does-skill" :class="{ on: x.on }">{{ x.name }} {{ signed(x.bonus) }}</span>
           <span v-for="f in feeds(a)" :key="f" class="wz-does-feed">{{ f }}</span>
         </td>

@@ -6,7 +6,6 @@
 import { ask } from '../ask'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../model/types'
-import { TYPES } from '../model/schema'
 import { playerMode, state } from '../store'
 import { printable } from '../cards'
 import { fromPlayer, isShared, sharedBy } from '../sync'
@@ -18,7 +17,7 @@ import { go, hrefEntry, route } from '../router'
 import { printCards, ui } from '../ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../edit'
 import { canExport } from '../transfer'
-import { describe } from '../describe'
+import { describe, typeLabel } from '../describe'
 import { statusText } from '../npc'
 import { factsOf } from '../entryFacts'
 import { isPlayable } from '../species'
@@ -35,7 +34,6 @@ import DmOnlyBadge from './DmOnlyBadge.vue'
 import { focusText } from '../items'
 
 const props = defineProps<{ e: Entry }>()
-const def = computed(() => TYPES[props.e.type])
 /** Shared by the DM's world this one follows, or sent by a player: read-only here. */
 const shared = computed(() => isShared(props.e))
 const by = computed(() => sharedBy(props.e))
@@ -121,7 +119,7 @@ watch(() => route.current, () => { menu.value = false })
     <div class="title-line">
       <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
       <div class="sub">
-        <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || def.label }}</span>
+        <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || typeLabel(e) }}</span>
         <!-- A rules entry's presets (it's offered to characters of those only) -->
         <a v-if="e.type !== 'pc' && e.fields.presets?.length" class="badge" href="#/rules" title="Offered only to characters of these rule presets">{{ presetNames(e.fields.presets) }}</a>
         <!-- A character's rule preset (fixed when it was made), once the world has more than one -->

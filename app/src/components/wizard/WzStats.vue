@@ -9,7 +9,7 @@ import { get } from '../../store'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 defineProps<{ strip?: boolean }>()
-const { d, prof, abilities, skills, hp, ac, init, speed, passive, spell, casting, spells, lacks } = useDraftSheet()
+const { d, prof, abilities, skills, hp, ac, init, speed, speedNote, passive, spell, casting, spells, lacks } = useDraftSheet()
 const proficient = computed(() => skills.value.filter(x => x.level > 0))
 const open = ref(false)
 const title = computed(() => [get(d.value.race)?.name, d.value.cls ? `${className(d.value.cls)} ${d.value.level}` : '', get(d.value.background)?.name].filter(Boolean).join(' · '))
@@ -38,7 +38,7 @@ const anySpells = computed(() => spells.value.cantrips.length + spells.value.pre
     <dl class="wz-stats-nums">
       <div><dt>HP</dt><dd>{{ hp ?? '—' }}</dd></div>
       <div><dt>AC</dt><dd>{{ ac }}</dd></div>
-      <div><dt>Speed</dt><dd>{{ speed }}</dd></div>
+      <div><dt>Speed</dt><dd>{{ speed }}<small v-if="speedNote" class="muted wz-speed-why">{{ speedNote }}</small></dd></div>
       <div><dt>Initiative</dt><dd>{{ signed(init) }}</dd></div>
       <div v-if="!lacks.prof"><dt>Proficiency</dt><dd>{{ signed(prof) }}</dd></div>
       <div v-if="!lacks.skills"><dt>Passive Perc.</dt><dd>{{ passive }}</dd></div>

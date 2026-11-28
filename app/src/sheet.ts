@@ -187,6 +187,15 @@ export function speedOf(s: CharacterSheet): string | undefined {
   if (!t.speedZero && !add && !t.speedHalf) return base != null ? `${base} ft` : undefined
   return `${changedSpeed(base ?? 30, t)} ft`
 }
+/** Why the speed isn't the species' own: "Chain Mail (needs STR 13) −10 ft", "Encumbered −10 ft" (the creator's summary
+ * says it beside the number). */
+export function speedWhy(s: CharacterSheet): string[] {
+  const t = gearTotals(s)
+  const out = t.speed.filter(x => x.n).map(x => `${x.label} ${x.n > 0 ? '+' : '−'}${Math.abs(x.n)} ft`)
+  if (t.speedHalf) out.push('halved')
+  if (t.speedZero) out.push('a condition stops them')
+  return out
+}
 /** What a character has now, for a choice's options (species.ts choiceOffer). */
 export function haveNow(s: CharacterSheet): HaveNow {
   const p = profsOf(s)

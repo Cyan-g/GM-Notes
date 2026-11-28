@@ -26,3 +26,7 @@ export function useParts<K extends string>(keys: MaybeRefOrGetter<readonly K[]>,
   }
   return { shown, addable, open, close }
 }
+
+/** When a part was last added with its "+ X" button (AddPartsBar): the part's row that appears right after takes the
+ * cursor (PartRow), so typing goes into it, not into the text box that had it before. */
+export const partAdded = { at: 0 }

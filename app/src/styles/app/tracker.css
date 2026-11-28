@@ -390,3 +390,5 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
   color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: var(--r-md); }
 .down-row:hover { color: var(--ink); border-style: solid; }
 .down-row.current { border-color: var(--accent); color: var(--ink); }
+/* removing a fighter: a little away from ⇄ (switch side), so one isn't hit for the other */
+.cc-remove { margin-left: .35rem; }

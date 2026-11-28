@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// A list of short texts as removable chips. Enter or comma adds one.
+// A list of short texts as removable chips. Enter, comma or a picked suggestion adds one; leaving the field keeps
+// what's typed in it as it is (it became a chip by itself: "s" as a trait), with a hint that Enter adds it.
 import SuggestInput from '../SuggestInput.vue'
 import { ref } from 'vue'
 
@@ -15,6 +16,9 @@ function add() {
   emit('update:modelValue', list)
   q.value = ''
 }
+/** A suggestion picked with the mouse adds it (SuggestInput sends its own change event); the browser's change on
+ * leaving the field doesn't. */
+function picked(ev: Event) { if (!ev.isTrusted) add() }
 function remove(i: number) {
   const list = [...(props.modelValue ?? [])]
   list.splice(i, 1)
@@ -29,6 +33,7 @@ function key(ev: KeyboardEvent) {
 <template>
   <div class="list-input">
     <span v-for="(v, i) in modelValue ?? []" :key="v + i" class="chip">{{ v }}<button type="button" class="x" :title="`Remove ${v}`" :aria-label="`Remove ${v}`" @click="remove(i)"><Ico n="close" /></button></span>
-    <SuggestInput v-model="q" :options="(options ?? []).filter(o => !(modelValue ?? []).includes(o))" :placeholder="placeholder || 'Add…'" @keydown="key" @blur="add" />
+    <SuggestInput v-model="q" :options="(options ?? []).filter(o => !(modelValue ?? []).includes(o))" :placeholder="placeholder || 'Add…'" @keydown="key" @change="picked" />
+    <span v-if="q.trim()" class="muted small list-pending">Enter adds it</span>
   </div>
 </template>

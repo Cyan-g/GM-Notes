@@ -14,10 +14,14 @@ const md = new MarkdownIt({ html: true, linkify: true, breaks: true })
 md.inline.ruler.before('link', 'wikilink', (state, silent) => {
   const src = state.src, pos = state.pos
   if (src.charCodeAt(pos) !== 0x5b || src.charCodeAt(pos + 1) !== 0x5b) return false
-  const end = src.indexOf(']]', pos + 2)
+  let end = src.indexOf(']]', pos + 2)
   if (end < 0) return false
+  // a link inside a link ([[polaris|[[Polaris|the raven queen]]]], once made by linking mentions): one link, with the
+  // inner link's words
+  const nested = (src.slice(pos + 2, end).match(/\[\[/g) ?? []).length
+  for (let i = 0; i < nested; i++) { const next = src.indexOf(']]', end + 2); if (next < 0) break; end = next }
   if (!silent) {
-    const inner = src.slice(pos + 2, end)
+    const inner = src.slice(pos + 2, end).replace(/\[\[[^\]|]*\\?\|/g, '').replace(/\[\[|\]\]/g, '')
     const [id, ...rest] = inner.split(/\\?\|/)
     // an id (as the [[ autocomplete writes it), else a name typed by hand
     const found = get(id.trim()) ?? entryByName(id)

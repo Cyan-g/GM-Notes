@@ -11,7 +11,7 @@ import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../s
 import { MASTERY_OF } from '../../model/schema'
 import { SKILLS } from '../../model/dnd'
 import { ABILITY_SHORT, mod, signed } from '../../model/dnd'
-import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf } from '../../sheet'
+import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf, speedWhy } from '../../sheet'
 import { get, listOptions, playerMode } from '../../store'
 import { go, hrefEntry } from '../../router'
 import { useDraft } from '../../composables/useDraft'
@@ -67,7 +67,7 @@ async function create() {
   <!-- the scores, saves and skills as the sheet will show them -->
   <SkillGrid :s="draftNow.sheet.value" :prof="draftNow.prof.value" :no-skills="draftNow.lacks.value.skills" :no-saves="draftNow.lacks.value.saves" class="wz-sum-cards" />
   <p class="small"><b>HP</b> {{ hpOf(d) }} <span class="muted">({{ hpHow }})</span> <template v-if="!oneRest(draftRules(d))"> · <b>Hit dice</b> {{ d.level }}{{ dieOfDraft(d) }}</template><template v-if="!draftNow.lacks.value.saves"> · <b>Saves</b> {{ (r ? r.saves : d.ownSaves).map(a => ABILITY_SHORT[a]).join(', ') || '—' }}</template><template v-if="d.alignment"> · <b>Alignment</b> {{ d.alignment }}</template></p>
-  <p class="small"><b>AC</b> {{ armorClass(preview).ac }} · <b>Speed</b> {{ speedOf(preview) ?? '30 ft' }} · <b>Initiative</b> {{ signed(initiative(preview)) }}<template v-if="!draftNow.lacks.value.skills"> · <b>Passive Perception</b> {{ passivePerception(preview, prof) }}</template></p>
+  <p class="small"><b>AC</b> {{ armorClass(preview).ac }} · <b>Speed</b> {{ speedOf(preview) ?? '30 ft' }}<template v-if="speedWhy(preview).length"> ({{ speedWhy(preview).join(', ') }})</template> · <b>Initiative</b> {{ signed(initiative(preview)) }}<template v-if="!draftNow.lacks.value.skills"> · <b>Passive Perception</b> {{ passivePerception(preview, prof) }}</template></p>
   <p v-if="!draftNow.lacks.value.skills" class="small"><b>Skills</b> {{ [...d.skills, ...grantedSkills.keys()].sort().join(', ') || '—' }}<template v-if="expertise"> · <b>Expertise</b> {{ expertise }}</template></p>
   <p class="small"><b>Languages</b> {{ languages || '—' }}<template v-if="tools"> · <b>Tools</b> {{ tools }}</template></p>
   <p class="small"><b>{{ term('feat', draftRules(d), 'Plural') }}</b> {{ [get(originOf(d))?.name, ...choiceFeats, ...d.feats.filter(f => featLevels(d).some(x => x.level === f.level)).map(f => get(f.feat)?.name)].filter(Boolean).join(', ') || '—' }}<template v-if="masteries"> · <b>Weapon mastery</b> {{ masteries }}</template></p>

@@ -9,9 +9,9 @@ import { sheetOf, sheetToEdit } from './sheetData'
 import { changed } from './edit'
 import { fromPlayer, isShared } from './sync'
 import { activePreset, presetFor, presets, profFor, rule, type RulePreset } from './rules'
+import { noteUndo } from './undoNote'
 import { membersOf } from './sessions'
 import { deathSaveFromDamage, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from './conditions'
-import { noteUndo } from './undoNote'
 import { conditionName } from './conditionList'
 
 export function tracker(): Tracker {
@@ -201,11 +201,22 @@ export function removeCombatant(id: string) {
   const t = tracker()
   const i = t.combatants.findIndex(c => c.id === id)
   if (i < 0) return
-  t.combatants.splice(i, 1)
+  const [gone] = t.combatants.splice(i, 1)
+  const turnBefore = t.turn
   if (i < t.turn) t.turn--
   if (t.turn >= t.combatants.length) t.turn = t.combatants.length ? 0 : -1
   touch()
+  // a stray click at the table: back in its place, with its turn, for a few seconds
+  noteUndo(`${gone.name} left the fight.`, () => {
+    const now = tracker()
+    if (now.combatants.some(c => c.id === gone.id)) return
+    now.combatants.splice(Math.min(i, now.combatants.length), 0, gone)
+    now.turn = turnBefore
+    touch()
+  })
 }
+/** Whether a morale check is a thing in this fight (Shadowdark's rules; switching to 5e hides the notes). */
+export const moraleOn = () => rule('morale', fightPreset()) === 'on'
 
 /**
  * Roll for everyone without an initiative (monsters by default; players usually say their own), as the Ruleset says:

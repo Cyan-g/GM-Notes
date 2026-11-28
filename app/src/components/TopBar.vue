@@ -19,7 +19,6 @@ function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.valu
 onMounted(() => document.addEventListener('pointerdown', brandOutside))
 onUnmounted(() => document.removeEventListener('pointerdown', brandOutside))
 watch(() => route.current, () => { worldsOpen.value = false })
-const settingsMenu = ref<InstanceType<typeof SettingsMenu> | null>(null)
 
 defineEmits<{ search: [] }>()
 

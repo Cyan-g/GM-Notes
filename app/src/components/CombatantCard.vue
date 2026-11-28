@@ -13,7 +13,7 @@ import { signed } from '../model/dnd'
 import { conditionIdsFor, conditionName, conditionText } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
-import { applyHp, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../tracker'
+import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../tracker'
 import { shortStatsOf } from '../encounter'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
@@ -36,7 +36,10 @@ function endMax(raw: string) { if (!editMax.value) return; editMax.value = false
 function hp(op: '-' | '+' | 't' | '') {
   const v = amount.value.trim()
   if (!v) return
-  if (applyHp(c.value, /^[+\-=tT]/.test(v) || !op ? v : op + v)) amount.value = ''
+  const input = /^[+\-=tT]/.test(v) || !op ? v : op + v
+  // healing the dead: only on the DM's yes (a revivify)
+  if (healsTheDead(c.value, input) && !confirm(`${c.value.name} is dead (three failed death saves). Heal them anyway?`)) return
+  if (applyHp(c.value, input, true)) amount.value = ''
 }
 const sheetNote = computed(() => (st.value.acFromSheet ? `From ${c.value.name}'s character sheet` : ''))
 

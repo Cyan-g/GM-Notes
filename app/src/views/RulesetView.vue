@@ -5,7 +5,6 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
-import { changed as saved } from '../edit'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
@@ -17,7 +16,7 @@ import { buildExport, download, planPresetExport } from '../transfer'
 import { withProgress } from '../progress'
 import { pickImport } from '../ui'
 import {
-  RULES, activePreset, addPreset, cannotDelete, changedFromDefault, charactersOn, deletePreset, editPreset, editedPreset, presets, renamePreset,
+  RULES, activePreset, addPreset, cannotDelete, presetRefs, changedFromDefault, charactersOn, deletePreset, editPreset, editedPreset, presets, renamePreset,
   rule, setActivePreset, setRule, type RuleDef,
 } from '../rules'
 
@@ -56,12 +55,8 @@ function startNaming(kind: 'new' | 'rename') {
 function saveName() {
   const n = nameText.value.trim()
   if (n && naming.value === 'new') {
-    const from = p.value, copy = addPreset(n)
-    // the entries tagged with the preset it copies: offered to the copy too, on request
-    const theirs = Object.values(state.db?.entries ?? {}).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(from.id))
-    if (theirs.length && confirm(`“${from.name}” has ${theirs.length} entr${theirs.length === 1 ? 'y' : 'ies'} tagged for it (classes, spells…). Offer ${theirs.length === 1 ? 'it' : 'them'} to characters of “${copy.name}” too?`)) {
-      for (const e of theirs) { e.fields.presets = [...e.fields.presets!, copy.id]; saved(e) }
-    }
+    // a copy: the entries tagged for the preset, items' numbers and short blocks come along (rules.ts addPreset)
+    addPreset(n)
   } else if (n) renamePreset(p.value.id, n)
   naming.value = null
 }
@@ -77,7 +72,9 @@ async function exportPreset() {
 }
 function remove() {
   if (whyNot.value) return
-  if (confirm(`Remove the preset “${p.value.name}”? Its settings are lost; no character plays by it.`)) deletePreset(p.value.id)
+  const r = presetRefs(p.value.id)
+  const also = [r.tagged ? `${r.tagged} entr${r.tagged === 1 ? 'y is' : 'ies are'} tagged for it (an entry tagged only for it is then for every preset)` : '', r.blocks ? `${r.blocks} entr${r.blocks === 1 ? 'y holds' : 'ies hold'} numbers or a stat block for it (removed)` : ''].filter(Boolean)
+  if (confirm(`Remove the preset “${p.value.name}”? Its settings are lost; no character plays by it.${also.length ? `\n\n${also.join('; ')}.` : ''}`)) deletePreset(p.value.id)
 }
 /** A typed number, kept in the rule's range; 0 counts (Attunement slots: 0), an empty or unreadable box is the standard. */
 function setNumber(r: { id: string; default: string; number?: { min: number; max: number } }, typed: string) {

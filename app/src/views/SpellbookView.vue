@@ -6,16 +6,17 @@ import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { optionLabel } from '../store'
 import type { Entry, Id, ItemSpell, Spellbook } from '../model/types'
-import { db, get, playerMode, touch } from '../store'
-import { activeSpellbook, currentPc, levelOf as charLevel, longRest, restSummary, score, shortRest as sheetShortRest, spellDamageAdd, spellStats } from '../sheet'
+import { get, playerMode, touch } from '../store'
+import { activeSpellbook, currentPc, levelOf as charLevel, score, spellDamageAdd, spellStats } from '../sheet'
+import { longRest, restSummary, shortRest as sheetShortRest } from '../rest'
 import ShortRestModal from '../components/ShortRestModal.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { editSheet, sheetOf, sheetOrBlank } from '../sheetData'
 import { ORD, mod, signed, spellLevel, type Ability } from '../model/dnd'
 import { activeEffectsOf, isActive, rollsLine, toggleActive } from '../spells'
 import { endConcentration, startConcentration } from '../conditions'
-import { addRolledCharges, castFromItem, focusesCarried, grantedSpells, materialCosts, restItems, unuse, type FocusType, type GrantedSpell, type RegainRoll } from '../items'
-import { classSpellList, classSpellsFrom, restSpecies, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
+import { addRolledCharges, castFromItem, focusesCarried, grantedSpells, materialCosts, unuse, type FocusType, type GrantedSpell, type RegainRoll } from '../items'
+import { classSpellList, classSpellsFrom, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
 import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
 import { oneRest, restLengths, restText, usesTiers } from '../rules'
@@ -202,7 +203,6 @@ const castItem = (g: GrantedSpell) => {
 }
 const giveBack = (g: GrantedSpell) => { if (owner.value) editSheet(owner.value, s => unuse(s, g)) }
 const shortRest = () => restAs('short')
-const hasShort = computed(() => granted.value.some(g => g.spell.how === 'short') || innate.value.some(x => x.spell.how === 'short') || rows.value.some(r => r.kind === 'pact'))
 
 // ---- known / prepared ----
 function learn(id: Id) { if (!book.value.known.includes(id)) { book.value.known.push(id); touch() } }

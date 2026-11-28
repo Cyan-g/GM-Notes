@@ -9,8 +9,9 @@ import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { optionLabel } from '../store'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
-import { formatMoney, get, playerMode, state } from '../store'
-import { canAttune, canEquip, draggedLine, dragged, endDrag, startDrag } from '../sheet'
+import { get, playerMode } from '../store'
+import { formatMoney } from '../rules'
+import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../drag'
 import { addToInventory, editSheet, lineKey, sheetOrBlank } from '../sheetData'
 import { fromTreasury, moveLine, newLineId, toTreasury, unequip, wornFree } from '../gear'
 import EntryPicker from './edit/EntryPicker.vue'
@@ -136,7 +137,8 @@ function onDrop(ev: DragEvent) {
   if (!droppable.value) return
   ev.preventDefault()
   // back in the bag: no longer worn, wielded or attuned; or out of the treasury
-  const i = dragged.i, from = dragged.from
+  const i = draggedIndex(props.pc), from = dragged.from
+  if (i < 0) return
   edit(x => { if (from === 'treasury') fromTreasury(x, i); else unequip(x, i, true) })
   endDrag()
 }

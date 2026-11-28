@@ -51,7 +51,8 @@ export const spellLevel = (e: Entry, none = 0) => (e.fields.level === 'Cantrip' 
 
 // ---- dice ----
 /** A die's size ("d8" → 8); 0 when it names none. */
-export const dieSize = (die: string) => Number(die.replace(/\D/g, '')) || 0
+/** A die's size: "d8" → 8, "1d10" → 10 (not 110), "6" → 6. */
+export const dieSize = (die: string) => Number(/d(\d+)/i.exec(die)?.[1] ?? die.replace(/\D/g, '')) || 0
 /** The average of dice ("3d6" → 10, "2d6 + 3" → 10). */
 export function diceAverage(dice: string): number {
   return dice.replace(/\s/g, '').split('+').reduce((n, part) => {

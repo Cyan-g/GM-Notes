@@ -5,6 +5,7 @@
 // and weapons are dropdowns right here. A count says how many are picked. Used on the Edit page and in the wizard.
 // Weapons to master show their mastery in the dropdown, and what it does (the Lists page's note) on hover: over an
 // option in the open list, and over the dropdown for the weapon picked.
+import { stripSource } from '../model/text'
 import Dropdown from './Dropdown.vue'
 import { computed, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -98,7 +99,7 @@ const filter = ref('')
 interface Row { id: string; label: string; text: string; needs?: number; needOption?: string; prereq?: string; option?: TraitOption }
 const rows = computed<Row[]>(() => options.value.map(o => {
   const option = c.value.kind === 'option' ? c.value.options?.find(x => x.id === o.id) : undefined
-  let text = String(option ? option.text ?? '' : get(o.id)?.fields.summary ?? '').replace(/\s*\*?Source: System Reference Document[^*]*\*?\s*$/i, '').trim()
+  let text = stripSource(option ? option.text ?? '' : get(o.id)?.fields.summary ?? '')
   const m = text.match(/^\*Prerequisite:\s*([^*]+)\*\s*/i)
   if (m) text = text.slice(m[0].length)
   // what it needs: its fields (Needs on the class's Edit page), else the level its prerequisite line names

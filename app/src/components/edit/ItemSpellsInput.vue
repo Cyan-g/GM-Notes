@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The spells an item lets its user cast (items.ts), as a table: the spell, how it's cast, what it costs in charges,
 // the level it's cast at (blank: its own), and the item's own save DC and attack bonus (blank: the caster's).
+import { newPartId } from '../../model/traits'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { ItemSpell } from '../../model/types'
@@ -24,7 +25,7 @@ function put(i: number, patch: Partial<ItemSpell>) {
   if (l[i].attack == null) delete l[i].attack
   model.value = l
 }
-const add = (spell: string) => (model.value = [...list.value, { spell, how: 'long' }])
+const add = (spell: string) => (model.value = [...list.value, { id: newPartId('s', list.value.map(x => x.id)), spell, how: 'long' }])
 const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model.value = l.length ? l : undefined }
 const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
 /** A number that may be 0 or negative (an attack bonus); blank: none. */

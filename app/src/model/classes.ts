@@ -4,7 +4,6 @@
 // class entry's "Built-in rules" picks.
 import type { ClassLine, Database, Entry } from './types'
 import { optionsIn, type ListOption } from './lists'
-import { TYPES } from './schema'
 import { CLASS_SVG } from '../icons/classes'
 
 /** The hit die each standard class brings. Another class picks its own (d8 until it does). */
@@ -55,7 +54,6 @@ export function classIcon(e: Entry, classOf: (id: string) => Entry | undefined):
   const svg = c && typeof c.fields.srd === 'string' ? CLASS_SVG[c.fields.srd] : undefined
   return svg ? { body: svg.body, label: c!.name } : undefined
 }
-
 
 /**
  * Class lines from the old free text ("Warlock/Fighter", "Druid and Cleric"): each name as the class list's option

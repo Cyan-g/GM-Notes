@@ -8,11 +8,13 @@ import './styles/runecarved.css'
 import './styles/wax.css'
 import './fonts/fonts.css'
 import { startTheme } from './theme'
+import { startConditionSync } from './conditions'
 import { startDeviceSync } from './devicesync/devices'
 import { startSelectSizing } from './styles/selects'
 import { vFlash } from './flash'
 
 startTheme()
+startConditionSync()
 startDeviceSync()
 startSelectSizing()
 

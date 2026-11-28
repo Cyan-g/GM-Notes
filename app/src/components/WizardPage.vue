@@ -2,12 +2,13 @@
 // The full page of what's picked in the character wizard, under the choices: a class's or species' lore text and
 // its facts (the class table, the species' size and speed) and features or traits, as on its own page. Each part
 // folds; what's folded stays folded on the next class (remembered on this computer).
+import { formatMoney } from '../rules'
 import { pickOrigin } from '../wizard'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
 import { classLabel } from '../classRules'
 import { traitsOf } from '../model/traits'
-import { formatMoney, get } from '../store'
+import { get } from '../store'
 import { abilityBonusText } from '../abilityBonus'
 import MarkdownView from './MarkdownView.vue'
 import ClassOverview from './ClassOverview.vue'

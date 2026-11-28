@@ -3,17 +3,17 @@
 import type { CharacterSheet, Entry } from './model/types'
 import { ABILITY_KEYS, type Ability } from './model/dnd'
 import { entries, get } from './store'
-import { backgroundOf, featGivesSave, featOfFeature, speciesTraits } from './species'
+import { featGivesSave, featOfFeature, originFeatOf, speciesTraits } from './species'
 import { castingAbility } from './sheet'
 import { unmet } from './requirements'
 import { featsAllowed, forPreset, isAsiFeat, type RulesFor } from './rules'
 
 /** Feats the character already has: the background's Origin feat and the sheet's feat lines. */
 export function takenFeats(pc: Entry, s: CharacterSheet): Set<string> {
-  return new Set([get(backgroundOf(pc)?.fields.originFeat)?.id, ...(s.features ?? []).map(f => featOfFeature(f)?.id)].filter(Boolean) as string[])
+  return new Set([originFeatOf(pc, s)?.id, ...(s.features ?? []).map(f => featOfFeature(f)?.id)].filter(Boolean) as string[])
 }
 /** A feat that can be taken again: marked Repeatable (the Ability Score Improvement always is). */
-export const isRepeatableFeat = (f: Entry) => !!f.fields.repeatable || /^ability score improvement$/i.test(f.name.trim())
+export const isRepeatableFeat = (f: Entry) => !!f.fields.repeatable || isAsiFeat(f.name)
 
 /**
  * Why a feat doesn't fit the character yet, in words ("level 4+", "needs Pact of the Blade", "taken", "STR 13"), or ''.
@@ -50,5 +50,5 @@ export function featGroups(boons: boolean, ignoreRule = false, who?: RulesFor): 
 export function applyFeat(s: CharacterSheet, f: Entry, add: Partial<Record<Ability, number>>, epic = false) {
   for (const a of ABILITY_KEYS) if (add[a]) s.abilities[a] = Math.min(epic ? 30 : 20, (s.abilities[a] ?? 10) + add[a]!)
   if (featGivesSave(f)) for (const a of ABILITY_KEYS) if (add[a] && !s.saves.includes(a)) s.saves.push(a)
-  if (!/^ability score improvement$/i.test(f.name.trim())) s.features = [...(s.features ?? []), { name: f.name, text: String(f.fields.summary ?? '').trim() }]
+  if (!isAsiFeat(f.name)) s.features = [...(s.features ?? []), { name: f.name, text: String(f.fields.summary ?? '').trim() }]
 }

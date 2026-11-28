@@ -1,8 +1,8 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
 import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from './model/types'
 import { byType, db, get, touch } from './store'
-import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, statsOf } from './encounter'
-import { concentrationDc, mod, signed } from './model/dnd'
+import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant } from './encounter'
+import { concentrationDc, signed } from './model/dnd'
 import { armorClass, initiative, levelOf, maxHpOf, saveBonus } from './sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from './effects'
 import { sheetOf, sheetToEdit } from './sheetData'
@@ -236,7 +236,8 @@ export function rollInitiative(includePlayers = false) {
 export function sortByInitiative() {
   const t = tracker()
   const current = t.combatants[t.turn]?.id
-  t.combatants.sort((a, b) => (b.init ?? -99) - (a.init ?? -99) || fighterStats(b).initMod - fighterStats(a).initMod || Number(b.isPlayer) - Number(a.isPlayer))
+  const mod = new Map(t.combatants.map(c => [c, fighterStats(c).initMod]))
+  t.combatants.sort((a, b) => (b.init ?? -99) - (a.init ?? -99) || mod.get(b)! - mod.get(a)! || Number(b.isPlayer) - Number(a.isPlayer))
   if (current) t.turn = t.combatants.findIndex(c => c.id === current)
   touch()
 }
@@ -291,7 +292,10 @@ export function parseHpInput(input: string): { op: '-' | '+' | '=' | 't'; n: num
  * "-7" damages, "+5" heals, "=20" sets, "t5" gives temporary HP (parseHpInput). Damage takes temporary HP first, asks
  * for a concentration save from someone concentrating, and is a failed death save for a party member already at 0.
  */
-export function applyHp(c: Combatant, input: string) {
+/** Whether an amount would heal a combatant who is dead (three failed death saves): the screen asks the DM first. */
+export const healsTheDead = (c: Combatant, input: string) => parseHpInput(input)?.op === '+' && isDead(deathSavesOf(c))
+/** `healDead`: the DM said yes to healing the dead (healsTheDead); without it, healing them changes nothing. */
+export function applyHp(c: Combatant, input: string, healDead = false) {
   const p = parseHpInput(input)
   if (!p) return false
   const { n, op } = p
@@ -301,7 +305,7 @@ export function applyHp(c: Combatant, input: string) {
   else if (op === '=') hp = n
   else if (op === '+') {
     // three failed death saves: dead; healing brings them back only if the DM says so (a revivify)
-    if (isDead(deathSavesOf(c)) && !window.confirm(`${c.name} is dead (three failed death saves). Heal them anyway?`)) return true
+    if (isDead(deathSavesOf(c)) && !healDead) return true
     hp = s.maxHp != null ? Math.min(s.maxHp, Math.max(0, hp ?? 0) + n) : (hp ?? 0) + n
   }
   else {
@@ -313,7 +317,7 @@ export function applyHp(c: Combatant, input: string) {
     const massive = isParty(c) ? massiveDamage(c.name, hp ?? 0, dmg, s.maxHp) : ''
     if (massive) noteUndo(massive)
     hp = Math.max(0, (hp ?? 0) - dmg)
-    if (c.conditions.includes('Concentrating') && hp > 0) c.concChecks = [...(c.concChecks ?? []), concentrationDc(n, rule('concentrationCap', get(c.entry)) === '2014' ? Infinity : 30)]
+    if (c.conditions.includes('Concentrating') && hp > 0) c.concChecks = [...(c.concChecks ?? []), concentrationDc(n, rule('concentrationCap', get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset()) === '2014' ? Infinity : 30)]
     if (wasDown && isParty(c) && !dyingTimer(c)) addDeathSave(c, false)
     // morale (Shadowdark): an enemy at half its HP, or half of its group down
     if (!isParty(c) && rule('morale', fightPreset()) === 'on') moraleAfter(c, s.hp, hp, s.maxHp)

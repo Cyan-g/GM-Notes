@@ -9,11 +9,11 @@ import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from './calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
 import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
-import { formatCoins } from './money'
-import { currency } from './rules'
+import SYNC_KEYS from '../electron/syncKeys.json'
 
 /** The play state (the fight, the world's own spellbook and workbench): saved like the rest, but not a "world edit". */
-const PLAY_KEYS = ['tracker', 'spellbook', 'crafting', 'follow', 'playerNotes'] as const
+/** The play state kept as plain settings (one list with the main process: electron/syncKeys.json). */
+const PLAY_KEYS = SYNC_KEYS.playKeys as ('tracker' | 'spellbook' | 'crafting' | 'follow' | 'playerNotes')[]
 const BACKUP_EVERY_MS = 10 * 60 * 1000
 /** What the database must allow: every entry type and relation kind the app knows. */
 const TYPES_LIST = SCHEMA.map(t => t.type) as string[]
@@ -90,7 +90,16 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
     state.readOnly = `This data was saved by a newer version of the app (data version ${d.version}, this one knows up to ${DATA_VERSION}). Update the app; until then nothing is saved here.`
     return true
   }
-  if (upgrade(d)) touch()
+  // a data upgrade: an upgrade that fails leaves nothing open (and nothing saved); one that works gets a backup of the
+  // data as it was, before its first save, that thinning never removes
+  const from = d.version ?? 1
+  let upgraded = false
+  try { upgraded = upgrade(d) } catch (e) {
+    state.db = null
+    state.readOnly = `This world couldn't be brought up to date for this version of the app (${(e as Error).message}). Nothing was changed or saved.`
+    throw e
+  }
+  if (upgraded) { upgradedFrom = from; touch() }
   // a current character that no longer exists (deleted, or made again under another id) is forgotten
   if (d.meta.currentCharacter && d.entries[d.meta.currentCharacter]?.type !== 'pc') { delete d.meta.currentCharacter; touch() }
   state.problems = checkDatabase(d)
@@ -148,6 +157,8 @@ function checkBeforeSave(c: Changes): string {
  * `force`: after a conflict, overwrite what another copy saved. `removals`: save even though many entries go at once.
  */
 let queue: Promise<boolean> = Promise.resolve(true)
+/** The data version a world was upgraded from when it opened, until its first save backs it up as it was. */
+let upgradedFrom: number | null = null
 export function save(force = false, removals = false): Promise<boolean> {
   queue = queue.then(() => saveNow(force, removals), () => saveNow(force, removals))
   return queue
@@ -164,6 +175,8 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
       const problem = checkBeforeSave(c)
       state.massRemoval = !!problem && !force && !removals
       if (state.massRemoval) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back, or save anyway (a backup is made first).`)
+      // the data as it was before an upgrade: a backup of its own, outside the thinning (its name isn't an automatic one's)
+      if (upgradedFrom != null) { await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}-before-upgrade-from-v${upgradedFrom}.sqlite`); upgradedFrom = null }
       const backupDue = force || removals || Date.now() - state.lastBackup > BACKUP_EVERY_MS
       if (backupDue) await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}.sqlite`)
       if (force) c.rev = -1
@@ -219,6 +232,8 @@ export function scheduleSave(delay = 1200) {
   timer = window.setTimeout(save, delay)
 }
 
+/** Names in order, the user's way (much faster than localeCompare for a few thousand names). */
+const byName = new Intl.Collator()
 // ---------- lookups ----------
 
 const version = shallowRef(0)
@@ -317,7 +332,18 @@ export async function createWorld(backend: Backend, storage: Storage, title: str
 }
 
 // every entry there is to see: in player mode, only what players know (hiddenFromPlayers)
-export const entries = computed(() => { version.value; const all = state.db ? Object.values(state.db.entries) : []; return playerMode.value ? all.filter(e => !hiddenFromPlayers(e)) : all })
+// The list keeps its identity while only what's inside entries changes (a typed body, a sheet): the lookups built from
+// it (byType's sorting, the name index) aren't rebuilt on every keystroke, only when an entry comes, goes or is renamed.
+let lastEntries: Entry[] = [], lastShape = ''
+export const entries = computed(() => {
+  version.value
+  const all = state.db ? Object.values(state.db.entries) : []
+  const list = playerMode.value ? all.filter(e => !hiddenFromPlayers(e)) : all
+  const shape = list.map(e => `${e.id}\u0001${e.type}\u0001${e.name}`).join('\u0002')
+  if (shape === lastShape && list.length === lastEntries.length && list.every((e, i) => e === lastEntries[i])) return lastEntries
+  lastShape = shape; lastEntries = list
+  return list
+})
 
 /** In a player's world: the entries that come from the DM's published world (they're replaced by every update). */
 export const dmIds = computed(() => { version.value; return new Set(state.db?.follow?.ids ?? []) })
@@ -327,7 +353,7 @@ export const byType = computed(() => {
     if (!m.has(e.type)) m.set(e.type, [])
     m.get(e.type)!.push(e)
   }
-  for (const list of m.values()) list.sort((a, b) => a.name.localeCompare(b.name))
+  for (const list of m.values()) list.sort((a, b) => byName.compare(a.name, b.name))
   return m
 })
 
@@ -368,7 +394,7 @@ export const childrenOf = computed(() => {
     if (!m.has(p)) m.set(p, [])
     m.get(p)!.push(e)
   }
-  for (const list of m.values()) list.sort((a, b) => a.name.localeCompare(b.name))
+  for (const list of m.values()) list.sort((a, b) => byName.compare(a.name, b.name))
   return m
 })
 
@@ -409,7 +435,6 @@ export function placePath(id: Id): Entry[] {
 // ---------- formatting ----------
 
 /** An amount (in base coins) in the world's coins: "12 gp 5 sp 3 cp" (the Ruleset's "Currency"). */
-export const formatMoney = (cp: unknown): string => formatCoins(cp, currency())
 
 export function formatDate(d: WorldDate | undefined | null): string {
   if (!d || d.year == null) return ''

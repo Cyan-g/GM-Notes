@@ -21,7 +21,7 @@ import MoneyInput from './edit/MoneyInput.vue'
 import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../gear'
 import { layoutSlots, type SlotPiece } from '../inventorySlots'
 import { gearTotals, loadOf } from '../effects'
-import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
+import { dragged, draggedIndex, draggedLine, endDrag, startDrag } from '../drag'
 import { editSheet } from '../sheetData'
 import { currency, rule } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
@@ -101,7 +101,7 @@ const refusal = computed(() => {
   return l ? holdRefusal(props.s, box.value!, l) : ''
 })
 /** The dragged line's box: its own while it's an inventory line (also one dragged from the Equipped card). */
-const dragKey = computed(() => (dragged.from === 'treasury' ? 'drag' : String(dragged.i)))
+const dragKey = computed(() => (dragged.from === 'treasury' ? 'drag' : String(draggedIndex(props.pc))))
 watch(() => dragged.pc, pc => { if (!pc) target.value = null })
 /** The grid as it would be after the drop, for the cells to light up. */
 const preview = computed(() => {
@@ -150,20 +150,24 @@ function drop(ev: DragEvent) {
   if (!draggingHere.value) return
   ev.preventDefault(); ev.stopPropagation()
   if (coinDrag.value) { dropCoins(dragged.i); target.value = null; endDrag(); return }
-  const from = dragged.from, i = dragged.i, to = target.value
+  const from = dragged.from, i = draggedIndex(props.pc), to = target.value
+  if (i < 0) { target.value = null; endDrag(); return }
   const before = !to || to === 'end' || to === 'coins' || to === 'drag' ? undefined : Number(to)
   const line = draggedLine(props.pc)!
   // into or out of a container
   const moves = from === 'inventory' && containerOf(props.s, line) !== box.value
   // onto its own box (or back where it was): only what coming off the Equipped card or out of the treasury does
   if (from !== 'inventory' || moves || (to && to !== String(i))) editSheet(props.pc, x => {
+    // the box it goes before, as a line (taking it off can merge lines and move every place after it)
+    const beforeLine = before != null ? x.inventory[before] : undefined
     let at = from === 'treasury' ? fromTreasury(x, i) : i
     if (at < 0) return
     const into = props.container != null ? x.inventory[props.container] : undefined, l = x.inventory[at]
     // its place first, so taking it off puts it onto the stack of the same item there
     if (into) { into.id ??= newLineId(); l.inside = into.id } else delete l.inside
     if (from === 'equipped' || from === 'attuned' || (into && (l.equipped || l.attuned))) at = unequip(x, at, true)
-    if (to || from === 'treasury' || moves) moveLine(x, at, before)
+    const b = beforeLine ? x.inventory.indexOf(beforeLine) : -1
+    if (to || from === 'treasury' || moves) moveLine(x, at, b >= 0 ? b : undefined)
   })
   target.value = null
   endDrag()

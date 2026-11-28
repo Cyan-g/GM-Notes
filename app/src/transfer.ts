@@ -284,6 +284,8 @@ export interface ImportItem {
 }
 
 export interface ImportPlan {
+  /** A copy waiting in the world's folder (copyToWorld.ts): its file, taken out once imported. */
+  copyName?: string
   from: string
   exported: string
   /** The file's main entry (its id in the file); none for a world's file. */

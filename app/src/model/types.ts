@@ -155,6 +155,8 @@ export interface Requirements {
  * character's own slots). `level`: cast at that level.
  */
 export interface ItemSpell {
+  /** Its own id ("s0", its place, for spells from before data version 33): a line's spent uses are kept under it. */
+  id?: string
   spell: Id
   how: 'charges' | 'short' | 'long' | 'day' | 'atWill' | 'prepared'
   cost?: number
@@ -382,8 +384,8 @@ export interface AbilityBonus {
 
 // ---------- backgrounds (background entries; species.ts applies their proficiencies and features) ----------
 
-/** One thing a background's starting equipment has: an item from the world, or just its name; `amount` defaults to 1. */
-/** `among`: the player picks one of these items for the line (Wayfarer's gaming set of their choice). */
+/** One thing a background's starting equipment has: an item from the world, or just its name; `amount` defaults to 1.
+ * `among`: the player picks one of these items for the line (Wayfarer's gaming set of their choice). */
 export interface EquipmentLine { item?: Id; name?: string; amount?: number; among?: Id[] }
 /** A background's starting equipment: the items and coins, or `instead` coins in their place. Kept for the creation wizard. */
 export interface Equipment { items?: EquipmentLine[]; money?: Copper; instead?: Copper }
@@ -391,9 +393,13 @@ export interface Equipment { items?: EquipmentLine[]; money?: Copper; instead?: 
 // ---------- species traits (race entries' speciesTraits; species.ts) ----------
 
 /** A proficiency or language a trait grants: a skill name, or an option id / Tool item id as in Proficiencies. */
-export interface TraitGrant { kind: 'skill' | 'armor' | 'weapon' | 'tool' | 'language'; id: string }
+/** `key`: the grant's own id ("g0", its place, for grants from before data version 33), so a player's swap stays on
+ * it when the entry's grants change. */
+export interface TraitGrant { kind: 'skill' | 'armor' | 'weapon' | 'tool' | 'language'; id: string; key?: string }
 /** A spell a trait gives: from character level `from` (default 1), at will, once per short or long rest, or always prepared. */
 export interface TraitSpell {
+  /** Its own id ("s0", its place, for spells from before data version 33): spent uses and swaps are kept under it. */
+  id?: string
   spell: Id
   /** `list`: on the spell list of the class it comes from (learnable, Dusk Prince); `book`: in the spellbook for free,
    * prepared as usual (Hemomancer); `known`: only in a spell choice, one the character already has, given nothing (the
@@ -431,6 +437,8 @@ export interface TraitOption {
  * world's spells that match `spell`.
  */
 export interface TraitChoice {
+  /** Its own id ("c0", its place, for choices from before data version 33): a player's picks are kept under it. */
+  id?: string
   kind: 'skill' | 'language' | 'tool' | 'skillTool' | 'option' | 'expertise' | 'feat' | 'mastery' | 'spell' | 'weapon' | 'armor'
   /** What it's called when it comes with an option ("Cantrips"); the option's name goes before it. */
   label?: string
@@ -507,11 +515,11 @@ export interface Proficiencies {
   languages: string[]
   other?: string
 }
-/** An item carried: an item entry (so weapons and armor count) or just a name. */
 /** Death saving throws at 0 HP: successes and failures; three successes make the character Stable, and the boxes
  * start over (`stable`); damage while stable ends it. Three failures: dead. */
 export interface DeathSaveState { ok: number; fail: number; stable?: boolean }
 
+/** An item carried: an item entry (so weapons and armor count) or just a name. */
 export interface InventoryLine {
   item?: Id; name?: string; qty: number; equipped?: boolean; attuned?: boolean
   /** The gear slot an equipped item sits in, while the Ruleset has gear slots (gearSlots.ts); without one it's placed
@@ -524,9 +532,9 @@ export interface InventoryLine {
   note?: string
   /** The item's charges left (its full Charges while unset). */
   charges?: number
-  /** The item's spells (by their place in its list) already used since the last rest. */
-  used?: number[]
-  /** A container's own id (a Bag of Holding, a mule), given when something first goes in. */
+  /** The item's spells (by their ids) already used since the last rest. */
+  used?: string[]
+  /** The line's own id (every line has one from data version 33; a container's contents point at it). */
   id?: string
   /** The container line (by its id) this one is in: it fills the container's slots, not the character's. A container
    * that's gone leaves it in the pack. */
@@ -800,6 +808,9 @@ export interface Follow {
   relations: string[]
   /** Pictures and files: data path → the file's name in the shared folder (by its content). */
   files: Record<string, string>
+  /** The player's own entries that were the same as a shared one when it came (a spell of the starting world) and
+   * became it: when the DM stops sharing one, it stays the player's own instead of going. */
+  adopted?: Id[]
 }
 
 /** A creature linked to a character (CharacterSheet.companions): its statblock from the creature entry. */

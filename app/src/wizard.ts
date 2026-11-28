@@ -7,7 +7,7 @@ import type {
   Abilities, AbilityBonus, CharacterSheet, ClassLine, Copper, Entry, Feature, Id, InventoryLine, SpeciesState, Spellbook,
 } from './model/types'
 import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
-import { ABILITY_KEYS, dieSize, mod, spellLevel, type Ability } from './model/dnd'
+import { ABILITY_KEYS, dieSize, mod, type Ability } from './model/dnd'
 import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from './slots'
 import { blankSheet, emptyBook, own } from './sheetData'
@@ -16,7 +16,7 @@ import { PROFS_TRAIT } from './model/traits'
 import { byType, entries, get, standIns } from './store'
 import { isShield } from './items'
 import { currentCampaign } from './sessions'
-import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor } from './rules'
+import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor, isAsiFeat } from './rules'
 import { worths } from './money'
 import { slotsOn } from './gear'
 import { dieAverage, dieCounted, hpFirstMode, hpMode, type HpMode } from './hitPoints'
@@ -24,7 +24,6 @@ import { addRelation, changed, createEntry } from './edit'
 import { itemNamed } from './lookup'
 import { norm } from './model/text'
 import { upgradeEntries } from './migrations'
-
 
 export type ScoreMethod = 'array' | 'pointbuy' | 'typed'
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
@@ -110,8 +109,8 @@ export const newDraft = (rulesId?: string): Draft => ({
   looks: { gender: '', age: '', hair: '', eyes: '', skin: '', clothing: '' }, story: '',
 })
 
-/** The draft in progress (kept while the app is open, so leaving the wizard and coming back keeps it). */
-/** `started`: the guide was picked on the start page (an empty draft shows the start page until then). */
+/** The draft in progress (kept while the app is open, so leaving the wizard and coming back keeps it).
+ * `started`: the guide was picked on the start page (an empty draft shows the start page until then). */
 export const wizard = reactive<{ d: Draft; step: string; featTab?: string; started?: boolean }>({ d: newDraft(), step: 'class' })
 /** The rule preset a draft is made under: every step follows it (the default, until another is picked). */
 export const draftRules = (d: Draft = wizard.d) => presetById(d.rules)
@@ -211,7 +210,9 @@ export function finalScores(d: Draft): Abilities {
   const out = {} as Abilities
   const add = bonusAdds(d)
   for (const a of ABILITY_KEYS) out[a] = Math.min(20, (d.base[a] ?? 10) + (add[a] ?? 0))
-  for (const f of d.feats) {
+  // only the feats of levels the draft has (a lowered level or another class leaves picks behind)
+  const levels = new Set(featLevels(d).map(x => x.level))
+  for (const f of d.feats.filter(x => levels.has(x.level))) {
     const b = get(f.feat)?.fields.abilityIncrease
     if (!b) continue
     const plus = bonusApplied(b, f.choice), cap = b.max ?? 20
@@ -580,7 +581,7 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
   const featLine = (id: Id | undefined, note?: string) => {
     const f = get(id)
     // An Ability Score Improvement is all in the scores; nothing to list.
-    if (f && /^ability score improvement$/i.test(f.name.trim())) return
+    if (f && isAsiFeat(f.name)) return
     if (f) feats.push({ name: note ? `${f.name} (${note})` : f.name, text: String(f.fields.summary ?? '').trim() })
   }
   featLine(origin, origin === get(d.background)?.fields.originFeat ? get(d.background)?.fields.originFeatNote : undefined)

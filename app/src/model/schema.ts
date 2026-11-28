@@ -58,7 +58,6 @@ const WEAPON_CATEGORIES = ['Simple', 'Martial']
 const ARMOR_TYPES = ['Light', 'Medium', 'Heavy', 'Shield', 'Clothing']
 /** The standard weapons and their category, so a weapon's category can be told from its base weapon. */
 export const SIMPLE_WEAPONS = ['Club', 'Dagger', 'Greatclub', 'Handaxe', 'Javelin', 'Light Hammer', 'Mace', 'Quarterstaff', 'Sickle', 'Spear', 'Dart', 'Light Crossbow', 'Shortbow', 'Sling']
-/** The standard weapon properties (the Weapon properties list starts with them; more can be added there). */
 /** The weapon masteries (2024): what a character who masters a weapon can do with it (notes on the Lists page). */
 export const MASTERIES = ['Cleave', 'Graze', 'Nick', 'Push', 'Sap', 'Slow', 'Topple', 'Vex']
 /** Each base weapon's mastery, as in the SRD; a weapon item can name another. */
@@ -69,6 +68,7 @@ export const MASTERY_OF: Record<string, string> = {
   Maul: 'Topple', Morningstar: 'Sap', Pike: 'Push', Rapier: 'Vex', Scimitar: 'Nick', Shortsword: 'Vex', Trident: 'Topple', 'War Pick': 'Sap',
   Warhammer: 'Push', Whip: 'Slow', Blowgun: 'Vex', 'Hand Crossbow': 'Vex', 'Heavy Crossbow': 'Push', Longbow: 'Slow',
 }
+/** The standard weapon properties (the Weapon properties list starts with them; more can be added there). */
 export const WEAPON_PROPERTIES = ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Loading', 'Reach', 'Special', 'Thrown', 'Two-Handed', 'Versatile']
 export const MARTIAL_WEAPONS = ['Battleaxe', 'Flail', 'Glaive', 'Greataxe', 'Greatsword', 'Halberd', 'Lance', 'Longsword', 'Maul', 'Morningstar', 'Pike', 'Rapier', 'Scimitar', 'Shortsword', 'Trident', 'War Pick', 'Warhammer', 'Whip', 'Blowgun', 'Hand Crossbow', 'Heavy Crossbow', 'Longbow', 'Net']
 
@@ -235,7 +235,8 @@ export const SCHEMA = [
   },
   {
     type: 'item', label: 'Item', plural: 'Items', icon: '🗡️', fields: [
-      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Other'] },
+      // (Ring and Accessory work while worn, Instrument is a Bard's focus: items.ts and sheet.ts read them)
+      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Other'] },
       { key: 'spell', label: 'Spell', kind: 'ref', to: ['spell'], when: { field: 'kind', is: ['Scroll'] } },
       { key: 'subtype', label: 'Subtype', kind: 'text' },
       // the kind of tool or instrument it is (Elmar's Lyre: Lyre; Lyre itself: Lyre): what proficiency covers it
@@ -259,7 +260,8 @@ export const SCHEMA = [
       { key: 'damage', label: 'Damage', kind: 'text', when: W, group: 'Weapon' },
       { key: 'damageType', label: 'Damage type', kind: 'list', options: DAMAGE, when: W, group: 'Weapon' },
       { key: 'range', label: 'Range', kind: 'text', when: W, group: 'Weapon' },
-      { key: 'properties', label: 'Properties', kind: 'list', options: WEAPON_PROPERTIES, list: 'weaponProperty', when: W, group: 'Weapon' },
+      // the properties gear slots and attacks read (two hands, finesse, range…) stay in the list
+      { key: 'properties', label: 'Properties', kind: 'list', options: WEAPON_PROPERTIES, list: 'weaponProperty', fixed: ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Reach', 'Thrown', 'Two-Handed', 'Versatile'], when: W, group: 'Weapon' },
       // Its mastery, if not its base weapon's (MASTERY_OF); used by a character who masters it.
       { key: 'mastery', label: 'Mastery', kind: 'select', options: MASTERIES, list: 'weaponMastery', when: W, group: 'Weapon' },
       { key: 'traits', label: 'Properties', kind: 'list', options: [], list: 'ingredientProperty', when: ING, group: 'Ingredient' },

@@ -1,0 +1,170 @@
+/* Printed cards. Part of style.css, in its order. */
+/* ---------- printing cards (PrintCards.vue): poker size, nine a page, cut lines ---------- */
+.print-root { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: color-mix(in srgb, var(--bg) 92%, black); }
+.print-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .7rem 1.2rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.print-chrome h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: baseline; gap: .4rem; }
+.print-chrome .error { margin: 0; }
+.print-body { flex: 1; display: flex; min-height: 0; }
+.print-scroll { flex: 1; overflow: auto; }
+.print-pages { width: max-content; margin: 0 auto; padding: 1.2rem; display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+.print-pages.measuring { visibility: hidden; }
+.print-zoom { display: inline-flex; align-items: center; gap: .3rem; font-size: 13px; }
+.print-zoom > button:not(.link-btn) { padding: .2em .6em; }
+.print-zoom > span { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+/* the Style panel */
+.print-style { flex: none; width: 290px; overflow-y: auto; padding: .9rem 1rem; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: .6rem; }
+.print-style h3 { margin: 0; }
+.print-style h4 { margin: .4rem 0 0; font-size: 13px; }
+.ps-row { display: flex; flex-direction: column; gap: .25rem; font-size: 13px; }
+.ps-row > span { color: var(--muted); font-size: 12px; }
+.ps-row input[type=color] { width: 100%; height: 30px; padding: 2px; }
+.ps-check { display: flex; align-items: center; gap: .45rem; font-size: 13px; }
+/* one card, big */
+.print-big { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; gap: 1.5rem; background: rgb(0 0 0 / .72); }
+.pb-card { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.pb-card .pcard { cursor: default; box-shadow: 0 6px 30px rgb(0 0 0 / .5); }
+.pb-info { margin: 0; color: #ddd; font-size: 13px; }
+.pb-nav { font-size: 1.6rem; padding: .3em .7em; }
+.print-page { flex: none; box-sizing: border-box; background: #fff; box-shadow: 0 2px 14px rgb(0 0 0 / .35); display: grid; grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; justify-content: center; align-content: start; }
+.paper-a4 .print-page { width: 210mm; height: 297mm; padding-top: 16.5mm; }
+.paper-letter .print-page { width: 215.9mm; height: 279.4mm; padding-top: 7.7mm; }
+.pcard { box-sizing: border-box; width: 63mm; height: 88mm; padding: 3.2mm 3.4mm 2.6mm; display: flex; flex-direction: column; overflow: hidden; cursor: zoom-in;
+  border: .2mm solid #c9c9c9; border-radius: var(--pc-radius, 0); color: #1d1b19; background: var(--pc-paper, #fff); font-family: var(--pc-text, var(--sans)); font-size: 8pt; line-height: 1.28; }
+.no-cut .pcard { border-color: transparent; }
+.pcard.framed { box-shadow: inset 0 0 0 .5mm var(--pc-accent), inset 0 0 0 1.1mm var(--pc-paper, #fff), inset 0 0 0 1.3mm var(--pc-accent); padding: 3.8mm 4mm 3.2mm; }
+.pcard header { border-bottom: .35mm solid var(--pc-accent, var(--accent)); padding-bottom: .8mm; margin-bottom: 1.2mm; }
+.pc-title { margin: 0; font: 700 11pt/1.1 var(--pc-head, var(--serif)); color: var(--pc-accent, var(--accent)); }
+.pc-cont { font-weight: 400; font-size: 8pt; color: #777; }
+.pc-sub { font-size: 7pt; font-style: italic; color: #555; display: flex; flex-wrap: wrap; gap: .3mm 1.2mm; align-items: baseline; margin-top: .4mm; }
+.pc-mark { font-style: normal; font-weight: 700; font-size: 6.5pt; color: var(--pc-accent, var(--accent)); border: .2mm solid var(--pc-accent, var(--accent)); border-radius: 1mm; padding: 0 .8mm; }
+.pc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .6mm 2mm; margin: 0 0 1.4mm; font-size: 6.8pt; }
+.pc-facts dt { font-size: 5.6pt; text-transform: uppercase; letter-spacing: .04em; color: #777; }
+.pc-facts dd { margin: 0; font-weight: 600; color: #1d1b19; }
+.pc-body { flex: 1; overflow: hidden; }
+.pc-body .md p, .pc-body .md ul, .pc-body .md table { margin: 0 0 1.1mm; }
+.pc-body .md ul { padding-left: 3.5mm; }
+.pc-body .md table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.pc-body .md th, .pc-body .md td { padding: .3mm .8mm; border-bottom: .15mm solid #ddd; text-align: left; }
+.pc-body .md a { color: inherit; text-decoration: none; }
+.pc-foot { display: flex; justify-content: space-between; gap: 1mm; margin-top: 1mm; padding-top: .7mm; border-top: .2mm solid #ddd; font-size: 5.8pt; color: #666; }
+.pc-credit { white-space: nowrap; }
+@media print {
+  @page { margin: 0; }
+  html, body { background: #fff !important; }
+  body > :not(.print-root) { display: none !important; }
+  .print-root { position: static; display: block; background: none; }
+  .print-chrome { display: none; }
+  .print-body, .print-scroll { display: block; overflow: visible; }
+  .print-style, .print-big { display: none !important; }
+  .print-pages { display: block; padding: 0; overflow: visible; zoom: 1 !important; }
+  .print-page { box-shadow: none; break-after: page; }
+}
+
+/* live sessions: the host box in Share with players, the code, the join form, the top bar tag */
+.live-box { border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .8rem; margin: .6rem 0; background: var(--panel-2); }
+.live-box.on { border-color: color-mix(in srgb, #2e8b57 55%, var(--line)); }
+.live-box h4 { margin: .2rem 0 .3rem; }
+.live-box .actions { margin-top: .3rem; }
+.live-dot, .live-tag { color: var(--good); font: 600 12px var(--sans); }
+.live-code code { font-size: 20px; letter-spacing: .12em; padding: .1rem .5rem; border-radius: var(--r-sm); background: var(--panel); user-select: all; }
+.live-join .live-found { list-style: none; margin: .3rem 0; padding: 0; }
+.live-join .live-found li { margin: .2rem 0; }
+.live-address { width: 11em; }
+.live-code-input { width: 8em; text-transform: uppercase; letter-spacing: .08em; }
+.live-tag { border: 1px solid color-mix(in srgb, var(--good) 50%, var(--line)); border-radius: var(--r-pill); padding: .15rem .55rem; background: transparent; white-space: nowrap; }
+button.live-tag { cursor: pointer; }
+/* not hosting or not connected: a quiet tag; something wrong: the accent */
+.live-tag.off { color: var(--ink-2); border-color: var(--line); }
+.live-tag.warn { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.session-box { position: relative; }
+.session-panel { width: 340px; }
+.live-switch { display: flex; gap: .5rem; align-items: baseline; margin: .35rem 0; }
+.live-switch input { width: auto; flex: none; margin: 0; }
+.live-switch > span { flex: 1; }
+
+/* a number that just changed (flash.ts): its background and text tinted for a moment, green when it went up, red when
+   down; no ring or glow around it */
+:root { --flash-up: #3fb873; --flash-down: #e0533f; }
+.flash, .flash-up, .flash-down { --flash-c: var(--accent); animation: flash-glow 1.2s ease-out; }
+.flash-up { --flash-c: var(--flash-up); }
+.flash-down { --flash-c: var(--flash-down); }
+:where(b, span, strong, em).flash, :where(b, span, strong, em).flash-up, :where(b, span, strong, em).flash-down { border-radius: 5px; }
+@keyframes flash-glow {
+  0%, 15% { background-color: color-mix(in srgb, var(--flash-c) 25%, transparent); color: var(--flash-c); }
+}
+@media (prefers-reduced-motion: reduce) { .flash, .flash-up, .flash-down { animation-duration: .8s; } }
+
+/* species traits (species.ts): the Species card on the sheet, the list on a race's page, the editor */
+.sp-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.sp-uses { margin-left: auto; display: inline-flex; align-items: center; gap: .25rem; }
+.sp-trait > p.md { margin: .2rem 0; }
+.sp-choice { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .35rem; }
+.sp-choice select { width: auto; }
+/* the choice picker: a count, a filter, and options as a list with their text */
+.sp-choice-list { display: block; }
+.wz-choice > .sp-choice, .wz-choice > .wz-rules, .wz-choice > .wz-cast { flex-basis: 100%; }
+.sp-pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; flex-basis: 100%; }
+.sp-count { color: var(--accent); }
+.sp-count.done { color: var(--muted); font-weight: normal; }
+.sp-filter { width: 12rem; padding: .15rem .45rem; }
+.sp-optlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .35rem; margin-top: .4rem; max-height: 28rem; overflow: auto; padding-right: .2rem; }
+.sp-opt { display: flex; gap: .45rem; align-items: flex-start; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.sp-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sp-opt.off { opacity: .72; cursor: default; }
+.sp-opt input { width: auto; margin-top: .25rem; flex: none; }
+.sp-opt-body { display: grid; gap: .1rem; min-width: 0; }
+.sp-opt-head { display: flex; flex-wrap: wrap; gap: .3rem; align-items: baseline; }
+.sp-prereq { font-size: 11px; color: var(--muted); font-style: italic; }
+.sp-opt.early .sp-prereq { color: var(--ink); font-style: normal; padding: 0 .35rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.sp-opt-more > summary { cursor: pointer; color: var(--link); }
+.sp-pick-selects { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .3rem; }
+.sp-pick-selects select { width: auto; }
+/* the lists' Known to players column: narrow, centred, the header's box switches every row shown */
+.grid .known-col { width: 1%; text-align: center; white-space: nowrap; }
+.grid .known-col label { display: inline-flex; gap: .3rem; align-items: center; font: inherit; }
+.grid .known-col input { width: auto; margin: 0; }
+/* weapons to master: what each picked weapon's mastery does, and the list of all of them */
+.sp-masteries { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .2rem; }
+.char-sheet > .feature-choices { padding: .7rem .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.sp-given { margin-top: .3rem; }
+.sp-given > summary { cursor: pointer; list-style: none; }
+.sp-given > summary::-webkit-details-marker { display: none; }
+.link-like { color: var(--link); }
+.sp-grants { display: flex; flex-wrap: wrap; gap: .35rem .6rem; margin-top: .35rem; }
+.sp-grant { display: inline-flex; align-items: center; gap: .3rem; }
+.sp-grant select { width: auto; }
+.sp-grant.swapped select { border-color: var(--accent); }
+.equipment-input .effect-row input:not(.effect-value) { flex: 1; }
+.sp-open { margin-left: .5rem; color: var(--accent); font: 600 12px var(--sans); text-transform: none; letter-spacing: 0; }
+.trait-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.trait-list dt { font-weight: 600; margin-top: .55rem; }
+.trait-list dd { margin: .1rem 0 .2rem; }
+.trait-list .trait-choice { display: block; margin-top: .2rem; }
+.trait-options { margin: .2rem 0; padding-left: 1.1rem; }
+.traits-input { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.trait-card { align-self: stretch; border: 1px solid var(--line); border-radius: var(--r-md); padding: .45rem .75rem; background: var(--panel-2); }
+.trait-card > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.trait-card > summary .trait-chips { margin-top: 0; }
+.trait-fields { display: grid; gap: .45rem; margin: .55rem 0; }
+.trait-fields > label { display: flex; flex-direction: column; gap: .15rem; }
+.trait-fields > label > span, .trait-label { font-size: 12px; color: var(--muted); }
+
+.trait-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .35rem 0; }
+.trait-row select { width: auto; }
+/* A race's or feat's ability score bonus (AbilityBonusInput) */
+.ability-bonus-input { display: grid; gap: .45rem; }
+.ab-fixed { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
+.abi-score { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: 11px; color: var(--muted); }
+.abi-score input { width: 100%; text-align: center; padding-left: 2px; padding-right: 2px; }
+.ab-picks { display: grid; gap: .3rem; }
+.ab-picks > .chip-btn { justify-self: start; }
+.ab-pick { flex-wrap: wrap; }
+.ab-pick .seg button { padding: 2px 6px; font-size: 12px; }
+.ab-note { flex: 1; min-width: 8rem; }
+.ab-preview { margin: 0; }
+.ability-bonus-input label.small, .equipment-input label.small { display: inline-flex; flex-direction: row; align-items: center; gap: .25rem; margin: 0; }
+.ability-bonus-input .effect-value, .equipment-input .effect-value { width: 3.4rem; flex: none; }
+.equipment-input .trait-row input { width: 6.5rem; }
+
+.trait-options-edit { margin: .3rem 0 .3rem .5rem; }
+.trait-among .seg { margin-top: .3rem; }

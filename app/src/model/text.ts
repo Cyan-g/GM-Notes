@@ -23,3 +23,6 @@ export const SECRET_BLOCK = /^:::secret[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*(?=\r?
 export const stripSecrets = (text: string) => text.replace(SECRET_BLOCK, '')
 /** Whether a text has a DM-only block. */
 export const hasSecrets = (text: string) => /^:::secret/m.test(text)
+/** A text without its closing source line ("*Source: System Reference Document 5.2.1 (CC BY 4.0).*"), for short
+ * descriptions in cards and pickers (the entry's page keeps it). */
+export const stripSource = (text: unknown) => String(text ?? '').replace(/\s*\*?Source:[^*\n]*\*?\s*$/i, '').trim()

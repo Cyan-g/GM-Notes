@@ -3,14 +3,15 @@
 // The sheet's numbers add them up, with the character's conditions and load, and every total can say where it comes
 // from (shown on hover).
 import type { CharacterSheet, Entry, GearEffect, Id } from './model/types'
+import { computed, isReactive, toRaw, type ComputedRef } from 'vue'
 import { isHeavyStrength, requirementsOf } from './requirements'
 import { speciesEffects, speciesSize } from './species'
 import { ownerOf } from './sheetData'
 import { get } from './store'
-import { rule } from './rules'
+import { profFor, rule } from './rules'
 import { applyConditions } from './conditions'
 import { conditionName } from './conditionList'
-import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
+import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, signed, type Ability } from './model/dnd'
 import { activeEffectsOf, activeSpells } from './spells'
 import { totalLevel } from './model/classes'
 import { activeGear, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
@@ -245,10 +246,6 @@ export interface GearTotals {
 }
 
 /**
- * Everything the active gear and the character's species traits (species.ts) add up to. A weapon's attack and damage
- * bonuses count for that weapon only.
- */
-/**
  * Advantage or disadvantage on a Concentration save (War Caster) and on death saves (Durable), in words, from a sheet's
  * totals: "advantage (War Caster)"; undefined when nothing changes the roll.
  */
@@ -258,7 +255,26 @@ export function concentrationAdv(t: GearTotals): string | undefined {
 }
 export const deathSaveAdv = (t: GearTotals): string | undefined => (t.deathSaveAdv ? `advantage (${t.deathSaveAdv})` : undefined)
 
+/** A die's size ("1d10" → 10, "d6" → 6); a flat number as itself. */
+const dieMax = (d: string | undefined) => { const m = /d(\d+)/i.exec(d ?? ''); return m ? Number(m[1]) : Number(d) || 0 }
+/**
+ * Everything the active gear and the character's species traits (species.ts) add up to. A weapon's attack and damage
+ * bonuses count for that weapon only.
+ */
+/**
+ * Everything a sheet's gear, features, spells and conditions add up to, kept per sheet (and its character) and worked
+ * out again only when something it reads changes: one sheet render asked for it about sixty times. A sheet that isn't
+ * the store's (the creator's preview) is worked out each time.
+ */
+const totalsMemo = new WeakMap<object, { owner: Entry | undefined; c: ComputedRef<GearTotals> }>()
 export function gearTotals(s: CharacterSheet | undefined): GearTotals {
+  if (!s || !isReactive(s)) return buildGearTotals(s)
+  const raw = toRaw(s), owner = ownerOf(s)
+  let m = totalsMemo.get(raw)
+  if (!m || m.owner !== owner) { m = { owner, c: computed(() => buildGearTotals(s)) }; totalsMemo.set(raw, m) }
+  return m.c.value
+}
+function buildGearTotals(s: CharacterSheet | undefined): GearTotals {
   const t: GearTotals = {
     setAbility: {}, forceAbility: {}, addAbility: {}, save: {}, saves: [], skill: {}, ac: [], acBase: [], acMin: [], speed: [], initiative: [], hitDice: [], maxHp: [], spellAttack: [], spellDC: [],
     attackAll: [], damageAll: [], attackOf: {}, damageOf: {}, resistances: [], features: [], speedTypes: [],
@@ -278,7 +294,10 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   const plusMod: { part: Part; ability: Ability }[] = []
   /** Gear slots that add an ability's modifier, if positive (Hauler: CON). */
   const slotMod: { part: Part; ability: Ability }[] = []
+  // a weapon's own parts (to hit, damage, extra damage) are keyed by its item: two copies of one magic weapon count once
+  const weaponsDone = new Set<Id>()
   for (const { item, name, isWeapon, effects } of sources) {
+    if (isWeapon) { if (weaponsDone.has(item.id)) continue; weaponsDone.add(item.id) }
     for (const f of effects) {
       const n = Number(f.value) || 0
       const p: Part = { label: name, n, ...(f.when ? { when: f.when } : {}), ...(f.weapons ? { weapons: f.weapons } : {}), ...(f.armors ? { armors: f.armors } : {}) }
@@ -286,7 +305,13 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
         case 'ac': t.ac.push(p); break
         case 'acBase': t.acBase.push({ label: name, n, abilities: f.abilities ?? [], ...(f.noShield ? { noShield: true } : {}) }); break
         case 'acMin': t.acMin.push(p); break
-        case 'unarmed': if (!t.unarmed || (f.dice ?? '') > t.unarmed.dice) t.unarmed = { dice: f.dice || '1', dex: !!f.proficient, from: name, ...(f.emptyDice ? { emptyDice: f.emptyDice } : {}), ...(f.monkWeapons ? { monkWeapons: true } : {}) }; break
+        case 'unarmed': {
+          // the biggest die (by its size, not as text: 1d10 beats 1d4); DEX and Monk weapons from any of them
+          const cur = t.unarmed, better = !cur || dieMax(f.dice) > dieMax(cur.dice)
+          t.unarmed = { ...(better ? { dice: f.dice || '1', from: name, ...(f.emptyDice ? { emptyDice: f.emptyDice } : {}) } : { dice: cur!.dice, from: cur!.from, ...(cur!.emptyDice ? { emptyDice: cur!.emptyDice } : {}) }),
+            dex: !!f.proficient || !!cur?.dex, ...(f.monkWeapons || cur?.monkWeapons ? { monkWeapons: true } : {}) }
+          break
+        }
         case 'halfProf': t.halfProf = name; break
         case 'spellDamage': t.spellDamage.push({ ...(f.spell ? { spell: f.spell } : {}), ...(f.type ? { type: f.type } : {}), n, ...(f.ability ? { ability: f.ability } : {}), from: name }); break
         case 'spellHealing': t.spellHealing.push({ n, ...(f.slotLevel ? { slotLevel: true } : {}), from: name }); break
@@ -314,11 +339,11 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
         case 'save': if (f.ability) (t.save[f.ability] ??= []).push(p); break
         case 'skill': if (f.skill) { (t.skill[f.skill] ??= []).push(p); if (f.ability) plusMod.push({ part: p, ability: f.ability }) } break
         case 'attack': if (isWeapon) (t.attackOf[item.id] ??= []).push(p); else t.attackAll.push(p); break
-        case 'damage': { const d = f.pb ? { ...p, n: n + profBonus(level) } : p; if (isWeapon) (t.damageOf[item.id] ??= []).push(d); else t.damageAll.push(d); break }
+        case 'damage': { const d = f.pb ? { ...p, n: n + profFor(level, s) } : p; if (isWeapon) (t.damageOf[item.id] ??= []).push(d); else t.damageAll.push(d); break }
         case 'spellAttack': t.spellAttack.push(p); break
         case 'spellDC': t.spellDC.push(p); break
         case 'speed': if (f.when !== 'unarmored' || !armorOn) t.speed.push(p); break
-        case 'initiative': t.initiative.push(f.pb ? { label: name, n: n + profBonus(level) } : p); break
+        case 'initiative': t.initiative.push(f.pb ? { label: name, n: n + profFor(level, s) } : p); break
         case 'maxHp': t.maxHp.push(p); break
         case 'hitDice': t.hitDice.push({ label: name, n, ...(f.ability ? { ability: f.ability } : {}) }); break
         case 'maxHpLevel': t.maxHp.push({ label: `${name} (${n} × level ${level})`, n: n * level }); break

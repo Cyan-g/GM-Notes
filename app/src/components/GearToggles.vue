@@ -5,7 +5,6 @@
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
-import { state } from '../store'
 import { blockedFor, canAttune, canEquip } from '../sheet'
 import { editSheet, sheetOf } from '../sheetData'
 import { setInUse } from '../gear'

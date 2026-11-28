@@ -12,7 +12,7 @@ import type { CharacterSheet, Entry, TraitGrant } from '../model/types'
 import { useReadOnly } from '../composables/useReadOnly'
 import { editSheet } from '../sheetData'
 import { haveNow, skillLevel } from '../sheet'
-import { ABILITY_NAME, profBonus } from '../model/dnd'
+import { ABILITY_NAME } from '../model/dnd'
 import { totalLevel } from '../model/classes'
 import {
   choiceOpen, grantOptions, setCastAbility, setPicks, setSwap, skillSources, subLabel, swappableSpells, traitGrants, GRANT_KINDS, type ActiveTrait,

@@ -58,7 +58,7 @@ const pact = computed(() => b.value.caster === 'pact')
 /** Slot columns up to the highest spell level the class reaches. */
 const slotLevels = computed(() => {
   if (!casts.value || pact.value || byCheck.value) return []
-  const top = Math.max(0, ...classSlotsAt(b.value.caster!, 20).slots.map((n, i) => (n ? i + 1 : 0)))
+  const top = Math.max(0, ...classSlotsAt(b.value.caster!, 20, props.e).slots.map((n, i) => (n ? i + 1 : 0)))
   return Array.from({ length: top }, (_, i) => i)
 })
 // each level's features; a feat level (Ability Score Improvement) is listed at every one, not only the first
@@ -96,7 +96,7 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
               <template v-if="casts && !byCheck"><td v-if="b.cantrips">{{ b.cantrips[l - 1] ?? '' }}</td><td v-if="b.prepared">{{ b.prepared[l - 1] ?? '' }}</td></template>
               <td v-for="t in tierCols" :key="'t' + t">{{ b.knownByTier?.[l - 1]?.[t - 1] || '—' }}</td>
               <template v-if="pact"><td>{{ classSlotsAt('pact', l).pact!.count }}</td><td>{{ ORD[classSlotsAt('pact', l).pact!.level] }}</td></template>
-              <td v-for="i in slotLevels" :key="i">{{ classSlotsAt(b.caster!, l).slots[i] || '—' }}</td>
+              <td v-for="i in slotLevels" :key="i">{{ classSlotsAt(b.caster!, l, e).slots[i] || '—' }}</td>
             </tr>
           </tbody>
         </table>

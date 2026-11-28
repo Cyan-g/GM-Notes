@@ -6,6 +6,7 @@
 //
 // No app code is imported (only types), so this file runs on its own in tests.
 import type { Database, Entry, Id, Relation } from '../model/types'
+import SYNC_KEYS from '../../electron/syncKeys.json'
 
 /** One change from another device: the thing as it is there now (for a put). */
 export interface SyncItem { kind: 'entry' | 'relation' | 'setting' | 'file'; key: string; op: 'put' | 'delete'; at: string; device: string; value?: unknown }
@@ -33,9 +34,10 @@ export interface MergePlan {
   skipped: number
 }
 
-/** Settings that belong to one copy, never taken from another device (the sender doesn't send them either). */
-const LOCAL_META = new Set(['theme', 'cardStyle', 'mode', 'sharing', 'edited', 'externalBackup', 'lastPublished', 'currentCharacter', 'currentCampaign'])
-const PLAY = new Set(['tracker', 'spellbook', 'crafting', 'playerNotes'])
+/** Settings that belong to one copy, never taken from another device (the sender doesn't send them either): the same
+ * list as the main process's (electron/syncKeys.json). */
+const LOCAL_META = new Set(SYNC_KEYS.localMeta)
+const PLAY = new Set(SYNC_KEYS.playKeys.filter(k => !SYNC_KEYS.localPlay.includes(k)))
 
 /** Whether change `a` is newer than `b`. */
 export const newer = (a: Line, b: Line) => a.at > b.at || (a.at === b.at && a.device > b.device)

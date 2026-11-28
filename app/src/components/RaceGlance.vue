@@ -2,6 +2,7 @@
 // At the top of a race's page: what a character of it is at a glance (size, creature type, speeds, senses,
 // languages, ability score increase, traits and lineages), a subrace's values filled in from its main race, and
 // "Copy as new race" for a DM to start a homebrew one from it.
+import { stripSource } from '../model/text'
 import { computed } from 'vue'
 import type { Entry, Speeds } from '../model/types'
 import { fieldLabel, playerMode, state } from '../store'
@@ -54,7 +55,7 @@ const lineages = computed(() => allTraits.value.filter(t => t.choice?.kind === '
 const canEdit = computed(() => !state.readOnly && !playerMode.value)
 function copy() {
   const n = createEntry('race', `${props.e.name} (copy)`, JSON.parse(JSON.stringify(props.e.fields)))
-  n.body = String(props.e.body ?? '').replace(/\s*\*Source: System Reference Document[^*]*\*\s*$/i, '').trim()
+  n.body = stripSource(props.e.body)
   changed(n)
   go(hrefEntry(n.id) + '/edit')
 }

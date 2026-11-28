@@ -8,7 +8,7 @@ import { computed, ref } from 'vue'
 import { db, state, touch } from './store'
 import type { CharacterSheet, Entry } from './model/types'
 import { profBonus } from './model/dnd'
-import { STANDARD_CURRENCY, cleanCurrency, mainWorth, type Currency } from './money'
+import { STANDARD_CURRENCY, cleanCurrency, formatCoins, mainWorth, type Currency } from './money'
 export { withoutCoin } from './money'
 
 export interface RuleOption { id: string; label: string; text?: string }
@@ -572,11 +572,11 @@ export const editPreset = (id: string) => { editingId.value = id }
 /** The ability score increases the creator offers, in order (a world from before the switches keeps what its old
  * "Ability score increase" rule allowed). */
 export function bonusSources(who?: RulesFor): ('background' | 'species' | 'subrace' | 'custom')[] {
-  const v = presetFor(who).values, old = v.abilityIncrease
+  const v = presetFor(who).values
   const on = (id: string, fallback: string) => (v[id] ?? fallback) === 'on'
   const out: ('background' | 'species' | 'subrace' | 'custom')[] = []
-  if (on('bonusBackground', old === 'species' ? 'off' : 'on')) out.push('background')
-  if (on('bonusSpecies', old === 'background' ? 'off' : 'on')) out.push('species')
+  if (on('bonusBackground', 'on')) out.push('background')
+  if (on('bonusSpecies', 'on')) out.push('species')
   if (on('bonusSubrace', 'off')) out.push('subrace')
   if (on('bonusCustom', 'on') || !out.length) out.push('custom')
   return out
@@ -635,6 +635,8 @@ export function readCurrency(raw: string | undefined): Currency {
 const worldCurrency = computed(() => readCurrency(state.db?.meta.currency))
 /** The world's coins (on the Ruleset page, for every preset: money belongs to the setting). */
 export const currency = (): Currency => worldCurrency.value
+/** An amount (in base coins) in words, in the world's currency: "12 gp 5 sp". */
+export const formatMoney = (cp: unknown): string => formatCoins(cp, currency())
 /** What the main coin (gold) is worth in base coins: the rules' "gp" (crafting, rarity prices) count in it. */
 export const mainCoin = () => mainWorth(currency())
 /** Set the world's currency (the standard one is stored as no value). */
@@ -672,6 +674,16 @@ export function addPreset(name: string): RulePreset {
   const m = meta(), from = edited(m)
   const p: RulePreset = { id: newId(), name: name.trim() || 'New preset', values: { ...from.values } }
   m.presets.push(p)
+  // what the world keeps per preset comes along: items' numbers, creatures' short blocks, entries' preset tags
+  for (const e of Object.values(state.db?.entries ?? {})) {
+    let hit = false
+    for (const k of ['presetStats', 'shortStats'] as const) {
+      const per = e.fields[k] as Record<string, unknown> | undefined
+      if (per?.[from.id] != null && per[p.id] == null) { e.fields[k] = { ...per, [p.id]: JSON.parse(JSON.stringify(per[from.id])) } as never; hit = true }
+    }
+    if (Array.isArray(e.fields.presets) && e.fields.presets.includes(from.id) && !e.fields.presets.includes(p.id)) { e.fields.presets = [...e.fields.presets, p.id]; hit = true }
+    if (hit) e.updated = new Date().toISOString()
+  }
   editPreset(p.id)
   touch()
   return p
@@ -684,14 +696,33 @@ export function renamePreset(id: string, name: string) {
 export function cannotDelete(id: string): string | undefined {
   if (presets.value.length < 2) return 'It is the only preset.'
   if (id === activePreset.value.id) return 'It is the default for new characters; make another one the default first.'
+  if (state.db?.tracker?.rules === id) return 'The fight in the Combat tracker plays by it; pick other rules there first.'
   const who = charactersOn(id)
   if (who.length) return `Used by ${who.length} character${who.length === 1 ? '' : 's'}: ${who.slice(0, 5).map(e => e.name).join(', ')}${who.length > 5 ? '…' : ''}.`
   return undefined
 }
-/** Remove a preset nobody plays by (cannotDelete says when not). */
+/** What still refers to a preset: entries tagged for it, and entries holding its numbers (items) or short blocks. */
+export function presetRefs(id: string): { tagged: number; blocks: number } {
+  const all = Object.values(state.db?.entries ?? {})
+  return {
+    tagged: all.filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(id)).length,
+    blocks: all.filter(e => (['presetStats', 'shortStats'] as const).some(k => (e.fields[k] as Record<string, unknown> | undefined)?.[id] != null)).length,
+  }
+}
+/** Remove a preset nobody plays by (cannotDelete says when not), and what refers to it: its tag (an entry tagged only
+ * for it is then for every preset) and its item numbers and short blocks. */
 export function deletePreset(id: string) {
   if (cannotDelete(id)) return
   const m = meta()
+  for (const e of Object.values(state.db?.entries ?? {})) {
+    let hit = false
+    if (Array.isArray(e.fields.presets) && e.fields.presets.includes(id)) { const l = e.fields.presets.filter(x => x !== id); if (l.length) e.fields.presets = l; else delete e.fields.presets; hit = true }
+    for (const k of ['presetStats', 'shortStats'] as const) {
+      const per = e.fields[k] as Record<string, unknown> | undefined
+      if (per?.[id] != null) { const { [id]: _gone, ...rest } = per; if (Object.keys(rest).length) e.fields[k] = rest as never; else delete e.fields[k]; hit = true }
+    }
+    if (hit) e.updated = new Date().toISOString()
+  }
   m.presets = m.presets.filter(x => x.id !== id)
   if (editingId.value === id) editingId.value = null
   touch()

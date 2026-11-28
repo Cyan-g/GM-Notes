@@ -3,7 +3,7 @@
 import { profFor, rule } from '../rules'
 import { computed } from 'vue'
 import { draftPc, draftRules, draftSheet, hpOf, ownedSpells, rules, wizard } from '../wizard'
-import { ABILITY_KEYS, SKILLS, mod, profBonus, type Ability } from '../model/dnd'
+import { ABILITY_KEYS, SKILLS, mod, type Ability } from '../model/dnd'
 import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, spellStats } from '../sheet'
 import { castingOf, multiclassOf } from '../classRules'
 import { get } from '../store'

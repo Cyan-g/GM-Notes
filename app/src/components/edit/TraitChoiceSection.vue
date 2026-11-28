@@ -2,6 +2,7 @@
 // The choice a feature asks of the player, on its Edit page: what's picked (skills, a language, feats, spells, one of
 // several options) and how many (ChoiceFields). Options (invocations, maneuvers) fold to one row each, filterable when
 // there are many; each is edited like a feature (TraitOptionFields), with what it needs first and choices of its own.
+import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
 import ChoiceFields from './ChoiceFields.vue'
@@ -31,7 +32,8 @@ function removeOption(k: number) { if (confirm(`Remove the option “${options.v
 /** A choice that comes with an option (Pact of the Tome: cantrips): set, added or (undefined) removed. */
 function setSubChoice(k: number, n: number, c: TraitChoice | undefined) {
   const o = options.value[k], l = [...(o.choices ?? [])]
-  if (c) l[n] = c; else l.splice(n, 1)
+  // a choice changed keeps its id (the player's picks stay on it); a new one gets its own
+  if (c) l[n] = { ...c, id: l[n]?.id ?? c.id ?? newPartId('c', l.map(x => x.id)) }; else l.splice(n, 1)
   const next: TraitOption = { ...o, choices: l }
   if (!l.length) delete next.choices
   setOption(k, next)

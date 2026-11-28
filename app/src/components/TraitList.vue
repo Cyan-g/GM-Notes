@@ -9,7 +9,6 @@ import { wantsSpellTable } from '../traitSpells'
 import TraitSpellTable from './TraitSpellTable.vue'
 import { ABILITY_NAME } from '../model/dnd'
 import TraitChips from './TraitChips.vue'
-import EntryLink from './EntryLink.vue'
 import MarkdownView from './MarkdownView.vue'
 
 const props = defineProps<{ traits: Trait[]; /** A class's or subclass's features: grouped under level headings ("Warlock" for a subclass's). */ byLevel?: string; /** On a subrace's page: its name; an option choice with an option of that name (a lineage) shows only that one. */ lineage?: string; /** The race it's a subrace of (its name is left out when matching). */ parent?: string; /** The page's own description: a trait text it already says isn't shown again (a feat's). */ known?: string }>()

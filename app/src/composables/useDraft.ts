@@ -5,7 +5,6 @@ import { computed } from 'vue'
 import { draftPc, draftRules, finalScores, kitsOf, rules, wizard } from '../wizard'
 import { classEntry, classOptionsFor } from '../classRules'
 import { speciesGrants } from '../species'
-import { listOptions } from '../store'
 
 export function useDraft() {
   const d = computed(() => wizard.d)

@@ -103,12 +103,6 @@ const looked = ref<Id | null>(null)
 const lookedEntry = computed(() => (looked.value ? get(looked.value) : undefined))
 function clickTile(id: Id) { if (looked.value === id) pick(id); else looked.value = id }
 function keyTile(ev: KeyboardEvent, id: Id) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); looked.value = id; pick(id) } }
-/** What's still to pick in the list (cantrips; a Wizard's spellbook spells), for its tag. */
-const spellsLeft = computed(() => {
-  const c = counts.value.cantrips != null ? counts.value.cantrips - d.value.cantrips.length : 0
-  const b = counts.value.book != null ? Math.min(counts.value.book, sc.value.spells.length) - d.value.spells.length - d.value.book.length : 0
-  return [c > 0 && `${c} cantrip${c === 1 ? '' : 's'}`, b > 0 && `${b} spellbook spell${b === 1 ? '' : 's'}`].filter(Boolean).join(', ') + (c > 0 || b > 0 ? ' left' : '')
-})
 /** A spellbook class (Wizard): its spells go into the book. */
 const bookCaster = computed(() => counts.value.book != null)
 const inBook = (id: Id) => d.value.spells.includes(id) || d.value.book.includes(id)

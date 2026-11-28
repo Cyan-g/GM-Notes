@@ -12,8 +12,8 @@ import { CLASS_DIE, classesOf, totalLevel } from './model/classes'
 import { dieSize, type Ability } from './model/dnd'
 import { traitsOf } from './model/traits'
 
-/** A thing a class's or background's equipment holds, by name (matched to the world's items when it has them). */
-/** `among`: the items the player picks one of for the line (until picked, nothing goes into the inventory). */
+/** A thing a class's or background's equipment holds, by name (matched to the world's items when it has them).
+ * `among`: the items the player picks one of for the line (until picked, nothing goes into the inventory). */
 export interface KitLine { name: string; amount?: number; item?: Id; among?: Id[] }
 /** One equipment option: items and coins. */
 export interface Kit { items: KitLine[]; money: Copper }
@@ -195,10 +195,14 @@ const CASTING: Record<string, Ability> = {
   Artificer: 'int', Wizard: 'int', Bard: 'cha', Paladin: 'cha', Sorcerer: 'cha', Warlock: 'cha', Cleric: 'wis', Druid: 'wis', Ranger: 'wis',
 }
 /** The built-in basics of a class (the SRD's), for the editor's placeholders and as the default. */
+const builtInMemo = new Map<string, ClassBasics>()
 export function builtInBasics(cls: string): ClassBasics {
   const key = srdOf(cls)
   if (!key) return { hitDie: 'd8', caster: 'none', subclassLevel: SUBCLASS_LEVEL, featLevels: FEATS }
-  return builtInFor(key)
+  // the tables don't change: built once per class (basicsOf copies it before adding the class entry's own)
+  let b = builtInMemo.get(key)
+  if (!b) { b = builtInFor(key); builtInMemo.set(key, b) }
+  return b
 }
 /** The built-in basics of an SRD class by its name in the tables ("Wizard"). */
 export function builtInFor(cls: string): ClassBasics {

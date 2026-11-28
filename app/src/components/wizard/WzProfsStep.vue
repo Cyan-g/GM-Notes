@@ -8,7 +8,7 @@ import { rule, term } from '../../rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { languageRule, pickedLanguages, wizard } from '../../wizard'
-import { ABILITY_KEYS, ABILITY_NAME, ABILITY_SHORT, SKILLS, ABILITY_UPPER } from '../../model/dnd'
+import { ABILITY_KEYS, ABILITY_NAME, SKILLS, ABILITY_UPPER } from '../../model/dnd'
 import { grantOptions, isToolKind } from '../../species'
 import { entries, listOptions } from '../../store'
 import { armorTrainingLabel } from '../../items'
@@ -19,7 +19,7 @@ import { useDraftSheet } from '../../composables/useDraftSheet'
 import SkillGrid from '../SkillGrid.vue'
 import { pickFrame } from '../../skillFrames'
 import { skillLevel } from '../../sheet'
-import { signed, type Ability } from '../../model/dnd'
+import { signed } from '../../model/dnd'
 
 const { d, r, granted, grantedSkills } = useDraft()
 const skillFrom = computed(() => (r.value?.skills.from.length ? r.value.skills.from : SKILLS.map(s => s.name)))
@@ -30,8 +30,7 @@ function toggleSkill(k: string) {
   const l = d.value.skills
   wizard.d.skills = l.includes(k) ? l.filter(x => x !== k) : l.length < skillCount.value ? [...l, k] : l
 }
-const { abilities, skills, prof, sheet } = useDraftSheet()
-const skillsOf = (a: Ability) => skills.value.filter(x => x.ability === a)
+const { prof, sheet } = useDraftSheet()
 const skillsLeft = computed(() => Math.max(0, skillCount.value - d.value.skills.length))
 /** Whether a skill can be picked now: on the class's list, not given already, with a pick left. */
 /** The class's skill picks: only its list, its count; what the species and background give stays as it is. */
@@ -40,7 +39,6 @@ const classFrame = computed(() => pickFrame({
   levelOf: n => skillLevel(sheet.value, n), had: n => grantedSkills.value.get(n), toggle: toggleSkill,
 }))
 const fromOf = (n: string) => grantedSkills.value.get(n) ?? (d.value.skills.includes(n) ? 'the class' : undefined)
-const canPick = (k: string) => skillFrom.value.includes(k) && !grantedSkills.value.has(k) && (d.value.skills.includes(k) || skillsLeft.value > 0)
 /** An artisan's tool kind (Smith's Tools, Calligrapher's Supplies, Cook's Utensils), not Thieves' Tools, a kit or a game set. */
 const artisan = (e: { name: string }) => /(supplies|tools|utensils)$/i.test(e.name.trim()) && !/thieves|navigator/i.test(e.name)
 /** What the class's tool choice offers, from its words: musical instruments, artisan's tools, or both ("artisan's tools

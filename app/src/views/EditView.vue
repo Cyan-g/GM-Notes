@@ -3,10 +3,10 @@ import { abilitiesBeside, term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync'
 // Edit mode for one entry. Every change saves itself a moment later.
-import { computed } from 'vue'
-import type { EntryType, Statblock } from '../model/types'
+import { computed, toRaw } from 'vue'
+import type { EntryType } from '../model/types'
 import { TYPES, byKey, type FieldDef } from '../model/schema'
-import { backlinks, byType, fieldLabel, get, playerMode, relationsOf, state } from '../store'
+import { backlinks, byType, fieldLabel, get, playerMode, relationsOf } from '../store'
 import RaceBonusEdit from '../components/edit/RaceBonusEdit.vue'
 import BackgroundEdit from '../components/edit/BackgroundEdit.vue'
 import { changed, deleteEntry, setField } from '../edit'
@@ -102,11 +102,20 @@ function setBody(v: string) { e.value!.body = v; changed(e.value!) }
 // ---- an NPC's text: the headings other NPCs' texts use, one click to start a section ----
 const headingsIn = (body: string) => [...body.matchAll(/^#{1,3}\s*(.+?)\s*$/gm)].map(m => m[1])
 const SECTIONS: Record<string, string[]> = { npc: ['History', 'Description', 'Hooks'], deity: ['Dogma', 'Realm', 'Manifestations', 'Orders & Followers', 'Relations'], organization: ['Structure', 'Presence', 'Uniform', 'Feats'], place: ['Geography', 'History'] }
+/** The headings the other entries of this type use, counted when the entry opens (not again on every keystroke). */
+const othersHeadings = computed(() => {
+  const id = e.value?.id, t = e.value?.type
+  const n = new Map<string, number>()
+  if (!sectioned.value || !t) return n
+  // (their bodies read raw: another entry's typing doesn't count them again)
+  for (const x of byType.value.get(t) ?? []) if (x.id !== id) for (const h of new Set(headingsIn(toRaw(x).body))) n.set(h, (n.get(h) ?? 0) + 1)
+  return n
+})
 const sections = computed(() => {
   if (!sectioned.value) return []
   const t = e.value!.type
-  const n = new Map<string, number>()
-  for (const x of byType.value.get(t) ?? []) for (const h of new Set(headingsIn(x.body))) n.set(h, (n.get(h) ?? 0) + 1)
+  const n = new Map(othersHeadings.value)
+  for (const h of new Set(headingsIn(e.value!.body))) n.set(h, (n.get(h) ?? 0) + 1)
   const used = [...n].filter(([, c]) => c > 2).sort((a, b) => b[1] - a[1]).map(([h]) => h)
   const mine = new Set(headingsIn(e.value!.body).map(h => h.toLowerCase()))
   return [...new Set([...used.slice(0, 5), ...(SECTIONS[t] ?? [])])].filter(h => !mine.has(h.toLowerCase()))

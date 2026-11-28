@@ -127,6 +127,10 @@ ipcMain.handle('fs:write', async (_e, root, rel, bytes) => {
 ipcMain.handle('fs:list', (_e, root, rel) => {
   try { return fs.readdirSync(inside(root, rel)) } catch { return [] }
 })
+// files' sizes and change times, in one call: null for one that isn't there
+ipcMain.handle('fs:stats', (_e, root, rels) => (Array.isArray(rels) ? rels : []).map(rel => {
+  try { const st = fs.statSync(inside(root, rel)); return { size: st.size, mtime: st.mtimeMs } } catch { return null }
+}))
 ipcMain.handle('fs:remove', (_e, root, rel) => {
   try { fs.unlinkSync(inside(root, rel)); if (root === 'data') openWorld().logFile(String(rel), 'delete') } catch {}
   return true
@@ -451,16 +455,19 @@ ipcMain.handle('worlds:copy-to', (_e, dir, text) => {
   fs.writeFileSync(path.join(inbox, name), String(text ?? ''), 'utf8')
   return true
 })
-/** The copies waiting for the open world, taken out of its folder (oldest first). */
+/** The copies waiting for the open world (oldest first). They stay in its folder until imported (worlds:copy-done):
+ * a preview closed, a copy that can't be read or a crash loses none. */
 ipcMain.handle('worlds:take-copies', () => {
   const inbox = config.dataDir && path.join(config.dataDir, 'incoming')
   if (!inbox || !fs.existsSync(inbox)) return []
-  return fs.readdirSync(inbox).filter(f => f.endsWith('.dndesk.json')).sort().map(f => {
-    const p = path.join(inbox, f)
-    const text = fs.readFileSync(p, 'utf8')
-    fs.rmSync(p)
-    return { name: f, text }
-  })
+  return fs.readdirSync(inbox).filter(f => f.endsWith('.dndesk.json')).sort().map(f => ({ name: f, text: fs.readFileSync(path.join(inbox, f), 'utf8') }))
+})
+/** A waiting copy was imported: out of the folder. */
+ipcMain.handle('worlds:copy-done', (_e, name) => {
+  const inbox = config.dataDir && path.join(config.dataDir, 'incoming')
+  if (!inbox || typeof name !== 'string' || !/^[^/\\]+\.dndesk\.json$/.test(name)) return false
+  try { fs.rmSync(path.join(inbox, name)) } catch { return false }
+  return true
 })
 /** Open another world (the pages reload afterwards). */
 ipcMain.handle('worlds:switch', (_e, dir) => {
@@ -514,7 +521,6 @@ ipcMain.handle('worlds:moved', (_e, title) => {
   return true
 })
 // syncing with the user's other devices (src/sync): this world's changes after a point, and its own latest lines
-handleTimed('sync:batch', (_e, seq, limit) => openWorld().changeBatch(Number(seq) || 0, Number(limit) || 2000))
 handleTimed('sync:lines', (_e, keys) => openWorld().linesOf(Array.isArray(keys) ? keys.map(String) : []))
 handleTimed('db:history', (_e, id) => openWorld().history(id))
 handleTimed('db:deleted', () => openWorld().deleted())
@@ -530,10 +536,14 @@ handleTimed('db:restore', (_e, name) => {
   const test = new DatabaseSync(src, { readOnly: true })
   try { if (test.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok') throw new Error(`${name} is damaged`) } finally { test.close() }
   openWorld().copyTo(inside('data', `backups/before-restore-${stamp()}.sqlite`))
+  const before = openWorld().ids()
   closeWorld()
   fs.copyFileSync(src, path.join(dir, 'dndesk.sqlite'))
-  // the restored database's change log is an old one: a new ID, so other devices sync everything again
-  openWorld().newLog()
+  // the restored database's change log is an old one: a new ID, so other devices sync everything again, and the
+  // restored world logged as changed now, so it spreads to them (their newer versions give way)
+  const w = openWorld()
+  w.newLog()
+  w.logRestored(before)
   return true
 })
 
@@ -574,41 +584,10 @@ ipcMain.handle('app:open', (_e, url) => {
 })
 ipcMain.handle('app:show-folder', (_e, root) => { try { shell.openPath(rootDir(root)) } catch {} return true })
 
-// ---------- updates ----------
+// ---------- updates (updates.cjs) ----------
 
-/** "1.2.10" > "1.2.9" */
-const newer = (a, b) => {
-  const pa = String(a).replace(/^v/, '').split('.').map(Number), pb = String(b).replace(/^v/, '').split('.').map(Number)
-  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
-  return false
-}
-let updater = null
-function checkForUpdates(win) {
-  if (!app.isPackaged) return
-  const tell = info => win.webContents.send('update', info)
-  if (process.platform === 'win32') {
-    // Windows: download in the background (the window shows how far it got), then offer a restart.
-    updater = require('electron-updater').autoUpdater
-    updater.autoDownload = true
-    let version = '', percent = -1
-    updater.on('update-available', i => { version = i.version; percent = 0; tell({ state: 'downloading', version, percent }) })
-    updater.on('download-progress', p => {
-      const n = Math.floor(p.percent)
-      if (version && n !== percent) { percent = n; tell({ state: 'downloading', version, percent }) }
-    })
-    updater.on('update-downloaded', i => { version = ''; tell({ state: 'ready', version: i.version }) })
-    // Offline, or the releases aren't public yet: only said when a download had started (it's tried again next time).
-    updater.on('error', () => { if (version) tell({ state: 'failed', version }); version = '' })
-    updater.checkForUpdates().catch(() => {})
-  } else {
-    // Mac (unsigned, so it can't install updates itself): look at the latest release and point to it.
-    fetch(`https://api.github.com/repos/${REPO.owner}/${REPO.repo}/releases/latest`, { headers: { 'User-Agent': 'GM Notes' } })
-      .then(r => (r.ok ? r.json() : null))
-      .then(rel => { if (rel?.tag_name && newer(rel.tag_name, app.getVersion())) tell({ state: 'available', version: rel.tag_name.replace(/^v/, ''), url: rel.html_url || RELEASES }) })
-      .catch(() => {})
-  }
-}
-ipcMain.handle('update:install', () => { updater?.quitAndInstall(); return true })
+const updates = require('./updates.cjs')({ repo: REPO, releases: RELEASES })
+ipcMain.handle('update:install', () => { updates.install(); return true })
 
 // ---------- the window ----------
 
@@ -624,7 +603,7 @@ function createWindow() {
   const page = require('node:url').pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href
   win.webContents.on('will-navigate', (ev, url) => { if (url.split('#')[0] !== page) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
-  win.webContents.once('did-finish-load', () => checkForUpdates(win))
+  win.webContents.once('did-finish-load', () => updates.check(win))
   return win
 }
 

@@ -7,7 +7,8 @@ import { useDialog } from '../composables/useDialog'
 import { SCHEMA } from '../model/schema'
 import { applyImport, importChanges, type ImportItem, type ImportPlan } from '../transfer'
 import { go, hrefEntry } from '../router'
-import { state } from '../store'
+import { backupNow, state } from '../store'
+import { desktop } from '../storage/desktop'
 
 const plan = defineModel<ImportPlan | null>({ required: true })
 const busy = ref(false), error = ref('')
@@ -19,7 +20,6 @@ const table = computed(() => SCHEMA.map(t => {
   const list = plan.value?.items.filter(i => i.entry.type === t.type) ?? []
   return { t, new: list.filter(i => i.status === 'new').length, changed: list.filter(i => i.status === 'changed').length, same: list.filter(i => i.status === 'same').length }
 }).filter(r => r.new + r.changed + r.same))
-const icon = (t: string) => SCHEMA.find(s => s.type === t)?.icon ?? ''
 const anything = computed(() => !!plan.value && importChanges(plan.value))
 const allTaken = computed({
   get: () => of('changed').every(i => i.take),
@@ -30,7 +30,11 @@ async function run() {
   if (!plan.value) return
   busy.value = true; error.value = ''
   try {
+    const copy = plan.value.copyName
+    // a backup of its own first: an import can replace many entries at once
+    if (anything.value) await backupNow()
     const id = anything.value ? await withProgress('Importing', () => applyImport(plan.value!)) : main.value?.here?.id
+    if (copy) await desktop?.worlds.copyDone(copy)
     plan.value = null
     go(id ? hrefEntry(id) : '#/')
   } catch (e) { error.value = (e as Error).message }

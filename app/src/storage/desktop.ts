@@ -11,6 +11,8 @@ interface Bridge {
   previewWrite(root: string, rel: string, width: number, bytes: Uint8Array): Promise<boolean>
   write(root: string, rel: string, bytes: Uint8Array): Promise<boolean>
   list(root: string, rel: string): Promise<string[]>
+  /** Files' sizes and change times (null: not there). */
+  stats(root: string, rels: string[]): Promise<({ size: number; mtime: number } | null)[]>
   remove(root: string, rel: string): Promise<boolean>
   getFolder(root: string): Promise<string | null>
   pickFolder(root: string): Promise<string | null>
@@ -32,7 +34,6 @@ interface Bridge {
   }
   /** Syncing with the user's other devices: this world's changes after a point in its log, and its latest lines. */
   sync: {
-    batch(seq: number, limit?: number): Promise<import('../devicesync/merge').SyncBatch>
     lines(keys: string[]): Promise<Record<string, import('../devicesync/merge').Line>>
   }
   /** The user's other devices with the open world (electron/devices.cjs). */
@@ -94,6 +95,7 @@ interface Bridge {
     copyTo(dir: string, text: string): Promise<boolean>
     /** The copies waiting for the open world (taken out of its folder). */
     takeCopies(): Promise<{ name: string; text: string }[]>
+    copyDone(name: string): Promise<boolean>
     /** Move a world into the app's worlds folder (the old folder is renamed, not deleted). */
     move(dir: string): Promise<string>
   }
@@ -129,20 +131,16 @@ export class DesktopStorage implements Storage {
   private waiting: (() => void)[] = []
   constructor(private root: DesktopRoot, readonly label: string) {}
 
-  async readText(path: string) {
-    const b = await desktop!.read(this.root, path)
-    return b ? new TextDecoder().decode(b) : null
-  }
   async readBlob(path: string) {
     const b = await desktop!.read(this.root, path)
     return b ? new Blob([b as BlobPart]) : null
   }
-  async writeText(path: string, text: string) { await desktop!.write(this.root, path, new TextEncoder().encode(text)) }
   async writeBlob(path: string, blob: Blob) {
     await desktop!.write(this.root, path, new Uint8Array(await blob.arrayBuffer()))
     for (const [k, u] of this.urls) if (k === path || k.endsWith(`|${path}`)) { URL.revokeObjectURL(u); this.urls.delete(k) }
   }
   list(dir: string) { return desktop!.list(this.root, dir) }
+  stats(paths: string[]) { return desktop!.stats(this.root, paths) }
   async remove(path: string) { await desktop!.remove(this.root, path) }
   async fileUrl(path: string) {
     const hit = this.urls.get(path)

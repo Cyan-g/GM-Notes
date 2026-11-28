@@ -56,7 +56,7 @@ const featureNames = computed(() => speciesTraits(draft.value.pc, draft.value.sh
 function lacks(f: Entry, lv: number): string {
   const need = Number(f.fields.level) || 0
   if (need > lv) return `level ${need}+`
-  if (!f.fields.repeatable && !/^ability score improvement$/i.test(f.name.trim()) && d.value.feats.some(x => x.feat === f.id && x.level !== lv)) return 'taken'
+  if (!f.fields.repeatable && !isAsiFeat(f.name) && d.value.feats.some(x => x.feat === f.id && x.level !== lv)) return 'taken'
   const sc = scoresBefore(lv)
   const why = unmet(draft.value.pc, draft.value.sh, f, a => sc[a as keyof typeof sc] ?? 10, casts(d.value), n => featureNames.value.some(x => x === n.toLowerCase() || x.startsWith(n.toLowerCase())))
   return why.join(', ')

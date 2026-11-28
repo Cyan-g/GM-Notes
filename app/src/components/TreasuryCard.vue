@@ -2,11 +2,12 @@
 // A character's treasury, below their inventory: what they keep elsewhere (at home, in a bank, on a ship) and coins
 // of its own. Nothing in it is carried, weighed or worn (gear.ts). Items drag in from the inventory or the Equipped
 // card and back out to the inventory (or straight onto an Equipped slot); the pop-up has "Take out" too.
+import { formatMoney } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
-import { formatMoney, get, optionLabel, playerMode } from '../store'
-import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
+import { get, optionLabel, playerMode } from '../store'
+import { dragged, draggedLine, endDrag, startDrag, draggedIndex } from '../drag'
 import { editSheet, sheetOrBlank } from '../sheetData'
 import { fromTreasury, toTreasury } from '../gear'
 import { noteUndo } from '../undoNote'
@@ -51,7 +52,8 @@ function onDrop(ev: DragEvent) {
   over.value = false
   if (!droppable.value) return
   ev.preventDefault()
-  const i = dragged.i
+  const i = draggedIndex(props.pc)
+  if (i < 0) return
   edit(x => toTreasury(x, i))
   endDrag()
 }

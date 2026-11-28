@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TraitList from './TraitList.vue'
 import { classLabel, classTagName } from '../classRules'
-import { presetNames } from '../rules'
+import { presetNames, formatMoney } from '../rules'
 import { presetStatsText } from '../items'
 import type { PresetStats } from '../model/types'
 import { abilityBonusText } from '../abilityBonus'
@@ -10,7 +10,7 @@ import AppIcon from './AppIcon.vue'
 import { computed } from 'vue'
 import type { FieldDef } from '../model/schema'
 import type { AbilityBonus, Equipment, Entry, RecipeLine, StockLine, WorldDate, Trait } from '../model/types'
-import { fieldLabel, formatDate, formatMoney, get, state } from '../store'
+import { fieldLabel, formatDate, get, state } from '../store'
 import { listKeyOf, noteIn } from '../model/lists'
 import EntryLink from './EntryLink.vue'
 import DataImage from './DataImage.vue'
@@ -38,13 +38,6 @@ const recipe = computed(() => {
   return { rows, total: rows.reduce((s, r) => s + (r.total ?? 0), 0), known }
 })
 
-const stock = computed(() => {
-  const markup = (props.entry.fields.markup) ?? 1
-  return ((props.value as StockLine[]) ?? []).map(l => {
-    const base = get(l.item)?.fields.value
-    return { ...l, price: l.price ?? (base != null ? Math.round(base * markup) : undefined) }
-  })
-})
 </script>
 
 <template>

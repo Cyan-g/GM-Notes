@@ -96,8 +96,6 @@ function toggleSkill(s: string) {
   set('skills', writeBonuses(skillOn(s) ? skills.value.filter(b => b.name.toLowerCase() !== s.toLowerCase()) : [...skills.value, { name: s, n: skillSuggest(s) }]))
 }
 function setSkillBonus(s: string, raw: string) { set('skills', writeBonuses(skills.value.map(b => (b.name.toLowerCase() === s.toLowerCase() ? { ...b, n: num(raw) ?? null } : b)))) }
-/** Entries in the skills text that aren't skills (some statblocks list saving throws there). */
-const otherSkills = computed(() => skills.value.filter(b => !Object.keys(SKILLS).some(s => s.toLowerCase() === b.name.toLowerCase())))
 
 const saves = computed(() => parseBonuses(sb.value.saves))
 const saveOf = (k: Ability) => saves.value.find(b => b.name.toLowerCase().startsWith(k))

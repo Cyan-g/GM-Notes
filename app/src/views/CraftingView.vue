@@ -3,11 +3,13 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
+import { formatMoney } from '../rules'
 import AppIcon from '../components/AppIcon.vue'
-import { computed, ref } from 'vue'
-import type { Entry, Id, RecipeLine } from '../model/types'
-import { byType, formatMoney, get } from '../store'
-import { activeBench, currentPc } from '../sheet'
+import { computed } from 'vue'
+import type { Entry, Id } from '../model/types'
+import { byType, get } from '../store'
+import { currentPc } from '../sheet'
+import { activeBench } from '../crafting'
 import { useReadOnly } from '../composables/useReadOnly'
 import type { Entry as PcEntry } from '../model/types'
 import { craftingRule, craftingTime, recipeCost } from '../crafting'
@@ -21,7 +23,6 @@ const owner = computed(() => props.pc ?? currentPc.value)
 const c = computed(() => activeBench(props.pc))
 /** Nothing changes here on a character that's read-only here, nor in a read-only world. */
 const ro = useReadOnly()
-
 
 // ---- proficiencies: the Tool items ----
 // With a current character these are the tool proficiencies on their sheet, changed only there; the recipes show

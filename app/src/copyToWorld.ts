@@ -46,9 +46,10 @@ async function showNext() {
   try {
     const plan = await withProgress('Reading the copy', () => readImport(new File([c.text], c.name, { type: 'application/json' })))
     plan.bundle = markRaw(plan.bundle)
+    plan.copyName = c.name
     ui.importPlan = plan
   } catch (e) {
-    alert(`A copy for this world couldn't be read: ${(e as Error).message}`)
+    alert(`A copy for this world couldn't be read: ${(e as Error).message}. It stays in the world's folder (incoming).`)
     void showNext()
   }
 }

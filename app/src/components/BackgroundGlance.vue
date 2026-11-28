@@ -2,9 +2,10 @@
 // A background's page, main column: what it gives at a glance (ability scores, Origin feat with its version, skills,
 // tools — all, or one to pick — and starting equipment, items linked where the world has them), its Origin feat in
 // full, and the characters who have it.
+import { formatMoney } from '../rules'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
-import { entries, formatMoney, get } from '../store'
+import { entries, get } from '../store'
 import { abilityBonusText } from '../abilityBonus'
 import { itemNamed } from '../lookup'
 import EntryLink from './EntryLink.vue'

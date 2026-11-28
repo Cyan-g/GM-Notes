@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Shop stock: item, optional own price, optional count. Empty price = item value × markup.
+import { formatMoney } from '../../rules'
 import { computed } from 'vue'
 import type { StockLine } from '../../model/types'
-import { formatMoney, get } from '../../store'
+import { get } from '../../store'
 import EntryPicker from './EntryPicker.vue'
 import MoneyInput from './MoneyInput.vue'
 

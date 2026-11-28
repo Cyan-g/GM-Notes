@@ -2,11 +2,11 @@
 // gearSlots.ts), swapping what's there, holding a versatile weapon in two hands, and the treasury — what the character
 // keeps elsewhere, not carried, weighed or worn. Attunement stays as it is: an item that needs it only works attuned,
 // and putting it in a slot attunes it too while there's an attunement slot free.
-import { holdsOf, itemFor, needsAttunement, nestedContentsOf } from './items'
+import { holdsOf, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
 import type { CharacterSheet, InventoryLine } from './model/types'
 import { get } from './store'
 import { rule, ruleNumber, type RulesFor } from './rules'
-import { setInUse as rawSetInUse } from './sheetData'
+import { canStack, newLineId, setInUse as rawSetInUse } from './sheetData'
 import { isTwoHanded, isVersatile, pickSlot, placeGear, slotsFor, takes, type GearSlot, type PlaceLine } from './gearSlots'
 
 /** Whether the Ruleset limits gear by slot. */
@@ -89,8 +89,8 @@ export function unequip(s: CharacterSheet, i: number, attuned = false): number {
   return rawSetInUse(s, j, 'equipped', false)
 }
 
-/** A new line's id (a container's, so what's put in it can say where it is). */
-export const newLineId = () => Math.random().toString(36).slice(2, 9)
+/** A new line's id (sheetData.ts). */
+export { newLineId }
 
 /** Move inventory line `i` to just before line `before` (none: to the end), as the slot grid's drag and drop does; the
  * index it lands on. Nothing keeps a line's place, so the order is only the inventory's (and the grid's). */
@@ -131,17 +131,15 @@ export function setTwoHands(s: CharacterSheet, i: number, on: boolean): string {
 }
 
 // ---- the treasury ----
-/** A line nothing sets apart from another of the same item (no label, note, charges or spells used). */
-const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned && !l.id
 /** Put `qty` of line `l` onto `list`: onto a stack of the same plain item, else on a line of its own. */
 function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryLine {
   const copy: InventoryLine = { ...l, qty }
   // moved on its own, it leaves the container it was in (a container itself moves with its contents: toTreasury); a
   // part of a line is a line of its own, never a second copy of a container's id
   delete copy.equipped; delete copy.attuned; delete copy.slot; delete copy.twoHands; delete copy.inside
-  if (qty < l.qty) delete copy.id
+  if (qty < l.qty) copy.id = newLineId()
   // onto a stack of the same item in the pack (never one inside a container)
-  const same = plain(copy) ? list.find(x => x !== l && plain(x) && !x.inside && x.item === copy.item) : undefined
+  const same = list.find(x => x !== l && canStack(x, copy))
   if (same) { same.qty += qty; return same }
   list.push(copy)
   return copy

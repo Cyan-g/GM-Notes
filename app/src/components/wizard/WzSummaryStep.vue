@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
-import { oneRest, profFor, rule, term } from '../../rules'
+import { oneRest, profFor, rule, term, formatMoney } from '../../rules'
 import { hpFirstMode, hpMode } from '../../hitPoints'
 import { draftRules } from '../../wizard'
 import { computed } from 'vue'
 import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../wizard'
 import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../species'
 import { MASTERY_OF } from '../../model/schema'
-import { SKILLS, profBonus } from '../../model/dnd'
-import { ABILITY_KEYS, ABILITY_SHORT, mod, signed } from '../../model/dnd'
+import { SKILLS } from '../../model/dnd'
+import { ABILITY_SHORT, mod, signed } from '../../model/dnd'
 import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf } from '../../sheet'
-import { formatMoney, get, listOptions, playerMode } from '../../store'
+import { get, listOptions, playerMode } from '../../store'
 import { go, hrefEntry } from '../../router'
 import { useDraft } from '../../composables/useDraft'
 import SkillGrid from '../SkillGrid.vue'

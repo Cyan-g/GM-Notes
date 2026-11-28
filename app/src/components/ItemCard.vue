@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // A magic-item style card: what it is, what it does, what it's worth.
 import { presetStatsText } from '../items'
-import { presets } from '../rules'
+import { presets, formatMoney } from '../rules'
 import type { PresetStats } from '../model/types'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { describe } from '../describe'
 import { TYPES, byKey } from '../model/schema'
-import { fieldLabel, formatMoney, get, state } from '../store'
+import { fieldLabel, get, state } from '../store'
 import { optionsIn } from '../model/lists'
 import { renderInline, renderMarkdown } from '../markdown'
 import { hasSecrets } from '../model/text'

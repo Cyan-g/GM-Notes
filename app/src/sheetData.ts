@@ -1,13 +1,23 @@
 // A character's sheet as stored on their PC entry (fields.sheet): read with its defaults filled in, or completed for
 // changing; which character a sheet object belongs to; and the small changes made to it from many places (the
 // proficiency lists, the inventory). The numbers worked out from a sheet are in sheet.ts.
-import type { CharacterSheet, Entry, Id, Proficiencies, Spellbook } from './model/types'
-import { state } from './store'
+import type { CharacterSheet, Entry, Id, InventoryLine, Proficiencies, Spellbook } from './model/types'
+import { get, state } from './store'
 import { changed } from './edit'
 
 // ---- whose sheet is this? (the totals only get a sheet; each sheet handed out here is registered) ----
 const OWNER = new WeakMap<object, Entry>()
 /** Remember which character a sheet object belongs to. */
+/** A new inventory line's id (every line has one: positions move, ids don't). */
+export const newLineId = () => Math.random().toString(36).slice(2, 9)
+/**
+ * Whether line `b` can join line `a`'s stack: the same item, neither set apart (an own name, a note, charges, spells
+ * used, in use, a container), in the same place (the pack or the same container).
+ */
+export function canStack(a: InventoryLine, b: InventoryLine): boolean {
+  const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned && !l.holds && !Number(get(l.item)?.fields.holds)
+  return a !== b && a.item === b.item && plain(a) && plain(b) && (a.inside ?? '') === (b.inside ?? '')
+}
 /** A stable key for an inventory line object (its rows don't take another line's place when one is removed). */
 const lineKeys = new WeakMap<object, number>()
 let nextLineKey = 0
@@ -42,6 +52,8 @@ export function sheetToEdit(pc: Entry): CharacterSheet {
   if (fresh && pc.type === 'pc') s.rules = state.db?.meta.rules?.active ?? 'standard'
   const blank = blankSheet() as unknown as Record<string, unknown>
   for (const k of ['abilities', 'saves', 'skills', 'inventory', 'features']) if ((s as Record<string, unknown>)[k] == null) (s as Record<string, unknown>)[k] = blank[k]
+  // every line has an id (positions move): one made without is given one here, before anything addresses it
+  for (const l of [...(s.inventory ?? []), ...(s.treasury ?? [])]) l.id ??= newLineId()
   const out = own(s as CharacterSheet, pc)
   beforeEdit?.(out)
   return out
@@ -73,7 +85,7 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
     // a stack: one of them is put to use, on a line of its own
     if (l.qty > 1 && !l.equipped && !l.attuned) {
       l.qty -= 1
-      s.inventory.push({ item: l.item, qty: 1, [key]: true })
+      s.inventory.push({ id: newLineId(), item: l.item, qty: 1, [key]: true })
       return s.inventory.length - 1
     }
     l[key] = true
@@ -81,9 +93,9 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
   }
   delete l[key]
   // back in the pack: onto the stack of the same item, if any
-  if (!l.equipped && !l.attuned && l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.id) {
+  {
     // (in the same place: the pack, or the same container)
-    const j = s.inventory.findIndex((x, k) => k !== i && x.item === l.item && !x.equipped && !x.attuned && !x.label && !x.note && x.charges == null && !x.id && x.inside === l.inside)
+    const j = s.inventory.findIndex(x => canStack(x, l))
     if (j >= 0) { s.inventory[j].qty += l.qty; s.inventory.splice(i, 1); return j > i ? j - 1 : j }
   }
   return i

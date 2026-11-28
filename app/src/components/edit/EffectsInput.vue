@@ -28,7 +28,7 @@ function put(i: number, patch: Partial<GearEffect>) {
   const f: GearEffect = { ...l[i], ...patch }
   // Drop what the new kind doesn't use, and fill in what it needs.
   const k = kindOf(f)
-  for (const [n, key] of Object.entries(FIELD_OF) as [EffectNeed, keyof GearEffect][]) if (!k?.needs?.some(x => FIELD_OF[x] === key)) delete f[key]
+  for (const [, key] of Object.entries(FIELD_OF) as [EffectNeed, keyof GearEffect][]) if (!k?.needs?.some(x => FIELD_OF[x] === key)) delete f[key]
   if (!k?.canSet) { delete f.set; delete f.force }
   if (!['spellDamage', 'spellAdv', 'attack', 'damage', 'ac'].includes(f.on)) delete f.picked
   if (k?.noValue) delete f.value

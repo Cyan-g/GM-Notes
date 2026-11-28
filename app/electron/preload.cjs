@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('dndesk', {
   previewWrite: (root, rel, width, bytes) => ipcRenderer.invoke('fs:preview-write', root, rel, width, bytes),
   write: (root, rel, bytes) => ipcRenderer.invoke('fs:write', root, rel, bytes),
   list: (root, rel) => ipcRenderer.invoke('fs:list', root, rel),
+  stats: (root, rels) => ipcRenderer.invoke('fs:stats', root, rels),
   remove: (root, rel) => ipcRenderer.invoke('fs:remove', root, rel),
   getFolder: root => ipcRenderer.invoke('folder:get', root),
   pickFolder: root => ipcRenderer.invoke('folder:pick', root),
@@ -25,7 +26,6 @@ contextBridge.exposeInMainWorld('dndesk', {
     restore: name => ipcRenderer.invoke('db:restore', name),
   },
   sync: {
-    batch: (seq, limit) => ipcRenderer.invoke('sync:batch', seq, limit),
     lines: keys => ipcRenderer.invoke('sync:lines', keys),
   },
   devices: {
@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     entries: dir => ipcRenderer.invoke('worlds:entries', dir),
     copyTo: (dir, text) => ipcRenderer.invoke('worlds:copy-to', dir, text),
     takeCopies: () => ipcRenderer.invoke('worlds:take-copies'),
+    copyDone: (name) => ipcRenderer.invoke('worlds:copy-done', name),
   },
   live: {
     hostStatus: () => ipcRenderer.invoke('live:host-status'),

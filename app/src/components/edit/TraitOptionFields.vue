@@ -2,6 +2,7 @@
 // The parts a species trait and each option of its choice share: name, text, effects (as on gear), the proficiencies
 // and languages it grants, and the spells it gives. Only the parts in use show, each as a TraitSection; the others are
 // chips in the Add row at the bottom, which the feature's own parts (TraitsInput: choice, uses…) join through slots.
+import { newPartId } from '../../model/traits'
 import { classOptions } from '../../classRules'
 import TextWithTables from './TextWithTables.vue'
 import Dropdown from '../Dropdown.vue'
@@ -9,7 +10,6 @@ import { computed, ref } from 'vue'
 import type { TraitGrant, TraitOption, TraitSpell } from '../../model/types'
 import { GRANT_KINDS, HOW_SPECIES, grantLabel, grantOptions } from '../../species'
 import { ABILITY_NAME } from '../../model/dnd'
-import { listOptions } from '../../store'
 import EffectsInput from './EffectsInput.vue'
 import TraitSection from './TraitSection.vue'
 import { describeEffects } from '../../effects'
@@ -55,7 +55,7 @@ function setGrant(i: number, patch: Partial<TraitGrant>) {
   if (patch.kind) l[i].id = grantOptions(patch.kind)[0]?.id ?? ''
   put({ grants: l })
 }
-const addGrant = () => put({ grants: [...grants.value, { kind: 'skill', id: grantOptions('skill')[0].id }] })
+const addGrant = () => put({ grants: [...grants.value, { kind: 'skill', id: grantOptions('skill')[0].id, key: newPartId('g', grants.value.map(g => g.key)) }] })
 const removeGrant = (i: number) => put({ grants: grants.value.filter((_, k) => k !== i) })
 function setSpell(i: number, patch: Partial<TraitSpell>) {
   const l = spells.value.map(x => ({ ...x }))
@@ -66,7 +66,7 @@ function setSpell(i: number, patch: Partial<TraitSpell>) {
   if (!l[i].swap) delete l[i].swap
   put({ spells: l })
 }
-const addSpell = (spell: string) => put({ spells: [...spells.value, { spell, how: 'long' }] })
+const addSpell = (spell: string) => put({ spells: [...spells.value, { id: newPartId('s', spells.value.map(x => x.id)), spell, how: 'long' }] })
 const removeSpell = (i: number) => put({ spells: spells.value.filter((_, k) => k !== i) })
 
 // ---- the parts in use, and the Add row ----

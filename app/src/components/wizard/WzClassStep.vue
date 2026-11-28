@@ -9,7 +9,7 @@ import { classEntry } from '../../classRules'
 import { DICE } from '../../model/classes'
 import { ABILITY_SHORT } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num, inputValue as val } from '../../dom'
+import { inputValue as val } from '../../dom'
 import WizardPage from '../WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 

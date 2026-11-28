@@ -5,7 +5,7 @@ import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { AbilityBonus } from '../../model/types'
 import type { BonusChoice } from '../../abilityBonus'
-import { ABILITY_KEYS, ABILITY_SHORT, type Ability, ABILITY_UPPER } from '../../model/dnd'
+import { ABILITY_KEYS, type Ability, ABILITY_UPPER } from '../../model/dnd'
 import AbilityBonusInput from './AbilityBonusInput.vue'
 import SpreadPicker from '../SpreadPicker.vue'
 

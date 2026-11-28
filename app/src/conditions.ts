@@ -4,7 +4,8 @@
 import type { CharacterSheet, DeathSaveState, Entry } from './model/types'
 import type { GearTotals } from './effects'
 import { rule, type RulesFor } from './rules'
-import { db, get, state, touch } from './store'
+import { get, state } from './store'
+import { changed } from './edit'
 import { sheetToEdit } from './sheetData'
 import { speciesTraits } from './species'
 import { watch } from 'vue'
@@ -67,22 +68,21 @@ export function setConditions(pc: Entry, s: CharacterSheet, list: string[], exha
   if (exhaustion != null) { if (list.includes('Exhaustion')) s.exhaustion = exhaustion; else delete s.exhaustion }
   for (const c of state.db?.tracker?.combatants ?? []) if (c.entry === pc.id && c.conditions.join() !== list.join()) c.conditions = [...list]
 }
-/** The tracker changed a character's conditions (a chip, 0 HP, the end of a fight): their sheet gets the same. */
-watch(() => (state.db?.tracker?.combatants ?? []).filter(c => c.entry && c.isPlayer).map(c => `${c.entry}:${c.conditions.join(',')}`).join('|'), () => {
-  let changed = false
-  for (const c of state.db?.tracker?.combatants ?? []) {
-    if (!c.entry || !c.isPlayer) continue
-    const pc = get(c.entry)
-    if (!pc || (pc.fields.sheet?.conditions ?? []).join() === c.conditions.join() || state.readOnly) continue
-    const s = sheetToEdit(pc)
-    s.conditions = c.conditions.length ? [...c.conditions] : undefined
-    if (!s.conditions) delete s.conditions
-    if (!c.conditions.includes('Exhaustion')) delete s.exhaustion
-    if (!c.conditions.includes('Concentrating')) dropConcentration(s)
-    changed = true
-  }
-  if (changed) { db(); touch() }
-})
+/** The tracker changed a character's conditions (a chip, 0 HP, the end of a fight): their sheet gets the same, as setting
+ * them on the sheet does it (features that end when incapacitated end, concentration too). Started once by the app. */
+export function startConditionSync() {
+  watch(() => (state.db?.tracker?.combatants ?? []).filter(c => c.entry && c.isPlayer).map(c => `${c.entry}:${c.conditions.join(',')}`).join('|'), () => {
+    for (const c of state.db?.tracker?.combatants ?? []) {
+      if (!c.entry || !c.isPlayer) continue
+      const pc = get(c.entry)
+      if (!pc || (pc.fields.sheet?.conditions ?? []).join() === c.conditions.join() || state.readOnly) continue
+      const s = sheetToEdit(pc)
+      setConditions(pc, s, [...c.conditions])
+      if (!s.conditions?.length) delete s.conditions
+      changed(pc)
+    }
+  })
+}
 
 // ---- concentration ----
 /** The concentration spell ends: it's no longer switched on either. */
@@ -106,10 +106,6 @@ export function endConcentration(pc: Entry, s: CharacterSheet) {
 }
 
 // ---- hit points: what dropping to 0 and coming back do ----
-/**
- * After a character's HP changed on their sheet: dropping to 0 knocks them unconscious and ends concentration;
- * damage while at 0 is a failed death save; back above 0 they wake up and the death saves end.
- */
 /** Death saves as they stand after a change: a third success makes the character Stable, with the boxes empty again. */
 export const settleDeathSaves = (d: DeathSaveState): DeathSaveState => (d.ok >= 3 && d.fail < 3 ? { ok: 0, fail: 0, stable: true } : d)
 /** Nothing to keep: no boxes ticked and not stable. */
@@ -125,6 +121,10 @@ export function massiveDamage(name: string, hpBefore: number, damage: number, ma
 /** Dead: three failed death saves. */
 export const isDead = (d: DeathSaveState | undefined) => (d?.fail ?? 0) >= 3
 
+/**
+ * After a character's HP changed on their sheet: dropping to 0 knocks them unconscious and ends concentration;
+ * damage while at 0 is a failed death save; back above 0 they wake up and the death saves end.
+ */
 export function hpChanged(pc: Entry, s: CharacterSheet, before: number, after: number, damaged: boolean) {
   let list = s.conditions ?? []
   if (after <= 0 && before > 0) {

@@ -3,6 +3,7 @@
 // level, its level editable (the row moves), its spells with a picker to add more, and a last row for a new level.
 // How the whole list is gained (always prepared, on the spell list, in the spellbook…) and cast is set once above it;
 // each spell's own settings (swappable, a different way) stay in the fold below it (TraitOptionFields).
+import { newPartId } from '../../model/traits'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitSpell } from '../../model/types'
@@ -28,7 +29,7 @@ const removeAt = (i: number) => save(spells.value.filter((_, k) => k !== i))
 const how = computed(() => (shared('how') === 'mixed' ? 'prepared' : (shared('how') as TraitSpell['how']) || 'prepared'))
 function addAt(level: number, id: string) {
   const ab = shared('ability')
-  save([...spells.value, at({ spell: id, how: how.value, ...(ab && ab !== 'mixed' ? { ability: ab as TraitSpell['ability'] } : {}) }, level)])
+  save([...spells.value, at({ id: newPartId('s', spells.value.map(x => x.id)), spell: id, how: how.value, ...(ab && ab !== 'mixed' ? { ability: ab as TraitSpell['ability'] } : {}) }, level)])
 }
 const newLevel = ref<number | null>(null)
 /** The level a new row starts at: two after the last (a half caster's spell levels), until changed. */

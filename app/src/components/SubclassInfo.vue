@@ -2,12 +2,13 @@
 // At the top of a subclass's page and its Edit page: which class it belongs to (a link; a picker when editing), the
 // level the class chooses it at and the levels its features come at, its tagline, a warning with fixes when features
 // come before the class can choose a subclass, and "Copy as new subclass" to start a homebrew one from it.
+import { stripSource } from '../model/text'
 import Dropdown from './Dropdown.vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { traitsOf } from '../model/traits'
 import { ownBasics, subclassLevelOf, classEntry, classLabel, classOptions } from '../classRules'
-import { listOptions, playerMode, state } from '../store'
+import { playerMode, state } from '../store'
 import { changed, createEntry } from '../edit'
 import { go, hrefEntry } from '../router'
 import EntryLink from './EntryLink.vue'
@@ -44,7 +45,7 @@ function chooseEarlier() {
 /** A new subclass with the same class, features and text, to make a homebrew one from. */
 function copy() {
   const n = createEntry('subclass', `${props.e.name} (copy)`, JSON.parse(JSON.stringify(props.e.fields)))
-  n.body = String(props.e.body ?? '').replace(/\s*\*Source: System Reference Document[^*]*\*\s*$/i, '').trim()
+  n.body = stripSource(props.e.body)
   changed(n)
   go(hrefEntry(n.id) + '/edit')
 }

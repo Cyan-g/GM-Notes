@@ -11,8 +11,9 @@ import { printCards } from '../ui'
 import AppIcon from './AppIcon.vue'
 import { computed, ref, shallowRef } from 'vue'
 import type { Entry, InventoryLine } from '../model/types'
-import { get, state } from '../store'
-import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag, untrainedText } from '../sheet'
+import { get } from '../store'
+import { blockedFor, canAttune, canEquip, proficientWith, untrainedText } from '../sheet'
+import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../drag'
 import { setInUse as rawSetInUse } from '../sheetData'
 import { editSheet, lineKey, sheetOf } from '../sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../gear'
@@ -79,7 +80,8 @@ function refuse(why: string) {
 }
 /** Put the dragged line to use: into `slot` (or the first free one it fits), attuned too if it needs it. */
 function putToUse(slot?: GearSlot) {
-  const i = dragged.i, from = dragged.from
+  const i = draggedIndex(props.pc), from = dragged.from
+  if (i < 0) return
   const l = draggedLine(props.pc)
   const why = l && from !== 'equipped' && ((canEquip(l, props.pc) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l, props.pc) && blockedFor(props.pc, l, 'attuned')))
   // requirements not met: asked, not refused

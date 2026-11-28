@@ -7,21 +7,20 @@
 // pips (or − / ＋ for a pool), scaling values stay on the line. Choices are made on the Edit page (`edit`): there every
 // feature with something to pick or swap is listed, its picker in its line (TraitChoiceBlock), and an option's own
 // choice (Agonizing Blast's cantrip) in that option's line.
+import { stripSource } from '../model/text'
 import { oneRest, profFor, term } from '../rules'
 import { useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import ChoicesModal from './ChoicesModal.vue'
 import type { CharacterSheet, Entry, Feature, TraitOption } from '../model/types'
 import { editSheet } from '../sheetData'
-import { mod, profBonus } from '../model/dnd'
+import { mod } from '../model/dnd'
 import { totalLevel } from '../model/classes'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { score } from '../sheet'
 import { get, state } from '../store'
-import { hrefEntry } from '../router'
 import { MASTERY_OF } from '../model/schema'
 import { optionsIn } from '../model/lists'
-import { ui } from '../ui'
 import {
   backgroundOf, choiceCandidates, choiceOpen, featOfFeature, hasChoices, isOn, levelTag, picksLeft, sourceTag, toggleOn, isClassOrigin, scaleAt, shownInPlay,
   speciesTraits, spendUse, subLabel, subsOf, pickLabels, usesLeft, usesMax, useReminder, isPool, type ActiveTrait,
@@ -102,7 +101,7 @@ const masteries = (a: ActiveTrait) => (a.trait.choice?.kind === 'mastery'
 const optionPicks = (a: ActiveTrait, o: TraitOption) => subsOf(all.value, a, o.id).map(x => ({ x, text: x.picks.length ? `${subLabel(x)}: ${pickLabels(x).join(', ')}` : '' }))
 const own = (f: Feature) => f.text?.trim()
 /** A text without the SRD's source line (it's for the entry's page, not the sheet). */
-const clean = (t: unknown) => String(t ?? '').replace(/\s*\*?Source: System Reference Document[^*]*\*?\s*$/i, '').trim()
+const clean = stripSource
 const empty = computed(() => !lines.value.length && !originFeat.value && !ownFeatures.value.length && !props.gear.senses.length
   && !props.gear.resistances.length && !props.gear.immunities.length && !props.gear.damageImmunities.length && !props.gear.features.length)
 </script>

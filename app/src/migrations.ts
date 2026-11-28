@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 32
+export const DATA_VERSION = 33
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -36,6 +36,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 30) { upgradeTo30(d); d.version = 30; changed = true }
   if ((d.version ?? 1) < 31) { upgradeTo31(d); d.version = 31; changed = true }
   if ((d.version ?? 1) < 32) { upgradeTo32(d); d.version = 32; changed = true }
+  if ((d.version ?? 1) < 33) { upgradeTo33(d); d.version = 33; changed = true }
   return changed
 }
 
@@ -122,6 +123,47 @@ function upgradeTo32(d: Database) {
     delete f.class
   }
   if (d.meta.lists?.class) { const { class: _gone, ...rest } = d.meta.lists; d.meta.lists = rest }
+}
+
+/**
+ * 33: ids where things were addressed by their place.
+ * - Choices that come with an option, grants and spells of traits get ids: their place's label ("c0", "g1" as `key`,
+ *   "s2"), which is what a player's picks, swaps and spent uses were stored under, so nothing picked moves; parts
+ *   added later get ids of their own, and editing an entry no longer shifts a player's picks onto another part.
+ * - An item's spells get ids the same way ("s0"), and a line's spent uses (their places) become those ids.
+ * - Every inventory and treasury line gets an id (only containers had one).
+ * - The Ruleset's old "Ability increase" switch becomes the background and species switches it stood for.
+ */
+function upgradeTo33(d: Database) {
+  for (const p of d.meta.rules?.presets ?? []) {
+    const old = p.values.abilityIncrease
+    if (old == null) continue
+    if (old === 'species' && p.values.bonusBackground == null) p.values.bonusBackground = 'off'
+    if (old === 'background' && p.values.bonusSpecies == null) p.values.bonusSpecies = 'off'
+    delete p.values.abilityIncrease
+  }
+  type Part = { id?: string; key?: string }
+  type Opt = { grants?: Part[]; spells?: Part[]; choices?: (Part & { options?: Opt[] })[]; choice?: { options?: Opt[] } }
+  const option = (o: Opt | undefined, depth = 0) => {
+    if (!o || typeof o !== 'object' || depth > 6) return
+    if (Array.isArray(o.grants)) o.grants.forEach((g, i) => { if (g && typeof g === 'object') g.key ??= `g${i}` })
+    if (Array.isArray(o.spells)) o.spells.forEach((x, k) => { if (x && typeof x === 'object') x.id ??= `s${k}` })
+    if (Array.isArray(o.choices)) o.choices.forEach((c, n) => { if (c && typeof c === 'object') { c.id ??= `c${n}`; for (const x of c.options ?? []) option(x, depth + 1) } })
+    for (const x of o.choice?.options ?? []) option(x, depth + 1)
+  }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (Array.isArray(f.speciesTraits)) for (const t of f.speciesTraits) option(t as Opt)
+    if (e.type === 'item' && Array.isArray(f.spells)) (f.spells as Part[]).forEach((x, k) => { if (x && typeof x === 'object') x.id ??= `s${k}` })
+    const s = f.sheet as { inventory?: { id?: string; used?: (number | string)[] }[]; treasury?: { id?: string; used?: (number | string)[] }[] } | undefined
+    if (e.type !== 'pc' || !s || typeof s !== 'object') continue
+    for (const l of [...(Array.isArray(s.inventory) ? s.inventory : []), ...(Array.isArray(s.treasury) ? s.treasury : [])]) {
+      if (!l || typeof l !== 'object') continue
+      l.id ??= lineId()
+      if (Array.isArray(l.used)) l.used = l.used.map(k => (typeof k === 'number' ? `s${k}` : k))
+    }
+  }
 }
 
 /** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */

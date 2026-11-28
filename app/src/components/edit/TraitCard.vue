@@ -15,8 +15,7 @@ import TraitSection from './TraitSection.vue'
 import TraitUsesSection from './TraitUsesSection.vue'
 import type { Trait } from '../../model/types'
 import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../traitEditing'
-import { listOptions } from '../../store'
-import { ABILITY_KEYS, ABILITY_NAME, ABILITY_UPPER } from '../../model/dnd'
+import { ABILITY_KEYS, ABILITY_UPPER } from '../../model/dnd'
 import { inputValue as val } from '../../dom'
 
 const props = defineProps<{

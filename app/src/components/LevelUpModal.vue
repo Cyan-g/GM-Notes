@@ -2,7 +2,8 @@
 // Levelling a character up, in one dialog: which class gains the level (or a new one, multiclassing), the hit points
 // it adds (the die's average or a typed roll, plus CON), the features that level brings, the subclass when it's due,
 // the feat (or Ability Score Improvement) at the class's feat levels, and how many more spells the class gets.
-// Choices the new features ask for show up in the sheet's Choices card afterwards, as always.
+// Choices the new features ask for are made in the dialog too (or later, from "to pick" on the sheet).
+import { stripSource } from '../model/text'
 import Dropdown from './Dropdown.vue'
 import HitDieChoice from './HitDieChoice.vue'
 import { hpGain, hpMode } from '../hitPoints'
@@ -14,17 +15,17 @@ import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../model/types
 import { classesOf, totalLevel } from '../model/classes'
 import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../classRules'
 import { bonusApplied, bonusOpen, type BonusChoice } from '../abilityBonus'
-import { byType, entries, get, listOptions } from '../store'
+import { byType, entries, get } from '../store'
 import { castingAbility, maxHpOf, skillLevel, spellStats } from '../sheet'
 import { classSlotsAt } from '../slots'
 import MarkdownView from './MarkdownView.vue'
 import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../sheetData'
-import { SKILLS, mod, signed, ABILITY_KEYS, ORD, profBonus } from '../model/dnd'
+import { SKILLS, mod, ABILITY_KEYS, ORD, profBonus } from '../model/dnd'
 import { itemNamed } from '../lookup'
-import { featsAllowed, forPreset, isAsiFeat, levelCap, rule, term } from '../rules'
+import { featsAllowed, forPreset, levelCap, rule, term } from '../rules'
 import { gearTotals, scoreWith, sum } from '../effects'
-import { backgroundOf, choiceOpen, featBonusFor, featGivesSave, featOfFeature, speciesTraits, isToolKind } from '../species'
+import { choiceOpen, featBonusFor, speciesTraits, isToolKind } from '../species'
 import { traitsOf } from '../model/traits'
 import { applyFeat, featGroups as featGroups_, featLacks } from '../feats'
 import { changed } from '../edit'
@@ -71,7 +72,9 @@ const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 1
 const featDue = computed(() => rule('feats', props.pc) !== 'none' && featLevels.value.includes(newLevel.value))
 const boon = computed(() => newLevel.value === EPIC_BOON_LEVEL)
 /** Why a feat can't be taken now (feats.ts): the level it needs, the feats it needs, already taken, the scores. */
-const lacks = (f: Entry) => featLacks(props.pc, props.s, f, total.value + 1, a => scoreNow(a))
+/** Why each feat doesn't fit yet, worked out once per render of the list (not twice per option). */
+const lacksAll = computed(() => new Map((byType.value.get('feat') ?? []).map(f => [f.id, featLacks(props.pc, props.s, f, total.value + 1, a => scoreNow(a))])))
+const lacks = (f: Entry) => lacksAll.value.get(f.id) ?? featLacks(props.pc, props.s, f, total.value + 1, a => scoreNow(a))
 /** The feats on offer, by kind (Epic Boons at 19). */
 const featGroups = computed(() => featGroups_(boon.value, false, props.pc))
 const featNote = (f: Entry) => (lacks(f) ? ` (${lacks(f)})` : f.fields.prerequisite ? ` (${f.fields.prerequisite})` : '')
@@ -329,7 +332,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
             <option v-for="f in g.list" :key="f.id" :value="f.id" :disabled="!!lacks(f)">{{ f.name }}{{ featNote(f) }}</option>
           </optgroup>
         </Dropdown>
-        <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(String(get(feat)?.fields.summary ?? '').replace(/\s*\*?Source:[^*]*\*?\s*$/, ''))" /></p>
+        <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
         <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :s="s" :prof="profBonus(total)" :level="total"
                         :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
       </section>

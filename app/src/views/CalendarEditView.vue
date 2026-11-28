@@ -216,7 +216,7 @@ function save() {
         <h3>Weekdays</h3>
         <table class="grid lists-table">
           <tbody>
-            <tr v-for="(w, i) in cal.weekdays" :key="i">
+            <tr v-for="(_w, i) in cal.weekdays" :key="i">
               <td class="lists-move">
                 <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(cal.weekdays, i, -1); mark()">▲</button>
                 <button type="button" class="link-btn" :disabled="ro || i === cal.weekdays.length - 1" title="Move down" @click="move(cal.weekdays, i, 1); mark()">▼</button>

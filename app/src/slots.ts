@@ -66,9 +66,9 @@ export function ruleSlots(pc: Entry): RuleSlots | undefined {
 
 /** The slots one class gives at a class level on its own (for its progression table): slots of 1st…9th level, or pact
  * slots with their level. */
-export function classSlotsAt(caster: string, n: number): { slots: number[]; pact?: { count: number; level: number } } {
+export function classSlotsAt(caster: string, n: number, who?: RulesFor): { slots: number[]; pact?: { count: number; level: number } } {
   // as the sheet counts them (above): a half caster from level 1 (2024) or 2 (2014, the Ruleset), a third caster from 3
-  const lvl = caster === 'full' ? n : caster === 'artificer' ? Math.ceil(n / 2) : caster === 'half' ? halfLevels(n, true) : caster === 'third' ? (n >= 3 ? Math.ceil(n / 3) : 0) : 0
+  const lvl = caster === 'full' ? n : caster === 'artificer' ? Math.ceil(n / 2) : caster === 'half' ? halfLevels(n, true, who) : caster === 'third' ? (n >= 3 ? Math.ceil(n / 3) : 0) : 0
   const slots = Array.from({ length: 9 }, (_, i) => TABLE[Math.min(20, lvl)]?.[i] ?? 0)
   return caster === 'pact' ? { slots, pact: { count: n >= 17 ? 4 : n >= 11 ? 3 : n >= 2 ? 2 : 1, level: Math.min(5, Math.ceil(n / 2)) } } : { slots }
 }

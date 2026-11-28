@@ -21,15 +21,14 @@ const crypto = require('node:crypto')
 const PORT = 47110
 const HELLO = 'gm-notes-devices'
 const FILE = /^(images|files)\/[^/\\]+$/
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const PAIR_MS = 10 * 60_000
 /** A request's stamp may be this far off (clocks between devices differ a little). */
 const STAMP_MS = 10 * 60_000
 /** The most a request body may weigh (pairing sends a name). */
 const MAX_BODY = 64 * 1024
 
-const newCode = () => { const b = crypto.randomBytes(8); let s = ''; for (let i = 0; i < 8; i++) s += ALPHABET[b[i] % 32]; return `${s.slice(0, 4)}-${s.slice(4)}` }
-const plainCode = c => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+// codes, addresses and JSON replies: shared with live.cjs
+const { newCode, plainCode, networks, json } = require('./net.cjs')
 /** Sealed with a 32-byte key: 12 bytes IV, 16 bytes tag, the ciphertext. */
 function seal(key, data) {
   const iv = crypto.randomBytes(12)
@@ -46,18 +45,6 @@ function unseal(key, buf) {
 const unsealJson = (key, buf) => JSON.parse(unseal(key, buf).toString('utf8'))
 const codeKey = (code, salt) => crypto.scryptSync(plainCode(code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
 
-function networks() {
-  const out = []
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list ?? []) {
-      if (a.family !== 'IPv4' || a.internal) continue
-      const ip = a.address.split('.').map(Number), mask = a.netmask.split('.').map(Number)
-      out.push({ address: a.address, broadcast: ip.map((n, i) => (n | (~mask[i] & 255))).join('.') })
-    }
-  }
-  return out
-}
-function json(res, status, body) { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)) }
 function sealed(res, key, data) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); res.end(seal(key, data)) }
 function readBody(req) {
   return new Promise((resolve, reject) => {

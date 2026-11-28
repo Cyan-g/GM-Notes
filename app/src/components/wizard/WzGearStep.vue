@@ -3,17 +3,18 @@
 // the inventory. With rolled gold (Shadowdark): the 2d6 roll typed in (× 5 gp), the Crawling Kit in one click, and the
 // gear slots it all takes. What the world has no item for comes from the SRD's gear (or is made as a plain item) when the
 // character is made, and the step says so.
+import { formatMoney } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import { computed, onMounted } from 'vue'
 import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, wizard } from '../../wizard'
 import { loadOf } from '../../effects'
 import { itemNamed } from '../../lookup'
-import { formatMoney, get } from '../../store'
+import { get } from '../../store'
 import { inputValue as val } from '../../dom'
 import { useDraft } from '../../composables/useDraft'
 import EntryLink from '../EntryLink.vue'
 
-const { d, classPage, taken } = useDraft()
+const { d, taken } = useDraft()
 const kits = computed(() => classKitsOf(d.value.cls))
 onMounted(loadSrdGear)
 /** The kit lines by where their item comes from. */

@@ -1,12 +1,16 @@
 // Items: what they do while in use (their effects, spells and charges, and when they count), what's carried and its
 // weight, where an item is (the characters carrying it, the shops selling it) and what a shop asks for it.
-import { currency, presetFor, presets, restText, rule, ruleNumber, type RulesFor } from './rules'
+import { currency, presets, restText, rule, type RulesFor, formatMoney } from './rules'
+import { spellId } from './model/traits'
 import { coinCount } from './money'
-import { gearPlacement, wornFree } from './gear'
+import { gearPlacement, overflowOf, wornFree } from './gear'
 import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
-import { byType, formatMoney, get } from './store'
+import { byType, get } from './store'
 import { ord } from './model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
+import { containerOf, holdsOf, itemFor, needsAttunement } from './itemBasics'
+// the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
+export { containerOf, contentsOf, holdRefusal, holdsOf, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
 
 /** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
 export function shopPrice(shop: Entry, line: StockLine): number | undefined {
@@ -77,14 +81,6 @@ export function armorItemOptions(): { id: string; label: string }[] {
 /** An armor training in words: a type ("Light") or an armor's name. */
 export const armorTrainingLabel = (x: string) => get(x)?.name ?? x
 
-// ---- an item under a character's rule preset ----
-/** The item as a character of a preset sees it: its numbers for that preset where it has some (presetStats). */
-export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
-  if (!e || !e.fields.presetStats) return e
-  const b = e.fields.presetStats[presetFor(who).id]
-  if (!b || !Object.keys(b).length) return e
-  return { ...e, fields: { ...e.fields, ...b } } as E
-}
 /** An item's preset numbers in words, for its page ("Shadowdark: AC 13, 2 slots"). */
 export function presetStatsText(v: Record<string, PresetStats> | undefined): string {
   // a block with only a description has no numbers to list (the item card shows its text)
@@ -94,9 +90,6 @@ export function presetStatsText(v: Record<string, PresetStats> | undefined): str
     return `${presets.value.find(p => p.id === id)?.name ?? id}: ${parts.join(', ') || 'as it is'}`
   }).join(' · ')
 }
-/** Whether an item needs attunement for a character: it says so, and the character's preset has attunement slots
- * (0: no attunement, such items work while worn). */
-export const needsAttunement = (item: Entry | undefined, who?: RulesFor) => !!item?.fields.attunement && ruleNumber('attunementSlots', who) > 0
 /** When an item's effects and features count: what its "Works while" says, else attuned if it needs attunement,
  * equipped if it can be worn or wielded, else carried (a flask, a pearl). `who`: whose rules (attunement). */
 export function worksWhileOf(item: Entry, who?: RulesFor): 'carried' | 'equipped' | 'attuned' {
@@ -117,7 +110,9 @@ export const inUse = (l: InventoryLine, item: Entry | undefined, who?: RulesFor)
 }
 /** The items in use, with their place in the inventory. */
 export function itemsInUse(s: CharacterSheet | undefined): { l: InventoryLine; i: number; item: Entry }[] {
-  return (s?.inventory ?? []).map((l, i) => ({ l, i, item: get(l.item)! })).filter(x => inUse(x.l, x.item, s))
+  // worn but not counted (no free gear slot): its effects don't count either
+  const over = overflowOf(s)
+  return (s?.inventory ?? []).map((l, i) => ({ l, i, item: get(l.item)! })).filter(x => inUse(x.l, x.item, s) && !over.has(x.i))
 }
 /** The items whose effects count now. */
 export function activeGear(s: CharacterSheet | undefined): { item: Entry; effects: GearEffect[] }[] {
@@ -138,13 +133,14 @@ export function howCast(x: ItemSpell): string {
   return x.level ? `${how}, at ${ord(x.level)} level` : how
 }
 /** One spell the character can cast from an item in use, with whether it can be cast now. */
-export interface GrantedSpell { i: number; k: number; item: Entry; line: InventoryLine; spell: ItemSpell; ready: boolean; status: string }
+/** `k`: the spell's id on its item (spellId); `line`: the inventory line, which `castFromItem` finds again by its id. */
+export interface GrantedSpell { i: number; k: string; item: Entry; line: InventoryLine; spell: ItemSpell; ready: boolean; status: string }
 export function grantedSpells(s: CharacterSheet | undefined): GrantedSpell[] {
   const out: GrantedSpell[] = []
   for (const { l, i, item } of itemsInUse(s)) {
-    spellsOf(item).forEach((x, k) => {
+    spellsOf(item).forEach((x, n) => {
       if (!get(x.spell)) return
-      const left = chargesLeft(l, item)
+      const k = spellId(x, n), left = chargesLeft(l, item)
       let ready = true, status = restText(howCast(x), s)
       if (x.how === 'charges') { ready = (left ?? 0) >= (x.cost ?? 1); status += ` · ${left ?? 0} left` }
       else if (['short', 'long', 'day'].includes(x.how)) { ready = !(l.used ?? []).includes(k); if (!ready) status += ' · used' }
@@ -153,16 +149,18 @@ export function grantedSpells(s: CharacterSheet | undefined): GrantedSpell[] {
   }
   return out
 }
+/** The line a granted spell is on now: by its id (positions move), else where it was. */
+const lineOf = (s: CharacterSheet, g: { i: number; line?: InventoryLine }) => (g.line?.id ? s.inventory.find(l => l.id === g.line!.id) : undefined) ?? s.inventory[g.i]
 /** Cast a spell from an item: spend its charges, or mark its use until the next rest. */
-export function castFromItem(s: CharacterSheet, g: { i: number; k: number }) {
-  const l = s.inventory[g.i], item = get(l?.item), x = spellsOf(item)[g.k]
+export function castFromItem(s: CharacterSheet, g: { i: number; k: string; line?: InventoryLine }) {
+  const l = lineOf(s, g), item = get(l?.item), x = spellsOf(item).find((y, n) => spellId(y, n) === g.k)
   if (!l || !x) return
   if (x.how === 'charges') l.charges = Math.max(0, (chargesLeft(l, item) ?? 0) - (x.cost ?? 1))
   else if (['short', 'long', 'day'].includes(x.how)) l.used = [...new Set([...(l.used ?? []), g.k])]
 }
 /** Give a per-rest use back by hand. */
-export function unuse(s: CharacterSheet, g: { i: number; k: number }) {
-  const l = s.inventory[g.i]
+export function unuse(s: CharacterSheet, g: { i: number; k: string; line?: InventoryLine }) {
+  const l = lineOf(s, g)
   if (!l) return
   l.used = (l.used ?? []).filter(k => k !== g.k)
   if (!l.used.length) delete l.used
@@ -204,6 +202,10 @@ export function regainText(item: Entry | undefined): string {
 }
 /** Charges a rest gives back whose dice the player rolls: which line, the item, the dice. */
 export interface RegainRoll { i: number; name: string; dice: string }
+/** A ranged weapon's name or kind (Longbow, Hand Crossbow, Sling, Blowgun, Dart, Musket, Pistol, Net). */
+export const RANGED_NAME = /bow|crossbow|sling|blowgun|dart|musket|pistol|net/i
+/** Whether a weapon shoots (the Ammunition property) or is a ranged kind by name. */
+export const isRangedWeapon = (e: Entry) => (e.fields.properties ?? []).some(p => /ammunition/i.test(String(p))) || RANGED_NAME.test(`${e.name} ${e.fields.subtype ?? ''}`)
 /** Charges the player rolled after a rest, added to the item's (up to its maximum). */
 export function addRolledCharges(s: CharacterSheet, r: RegainRoll, n: number) {
   const l = s.inventory[r.i], item = get(l?.item)
@@ -228,7 +230,7 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
   s.inventory.forEach((l, i) => {
     const item = get(l.item)
     if (l.used?.length) {
-      l.used = l.used.filter(k => { const how = spellsOf(item)[k]?.how; return kind === 'short' ? how !== 'short' : false })
+      l.used = l.used.filter(k => { const how = spellsOf(item).find((y, n) => spellId(y, n) === k)?.how; return kind === 'short' ? how !== 'short' : false })
       if (!l.used.length) delete l.used
     }
     const r = item?.fields.regain, max = Number(item?.fields.charges) || 0
@@ -244,7 +246,6 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
 }
 
 // ---- what's carried ----
-/** Total weight carried, in lb. */
 /** The inventory lines that count toward weight and inventory slots: all, but what sits in a gear slot while the
  * Ruleset's "Worn gear weight" says it doesn't count (gear.ts). The treasury never counts. */
 const counted = (s: CharacterSheet) => {
@@ -252,6 +253,7 @@ const counted = (s: CharacterSheet) => {
   // what's in a container fills its slots, not the character's
   return s.inventory.filter((l, i) => !worn?.has(i) && !containerOf(s, l))
 }
+/** Total weight carried, in lb. */
 export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
   + (rule('coinWeight', s) === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
 /** The inventory slots one of an item takes (the Ruleset's inventory slots): its own number; else an item under a
@@ -266,40 +268,7 @@ export function slotsOfItem(e: Entry | undefined): number {
  * container (a mule, a floating disk) none. */
 export const lineSlots = (l: InventoryLine, s?: CharacterSheet) => (!l.item && holdsOf(l) > 0 ? 0 : stackSlots(l.qty || 0, slotsOfItem(itemFor(get(l.item), s))))
 
-// ---- containers in a slot inventory: a Bag of Holding's 10 slots, a mule's ----
-/** The slots a line holds as a container: its item's Holds, or a typed line's own. */
-export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holds) || 0 : Number(l.holds) || 0)
-/** The container line a line is in; none in the pack (also when its container is gone or no longer one). */
-export function containerOf(s: CharacterSheet, l: InventoryLine): InventoryLine | undefined {
-  if (!l.inside) return undefined
-  const c = s.inventory.find(x => x.id === l.inside)
-  return c && c !== l && holdsOf(c) > 0 ? c : undefined
-}
-/** The lines in a container. */
-export const contentsOf = (s: CharacterSheet, c: InventoryLine) => (c.id ? s.inventory.filter(l => l.inside === c.id && l !== c) : [])
-/** Everything in a container on a list, also what's in the containers in it (a bag on a mule). */
-export function nestedContentsOf(list: InventoryLine[], c: InventoryLine): InventoryLine[] {
-  const out: InventoryLine[] = []
-  const walk = (x: InventoryLine) => {
-    if (!x.id) return
-    for (const l of list) if (l.inside === x.id && l !== c && !out.includes(l)) { out.push(l); if (holdsOf(l) > 0) walk(l) }
-  }
-  walk(c)
-  return out
-}
-/** A container line's name, for messages. */
-const lineName = (l: InventoryLine) => l.label || get(l.item)?.name || l.name || 'it'
-/**
- * Why container line `into` can't take line `l`, or '' when it can. Never itself or a container it's in. A magic
- * container takes no other one (Shadowdark: a Bag of Holding in another, or in a Portable Hole, destroys both); a
- * mule, a cart or a plain chest takes any.
- */
-export function holdRefusal(s: CharacterSheet, into: InventoryLine, l: InventoryLine): string {
-  for (let c: InventoryLine | undefined = into; c; c = containerOf(s, c)) if (c === l) return `${lineName(l)} can't go inside itself.`
-  const magic = (x: InventoryLine) => !!x.item && holdsOf(x) > 0 && !!get(x.item)?.fields.magical
-  if (magic(into) && magic(l)) return `${lineName(into)} can't hold ${lineName(l)}: one magic container in another destroys both.`
-  return ''
-}
+// ---- containers in a slot inventory: a Bag of Holding's 10 slots, a mule's (helpers: itemBasics.ts) ----
 /** The slots the coins take while they count (the Ruleset's Coin weight): 100 a slot, the first 100 free. */
 export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinCount(s.money ?? 0, currency())) : 0)
 /** The coins in a container: 100 to a slot (none free). */

@@ -15,7 +15,7 @@
 import { computed, ref, watch } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { get } from '../store'
-import { boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, lineSlots, takeCoins } from '../items'
+import { boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, itemFor, lineSlots, slotsOfItem, takeCoins } from '../items'
 import { coinCount, coinsWorth } from '../money'
 import MoneyInput from './edit/MoneyInput.vue'
 import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../gear'
@@ -40,30 +40,51 @@ const capacity = computed(() => (box.value ? holdsOf(box.value, props.s) : loadO
  * a gear slot while worn gear is free. */
 const lines = computed(() => {
   const worn = !box.value && wornFree(props.s) ? gearPlacement(props.s).slotOf : new Set<number>()
-  return props.s.inventory.map((l, i) => ({ l, i, e: get(l.item), size: lineSlots(l, props.s) }))
+  return props.s.inventory.map((l, i) => ({ l, i, e: get(l.item), size: lineSlots(l, props.s), piece: piece(l) }))
     .filter(x => x.e?.fields.kind !== 'Ingredient' && !worn.has(x.i) && containerOf(props.s, x.l) === box.value)
 })
+/** The slots one of a line takes: a typed line's 1 (a container of its own: none); an item's own (items.ts). */
+function piece(l: InventoryLine) { return !l.item ? (holdsOf(l) > 0 ? 0 : 1) : slotsOfItem(itemFor(get(l.item), props.s)) }
+/** A box's line (its key: the line's index; one of several of an item that takes whole slots: "index#n"). */
+const lineKeyOf = (key: string) => key.split('#')[0]
 const boxName = computed(() => (box.value ? box.value.label || get(box.value.item)?.name || box.value.name || 'Container' : ''))
 const usedHere = computed(() => lines.value.reduce((n, x) => n + x.size, 0) + (box.value ? coins.value : 0))
 /** The containers in this one (a bag on a mule): each shows its own grid inside this one's. */
 const inner = computed(() => (box.value ? lines.value.filter(x => holdsOf(x.l, props.s) > 0).map(x => x.i) : []))
 const setBoxMoney = (v: number | null | undefined) => editSheet(props.pc, x => { const c = x.inventory[props.container!]; if (!c) return; if (v) c.money = v; else delete c.money })
-const byKey = computed(() => new Map(lines.value.map(x => [String(x.i), x])))
+/** Each box's line, by the box's key (several boxes for a line of items that each take whole slots). */
+const byKey = computed(() => { const m = new Map<string, Line>(); for (const b of boxList.value) if (b.key !== 'coins') m.set(b.key, lines.value.find(x => String(x.i) === lineKeyOf(b.key))!); return m })
 /** The coins here: the character's (while they count), or the container's (100 to a slot). */
 const coinsHere = computed(() => (box.value ? coinCount(box.value.money ?? 0, currency()) : coinsCarried(props.s)))
 const coins = computed(() => (box.value ? boxCoinSlots(box.value) : coinSlotsOf(props.s)))
 /** The boxes in order: the lines that take slots, then the coins (so they're the first to be left behind; what fits of
  * them fills the free cells). */
+// An item that takes whole slots (a dagger: 1, armor: 2) is a box each, as each one needs its own; what shares a slot
+// (arrows, 20 to one) is one box for the stack.
 const boxList = computed(() => [
-  ...lines.value.filter(x => x.size > 0).map(x => ({ key: String(x.i), size: x.size })),
+  ...lines.value.filter(x => x.size > 0).flatMap(x => (x.piece >= 1 && x.l.qty > 1
+    ? Array.from({ length: x.l.qty }, (_, n) => ({ key: n ? `${x.i}#${n}` : String(x.i), size: x.piece }))
+    : [{ key: String(x.i), size: x.size }])),
   ...(coins.value ? [{ key: 'coins', size: coins.value, split: true }] : []),
 ])
 const grid = computed(() => layoutSlots(boxList.value, capacity.value, cols.value))
 /** What takes no slot (the first backpack, a holy symbol, clothing), and empty stacks. */
 const noSlot = computed(() => lines.value.filter(x => x.size === 0))
-const over = computed(() => grid.value.over.map(k => (k === 'coins' ? { key: k, name: grid.value.cut.coins ? 'Coins (the rest)' : 'Coins', size: grid.value.cut.coins ?? coins.value } : { key: k, name: nameOf(byKey.value.get(k)!), size: byKey.value.get(k)!.size })))
+const over = computed(() => grid.value.over.map(k => (k === 'coins' ? { key: k, name: grid.value.cut.coins ? 'Coins (the rest)' : 'Coins', size: grid.value.cut.coins ?? coins.value } : { key: k, name: nameOf(byKey.value.get(k)!), size: byKey.value.get(k)!.piece >= 1 ? byKey.value.get(k)!.piece : byKey.value.get(k)!.size })))
 
-type Line = { l: InventoryLine; i: number; e: Entry | undefined; size: number }
+type Line = { l: InventoryLine; i: number; e: Entry | undefined; size: number; piece: number }
+/** A stack that shares slots (arrows): how many its slots hold (20 to a slot over 2 slots: 40). */
+const holdsHere = (x: Line) => (x.piece > 0 && x.piece < 1 ? Math.max(1, x.size) * Math.round(1 / x.piece) : 0)
+/** A stack's count, typed in its box. */
+function setQty(i: number, ev: Event) {
+  const v = Number((ev.target as HTMLInputElement).value)
+  if (Number.isFinite(v) && v >= 0) editSheet(props.pc, x => { if (x.inventory[i]) x.inventory[i].qty = Math.floor(v) })
+}
+/** A box's ×: one of several takes one away; the last (or a stack) the line, through the card (it asks for a full container). */
+function removeOne(x: Line) {
+  if (x.piece >= 1 && x.l.qty > 1) editSheet(props.pc, s => { const l = s.inventory[x.i]; if (l && l.qty > 1) l.qty -= 1 })
+  else emit('remove', x.i)
+}
 const nameOf = (x: Line) => x.l.label || x.e?.name || x.l.name || 'Unnamed'
 /** What an equipped or attuned line is doing: held, worn or attuned. */
 function markOf(x: Line): string {
@@ -71,7 +92,7 @@ function markOf(x: Line): string {
   if (x.l.equipped) return f?.kind === 'Weapon' || f?.armorType === 'Shield' || f?.slot === 'Shield' ? 'in hand' : 'worn'
   return x.l.attuned ? 'attuned' : ''
 }
-const tipOf = (x: Line) => `${nameOf(x)}${x.l.qty > 1 ? ` ×${x.l.qty}` : ''}: ${x.size} slot${x.size === 1 ? '' : 's'}${markOf(x) ? `, ${markOf(x)}` : ''}`
+const tipOf = (x: Line) => (x.piece >= 1 ? `${nameOf(x)}: ${x.piece} slot${x.piece === 1 ? '' : 's'} each${x.l.qty > 1 ? ` (${x.l.qty} carried)` : ''}` : `${nameOf(x)} ×${x.l.qty}: ${x.size} slot${x.size === 1 ? '' : 's'}`) + (markOf(x) ? `, ${markOf(x)}` : '')
 const coinTip = computed(() => `Coins: ${coinsHere.value} in ${coins.value} slot${coins.value === 1 ? '' : 's'} (100 to a slot${box.value ? '' : '; the first 100 are free'}). Drag onto ${box.value ? 'the character\u2019s grid to take them out' : 'a container\u2019s grid to put them in'}`)
 const at = (p: SlotPiece) => ({ gridRow: p.row + 1, gridColumn: `${p.col + 1} / span ${p.span}` })
 const freeCoins = computed(() => !box.value && rule('coinWeight', props.s) === 'on' && coinsHere.value > 0)
@@ -100,7 +121,7 @@ const preview = computed(() => {
   if (!draggingHere.value || target.value == null || coinDrag.value) return undefined
   const size = lineSlots(draggedLine(props.pc)!, props.s)
   if (!size) return undefined
-  const list = boxList.value.filter(b => b.key !== dragKey.value)
+  const list = boxList.value.filter(b => lineKeyOf(b.key) !== dragKey.value)
   const at = list.findIndex(b => b.key === (target.value === 'end' ? 'coins' : target.value))
   list.splice(at < 0 ? list.length : at, 0, { key: dragKey.value, size })
   return layoutSlots(list, capacity.value, cols.value)
@@ -111,7 +132,7 @@ const wontFit = computed(() => !!preview.value?.over.includes(dragKey.value))
 function overAt(ev: DragEvent, key: string) {
   if (!draggingHere.value) return
   ev.preventDefault(); ev.stopPropagation()
-  target.value = key === dragKey.value && dragged.from === 'inventory' ? null : key
+  target.value = lineKeyOf(key) === dragKey.value && dragged.from === 'inventory' ? null : lineKeyOf(key)
 }
 /** Over the grid's gaps: still droppable, where it was going. */
 function overGrid(ev: DragEvent) { if (draggingHere.value) { ev.preventDefault(); ev.stopPropagation() } }
@@ -186,10 +207,14 @@ function drop(ev: DragEvent) {
              @keydown.enter.self.prevent="emit('open', byKey.get(p.key)!.i)" @keydown.space.self.prevent="emit('open', byKey.get(p.key)!.i)"
              @dragover="overAt($event, p.key)" @drop="drop">
           <span class="sg-text">
-            <span class="sg-name">{{ nameOf(byKey.get(p.key)!) }}<span v-if="p.first && byKey.get(p.key)!.l.qty > 1" class="sg-qty"> ×{{ byKey.get(p.key)!.l.qty }}</span></span>
+            <span class="sg-name">{{ nameOf(byKey.get(p.key)!) }}</span>
             <small v-if="p.first && markOf(byKey.get(p.key)!)" class="sg-mark">{{ markOf(byKey.get(p.key)!) }}</small>
           </span>
-          <button v-if="p.last && !ro" type="button" class="link-btn sg-x" :title="`Take ${nameOf(byKey.get(p.key)!)} out of the inventory`" :aria-label="`Remove ${nameOf(byKey.get(p.key)!)}`" @click.stop="emit('remove', byKey.get(p.key)!.i)"><Ico n="close" /></button>
+          <!-- a stack that shares slots (arrows): its count against what its slots hold -->
+          <label v-if="p.first && holdsHere(byKey.get(p.key)!)" class="sg-count" :title="`How many: its ${byKey.get(p.key)!.size} slot${byKey.get(p.key)!.size === 1 ? '' : 's'} hold ${holdsHere(byKey.get(p.key)!)}`" @click.stop @dragstart.stop.prevent @mousedown.stop>
+            <input type="number" min="0" :value="byKey.get(p.key)!.l.qty" :disabled="ro" :aria-label="`How many ${nameOf(byKey.get(p.key)!)}`" @change="setQty(byKey.get(p.key)!.i, $event)" /><span class="muted">/ {{ holdsHere(byKey.get(p.key)!) }}</span>
+          </label>
+          <button v-if="p.last && !ro" type="button" class="link-btn sg-x" :title="byKey.get(p.key)!.piece >= 1 && byKey.get(p.key)!.l.qty > 1 ? `Take one ${nameOf(byKey.get(p.key)!)} out of the inventory` : `Take ${nameOf(byKey.get(p.key)!)} out of the inventory`" :aria-label="`Remove ${nameOf(byKey.get(p.key)!)}`" @click.stop="removeOne(byKey.get(p.key)!)"><Ico n="close" /></button>
         </div>
       </template>
       <div v-for="c in grid.free" :key="`free-${c.row}-${c.col}`" class="sg-free" :style="{ gridRow: c.row + 1, gridColumn: c.col + 1 }" @dragover="overAt($event, 'end')" @drop="drop" />
@@ -200,7 +225,7 @@ function drop(ev: DragEvent) {
     <div v-if="over.length || wontFit" class="sg-over" :class="{ lit: wontFit }" @dragover="overAt($event, 'end')" @drop="drop">
       <span v-if="wontFit" class="small"><b>It won't fit.</b></span>
       <span v-if="over.length" class="small">{{ box ? 'Doesn’t fit in it:' : 'Over capacity, leave behind:' }}</span>
-      <button v-for="x in over" :key="x.key" type="button" class="sg-box sg-over-box" :disabled="x.key === 'coins'" @click="x.key !== 'coins' && emit('open', Number(x.key))">{{ x.name }} <small class="muted">{{ x.size }}</small></button>
+      <button v-for="x in over" :key="x.key" type="button" class="sg-box sg-over-box" :disabled="x.key === 'coins'" @click="x.key !== 'coins' && emit('open', Number(lineKeyOf(x.key)))">{{ x.name }} <small class="muted">{{ x.size }}</small></button>
     </div>
     <p v-if="noSlot.length || freeCoins" class="sg-noslot muted small">No slot:
       <template v-for="(x, n) in noSlot" :key="x.i"><button type="button" class="link-btn" :draggable="!ro && !!x.e" @dragstart="startDrag($event, pc, x.i, 'inventory')" @dragend="endDrag" @click="emit('open', x.i)">{{ nameOf(x) }}<template v-if="x.l.qty !== 1"> ×{{ x.l.qty }}</template></button>{{ n < noSlot.length - 1 || freeCoins ? ' · ' : '' }}</template>

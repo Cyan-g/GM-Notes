@@ -231,6 +231,9 @@ tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 /* an item's box: its name, and on its last part the × that takes it out */
 .sg-item { flex-direction: row; align-items: center; gap: .3rem; }
 .sg-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; }
+/* a stack's count in its box (arrows: 25 / 40) */
+.sg-count { flex: none; display: inline-flex; align-items: baseline; gap: .25rem; font-size: var(--fs-small); cursor: default; }
+.sg-count input { width: 3.2em; padding: .05rem .2rem; text-align: right; }
 .sg-x { flex: none; padding: .1rem .2rem; color: var(--muted); opacity: .7; }
 .sg-x:hover, .sg-x:focus-visible { color: var(--bad); opacity: 1; }
 .sg-box:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }

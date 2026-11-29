@@ -18,7 +18,7 @@ import { addToInventory, editSheet, lineKey, sheetOrBlank } from '../sheetData'
 import { fromTreasury, moveLine, putInto, toTreasury, unequip, wornFree } from '../gear'
 import EntryPicker from './edit/EntryPicker.vue'
 import { capacityOf, gearTotals, loadOf } from '../effects'
-import { changeMoney, containerLoad, containerOf, contentsOf, focusText, holdRefusal, holdsLbOf, holdsOf, isContainer, lineSlots, weightOf } from '../items'
+import { changeMoney, containerLoad, containerOf, contentsOf, focusText, holdRefusal, holdsLbOf, holdsOf, isContainer, itemFor, lineSlots, slotsOfItem, weightOf } from '../items'
 import ContainerModal from './ContainerModal.vue'
 import MoneyInput from './edit/MoneyInput.vue'
 import ItemModal from './ItemModal.vue'
@@ -272,7 +272,9 @@ function onDrop(ev: DragEvent) {
       <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
            pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->
       <template v-if="slotMode" #actions>
-        <label class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
+        <!-- the count only for what takes no slot: a stack that shares slots has it in its box, and each of what takes whole
+             slots is a box of its own -->
+        <label v-if="!slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
         <GearToggles :pc="pc" :i="shown!" />
         <button v-if="usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
         <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>

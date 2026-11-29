@@ -17,7 +17,7 @@ import { go, hrefEntry, route } from '../router'
 import { printCards, ui } from '../ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../edit'
 import { canExport } from '../transfer'
-import { describe, typeLabel } from '../describe'
+import { describe, isPartyMember, typeLabel } from '../describe'
 import { statusText } from '../npc'
 import { factsOf } from '../entryFacts'
 import { isPlayable } from '../species'
@@ -119,7 +119,9 @@ watch(() => route.current, () => { menu.value = false })
     <div class="title-line">
       <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
       <div class="sub">
-        <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || typeLabel(e) }}</span>
+        <!-- the kind (a place's, an item's) or "Player character" for a party member; the type itself is in the crumbs
+             above and the icon, so no badge repeats it -->
+        <span v-if="(e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || isPartyMember(e)" class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || typeLabel(e) }}</span>
         <!-- A rules entry's presets (it's offered to characters of those only) -->
         <a v-if="e.type !== 'pc' && e.fields.presets?.length" class="badge" href="#/rules" title="Offered only to characters of these rule presets">{{ presetNames(e.fields.presets) }}</a>
         <!-- A character's rule preset (fixed when it was made), once the world has more than one -->

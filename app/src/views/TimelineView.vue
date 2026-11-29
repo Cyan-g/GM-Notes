@@ -67,7 +67,7 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
         <TimelineChart :items="items" :from="f.from" :to="f.to" />
       </section>
       <section>
-        <h2>List</h2>
+        <h3 class="tl-list-head">Every event and dated relation</h3>
         <TimelineList :items="items" />
       </section>
     </template>

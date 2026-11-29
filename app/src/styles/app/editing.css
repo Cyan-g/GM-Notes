@@ -297,3 +297,16 @@ td.clip { max-width: 360px; }
 /* a spell's level: as wide as "Cantrip", not the row */
 .sf-level { width: auto !important; min-width: 8rem; }
 .shared-edit { max-width: 40rem; margin: 2rem auto; } .shared-edit h2 { margin-top: 0; }
+/* the timeline's list under the chart: a section head like the others, not a big white title */
+.tl-list-head { font: 600 var(--fs-lead) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); margin: 1rem 0 .4rem; }
+/* the calendar's title: the year reads as part of it (the field look and its own face only when pointed at) */
+h1 input.year-input { font: inherit; font-variant-numeric: lining-nums; min-height: 0; padding: 0 .1em; border: 1px solid transparent; border-bottom-color: transparent; background: transparent; box-shadow: none; clip-path: none; color: inherit; }
+h1 input.year-input:is(:hover, :focus) { border-color: var(--line-strong); background: var(--panel); }
+/* moon phases in the day cells: readable at a glance (a new moon was nearly invisible) */
+.cal-day .moon { color: var(--ink-2); font-size: 1.15em; }
+.cal-day .moon .moon-dark { opacity: .3; }
+/* a session or event chip in a day: two lines before it's cut ("Session 56 - The M…") */
+.cal-item { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+/* the Data page: the folder's path on its own line, wrapped at its folders (not mid-name), its two actions apart */
+.data-path { display: block; overflow-wrap: anywhere; word-break: normal; line-break: anywhere; font-size: var(--fs-small); background: none; padding: 0; }
+.data-path-actions { display: flex; gap: .5rem; margin-top: .3rem; flex-wrap: wrap; }

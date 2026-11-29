@@ -57,8 +57,9 @@ function apply(key: string, sign: number) { const n = Math.abs(Number(amount.val
         <EntryPicker add :types="['creature']" :only="creatures.map(c => c.id)" :placeholder="`Link a creature (${creatures.length})…`" @pick="add" />
       </div>
       <p v-if="!creatures.length" class="muted small">No creatures the players may see yet.</p>
+      <!-- nothing linked yet: said in the card, not floating beside it -->
+      <p v-if="!list.length" class="muted small comp-none">No companion yet: link one above.</p>
     </section>
-    <p v-if="!list.length" class="muted">No companions linked.</p>
     <section v-for="c in list" :key="c.key" class="card comp-card">
       <div class="comp-head">
         <input class="comp-name" :value="c.name ?? ''" :placeholder="get(c.creature)?.name ?? 'Creature'" :disabled="ro" aria-label="Its name" @change="rename(c.key, ($event.target as HTMLInputElement).value)" />

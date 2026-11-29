@@ -314,7 +314,10 @@ function save() {
         </table>
       </section>
 
-      <div class="card cal-edit-save">
+      <!-- the save: once something changed (or something's wrong), a bar stuck to the bottom of the window, so it isn't
+           1,600 px down the page; it still checks the dates that no longer fit before saving -->
+      <div class="card cal-edit-save" :class="{ stuck: dirty || problems.length || (confirmOutside && outside.length) }">
+        <p v-if="dirty && !problems.length && !(confirmOutside && outside.length)" class="small cal-edit-dirty"><b>Unsaved changes</b> to the calendar.</p>
         <ul v-if="problems.length" class="error small"><li v-for="p in problems" :key="p">{{ p }}</li></ul>
         <div v-if="confirmOutside && outside.length" class="cal-edit-outside small">
           <p><b>{{ outside.length }} date(s) don't fit the new calendar.</b> Save anyway?</p>
@@ -325,7 +328,7 @@ function save() {
         </div>
         <p v-if="ro" class="error small">Nothing is being saved right now, so the calendar can't be changed.</p>
         <div class="actions">
-          <button type="button" @click="go('#/calendar')">{{ dirty ? 'Cancel' : 'Back' }}</button>
+          <button type="button" @click="go('#/calendar')">{{ dirty ? 'Cancel changes' : 'Back' }}</button>
           <button type="submit" class="primary" :disabled="ro || !!problems.length">{{ confirmOutside && outside.length ? 'Save anyway' : 'Save the calendar' }}</button>
         </div>
       </div>

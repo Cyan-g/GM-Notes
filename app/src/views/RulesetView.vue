@@ -101,16 +101,18 @@ function setNumber(r: { id: string; default: string; number?: { min: number; max
       </label>
       <span class="muted small">{{ changed ? `${changed} rule${changed === 1 ? '' : 's'} changed from the standard` : 'all rules as standard' }}
         · {{ players.length ? `${players.length} character${players.length === 1 ? '' : 's'} play${players.length === 1 ? 's' : ''} by it` : 'no character plays by it' }}</span>
-      <span v-if="!ro" class="rs-actions">
+      <div v-if="!ro" class="rs-bar-actions">
+      <span class="rs-actions">
         <button v-if="p.id !== activePreset.id" class="link-btn small" title="New characters get this preset; pages without a character use it" @click="setActivePreset(p.id)">Make default</button>
         <button class="chip-btn" title="A new preset, starting as a copy of this one" @click="startNaming('new')"><Ico n="plus" /> New preset</button>
         <button class="link-btn small" @click="startNaming('rename')">Rename</button>
         <button v-if="presets.length > 1" class="link-btn small danger" :disabled="!!whyNot" :title="whyNot ?? 'Remove this preset'" @click="remove">Remove</button>
       </span>
-      <span v-if="!ro" class="rs-actions rs-files">
+      <span class="rs-actions rs-files">
         <button class="link-btn small" :title="`A file with this preset's rules and conditions${tagged ? ` and the ${tagged} entries tagged with it (with what they point at)` : ''}, for another world`" @click="exportPreset">Export preset</button>
         <button class="link-btn small" title="A preset's file from another world: the preset is added if this world doesn't have it, and its entries this world lacks" @click="pickImport">Import preset…</button>
       </span>
+      </div>
       <form v-if="naming" class="rs-naming" @submit.prevent="saveName">
         <label>{{ naming === 'new' ? `New preset (a copy of “${p.name}”)` : 'New name' }}
           <input ref="nameBox" v-model="nameText" maxlength="60" @keydown.escape="naming = null" /></label>
@@ -123,6 +125,7 @@ function setNumber(r: { id: string; default: string; number?: { min: number; max
     <nav class="tabs">
       <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
       <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
+      <a href="#/lists"><AppIcon ui="lists" /> Lists</a>
     </nav>
 
     <input v-model="q" class="rs-search" type="search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :aria-label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />

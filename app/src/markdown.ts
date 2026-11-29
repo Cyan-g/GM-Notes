@@ -71,6 +71,10 @@ md.core.ruler.after('inline', 'tasks', st => {
 })
 
 // Images and files inside the data folder are resolved after rendering (see MarkdownView).
+// a table in a text: in a frame that scrolls sideways when it's wider than the text, so the table itself can take the
+// text's full width like the app's own tables (on its own, each was as wide as its content: 125 to 800 px)
+md.renderer.rules.table_open = (tokens, idx, opts, _env, self) => `<div class="md-table">${self.renderToken(tokens, idx, opts)}`
+md.renderer.rules.table_close = (tokens, idx, opts, _env, self) => `${self.renderToken(tokens, idx, opts)}</div>`
 const defaultImage = md.renderer.rules.image!
 md.renderer.rules.image = (tokens, idx, opts, env, self) => {
   const t = tokens[idx]

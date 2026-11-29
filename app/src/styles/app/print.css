@@ -201,3 +201,4 @@ button.live-tag { cursor: pointer; }
   h1, h2, h3, h4 { break-after: avoid; }
   img { max-width: 100% !important; break-inside: avoid; }
 }
+.pc-body .md .md-table { border: none; border-radius: 0; margin: 0 0 1.1mm; }

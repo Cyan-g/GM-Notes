@@ -246,7 +246,9 @@
 .wizard-head h2 { margin: 0; }
 .wz-nav { margin-left: auto; display: flex; gap: .5rem; }
 /* A table shown as a tree (DataTable's tree): ▸/▾ before each row with children. */
-.tree-toggle { width: 1.2rem; padding: 0; margin-right: .25rem; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: var(--fs-small); }
+/* a tree row's fold: a target the size of the text (the 6 px caret was hard to hit) */
+.tree-toggle { width: 1.5rem; min-height: 1.5rem; padding: 0; margin-right: .2rem; border: 0; background: none; color: var(--ink-2); cursor: pointer; font-size: var(--fs-body); border-radius: var(--r-sm); }
+.tree-toggle:not(.none):hover { background: var(--chip); }
 .tree-toggle.none { cursor: default; }
 .grid tr.tree-child td.name { font-size: .95em; }
 .subrace-card { display: grid; gap: .3rem; padding: .5rem 0; border-top: 1px solid var(--line); }

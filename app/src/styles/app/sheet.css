@@ -104,6 +104,11 @@
 .lists-nav li .link-btn.on { background: var(--chip); font-weight: 600; }
 .lists-search { width: 100%; }
 .lists-table td { vertical-align: top; }
+/* a row's buttons and counts level with its field (they sat ~10 px high) */
+.lists-table td > :is(button, .muted):first-child, .lists-table td.lists-move { line-height: var(--ctl-h); }
+.lists-table td.lists-move button, .lists-table td > button.x { min-height: var(--ctl-h); }
+.lists-tools { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.lists-tools button { margin-left: auto; }
 .lists-table input { width: min(18rem, 100%); }
 .lists-move { white-space: nowrap; }
 .lists-move .link-btn:disabled, .lists-table .x:disabled { opacity: .3; cursor: default; }
@@ -113,11 +118,18 @@
 .cal-edit-grid { columns: 2 26rem; column-gap: 1rem; }
 .cal-edit-grid > .card { break-inside: avoid; margin-bottom: 1rem; }
 .cal-edit-grid .lists-table input { width: 100%; min-width: 6rem; }
-.cal-edit-grid .lists-table input.num { width: 6.5rem; min-width: 0; }
+.cal-edit-grid .lists-table input.num { width: 8.5rem; min-width: 0; }
 .cal-edit-grid .lists-table input.short { width: 5rem; min-width: 0; }
 .cal-edit-grid .lists-table input[type=color] { width: 2.6rem; min-width: 0; padding: 0; vertical-align: middle; }
 .cal-edit-row { margin: .6rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .cal-edit-grid > .cal-edit-save { column-span: all; }
+/* unsaved changes: the save bar stays at the bottom of the window (CalendarEditView) */
+.cal-edit-save.stuck { position: fixed; left: 50%; translate: -50% 0; bottom: 12px; z-index: 20; width: min(980px, calc(100vw - 32px)); margin: 0; box-shadow: 0 10px 40px rgb(0 0 0 / .3); border-color: var(--accent); }
+.cal-edit-save.stuck .actions { margin-top: 0; }
+.cal-edit-save.stuck:has(.cal-edit-dirty) { display: flex; align-items: center; gap: 1rem; }
+.cal-edit-save.stuck:has(.cal-edit-dirty) .actions { margin-left: auto; }
+.cal-edit-dirty { margin: 0; }
+.cal-edit-grid:has(.cal-edit-save.stuck) { padding-bottom: 8rem; }
 .cal-edit-outside { border-left: 3px solid var(--accent); padding-left: .7rem; margin-bottom: .6rem; }
 .cal-edit-outside ul { margin: .3rem 0; }
 @media (max-width: 720px) { .lists-grid { grid-template-columns: 1fr; } }
@@ -365,6 +377,10 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .rs-presets { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .8rem; }
 .rs-presets label { display: inline-flex; align-items: center; gap: .4rem; }
 .rs-presets select { width: auto; }
+/* the preset's actions in one row under it: making it the default, new, rename, remove; its file at the end */
+.rs-bar-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding-top: .45rem; border-top: 1px solid var(--line); }
+.rs-bar-actions .rs-actions { display: inline-flex; align-items: center; gap: .3rem .9rem; flex-wrap: wrap; margin-left: 0; }
+.rs-bar-actions .rs-files { margin-left: auto; flex-basis: auto; }
 .rs-actions { display: inline-flex; gap: .6rem; align-items: center; margin-left: auto; }
 .rs-search { width: 100%; margin-bottom: .6rem; }
 .item-preset-stats { margin-top: .8rem; }
@@ -418,7 +434,7 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .rs-files { flex-basis: 100%; justify-content: flex-end; }
 .rs-naming { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .rs-naming input { width: 18rem; max-width: 100%; }
-.rs-why { flex-basis: 100%; margin: 0; text-align: right; }
+.rs-why { flex-basis: 100%; margin: 0; }
 .atk-mastery { font-size: var(--fs-small); margin-left: .3rem; }
 .tag-ritual { font-size: var(--fs-tiny); padding: 0 .35rem; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .atk-sub td, .atk-cantrip td { font-size: var(--fs-small); }
@@ -433,13 +449,18 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .cs-title input { width: 100%; min-width: 0; }
 .rs-group h2 { margin: 1rem 0 .4rem; }
 .rs-rule { margin-bottom: .6rem; }
-.rs-rule.changed { border-left: 3px solid var(--accent); }
+/* a rule changed from the standard: a quiet mark in the margin and the word "changed", not a second red next to the picked card's */
+.rs-rule.changed { border-left: 3px solid var(--line-strong); }
 .rs-head { display: flex; align-items: baseline; gap: .6rem; }
 .rs-mark { color: var(--accent-text); }
 .rs-rule p { margin: .2rem 0 .5rem; }
-.rs-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .4rem; }
+/* options in even rows: two, three or four across as they fit, never three and a lone fourth; one height per row */
+.rs-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .4rem; align-items: stretch; }
+.rs-options:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .rs-option { display: flex; gap: .45rem; align-items: flex-start; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
-.rs-option.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+/* the picked option: a thick edge and a tint, its radio filled (not a tint alone) */
+.rs-option.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.rs-option.on b, .rs-option.on strong { color: var(--ink); }
 .rs-option input { width: auto; margin-top: .25rem; }
 .cd-list { list-style: none; margin: 0; padding: 0; }
 .cd-row { border-top: 1px solid var(--line); }
@@ -589,6 +610,8 @@ h1 .icon svg.gi { color: var(--accent-text); }
 }
 :is(h1, h2, h3, h4) > :is(.muted.small, .count) { margin-left: .35em; }
 h1 > :is(.muted.small, .count) { font-size: var(--fs-body); }
+/* a list's count after its title: a number to read, in a quiet pill (13 px grey after a 30 px title was lost) */
+h1 > .count { font: 600 var(--fs-ui) var(--sans); padding: .05em .55em; border-radius: var(--r-pill); background: var(--chip); color: var(--ink-2); vertical-align: .3em; }
 /* the tracker's round: the number that drives durations, lights and lair actions, readable at a glance */
 h1 > .round-badge { display: inline-flex; align-items: baseline; gap: .3rem; margin-left: .6rem; padding: .05rem .6rem .1rem; vertical-align: middle;
   font: 600 var(--fs-small) var(--sans); font-variant: normal; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2);

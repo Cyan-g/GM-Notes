@@ -16,7 +16,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 33)
+assert.ok(d.version >= 33)
 // the old switch became the two it stood for, and is gone
 assert.deepEqual(d.meta.rules.presets[0].values, { bonusBackground: 'off' })
 assert.deepEqual(d.meta.rules.presets[1].values, { bonusSpecies: 'on' })

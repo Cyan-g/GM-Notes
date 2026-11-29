@@ -51,7 +51,8 @@ const visible = computed(() => shownIds.value.map(give))
 const isGear = computed(() => !!fieldOf('effects'))
 
 // ---- the basics and the kind's own stats ----
-const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity']
+// (presetStats: its own editor, ItemPresetStats, in the needs column; not an empty cell in Basics)
+const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats']
 const basics = computed(() => fields.value.filter(d => !d.group && !GIVE_KEYS.includes(d.key) && !NEED_KEYS.includes(d.key) && !SPECIAL.includes(d.key)))
 const groups = computed(() => {
   const out = new Map<string, FieldDef[]>()

@@ -50,7 +50,7 @@ const SPELL_LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'] as const
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
-export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Flask', 'Other']
+export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Flask', 'Other']
 
 // What a character can be proficient with. An item says which of these it is (a weapon's category and base
 // weapon, an armor's type; a Tool item is the tool), and the sheet's proficiencies pick from the same lists.
@@ -74,7 +74,9 @@ export const MARTIAL_WEAPONS = ['Battleaxe', 'Flail', 'Glaive', 'Greataxe', 'Gre
 
 const W = { field: 'kind', is: ['Weapon'] }
 /** Kinds of item worn, wielded or carried for what they do (not consumables and ingredients). */
-const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Flask', 'Other'] }
+const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Flask', 'Other'] }
+/** A container (a backpack, a Bag of Holding): only it has room of its own (itemBasics holdsOf). */
+const CONTAINER = { field: 'kind', is: ['Container'] }
 const A = { field: 'kind', is: ['Armor'] }
 const ING = { field: 'kind', is: ['Ingredient'] }
 const CRAFT = { field: 'kind', is: ['Potion', 'Poison', 'Scroll', 'Other'] }
@@ -238,7 +240,7 @@ export const SCHEMA = [
   {
     type: 'item', label: 'Item', plural: 'Items', icon: '🗡️', fields: [
       // (Ring and Accessory work while worn, Instrument is a Bard's focus: items.ts and sheet.ts read them)
-      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Other'] },
+      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Container', 'Other'] },
       { key: 'spell', label: 'Spell', kind: 'ref', to: ['spell'], when: { field: 'kind', is: ['Scroll'] } },
       { key: 'subtype', label: 'Subtype', kind: 'text' },
       // the kind of tool or instrument it is (Elmar's Lyre: Lyre; Lyre itself: Lyre): what proficiency covers it
@@ -255,10 +257,10 @@ export const SCHEMA = [
       { key: 'slots', label: 'Inventory slots', kind: 'number' },
       // a container's room with inventory slots (Shadowdark's Bag of Holding: 10): what's in it takes these, not the
       // character's (items.ts holdsOf, the Inventory's slot grid)
-      { key: 'holds', label: 'Holds (slots)', kind: 'number', when: GEAR },
+      { key: 'holds', label: 'Holds (slots)', kind: 'number', when: CONTAINER },
       // the same by weight (5e's Bag of Holding: 500 lb, a backpack 30): what's in it is listed in it, not in the pack;
       // a magic one's contents weigh nothing, an ordinary one's still count (items.ts counted)
-      { key: 'holdsLb', label: 'Holds (lb)', kind: 'weight', when: GEAR },
+      { key: 'holdsLb', label: 'Holds (lb)', kind: 'weight', when: CONTAINER },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       { key: 'weaponCategory', label: 'Weapon category', kind: 'select', options: WEAPON_CATEGORIES, fixed: WEAPON_CATEGORIES, when: W, group: 'Weapon' },
       { key: 'baseWeapon', label: 'Base weapon', kind: 'select', options: [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].sort(), when: W, group: 'Weapon' },

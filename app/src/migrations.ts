@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 33
+export const DATA_VERSION = 34
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -37,6 +37,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 31) { upgradeTo31(d); d.version = 31; changed = true }
   if ((d.version ?? 1) < 32) { upgradeTo32(d); d.version = 32; changed = true }
   if ((d.version ?? 1) < 33) { upgradeTo33(d); d.version = 33; changed = true }
+  if ((d.version ?? 1) < 34) { upgradeTo34(d); d.version = 34; changed = true }
   return changed
 }
 
@@ -163,6 +164,17 @@ function upgradeTo33(d: Database) {
       l.id ??= lineId()
       if (Array.isArray(l.used)) l.used = l.used.map(k => (typeof k === 'number' ? `s${k}` : k))
     }
+  }
+}
+
+/**
+ * 34: containers are an item kind of their own ("Container"), and only it has room (Holds in slots or pounds). Every
+ * item with a Holds of either kind (a Bag of Holding, a backpack) becomes a Container.
+ */
+function upgradeTo34(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'item' && (Number(f.holds) > 0 || Number(f.holdsLb) > 0)) f.kind = 'Container'
   }
 }
 

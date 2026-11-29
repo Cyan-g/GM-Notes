@@ -16,10 +16,12 @@ export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
 /** Whether an item needs attunement for a character: it says so, and the character's preset has attunement slots
  * (0: no attunement, such items work while worn). */
 export const needsAttunement = (item: Entry | undefined, who?: RulesFor) => !!item?.fields.attunement && ruleNumber('attunementSlots', who) > 0
-/** The slots a line holds as a container: its item's Holds, or a typed line's own. */
-export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holds) || 0 : Number(l.holds) || 0)
+/** A Container item's field (only that kind has room of its own; another kind's stored Holds is left alone). */
+const room = (id: string, key: 'holds' | 'holdsLb') => { const f = get(id)?.fields; return f?.kind === 'Container' ? Number(f[key]) || 0 : 0 }
+/** The slots a line holds as a container: its Container item's Holds, or a typed line's own. */
+export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? room(l.item, 'holds') : Number(l.holds) || 0)
 /** The pounds a line holds as a container in a weight inventory: its item's Holds (lb), or a typed line's own. */
-export const holdsLbOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holdsLb) || 0 : Number(l.holdsLb) || 0)
+export const holdsLbOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? room(l.item, 'holdsLb') : Number(l.holdsLb) || 0)
 /** Whether the character's inventory counts slots (Shadowdark's grid) rather than weight. */
 export const slotInventory = (s: CharacterSheet) => rule('carryingCapacity', s) === 'slots'
 /** A container under either rule: room in slots or in pounds. */

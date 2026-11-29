@@ -141,3 +141,59 @@ export function withoutCoin(c: Currency, i: number): Currency {
   const gone = coins.splice(i, 1)[0]
   return cleanCurrency({ coins, main: c.main === gone.abbr ? (coins[Math.min(i, coins.length - 1)]).abbr : c.main })
 }
+
+// ---- counted coins: a purse kept as how many of each coin (a character's "Count coins"), not just what it's worth ----
+/** How many of each coin, by abbreviation ({ gp: 12, sp: 30 }). Coins the currency doesn't have are worth nothing. */
+export type Purse = Record<string, number>
+
+const clean = (p: Purse) => { for (const k of Object.keys(p)) if (!(p[k] > 0)) delete p[k]; return p }
+/** What a purse is worth in base coins. */
+export function purseWorth(p: Purse, c: Currency): number {
+  const w = worths(c)
+  return c.coins.reduce((n, x, i) => n + Math.max(0, Math.floor(p[x.abbr] ?? 0)) * w[i], 0)
+}
+/** How many coins are in a purse (for coin weight and slots): the currency's own coins. */
+export const purseCount = (p: Purse, c: Currency) => c.coins.reduce((n, x) => n + Math.max(0, Math.floor(p[x.abbr] ?? 0)), 0)
+/** An amount as the fewest coins (as `splitCoins`), as a purse. */
+export const purseOf = (amount: number, c: Currency): Purse => Object.fromEntries(splitCoins(amount, c).map(x => [x.coin.abbr, x.n]))
+/** An amount added to a purse, as the fewest coins. */
+export function purseAdd(p: Purse, amount: number, c: Currency): Purse {
+  const out = { ...p }
+  for (const [k, n] of Object.entries(purseOf(amount, c))) out[k] = (out[k] ?? 0) + n
+  return clean(out)
+}
+/** An amount paid from a purse: the smallest coins first, then one larger coin broken, the change back as the fewest
+ * coins. Not enough in it: undefined. */
+export function pursePay(p: Purse, amount: number, c: Currency): Purse | undefined {
+  const w = worths(c), out = { ...p }
+  let left = Math.max(0, Math.round(amount))
+  if (purseWorth(p, c) < left) return undefined
+  for (let i = 0; i < c.coins.length && left > 0; i++) {
+    const k = c.coins[i].abbr, n = Math.min(Math.max(0, Math.floor(out[k] ?? 0)), Math.floor(left / w[i]))
+    out[k] = (out[k] ?? 0) - n; left -= n * w[i]
+  }
+  if (left > 0) {
+    // what's left is less than any coin still in the purse can pay exactly: break the smallest coin that covers it
+    const i = c.coins.findIndex((x, j) => (out[x.abbr] ?? 0) > 0 && w[j] >= left)
+    if (i < 0) return undefined
+    out[c.coins[i].abbr] -= 1
+    return purseAdd(clean(out), w[i] - left, c)
+  }
+  return clean(out)
+}
+/** The `n` smallest coins out of a purse (into a bag): what they're worth, and what's left. */
+export function purseTake(p: Purse, n: number, c: Currency): { worth: number; taken: Purse; left: Purse } {
+  const w = worths(c), left = { ...p }, taken: Purse = {}
+  let want = Math.max(0, Math.floor(n)), worth = 0
+  for (let i = 0; i < c.coins.length && want > 0; i++) {
+    const k = c.coins[i].abbr, m = Math.min(want, Math.max(0, Math.floor(left[k] ?? 0)))
+    if (!m) continue
+    left[k] -= m; taken[k] = m; worth += m * w[i]; want -= m
+  }
+  return { worth, taken, left: clean(left) }
+}
+/** A purse as written: "12 gp 30 sp", largest coin first; coins the currency doesn't have by their abbreviation. */
+export function formatPurse(p: Purse, c: Currency): string {
+  const parts = [...c.coins].reverse().filter(x => (p[x.abbr] ?? 0) > 0).map(x => `${p[x.abbr].toLocaleString()} ${x.abbr}`)
+  return parts.join(' ') || `0 ${c.coins[0].abbr}`
+}

@@ -312,7 +312,11 @@ export interface CharacterSheet {
   /** The casting ability, if not the one the class uses. */
   spellAbility?: Ability
   inventory: InventoryLine[]
+  /** What the purse is worth. With `coins`, always what they're worth (kept in step by items.ts's changeMoney). */
   money?: Copper
+  /** The purse's coins counted one by one ("Count coins" on the Inventory card), by abbreviation: { gp: 12, sp: 30 }.
+   * None: only `money` counts, shown as the fewest coins. */
+  coins?: Record<string, number>
   /** What the character keeps elsewhere (at home, in a bank, on a ship): not carried, weighed or worn (gear.ts). */
   treasury?: InventoryLine[]
   /** Coins kept with the treasury, apart from the purse. */

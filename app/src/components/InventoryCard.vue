@@ -11,13 +11,14 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { optionLabel } from '../store'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { get, playerMode } from '../store'
-import { formatMoney } from '../rules'
+import { currency, formatMoney } from '../rules'
+import { purseOf, purseWorth } from '../money'
 import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../drag'
 import { addToInventory, editSheet, lineKey, sheetOrBlank } from '../sheetData'
 import { fromTreasury, moveLine, newLineId, toTreasury, unequip, wornFree } from '../gear'
 import EntryPicker from './edit/EntryPicker.vue'
 import { capacityOf, gearTotals, loadOf } from '../effects'
-import { containerOf, contentsOf, focusText, holdRefusal, holdsOf, lineSlots, weightOf } from '../items'
+import { changeMoney, containerOf, contentsOf, focusText, holdRefusal, holdsOf, lineSlots, weightOf } from '../items'
 import MoneyInput from './edit/MoneyInput.vue'
 import ItemModal from './ItemModal.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
@@ -29,6 +30,26 @@ const props = defineProps<{ pc: Entry; side?: boolean }>()
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
+/** The purse's coins, largest first: the world's, and any it holds that the world's currency no longer has. */
+const purseCoins = computed(() => {
+  const c = currency(), p = s.value.coins ?? {}, held = Object.keys(p).filter(k => !c.coins.some(x => x.abbr === k) && p[k] > 0)
+  return [...[...c.coins].reverse().map(x => ({ abbr: x.abbr, name: x.name, known: true })), ...held.map(k => ({ abbr: k, name: '', known: false }))]
+})
+function setCoin(abbr: string, n: number | undefined) {
+  edit(x => {
+    const p = { ...(x.coins ?? {}) }
+    if (n != null && n > 0) p[abbr] = Math.floor(n); else delete p[abbr]
+    x.coins = p
+    x.money = purseWorth(p, currency())
+    if (!x.money) delete x.money
+  })
+}
+/** Count coins on: the money as the fewest coins, to correct by hand. Off: only what they're worth stays (with an undo). */
+function countCoins(on: boolean) {
+  const before = snapSheet(props.pc)
+  edit(x => { if (on) x.coins = purseOf(x.money ?? 0, currency()); else delete x.coins })
+  if (!on && before?.coins) noteUndo(`Coins no longer counted: ${formatMoney(before.money ?? 0)} kept as an amount`, restoreSheet(props.pc, before))
+}
 const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || undefined
 
@@ -120,7 +141,7 @@ async function removeLine(i: number) {
   const l = s.value.inventory[i], inside = l ? contentsOf(s.value, l) : []
   // a container's contents go back to the pack
   if (inside.length && !(await ask({ title: `Remove ${l!.label || get(l!.item)?.name || l!.name || 'this container'}?`, text: `The ${inside.length} item${inside.length === 1 ? '' : 's'} in it go back to the pack.`, yes: 'Remove it' }))) return
-  edit(x => { for (const c of contentsOf(x, x.inventory[i])) delete c.inside; if (x.inventory[i].money) x.money = (x.money ?? 0) + x.inventory[i].money!; x.inventory.splice(i, 1) })
+  edit(x => { for (const c of contentsOf(x, x.inventory[i])) delete c.inside; if (x.inventory[i].money) changeMoney(x, x.inventory[i].money!); x.inventory.splice(i, 1) })
   shown.value = null; typed.value = null
 }
 /** Containers in the pack (a Bag of Holding, a mule): each with its own grid under the character's. */
@@ -195,7 +216,20 @@ function onDrop(ev: DragEvent) {
       <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Add an item…" @pick="addItem" @text="addText" />
       <button class="link-btn" @click="addNamed"><Ico n="plus" /> Other</button>
     </div>
-    <label class="cs-money"><span>Money</span><MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span v-if="formatMoney(s.money).split(' ').length > 2" class="muted small" title="In the world's coins">{{ formatMoney(s.money) }}</span></label>
+    <!-- the purse: what it's worth, or (Count coins) each coin on its own, for a table that keeps the coins themselves -->
+    <div class="cs-money">
+      <span>Money</span>
+      <template v-if="s.coins">
+        <label v-for="c in purseCoins" :key="c.abbr" class="cs-coin" :class="{ odd: !c.known }" :title="c.known ? `${c.name || c.abbr}: how many` : `${c.abbr}: not one of this world's coins (Ruleset → Currency), so worth nothing here`">
+          <input type="number" min="0" step="1" :value="s.coins[c.abbr] || ''" placeholder="0" :aria-label="`${c.name || c.abbr} coins`" :disabled="ro" @change="setCoin(c.abbr, num($event))" /><span>{{ c.abbr }}</span>
+        </label>
+        <span class="muted small" title="What the coins are worth">= {{ formatMoney(s.money ?? 0) }}</span>
+      </template>
+      <template v-else>
+        <MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span v-if="formatMoney(s.money).split(' ').length > 2" class="muted small" title="In the world's coins">{{ formatMoney(s.money) }}</span>
+      </template>
+      <button type="button" class="chip-toggle small cs-count-coins" :class="{ on: !!s.coins }" :aria-pressed="!!s.coins" :disabled="ro" title="Keep each coin's count, as the physical coins at the table, instead of only what the money is worth. Buying from a shop pays with the smallest coins first and gives the change back." @click="countCoins(!s.coins)">Count coins</button>
+    </div>
     <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>
 
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">

@@ -516,7 +516,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
     <!-- read-only here: every button and field in the book is off at once -->
     <fieldset class="ro-fieldset" :disabled="ro">
     <!-- the world's own Spellbook page only: on a character the header's menu has the buttons (no empty rule here) -->
-    <header v-if="!pc" class="list-head">
+    <header v-if="!pc" v-stick class="list-head">
       <h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
       <div v-if="!pc" class="row-btns">
         <button v-if="listClasses.length" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>
@@ -630,7 +630,9 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       <div class="sbk-col">
       <section v-if="!byChecks && (!noCasting || preparedList.length)" class="card sbk-list drop-zone" :class="{ over: over === 'prepared' }"
                @dragover="dragOver($event, 'prepared')" @dragleave.self="over = null" @drop.prevent="drop('prepared')">
-        <h3>Prepared spells <span class="muted small" :class="{ over: full }" title="Cantrips and always-prepared spells don't count">{{ preparedCount }}<template v-if="preparedLimit != null"> / {{ preparedLimit }}</template><template v-if="alwaysCount"> + {{ alwaysCount }} always</template></span></h3>
+        <h3>Prepared spells <span class="muted small" :class="{ over: full }" title="Cantrips and always-prepared spells don't count">{{ preparedCount }}<template v-if="preparedLimit != null"> / {{ preparedLimit }}</template><template v-if="alwaysCount"> + {{ alwaysCount }} always</template></span>
+          <!-- the class list, to learn and prepare from (also in the More menu) -->
+          <button v-if="listClasses.length && !ro" type="button" class="link-btn" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button></h3>
         <table v-if="preparedList.length" class="grid sbk-t-prep">
           <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th></tr></thead>
           <tbody>

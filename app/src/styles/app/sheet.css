@@ -165,6 +165,13 @@
 .cs-inv-add > :first-child { flex: 1; }
 .cs-money { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; font-size: var(--fs-ui); }
 .cs-money input { width: 8em; }
+.cs-money { flex-wrap: wrap; }
+/* counted coins: one small field each, its coin after it */
+.cs-coin { display: inline-flex; align-items: baseline; gap: .2rem; }
+.cs-money .cs-coin input { width: 3.6em; text-align: right; }
+.cs-coin > span { color: var(--muted); font-size: var(--fs-small); }
+.cs-coin.odd > span { color: var(--warn, var(--accent-text)); }
+.cs-count-coins { margin-left: auto; }
 .cs-feature { display: grid; grid-template-columns: 1fr auto; gap: .3rem .5rem; margin-bottom: .7rem; }
 .cs-feature input { font-weight: 600; }
 .cs-feature textarea { grid-column: 1; width: 100%; }
@@ -227,6 +234,7 @@
 .inv-qty input { width: 3.6em; text-align: center; padding: .1rem; }
 .cs-inv-side .cs-inv-add { flex-wrap: wrap; }
 .cs-inv-side .cs-money input { width: 6em; }
+.cs-inv-side .cs-money .cs-coin input { width: 3.2em; }
 
 /* the data check on the Data page */
 .data-check { margin-top: 1rem; }

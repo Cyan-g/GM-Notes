@@ -15,7 +15,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { get } from '../store'
-import { boxCoinSlots, coinSlotsOf, containerOf, holdRefusal, holdsOf, lineSlots } from '../items'
+import { boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, lineSlots, takeCoins } from '../items'
 import { coinCount, coinsWorth } from '../money'
 import MoneyInput from './edit/MoneyInput.vue'
 import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../gear'
@@ -58,7 +58,7 @@ const inner = computed(() => (box.value ? lines.value.filter(x => holdsOf(x.l) >
 const setBoxMoney = (v: number | null | undefined) => editSheet(props.pc, x => { const c = x.inventory[props.container!]; if (!c) return; if (v) c.money = v; else delete c.money })
 const byKey = computed(() => new Map(lines.value.map(x => [String(x.i), x])))
 /** The coins here: the character's (while they count), or the container's (100 to a slot). */
-const coinsHere = computed(() => coinCount((box.value ? box.value.money : props.s.money) ?? 0, currency()))
+const coinsHere = computed(() => (box.value ? coinCount(box.value.money ?? 0, currency()) : coinsCarried(props.s)))
 const coins = computed(() => (box.value ? boxCoinSlots(box.value) : coinSlotsOf(props.s)))
 /** The boxes in order: the lines that take slots, then the coins (so they're the first to be left behind; what fits of
  * them fills the free cells). */
@@ -137,13 +137,15 @@ function dropCoins(from: number) {
       if (!into) return
       const room = Math.max(0, capacity.value - usedHere.value) * 100 + (coins.value * 100 - coinsHere.value)
       const keep = !src && rule('coinWeight', x) === 'on' ? 100 : 0
-      const n = Math.min(coinCount(amount, c) - keep, room)
+      const n = Math.min((src ? coinCount(amount, c) : coinsCarried(x)) - keep, room)
       if (n <= 0) return
+      // out of the purse: its smallest coins (the counted ones, when it counts them)
+      if (!src) { into.money = (into.money ?? 0) + takeCoins(x, n, (a, k) => coinsWorth(a, k, c)); return }
       worth = coinsWorth(amount, n, c)
       into.money = (into.money ?? 0) + worth
-    } else x.money = (x.money ?? 0) + worth
-    if (src) { src.money = amount - worth; if (!src.money) delete src.money }
-    else { x.money = amount - worth; if (!x.money) delete x.money }
+    } else if (src) changeMoney(x, worth) // out of a container into the purse: all of them
+    if (!src) return
+    src.money = amount - worth; if (!src.money) delete src.money
   })
 }
 function drop(ev: DragEvent) {

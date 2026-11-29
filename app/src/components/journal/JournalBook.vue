@@ -107,7 +107,14 @@ const writeNow = writeOnOpen
 /** The pages turning over now, oldest first (the book stays as it is across its pages, App.vue, so they go on as the
  * address changes): from which page to which, which way, in how many strips, and when its animation started and how
  * long it lasts (once its pages are drawn). */
-interface Turn { id: number; from: number; to: number; dir: 'fwd' | 'back'; strips: number; start: number | null; dur: number }
+interface Turn { id: number; from: number; to: number; dir: 'fwd' | 'back'; strips: number; start: number | null; dur: number
+  /** The book's shape variables as the turn began, set on the turning page itself: the binding's own change every frame
+   * while a page lands, and inherited they made the browser restyle the turning page's copies of the page (two per
+   * strip) on every frame, and the turn stuttered. Declared on it, they stop there. */
+  vars: Record<string, string>
+  /** Moving: set once its strips have been drawn standing still (looking just like the open page). Its copies of the
+   * page take a frame or two to lay out and draw; started at once, the animation jumped ahead meanwhile. */
+  go?: boolean }
 const turns = ref<Turn[]>([])
 let turnIds = 0, lastTurn = 0
 const timers = new Map<number, number[]>()
@@ -126,13 +133,21 @@ const oldest = computed(() => turns.value[0] ?? null)
 // land on, and the spine, move into theirs as each comes down, from halfway over to landed, smoothly (a clock ticks
 // every frame meanwhile).
 const clock = ref(0)
-let raf = 0
-function tick() { clock.value = performance.now(); raf = turns.value.length ? requestAnimationFrame(tick) : 0 }
-/** How far a turning page has come down: 0 until it's halfway over, 1 once it has landed (eased). */
+let raf = 0, lastStep = ''
+/** The clock moves only when a page's landing reaches its next step: every change of the book's shape restyles and
+ * repaints its sides and spine, and done on every frame (also the first half, when nothing moves) the turn stuttered. */
+function tick() {
+  const now = performance.now(), step = turns.value.map(t => landed(t, now)).join()
+  if (step !== lastStep) { lastStep = step; clock.value = now }
+  raf = turns.value.length ? requestAnimationFrame(tick) : 0
+}
+/** Steps a landing takes: the stacks and the spine move by a few pixels in all, so a few steps look smooth. */
+const LAND_STEPS = 4
+/** How far a turning page has come down: 0 until it's halfway over, 1 once it has landed (eased, in LAND_STEPS steps). */
 function landed(t: Turn, now: number) {
   if (t.start === null) return 0
   const x = Math.min(1, Math.max(0, ((now - t.start) / t.dur - 0.5) * 2))
-  return x * x * (3 - 2 * x)
+  return Math.round(x * x * (3 - 2 * x) * LAND_STEPS) / LAND_STEPS
 }
 /** Where the book's shape is, in pages (between two while a page comes down): each side's, and the spine's. */
 const shapedAt = computed(() => {
@@ -166,8 +181,10 @@ function turnTo(i: number) {
     if (turns.value.length && turns.value[0].dir !== dir) { queued = i; return }
     if (turns.value.length >= MAX_TURNS || now - lastTurn < TURN_GAP) return
     lastTurn = now
-    const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200 }
+    const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200, vars: { ...bindingVars.value } }
     turns.value.push(t)
+    // it starts moving two frames later, once it's drawn
+    requestAnimationFrame(() => requestAnimationFrame(() => { const x = turns.value.find(y => y.id === t.id); if (x) x.go = true }))
     // (it ends when it has landed; this only in case its animation never ends)
     timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
   }
@@ -337,9 +354,9 @@ function remembered() { return lastOpenByCampaign }
           <div v-if="turns.length" class="leaves">
             <template v-for="t in turns" :key="t.id">
               <template v-if="leaves[t.from] && leaves[t.to]">
-                <div class="leaf-cast under" :class="t.dir" aria-hidden="true" />
-                <div class="leaf-cast land" :class="t.dir" aria-hidden="true" />
-                <div class="leaf" :class="t.dir" :style="{ '--n': t.strips }" @animationstart="onTurnStart(t, $event)" @animationend="onTurnEnd(t, $event)">
+                <div class="leaf-cast under" :class="[t.dir, { go: t.go }]" aria-hidden="true" />
+                <div class="leaf-cast land" :class="[t.dir, { go: t.go }]" aria-hidden="true" />
+                <div class="leaf" :class="[t.dir, { go: t.go }]" :style="{ ...t.vars, '--n': t.strips }" @animationstart="onTurnStart(t, $event)" @animationend="onTurnEnd(t, $event)">
                   <LeafStrip :campaign="campaign" :leaf="leaves[t.from]" :num="t.from * 2 + 1" :back-leaf="leaves[t.to]" :back-num="t.to * 2 + 1"
                              :dir="t.dir" :i="0" :n="t.strips" />
                 </div>

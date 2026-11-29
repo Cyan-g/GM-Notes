@@ -1,6 +1,7 @@
 // Rests on a character's sheet: what a short or long rest gives back, and the note that says so. Split out of sheet.ts.
 import { restSlots } from './slots'
 import { totalLevel } from './model/classes'
+import { ORD } from './model/dnd'
 import type { CharacterSheet, Entry, Spellbook } from './model/types'
 import { gearTotals } from './effects'
 import { restItems, type RegainRoll } from './items'
@@ -24,6 +25,9 @@ export function restSummary(pc: Entry, before: CharacterSheet | undefined, kind:
   const usedSlots = (b?: Spellbook) => (b?.slots ?? []).reduce((n, x) => n + (x.used || 0), 0) + (b?.pact?.used ?? 0)
   const slots = usedSlots(was.spellbook) - usedSlots(now.spellbook)
   if (slots > 0) out.push(`${slots} spell slot${slots === 1 ? '' : 's'}`)
+  // a Warlock's Mystic Arcanum: said by level ("Mystic Arcanum 6th")
+  const arcana = (was.spellbook?.arcanaUsed ?? []).filter(l => !now.spellbook?.arcanaUsed?.includes(l)).sort((a, b) => a - b)
+  if (arcana.length) out.push(`Mystic Arcanum ${arcana.map(l => ORD[l]).join(', ')}`)
   const usedWas = was.species?.used ?? {}, usedNow = now.species?.used ?? {}
   const traits = speciesTraits(pc, now)
   const back = Object.keys(usedWas).filter(k => (usedNow[k] ?? 0) < usedWas[k]).map(k => traits.find(a => a.key === k)?.trait.name ?? k)

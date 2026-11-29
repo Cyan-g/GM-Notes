@@ -86,7 +86,7 @@ const people = computed(() => [
 
 <template>
   <div class="orgs-page">
-    <header class="list-head">
+    <header v-stick class="list-head">
       <h1><span class="icon"><AppIcon ui="overview" /></span>People</h1>
       <span class="muted">{{ npcs.length }} NPCs · {{ orgs.length }} organizations · {{ inOrg.size }} NPCs belong to one</span>
       <span class="spacer" />

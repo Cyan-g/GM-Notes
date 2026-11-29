@@ -72,9 +72,13 @@ const only = computed(() => {
   const p = props.def.pick
   // a character's race and background: only those of its rule preset
   if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return forPreset((props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []), props.entry).map(e => e.id)
+  // a subrace's main race: only main races (a strict two-step hierarchy, no subraces of subraces)
+  if (props.entry.type === 'race' && props.def.key === 'parent') return (byType.value.get('race') ?? []).filter(e => !e.fields.parent && e.id !== props.entry.id).map(e => e.id)
   if (!p) return undefined
   return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => p.is.includes(String(byKey(e.fields)[p.field] ?? ''))).map(e => e.id)
 })
+/** A race's subraces: a race that has some is a main race, so it can't be a subrace itself. */
+const subraceCount = computed(() => props.entry.type === 'race' && props.def.key === 'parent' ? (byType.value.get('race') ?? []).filter(e => e.fields.parent === props.entry.id).length : 0)
 const refs = computed(() => (value.value as string[] | undefined) ?? [])
 /** The world's campaigns, for a character's Campaigns. */
 const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(c => ({ id: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label)))
@@ -111,6 +115,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <ListInput v-else-if="def.kind === 'list'" v-model="value" />
   <MoneyInput v-else-if="def.kind === 'money'" v-model="value" />
   <DateInput v-else-if="def.kind === 'date'" v-model="value" />
+  <span v-else-if="def.kind === 'ref' && subraceCount && !value" class="muted small">A main race: it has {{ subraceCount }} subrace{{ subraceCount === 1 ? '' : 's' }} of its own, so it can't be a subrace too.</span>
   <EntryPicker v-else-if="def.kind === 'ref'" v-model="value" :types="def.to" :exclude="[entry.id]" :only="only" />
   <!-- a character's campaigns: few to pick from, so as the forms' several-picks rule (as in the character wizard) -->
   <ProfChips v-else-if="def.kind === 'refs' && entry.type === 'pc' && def.key === 'campaigns' && campaignOptions.length <= 6" :values="refs" :toggles="campaignOptions" @change="value = $event.length ? $event : undefined" />

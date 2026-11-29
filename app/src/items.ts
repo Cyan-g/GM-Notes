@@ -2,7 +2,7 @@
 // weight, where an item is (the characters carrying it, the shops selling it) and what a shop asks for it.
 import { currency, presets, restText, rule, type RulesFor, formatMoney } from './rules'
 import { spellId } from './model/traits'
-import { coinCount } from './money'
+import { coinCount, purseAdd, purseCount, pursePay, purseTake, purseWorth } from './money'
 import { gearPlacement, overflowOf, wornFree } from './gear'
 import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
 import { byType, get } from './store'
@@ -255,7 +255,7 @@ const counted = (s: CharacterSheet) => {
 }
 /** Total weight carried, in lb. */
 export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
-  + (rule('coinWeight', s) === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
+  + (rule('coinWeight', s) === 'on' ? coinsCarried(s) / 50 : 0)
 /** The inventory slots one of an item takes (the Ruleset's inventory slots): its own number; else an item under a
  * pound takes its weight (20 arrows of 0.05 lb share one slot), an ingredient in the crafting pouch none, and the rest 1. */
 export function slotsOfItem(e: Entry | undefined): number {
@@ -270,7 +270,31 @@ export const lineSlots = (l: InventoryLine, s?: CharacterSheet) => (!l.item && h
 
 // ---- containers in a slot inventory: a Bag of Holding's 10 slots, a mule's (helpers: itemBasics.ts) ----
 /** The slots the coins take while they count (the Ruleset's Coin weight): 100 a slot, the first 100 free. */
-export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinCount(s.money ?? 0, currency())) : 0)
+export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinsCarried(s)) : 0)
+/** How many coins the character carries: the counted ones, else the fewest coins their money makes. */
+export const coinsCarried = (s: CharacterSheet) => (s.coins ? purseCount(s.coins, currency()) : coinCount(s.money ?? 0, currency()))
+/** Money into or out of the purse (`delta` in base coins): with counted coins, paid the smallest coins first with the
+ * change back, or added as the fewest coins. False (and nothing changed) when the counted coins can't pay it. */
+export function changeMoney(s: CharacterSheet, delta: number): boolean {
+  if (!delta) return true
+  if (s.coins) {
+    const c = currency(), p = delta > 0 ? purseAdd(s.coins, delta, c) : pursePay(s.coins, -delta, c)
+    if (!p) return false
+    s.coins = p
+    s.money = purseWorth(p, c)
+  } else s.money = Math.max(0, (s.money ?? 0) + delta)
+  if (!s.money) delete s.money
+  return true
+}
+/** The `n` smallest counted coins out of the purse (into a bag): what they were worth. Without counted coins, the
+ * fewest coins' smallest `n` (money.ts coinsWorth). */
+export function takeCoins(s: CharacterSheet, n: number, worthOf: (amount: number, n: number) => number): number {
+  if (!s.coins) { const w = worthOf(s.money ?? 0, n); s.money = (s.money ?? 0) - w; if (!s.money) delete s.money; return w }
+  const c = currency(), t = purseTake(s.coins, n, c)
+  s.coins = t.left; s.money = purseWorth(t.left, c)
+  if (!s.money) delete s.money
+  return t.worth
+}
 /** The coins in a container: 100 to a slot (none free). */
 export const boxCoinSlots = (l: InventoryLine) => Math.ceil(coinCount(l.money ?? 0, currency()) / 100 - 1e-9)
 /** The slots a character's gear takes: each line's stack, and the coins. */

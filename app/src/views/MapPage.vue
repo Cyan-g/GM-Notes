@@ -16,7 +16,7 @@ const upMaps = computed(() => path.value.filter(p => p.fields.map).reverse())
 
 <template>
   <div v-if="place" class="map-page">
-    <header class="list-head">
+    <header v-stick class="list-head">
       <h1><span class="icon"><AppIcon ui="atlas" /></span>{{ place.name }}</h1>
       <div class="cal-nav">
         <a v-for="p in upMaps" :key="p.id" class="button" :href="hrefMap(p.id)" :title="'Map of ' + p.name">↑ {{ p.name }}</a>

@@ -13,6 +13,7 @@ import { startDeviceSync } from './devicesync/devices'
 import { startSelectSizing } from './styles/selects'
 import { startMarks } from './styles/marks'
 import { vFlash } from './flash'
+import { vStick } from './stick'
 import Ico from './components/Ico.vue'
 
 startTheme()
@@ -21,4 +22,4 @@ startDeviceSync()
 startSelectSizing()
 startMarks()
 
-createApp(App).directive('flash', vFlash).component('Ico', Ico).mount('#app')
+createApp(App).directive('flash', vFlash).directive('stick', vStick).component('Ico', Ico).mount('#app')

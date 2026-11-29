@@ -218,7 +218,7 @@ const journalOf = computed(() => {
       <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
     </nav>
     <!-- a character's name and tabs stay in view under the menu bar on every tab -->
-    <div :class="{ 'entry-stick': e.type === 'pc' }">
+    <div v-stick="e.type === 'pc'">
       <EntryHeader :e="e" />
 
       <MapView v-if="e.fields.map" :place="e" banner />

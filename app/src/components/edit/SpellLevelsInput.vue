@@ -22,7 +22,13 @@ const shared = (k: 'how' | 'ability') => sharedOf(spells.value, k)
 const save = (l: TraitSpell[]) => { model.value = l.length ? l : undefined }
 /** A spell at a level: no level stored when it comes with the feature. */
 const at = (x: TraitSpell, level: number): TraitSpell => { const n = { ...x }; if (level > props.traitLevel) n.from = level; else delete n.from; return n }
-const setAll = (p: Partial<TraitSpell>) => save(spells.value.map(x => { const n = { ...x, ...p }; if (!n.ability) delete n.ability; return n }))
+const setAll = (p: Partial<TraitSpell>) => save(spells.value.map(x => {
+  const n = { ...x, ...p }
+  if (!n.ability) delete n.ability
+  // "also" (prepared, on the list) goes with a once-per-rest spell only
+  if (n.how !== 'short' && n.how !== 'long') { delete n.list; delete n.prepared }
+  return n
+}))
 const moveRow = (from: number, to: number) => save(spells.value.map(x => (spellLevelOf(x, props.traitLevel) === from ? at(x, Math.min(20, Math.max(1, to || 1))) : x)))
 const removeAt = (i: number) => save(spells.value.filter((_, k) => k !== i))
 /** How a new spell is gained: as the others are (always prepared while there are none, or they differ). */

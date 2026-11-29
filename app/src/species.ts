@@ -543,7 +543,7 @@ export function classSpellsFrom(pc: Entry | undefined, how: 'list' | 'book', cls
   return speciesTraits(pc, s).filter(a => a.active && (!cls || !isClassOrigin(a.race) || a.race.fields.class === cls))
     .flatMap(a => [
       // (a once-per-rest spell that's also on the list counts: the Dusk Prince's Silence)
-      ...(a.trait.spells ?? []).filter(x => (x.how === how || (how === 'list' && x.list)) && (x.from ?? 1) <= a.level && get(x.spell)).map(x => ({ spell: x.spell, from: a.trait.name })),
+      ...(a.trait.spells ?? []).filter(x => (x.how === how || (how === 'list' && x.list && (x.how === 'short' || x.how === 'long'))) && (x.from ?? 1) <= a.level && get(x.spell)).map(x => ({ spell: x.spell, from: a.trait.name })),
       // spells the player picked in a spell choice of that kind (a Wizard's Abjuration Savant: free in the spellbook)
       ...(a.trait.choice?.kind === 'spell' && (a.trait.choice.spell?.how === how || (how === 'list' && a.trait.choice.spell?.list)) ? a.picks.filter(id => get(id)).map(spell => ({ spell, from: a.trait.name })) : []),
     ])
@@ -605,7 +605,10 @@ export function usesLabel(t: Trait, who?: RulesFor): string {
   return `${u.times ? `${u.times} × ` : ''}${n}${u.plus ? ` + ${u.plus}` : ''}/${one ? '' : u.recharge + ' '}rest${!one && u.shortBack ? ` (${u.shortBack} back on a short)` : ''}${!one && u.shortFrom ? ` (short rest from level ${u.shortFrom})` : ''}`
 }
 /** How a feature's spell is had, with what a once-per-rest one also is: "1/long rest, on the spell list". */
-export const howText = (x: Pick<TraitSpell, 'how' | 'prepared' | 'list'>) => `${HOW_SPECIES[x.how]}${x.list ? ', on the spell list' : x.prepared ? ', always prepared' : ''}`
+export const howText = (x: Pick<TraitSpell, 'how' | 'prepared' | 'list'>) => {
+  const perRest = x.how === 'short' || x.how === 'long'
+  return `${HOW_SPECIES[x.how]}${perRest && x.list ? ', on the spell list' : perRest && x.prepared ? ', always prepared' : ''}`
+}
 export const spellLabel = (x: TraitSpell) => `${get(x.spell)?.name ?? '?'} (${howText(x)}${(x.from ?? 1) > 1 ? `, from ${ord(x.from!)} level` : ''})`
 /** A new id for a trait or an option. */
 export const newTraitId = () => Math.random().toString(36).slice(2, 8)

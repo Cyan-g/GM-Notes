@@ -80,10 +80,12 @@ function setRounds(x: string, raw: string) {
 }
 /** A chip's rounds or what it concentrates on, being typed ('r:Blinded', 'on'): the field shows only then, or when set. */
 const editing = ref('')
+/** The card itself: the field being typed in is looked for in it, not in the page (another card may be editing too). */
+const card = ref<HTMLElement>()
 async function edit(what: string) {
   editing.value = what
   await nextTick()
-  ;(document.activeElement?.closest('.cond-chip') ?? document).querySelector<HTMLInputElement>('.cond-chip.editing input')?.focus()
+  card.value?.querySelector<HTMLInputElement>('.cond-chip.editing input')?.focus()
 }
 
 // ---- concentration: on what, and the saves ----
@@ -124,7 +126,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 </script>
 
 <template>
-  <article class="fighter card" :class="[state, { current, selected, compact, party: isParty(c) }]" @click="emit('select')">
+  <article ref="card" class="fighter card" :class="[state, { current, selected, compact, party: isParty(c) }]" @click="emit('select')">
     <header class="fighter-head">
       <span v-if="current" class="turn-mark" title="Their turn"><Ico n="play" /></span>
       <button type="button" class="fighter-name link-btn" title="Show the statblock" @click.stop="emit('stats')">{{ c.name }}</button>

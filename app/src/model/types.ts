@@ -754,6 +754,8 @@ export interface Database {
     favourites?: Id[]
     /** The home page's "First steps" card was put away. */
     firstStepsDone?: boolean
+    /** The Ruleset page was opened (ticks the First steps card's "Look at the rules"). */
+    rulesSeen?: boolean
     /** Web links kept on the home page (a watch-together room, a soundboard …). */
     links?: { label: string; url: string }[]
     /** The character whose spellbook, recipes and inventory the Spellbook and Workbench use. */

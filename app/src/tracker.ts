@@ -202,16 +202,21 @@ export function removeCombatant(id: string) {
   const i = t.combatants.findIndex(c => c.id === id)
   if (i < 0) return
   const [gone] = t.combatants.splice(i, 1)
-  const turnBefore = t.turn
+  const wasActing = t.turn === i
   if (i < t.turn) t.turn--
   if (t.turn >= t.combatants.length) t.turn = t.combatants.length ? 0 : -1
   touch()
-  // a stray click at the table: back in its place, with its turn, for a few seconds
+  // a stray click at the table: back in its place for a few seconds. The fight may have moved on meanwhile (next turn,
+  // cleared): whoever acts now keeps acting, unless it was the removed one's turn and nothing moved since
+  const actingAfter = t.combatants[t.turn]?.id
   noteUndo(`${gone.name} left the fight.`, () => {
     const now = tracker()
     if (now.combatants.some(c => c.id === gone.id)) return
-    now.combatants.splice(Math.min(i, now.combatants.length), 0, gone)
-    now.turn = turnBefore
+    const acting = now.combatants[now.turn]?.id
+    const at = Math.min(i, now.combatants.length)
+    now.combatants.splice(at, 0, gone)
+    if (now.turn < 0) { touch(); return }
+    now.turn = wasActing && acting === actingAfter ? at : Math.max(0, now.combatants.findIndex(c => c.id === acting))
     touch()
   })
 }

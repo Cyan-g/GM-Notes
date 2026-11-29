@@ -12,8 +12,8 @@ import AppIcon from '../components/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
 import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
 import { conditionDefs, conditionsChanged } from '../conditionList'
-import { computed, nextTick, ref } from 'vue'
-import { playerMode, state } from '../store'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { playerMode, state, touch } from '../store'
 import { buildExport, download, planPresetExport } from '../transfer'
 import { withProgress } from '../progress'
 import { pickImport } from '../ui'
@@ -84,6 +84,11 @@ function setNumber(r: { id: string; default: string; number?: { min: number; max
   const v = Number.isFinite(n) ? Math.min(r.number!.max, Math.max(r.number!.min, Math.round(n))) : Number(r.default)
   setRule(r.id, String(v))
 }
+// a new world's First steps card (Home): "Look at the rules" ticks once this page has been opened
+onMounted(() => {
+  const m = state.db?.meta
+  if (m && !m.rulesSeen && !m.firstStepsDone && !playerMode.value && !state.readOnly && !state.db?.follow) { m.rulesSeen = true; touch() }
+})
 </script>
 
 <template>

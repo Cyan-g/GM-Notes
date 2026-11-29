@@ -83,6 +83,8 @@ function outside(ev: PointerEvent) {
 }
 const onKey = (ev: KeyboardEvent) => {
   if (ev.key !== 'Escape') return
+  // a dialog on top (a question asked from the worlds panel) answers Escape itself (useDialog)
+  if (document.querySelector('[aria-modal="true"]')) return
   // the worlds panel under the title closes first, back to its button
   if (worldsOpen.value) {
     ev.stopPropagation(); worldsOpen.value = false

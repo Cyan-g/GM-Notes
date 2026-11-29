@@ -91,7 +91,7 @@ const steps = computed(() => [
   { done: campaigns.value.length > 0, label: 'Start a campaign', hint: 'it holds the sessions, the party and its encounters', act: () => newEntry('campaign') },
   { done: list('pc').length > 0, label: 'Add the party’s characters', hint: 'the creator walks you through one', act: () => newEntry('pc') },
   { done: list('npc').length + list('place').length > 0, label: 'Write a first NPC or place', hint: 'type [[ in any text to link to it', act: () => newEntry('npc') },
-  { done: !!db().meta.rules?.presets?.length, label: 'Look at the rules', hint: 'optional rules and the words your table uses', href: '#/rules' },
+  { done: !!db().meta.rulesSeen || !!db().meta.rules?.presets?.length, label: 'Look at the rules', hint: 'optional rules and the words your table uses', href: '#/rules' },
 ])
 const showSteps = computed(() => !playerMode.value && !db().meta.firstStepsDone && !steps.value.every(s => s.done))
 function stepsDone() { db().meta.firstStepsDone = true; touch() }

@@ -109,7 +109,8 @@ const inFight = computed(() => !!caster.value && !!state.db?.tracker?.combatants
 function summoning(e: Entry, level: number, run: () => void) {
   const list = summonsOf(e), pc = caster.value
   if (!list.length || !pc || ro.value) { run(); return }
-  if (list.length === 1 && summonCount(e, level) == null) { run(); noteUndo(summon(pc, e, level, [{ creature: list[0].id, n: 1 }], { attack: attack.value, dc: dc.value })); return }
+  // (the summon's note keeps the cast's undo: the sheet as it was, slot or use and companions)
+  if (list.length === 1 && summonCount(e, level) == null) { const before = snapSheet(pc); run(); noteUndo(summon(pc, e, level, [{ creature: list[0].id, n: 1 }], { attack: attack.value, dc: dc.value }), restoreSheet(pc, before)); return }
   upcastOf.value = null
   summonAsk.value = { spell: e, level, run }
 }
@@ -117,8 +118,9 @@ function summonPicked(picks: SummonPick[]) {
   const a = summonAsk.value, pc = caster.value
   summonAsk.value = null
   if (!a || !pc) return
+  const before = snapSheet(pc)
   a.run()
-  noteUndo(summon(pc, a.spell, a.level, picks, { attack: attack.value, dc: dc.value }))
+  noteUndo(summon(pc, a.spell, a.level, picks, { attack: attack.value, dc: dc.value }), restoreSheet(pc, before))
 }
 /** A cast concentration spell starts concentrating (ending the one before); one with effects is switched on. */
 function begin(e: Entry) {

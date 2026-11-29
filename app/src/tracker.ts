@@ -258,7 +258,8 @@ export function sortByInitiative() {
   const t = tracker()
   const current = t.combatants[t.turn]?.id
   const mod = new Map(t.combatants.map(c => [c, fighterStats(c).initMod]))
-  // a summon sorts as its caster does, right after them
+  // a summon sorts as its caster does, right after them, on their count (typed or rolled)
+  for (const c of t.combatants) { const o = ownerOf(c); if (o && c.init !== o.init) c.init = o.init }
   const as = new Map(t.combatants.map(c => [c, ownerOf(c) ?? c]))
   const at = new Map(t.combatants.map((c, i) => [c, i]))
   t.combatants.sort((x, y) => {

@@ -11,6 +11,11 @@ import { editSheet, sheetOf } from './sheetData'
 import { mod } from './model/dnd'
 import { sortByInitiative, tracker } from './tracker'
 import { noteUndo } from './undoNote'
+import { fromPlayer, isShared } from './sync'
+
+/** A character whose summons this device keeps: not one shared by the DM (read-only here), nor a player's own at the
+ * DM's (their device keeps it; the DM may change only its HP, conditions and inventory). */
+const mine = (pc: Entry) => !isShared(pc) && !fromPlayer(pc)
 
 /** The creatures a spell can call, as world entries. */
 export const summonsOf = (spell?: Entry) => ((spell?.fields.summons as Id[] | undefined) ?? []).map(id => get(id)).filter((e): e is Entry => !!e)
@@ -30,8 +35,8 @@ export function summonText(text: string, s: Pick<Summoned, 'level' | 'attack' | 
   let t = text
     .replace(new RegExp(String.raw`a number of (\w+ )?attacks equal to half ${LEVEL} \(round down\)`, 'g'), (_, what = '') => `${Math.floor(L / 2)} ${what}attack${Math.floor(L / 2) === 1 ? '' : 's'}`)
     .replace(new RegExp(String.raw`half ${LEVEL} \(round down\)`, 'g'), String(Math.floor(L / 2)))
-    .replace(new RegExp(String.raw`(\d+) (?:\+|plus) ${LEVEL}`, 'g'), (_, n) => String(Number(n) + L))
-    .replace(new RegExp(String.raw`(\d+d\d+) plus ${LEVEL}`, 'g'), (_, d) => `${d} + ${L}`)
+    .replace(new RegExp(String.raw`(?<![d\d])(\d+) (?:\+|plus) ${LEVEL}`, 'g'), (_, n) => String(Number(n) + L))
+    .replace(new RegExp(String.raw`(\d+d\d+) (?:\+|plus) ${LEVEL}`, 'g'), (_, d) => `${d} + ${L}`)
     .replace(new RegExp(LEVEL, 'g'), String(L))
   if (s.attack != null) t = t.replace(/Bonus equals your spell attack modifier/g, `${s.attack >= 0 ? '+' : ''}${s.attack}`)
   if (s.dc != null) t = t.replace(/DC equals your spell save DC/g, `DC ${s.dc}`)
@@ -81,7 +86,7 @@ export function summon(pc: Entry, spell: Entry, level: number, picks: SummonPick
     }
     s.companions = l
   })
-  const t = tracker(), me = t.combatants.find(c => c.entry === pc.id)
+  const t = tracker(), me = t.combatants.find(c => c.entry === pc.id && c.isPlayer)
   if (me) {
     for (const c of added) {
       const sb = summonStats(get(c.creature), c.summon)
@@ -117,10 +122,11 @@ function sweep() {
   for (const f of t?.combatants ?? []) {
     if (!f.summon || f.summon.kept || f.hp !== 0) continue
     const pc = get(f.summon.pc), c = pc && sheetOf(pc)?.companions?.find(x => x.key === f.summon!.key)
-    if (pc && c && c.hp !== 0) editSheet(pc, s => { const x = s.companions?.find(y => y.key === f.summon!.key); if (x) x.hp = 0 })
+    if (pc && c && c.hp !== 0 && mine(pc)) editSheet(pc, s => { const x = s.companions?.find(y => y.key === f.summon!.key); if (x) x.hp = 0 })
   }
   const gone: { pc: Entry; c: Companion; why: string }[] = []
   for (const pc of byType.value.get('pc') ?? []) {
+    if (!mine(pc)) continue
     for (const c of sheetOf(pc)?.companions ?? []) { const why = goneWhy(pc, c); if (why) gone.push({ pc, c, why }) }
   }
   const keys = new Set(gone.map(g => g.c.key))

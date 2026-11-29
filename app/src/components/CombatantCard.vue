@@ -25,8 +25,10 @@ const st = computed(() => fighterStats(c.value))
 
 // ---- HP ----
 const max = computed(() => st.value.maxHp ?? 0)
-const pct = computed(() => (max.value ? Math.max(0, Math.min(100, ((st.value.hp ?? 0) / max.value) * 100)) : 0))
-const tempPct = computed(() => (max.value && st.value.tempHp ? Math.min(100 - pct.value, (st.value.tempHp / max.value) * 100) : 0))
+// the bar holds current and temporary HP: with both together over the maximum (temp HP at full health) it scales to fit
+const barTotal = computed(() => Math.max(max.value ?? 0, (st.value.hp ?? 0) + (st.value.tempHp ?? 0)))
+const pct = computed(() => (barTotal.value ? Math.max(0, Math.min(100, ((st.value.hp ?? 0) / barTotal.value) * 100)) : 0))
+const tempPct = computed(() => (barTotal.value && st.value.tempHp ? Math.min(100 - pct.value, (st.value.tempHp / barTotal.value) * 100) : 0))
 const state = computed(() => (st.value.hp == null || !max.value ? '' : st.value.hp <= 0 ? 'down' : st.value.hp <= max.value / 2 ? 'bloodied' : 'healthy'))
 const amount = ref('')
 /** Max HP being changed: the bar shows it as text ("13 / 13") until clicked. */

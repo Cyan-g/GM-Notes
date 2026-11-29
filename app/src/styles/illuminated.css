@@ -104,6 +104,11 @@
 /* the HP bar on the sheet gets a gilt edge (it has none of its own) */
 .fx[data-fx="illuminated"] .cs-hp-bar { border: 1px solid var(--gild-soft); border-radius: 1px; }
 /* charges and spell slots set like jewels; death saves too */
+/* the portrait: a gilded double rule with the scrolled corners of the cards, like an illumination's frame */
+.fx[data-fx="illuminated"] .pc-portrait:has(> .pc-portrait-img) { --frame: 9px; border: 2px solid var(--gild); border-radius: 3px; outline: var(--gild-rule); outline-offset: -6px; }
+.fx[data-fx="illuminated"] .pc-portrait:has(> .pc-portrait-img) .pc-portrait-img { border-radius: 1px; box-shadow: 0 0 0 1px var(--gild-soft); }
+.fx[data-fx="illuminated"] .pc-portrait:has(> .pc-portrait-img)::after { content: ''; position: absolute; inset: 2px; z-index: 1; pointer-events: none; background: var(--gild);
+  -webkit-mask: var(--fx-frame-ornament-mask); mask: var(--fx-frame-ornament-mask); }
 .fx[data-fx="illuminated"] .pip { border-width: 1.5px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .fx[data-fx="illuminated"] .pip.on { background: var(--accent); box-shadow: inset 0 0 0 2px var(--panel); }
 .fx[data-fx="illuminated"] .pip.on:hover { box-shadow: inset 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }

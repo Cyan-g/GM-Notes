@@ -87,6 +87,11 @@ const dying = computed(() => !!maxHp.value && (s.value.hp ?? maxHp.value) <= 0)
 const timer = computed(() => rule('death', props.pc) === 'timer')
 const setSaves = (d: DeathSaveState) => editShared(x => { if (noDeathSaves(d)) delete x.deathSaves; else x.deathSaves = settleDeathSaves(d) })
 const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(props.pc, x, b, 1, false) })
+/** The bar: current HP and temporary HP after it. When the two together are more than the maximum (temp HP at full
+ * health), the bar holds both, so the temporary HP always shows. */
+const barTotal = computed(() => Math.max(maxHp.value ?? 0, (s.value.hp ?? maxHp.value ?? 0) + (s.value.tempHp ?? 0)))
+const hpPct = computed(() => (barTotal.value ? Math.max(0, Math.min(100, (100 * (s.value.hp ?? maxHp.value ?? 0)) / barTotal.value)) : 0))
+const tempPct = computed(() => (barTotal.value && s.value.tempHp ? Math.min(100 - hpPct.value, (100 * s.value.tempHp) / barTotal.value) : 0))
 </script>
 
 <template>
@@ -102,7 +107,7 @@ const nat20 = () => editShared(x => { const b = x.hp ?? 0; x.hp = 1; hpChanged(p
       </div>
       <!-- no class yet: nothing to work max HP out from, so it's typed here (homebrew, other rulesets) until one is picked -->
       <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)"><Ico n="edit" /> Edit page</a>, or type a max HP here.</p>
-      <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)) + '%' }" /><b v-if="s.tempHp" class="cs-hp-tempbar" :title="`${s.tempHp} temporary HP`" :style="{ width: Math.min(100 - Math.min(100, Math.round(100 * (s.hp ?? maxHp) / maxHp)), Math.round(100 * s.tempHp / maxHp)) + '%' }" /></div>
+      <div v-if="maxHp" class="cs-hp-bar" :class="hpState"><i :style="{ width: hpPct + '%' }" /><b v-if="tempPct" class="cs-hp-tempbar" :title="`${s.tempHp} temporary HP`" :style="{ width: tempPct + '%' }" /></div>
     </div>
     <label class="cs-hp-change"><span class="cs-label">Damage / heal</span><input placeholder="7 dmg · +5 heal" title="A number is damage; or type +5 heal, =20 set, t5 temporary (as in the Combat tracker)" :disabled="roShared" @keydown.enter="hit" @change="hit" />
       <!-- what the sheet knows the character resists or is immune to: said, the player halves it -->

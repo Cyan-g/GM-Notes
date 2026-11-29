@@ -12,7 +12,7 @@ import { fromPlayer, isShared, sharedBy } from '../sync'
 import { removePlayerCharacter, removedFrom } from '../playerCharacters'
 import { currentPc, levelOf, setCurrent, xpForNext } from '../sheet'
 import { currentCampaign, setCurrentCampaign } from '../sessions'
-import { levelCap, presetFor, presetNames, presets } from '../rules'
+import { levelCap, oneRest, presetFor, presetNames, presets, restLengths } from '../rules'
 import { go, hrefEntry, route } from '../router'
 import { printCards, ui } from '../ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../edit'
@@ -74,6 +74,10 @@ function variant() {
   changed(n)
   go(hrefEntry(n.id) + '/edit')
 }
+/** A character of one's own can rest (as it can level up, at any level). */
+const canRest = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly)
+/** A rest happens on the character's sheet (its Overview), which shows what came back. */
+function rest(kind: 'short' | 'long') { pick(() => { go(hrefEntry(props.e.id)); ui.rest = { id: props.e.id, kind } }) }
 /** Level up opens on the character's sheet: on its Overview, where the sheet is. */
 function levelUp() { pick(() => { go(hrefEntry(props.e.id)); ui.levelUp = props.e.id }) }
 const outside = (ev: PointerEvent) => { if (!menuEl.value?.contains(ev.target as Node)) menu.value = false }
@@ -100,6 +104,19 @@ watch(() => route.current, () => { menu.value = false })
                 :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="menu = !menu">{{ shared ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
         <div v-if="menu" class="menu-panel head-menu" role="menu">
           <button v-if="canLevel" type="button" class="menu-row" role="menuitem" title="Class, hit points, new features, feat and spells" @click="levelUp"><AppIcon ui="upgrade" /><span class="menu-label">Level up</span><span v-if="ready" class="menu-hint">ready</span></button>
+          <template v-if="canRest">
+            <button v-if="oneRest(e)" type="button" class="menu-row" role="menuitem" :title="`A rest (${restLengths(e).long}): full HP and everything that recharges on a rest back`" @click="rest('long')"><AppIcon ui="longRest" /><span class="menu-label">Rest</span></button>
+            <template v-else>
+              <button type="button" class="menu-row" role="menuitem" :title="`A short rest (${restLengths(e).short}): what recharges on a short rest comes back; then spend Hit Dice`" @click="rest('short')"><AppIcon ui="shortRest" /><span class="menu-label">Short rest</span></button>
+              <button type="button" class="menu-row" role="menuitem" :title="`A long rest (${restLengths(e).long}): HP, spell slots, Hit Dice and what recharges on a long rest`" @click="rest('long')"><AppIcon ui="longRest" /><span class="menu-label">Long rest</span></button>
+            </template>
+            <hr />
+          </template>
+          <!-- what the open tab adds (the spellbook: Class spells…, Spells as cards…, New spell) -->
+          <template v-if="ui.pageActions.length">
+            <button v-for="x in ui.pageActions" :key="x.label" type="button" class="menu-row" role="menuitem" :title="x.title" :disabled="x.disabled" @click="pick(x.run)"><AppIcon v-if="x.icon" :ui="x.icon" /><span class="menu-label">{{ x.label }}</span></button>
+            <hr />
+          </template>
           <button type="button" class="menu-row" role="menuitem" title="Earlier versions of this entry" @click="pick(() => showHistory = true)"><AppIcon ui="history" /><span class="menu-label">History</span></button>
           <button v-if="canExport(e)" type="button" class="menu-row" role="menuitem" title="Save as a file to share (someone else can import it)" @click="pick(() => exporting = true)"><AppIcon ui="exportFile" /><span class="menu-label">Export…</span></button>
           <button v-if="desktop && canExport(e)" type="button" class="menu-row" role="menuitem" title="Copy it, with what it uses, to another of your worlds" @click="pick(() => copying = true)"><AppIcon ui="share" /><span class="menu-label">Copy to…</span></button>

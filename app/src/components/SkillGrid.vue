@@ -61,7 +61,7 @@ const locked = computed(() => !props.frame)
           <span class="cs-dot">{{ s.saves.includes(a.key) ? '●' : '○' }}</span><b>{{ signed(saveBonus(s, a.key, prof)) }}</b><span>Saving throw</span>
         </div>
       </slot>
-      <div v-if="!noSkills" class="cs-skills">
+      <div v-if="!noSkills" class="cs-skills" :style="{ '--rows': Math.ceil(skillsOf(a.key).length / 2) }">
         <button v-for="sk in skillsOf(a.key)" :key="sk.name" type="button" class="cs-skill"
                 :class="{ on: levelShown(sk.name) > 0, given: !!from?.(sk.name) && levelShown(sk.name) > 0, can: !!act(sk.name), [`sg-${frame?.mark?.(sk.name)}`]: !!frame?.mark?.(sk.name), off: !!frame && !act(sk.name) && !frame.mark?.(sk.name) }"
                 :aria-disabled="!act(sk.name)" :tabindex="act(sk.name) ? 0 : -1" :aria-pressed="levelShown(sk.name) > 0" :title="title(sk.name)" @click="act(sk.name)?.go()">

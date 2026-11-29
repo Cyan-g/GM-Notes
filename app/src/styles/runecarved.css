@@ -116,6 +116,17 @@
 .fx[data-fx="runecarved"] .tabs a { border-radius: 0; }
 :where(.fx[data-fx="runecarved"]) :where(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual) { padding-left: .8em; padding-right: .8em; }
 /* charges and spell slots: hexagons; death saves too */
+/* the portrait: set in stone, cut corners, a bevel inside, a small gem at each corner */
+.fx[data-fx="runecarved"] .pc-portrait:has(> .pc-portrait-img) { --frame: 9px; border: none; border-radius: 0; box-shadow: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ink) 10%, var(--rc-cut)), var(--rc-cut) 45%, color-mix(in srgb, var(--bg) 70%, #000));
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px); }
+.fx[data-fx="runecarved"] .pc-portrait:has(> .pc-portrait-img) .pc-portrait-img { border-radius: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+.fx[data-fx="runecarved"] .pc-portrait:has(> .pc-portrait-img)::after { content: ''; position: absolute; inset: 3px; z-index: 1; pointer-events: none; background: var(--accent);
+  -webkit-mask: url(./ornaments/gem.svg) 9px 3px / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) 3px / 7px 10px no-repeat,
+    url(./ornaments/gem.svg) 9px calc(100% - 3px) / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) calc(100% - 3px) / 7px 10px no-repeat;
+  mask: url(./ornaments/gem.svg) 9px 3px / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) 3px / 7px 10px no-repeat,
+    url(./ornaments/gem.svg) 9px calc(100% - 3px) / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) calc(100% - 3px) / 7px 10px no-repeat; }
 .fx[data-fx="runecarved"] .pip { transform: none; border: none; border-radius: 0; width: 15px; height: 17px; clip-path: var(--hex); background: color-mix(in srgb, var(--accent) 22%, var(--rc-cut)); }
 .fx[data-fx="runecarved"] .pip.on { background: var(--accent); }
 .fx[data-fx="runecarved"] .pip:hover { box-shadow: none; filter: brightness(1.15); }

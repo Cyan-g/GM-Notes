@@ -29,7 +29,9 @@ function recover() {
 
 <template>
   <section v-if="a && (left || done)" class="arcane-recovery">
-    <h3>Arcane Recovery <span class="muted small">slots worth up to {{ budget }} level{{ budget === 1 ? '' : 's' }}, none 6th or higher</span></h3>
+    <!-- the feature's name, then what it does on a line of its own (it ran on after the name) -->
+    <h3>Arcane Recovery</h3>
+    <p class="muted small ar-what">Get back spell slots worth up to {{ budget }} level{{ budget === 1 ? '' : 's' }} in all, none of 6th level or higher.</p>
     <p v-if="done" class="small">Got back: {{ done }}.</p>
     <template v-else>
       <p v-if="!spent.length" class="muted small">No slot of 5th level or lower is spent.</p>

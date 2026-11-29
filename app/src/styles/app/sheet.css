@@ -19,10 +19,14 @@
 /* beside the cards, the picture is exactly as tall as they are (cropped to fit, kept to the top where faces are) */
 .cs-top.with-portrait:not(.no-portrait) { align-items: stretch; }
 .cs-top.with-portrait:not(.no-portrait) .pc-portrait { position: relative; min-height: 200px; }
-.cs-top.with-portrait:not(.no-portrait) .pc-portrait-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 50% 20%; }
+.cs-top.with-portrait:not(.no-portrait) .pc-portrait-img { position: absolute; inset: var(--frame, 0); width: calc(100% - 2 * var(--frame, 0px)); height: calc(100% - 2 * var(--frame, 0px)); aspect-ratio: auto; object-position: 50% 20%; }
+/* The portrait in a frame of the decorative style (styles/*.css draw the rest): a mat around the picture, --frame wide.
+   Plain: a simple mat with a thin edge. */
+.pc-portrait:has(> .pc-portrait-img) { --frame: 6px; position: relative; padding: var(--frame); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.pc-portrait:has(> .pc-portrait-img) .pc-portrait-img { border-radius: var(--r-md); box-shadow: none; }
 @media (max-width: 640px) {
   .cs-top.with-portrait:not(.no-portrait) .pc-portrait { min-height: 0; }
-  .cs-top.with-portrait:not(.no-portrait) .pc-portrait-img { position: static; aspect-ratio: 3 / 4; }
+  .cs-top.with-portrait:not(.no-portrait) .pc-portrait-img { position: static; width: 100%; height: auto; aspect-ratio: 3 / 4; }
 }
 .pc-portrait-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; width: 100%; aspect-ratio: 3 / 4; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--r-card); background: var(--panel); color: var(--muted); text-align: center; cursor: pointer; }
 .pc-portrait-empty:hover:not(:disabled), .pc-portrait-empty:focus-visible { border-color: var(--accent); color: var(--ink-2); }
@@ -37,7 +41,8 @@
 .cs-ac b { color: var(--accent-text); }
 .cs-insp { cursor: pointer; }
 .cs-insp.on b { color: var(--accent-text); }
-.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: start; }
+/* the cards of a row fill the row: a short one reaches as low as its neighbour (no gap under it) */
+.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: stretch; }
 @media (max-width: 560px) { .cs-hp-cards { grid-template-columns: 1fr; } }
 .cs-hp { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem .8rem; padding: .45rem .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .cs-hp-main { flex: 1 1 10rem; }
@@ -64,7 +69,7 @@
 /* six ability cards (score, save, skills) in a grid, attacks and spellcasting beside them */
 .cs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
 /* each ability card as tall as its own skills (stretched to the tallest, STR and CON were 110 px of empty box) */
-.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: stretch; }
 @media (max-width: 900px) { .cs-top.with-portrait:not(.no-portrait) { grid-template-columns: 160px minmax(0, 1fr); } }
 @media (max-width: 800px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -268,6 +273,12 @@ th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
 .cs-save { margin: .25rem 0 .2rem; padding: .05rem .25rem; background: var(--chip); border-radius: var(--r-sm); font-style: italic; }
 .cs-save.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
 .cs-skills { flex: 1; display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: .15rem; }
+/* an ability card wide enough for two (a wide window, a sheet with fewer columns): its skills in two columns, read down
+   the first, then the second */
+.cs-ability { container-type: inline-size; }
+@container (min-width: 20rem) {
+  .cs-skills { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 3), auto); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .8rem; align-content: start; }
+}
 .cs-noskill { margin: 0; padding: 0 .2rem; font-size: var(--fs-small); color: var(--muted); font-style: italic; }
 .cs-foot { display: flex; justify-content: space-between; gap: .4rem; margin-top: .25rem; padding: .15rem .2rem 0; border-top: 1px dashed var(--line); font-size: var(--fs-small); font-weight: 600; }
 /* no skills and no saves (Shadowdark): the six abilities in a small card above the attacks (AbilityCard.vue); on a narrow
@@ -669,3 +680,7 @@ svg.gi.off { opacity: .35; }
 
 /* narrow windows: the Spells table leaves out casting time and duration (quick view and the page still show them) */
 @media (max-width: 800px) { .grid .col-castingTime, .grid .col-duration { display: none; } }
+/* the Hit Dice as pips (HitDiceRests): a row per die size, the pips wrapping at high levels */
+.cs-hd-row { display: flex; width: 100%; }
+.cs-hd-row .sp-uses { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; flex: 1; }
+.ar-what { margin: -.3rem 0 .5rem; }

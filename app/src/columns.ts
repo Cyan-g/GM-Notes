@@ -10,6 +10,7 @@ import { listKeyOf } from './model/lists'
 import { membersOf, sessionNo, sessionsOf } from './sessions'
 import { abilityBonusText } from './abilityBonus'
 import { describeRequirements } from './requirements'
+import { presets } from './rules'
 import { lineInfo, statsOf } from './encounter'
 import { basicsOf, classTagName } from './classRules'
 import { ABILITY_SHORT } from './model/dnd'
@@ -176,8 +177,18 @@ export function facet(key: string, type?: EntryType): Facet {
   if (key === '@attackSave') return { key, label: 'Attack / save', values: rows => [...new Set(rows.map(attackOrSave).filter(Boolean))].sort(), match: (e, v) => attackOrSave(e) === v }
   // feats a character of a level can take: those needing that level or less (or none)
   if (key === '@takeable') return { key, label: 'Takeable at level', values: () => Array.from({ length: 20 }, (_, i) => String(i + 1)), match: (e, v) => !e.fields.level || Number(e.fields.level) <= Number(v) }
+  // the rules an entry is for (its rule presets; untagged: every preset), to tell 5e and Shadowdark apart
+  if (key === '@presets') {
+    const tags = (e: Entry) => ((e.fields as { presets?: string[] }).presets ?? [])
+    const name = (id: string) => presets.value.find(p => p.id === id)?.name ?? id
+    return {
+      key, label: 'Rules',
+      values: rows => [...new Set(rows.flatMap(e => tags(e).map(name)))].sort(),
+      match: (e, v) => !tags(e).length || tags(e).some(id => name(id) === v),
+    }
+  }
   // the DM's "not shared yet" view: what players know of, and what's still DM only
-  if (key === '@shared') return { key, label: 'Players see', values: () => ['Yes', 'No'], match: (e, v) => (e.visibility === 'known') === (v === 'Yes') }
+  if (key === '@shared') return { key, label: 'Players', values: () => ['Known to players', 'DM only'], match: (e, v) => (e.visibility === 'known') === (v === 'Known to players') }
   if (key === '@type') return { key, label: 'Type', values: rows => [...new Set(rows.map(e => TYPES[e.type].label))].sort(), match: (e, v) => TYPES[e.type].label === v }
   const field = (type && TYPES[type].fields.find(f => f.key === key)) || FIELD_BY_KEY.get(key)
   const label = field?.label ?? key

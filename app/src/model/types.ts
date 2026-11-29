@@ -752,6 +752,8 @@ export interface Database {
     externalBackup?: string
     /** Starred entries, in the order they were starred; shown on the home page. */
     favourites?: Id[]
+    /** The home page's "First steps" card was put away. */
+    firstStepsDone?: boolean
     /** Web links kept on the home page (a watch-together room, a soundboard …). */
     links?: { label: string; url: string }[]
     /** The character whose spellbook, recipes and inventory the Spellbook and Workbench use. */

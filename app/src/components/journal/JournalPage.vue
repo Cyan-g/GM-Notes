@@ -115,6 +115,8 @@ const firstLast = computed(() => {
         <h2 class="jcover-title entry-name">{{ campaign.name }}</h2>
         <DataImage v-if="campaign.image" :path="campaign.image" :alt="campaign.name" class="jcover-img" />
         <p class="muted small">{{ count }} session{{ count === 1 ? '' : 's' }}<template v-if="firstLast"> · {{ firstLast }}</template></p>
+        <!-- no session yet: the first one starts here, not two pages on behind the page edge -->
+        <button v-if="!count && !state.readOnly" type="button" class="primary jcover-first" @click="newPage"><Ico n="plus" /> {{ notesOnly ? 'My first session notes' : 'Session 1' }}</button>
       </div>
       <CampaignParty :campaign="campaign" />
       <CampaignJoin :campaign="campaign" />

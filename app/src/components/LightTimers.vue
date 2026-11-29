@@ -49,6 +49,6 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
       <button type="button" class="chip-btn primary" @click="add">Light it</button>
       <button type="button" class="link-btn small" @click="adding = false">Cancel</button>
     </template>
-    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="adding = true"><Ico n="plus" /> Light</button>
+    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="adding = true"><Ico n="plus" /> Torch or light</button>
   </div>
 </template>

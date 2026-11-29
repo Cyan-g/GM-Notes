@@ -37,11 +37,13 @@
   .wz-area, .wz-area:has(> .wz-chooser) { overflow: visible; }
 }
 /* what's still to pick: an accent outline, and a tag saying how many */
-.wz-todo { outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); outline-offset: 2px; border-radius: var(--r-md); }
+/* still to pick: a faint dashed mark; the step's first open pick (CharacterWizard markNext: .wz-next) in the accent */
+.wz-todo { outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; border-radius: var(--r-md); }
+.wz-todo.wz-next { outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); }
 .wz-todo[data-left] { position: relative; }
 .wz-todo[data-left]::after { content: attr(data-left); position: absolute; top: -.65rem; right: .6rem; padding: 0 .45rem; border-radius: var(--r-pill); background: var(--accent); color: var(--bg); font: 600 var(--fs-small)/1.5 var(--sans, inherit); pointer-events: none; }
 .wz-left { display: inline-block; align-self: flex-start; padding: 0 .45rem; border-radius: var(--r-pill); background: var(--accent); color: var(--bg); font: 600 var(--fs-small)/1.5 var(--sans, inherit); }
-.wz-ch-list.wz-todo { outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); outline-offset: 1px; }
+.wz-ch-list.wz-todo { outline-offset: 1px; }
 .wz-area:has(> .wz-chooser) { padding-left: .35rem; }
 .wz-flash { animation: wz-flash 1s ease-out 1; }
 @keyframes wz-flash { 0% { outline-color: var(--accent); outline-width: 4px; } 100% { outline-width: 2px; } }

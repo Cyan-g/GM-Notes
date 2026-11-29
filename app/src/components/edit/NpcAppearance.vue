@@ -33,7 +33,7 @@ const age = computed(() => ageOf(props.entry))
 
 <template>
   <div class="form-grid npc-looks">
-    <label for="f-race">{{ entry.type === 'pc' ? term('species', entry) : 'Race' }}</label>
+    <label for="f-race">{{ term('species', entry.type === 'pc' ? entry : undefined) }}</label>
     <div><FieldInput id="f-race" :def="raceDef" :entry="entry" /></div>
 
     <label for="f-gender">Gender</label>

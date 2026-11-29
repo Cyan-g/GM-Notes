@@ -92,8 +92,8 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <!-- a campaign's colour on the calendar: picked; empty, it's one of the palette's -->
   <span v-else-if="def.kind === 'text' && def.key === 'color' && entry.type === 'campaign'" class="color-field">
     <input type="color" :value="/^#[0-9a-f]{6}$/i.test(String(value ?? '')) ? value : (campaignColor(entry.id) ?? '#888888')" aria-label="Colour on the calendar" @input="value = ($event.target as HTMLInputElement).value" />
-    <button v-if="value" type="button" class="link-btn small" title="Use the palette's colour again" @click="value = undefined">auto</button>
-    <span v-else class="muted small">the palette's</span>
+    <button v-if="value" type="button" class="link-btn small" title="Use a colour from the palette again" @click="value = undefined">from the palette</button>
+    <span v-else class="muted small">from the palette</span>
   </span>
   <input v-else-if="def.kind === 'text'" :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
   <LinkTextarea v-else-if="def.kind === 'longtext'" rows="3" :value="value ?? ''" @input="value = ($event.target as HTMLTextAreaElement).value" />

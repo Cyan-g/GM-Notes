@@ -87,7 +87,7 @@ export const SCHEMA = [
       { key: 'attitude', label: 'Attitude', kind: 'select', options: ['Friendly', 'Indifferent', 'Hostile'], dmOnly: true },
       { key: 'status', label: 'Status', kind: 'text' },
       { key: 'statusSince', label: 'Since', kind: 'date' },
-      { key: 'race', label: 'Race', kind: 'ref', to: ['race'], group: 'Appearance' },
+      { key: 'race', get label() { return speciesWord() }, kind: 'ref', to: ['race'], group: 'Appearance' },
       { key: 'gender', label: 'Gender', kind: 'text', group: 'Appearance' },
       { key: 'age', label: 'Age', kind: 'text', group: 'Appearance' },
       // The age is worked out from it and the world's date.
@@ -119,7 +119,7 @@ export const SCHEMA = [
       // Its skills, tool and features count on the sheet (species.ts); the player can swap any of them.
       { key: 'background', label: 'Background', kind: 'ref', to: ['background'] },
       // The same appearance as an NPC's (edited with NpcAppearance).
-      { key: 'race', label: 'Race', kind: 'ref', to: ['race'], group: 'Appearance' },
+      { key: 'race', get label() { return speciesWord() }, kind: 'ref', to: ['race'], group: 'Appearance' },
       { key: 'gender', label: 'Gender', kind: 'text', group: 'Appearance' },
       { key: 'age', label: 'Age', kind: 'text', group: 'Appearance' },
       { key: 'born', label: 'Born', kind: 'date', group: 'Appearance' },
@@ -162,7 +162,8 @@ export const SCHEMA = [
     ],
   },
   {
-    type: 'race', label: 'Race', plural: 'Races', icon: '🧬', fields: [
+    // its name is the Ruleset's word for it ("What species is called": Species by default; speciesWord below)
+    type: 'race', get label() { return speciesWord() }, get plural() { return speciesWord(true) }, icon: '🧬', fields: [
       // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
       { key: 'presets', label: 'Rule presets', kind: 'presets' },
       // A subrace is a race of its own that names its main race here (Hill Dwarf: Subrace of Dwarf).
@@ -433,6 +434,10 @@ export const SCHEMA = [
   },
 ] as const satisfies readonly TypeDef[]
 
+/** The word for a race entry: the Ruleset's (rules.ts sets this; the schema can't import the rules). */
+let speciesWordOf: (plural: boolean) => string = plural => (plural ? 'Species' : 'Species')
+export const speciesWord = (plural = false) => speciesWordOf(plural)
+export function setSpeciesWord(f: (plural: boolean) => string) { speciesWordOf = f }
 export const TYPES = Object.fromEntries(SCHEMA.map(t => [t.type, t])) as unknown as Record<EntryType, TypeDef>
 
 // ---------- the fields' types, worked out from the schema above ----------
@@ -487,3 +492,27 @@ export const RELATION_KINDS: Record<RelationKind, { forward: string; reverse: st
 
 /** A type's name inside a sentence: lower case, but an abbreviation stays as it is ("New NPC", "New place"). */
 export const typeWord = (t: EntryType) => TYPES[t].label.split(' ').map(w => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase())).join(' ')
+/** The plural in running text, keeping acronyms ("NPCs", "player characters"). */
+export const pluralWord = (t: EntryType) => TYPES[t].plural.split(' ').map(w => (/^[A-Z]{2,}s?$/.test(w) ? w : w.toLowerCase())).join(' ')
+/** What a type is for, in a line: an empty list says it with its "New" button. */
+export const TYPE_PURPOSE: Partial<Record<EntryType, string>> = {
+  npc: 'The people of your world: who they are, how to play them, what they want.',
+  place: 'Regions, cities and dungeons, inside one another, with maps and pins.',
+  organization: 'Guilds, cults, courts and clans: their members, ranks and seats.',
+  event: 'What happened and when: wars, coronations, the party’s deeds. They make the timeline.',
+  deity: 'The gods: their domains, symbols and worshippers.',
+  campaign: 'A campaign holds its sessions, the party and its encounters.',
+  session: 'One evening of play: when it was, what happened, who was there.',
+  encounter: 'A fight prepared ahead: the creatures and how many, loaded into Combat in one click.',
+  pc: 'The players’ characters, with their sheets; the creator walks you through one.',
+  creature: 'Monsters and beasts with statblocks, ready for Combat.',
+  item: 'Weapons, armor, tools and treasure, with what they do on a sheet.',
+  spell: 'Spells with their level, school, classes and what they do.',
+  writing: 'Books, letters, songs and other texts of the world.',
+  race: 'What a character can be born as (Elf, Dwarf, Human…), with its traits.',
+  background: 'What a character did before adventuring: skills, a feat and starting gear.',
+  class: 'A character class with its features, level by level.',
+  subclass: 'A path within a class, chosen at a level, with its own features.',
+  feat: 'An ability a character can take: what it gives and what it needs.',
+  note: 'Your own notes: plans, lists, anything.',
+}

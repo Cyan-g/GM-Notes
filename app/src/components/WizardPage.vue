@@ -40,7 +40,11 @@ const isClass = computed(() => props.e.type === 'class' || props.e.type === 'sub
 const upTo = computed(() => (isClass.value && props.level ? traits.value.filter(t => (t.level ?? 1) <= props.level!) : []))
 const next = computed(() => (isClass.value && props.level ? traits.value.filter(t => (t.level ?? 1) > props.level!).sort((a, b) => (a.level ?? 1) - (b.level ?? 1))[0] : undefined))
 const KEY = 'gm-notes:wizard-folded'
-const folded = ref<string[]>((() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] } })())
+// the class table (20 levels, a wide grid) starts folded: the features up to the character's level come first
+const folded = ref<string[]>((() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '["table"]') } catch { return ['table'] } })())
+/** A class at a level: the features after it, behind "See all levels". */
+const later = computed(() => (isClass.value && props.level ? traits.value.filter(t => (t.level ?? 1) > props.level!) : []))
+const allLevels = ref(false)
 /** Whether a part (lore, table, features) is open; folding it remembers that for every page. */
 const isOpen = (part: string) => !folded.value.includes(part)
 function toggled(part: string, ev: Event) {
@@ -79,8 +83,9 @@ function toggled(part: string, ev: Event) {
       <ClassOverview :e="e" />
     </details>
     <details v-if="traits.length" class="wz-fold" :open="isOpen('features')" @toggle="toggled('features', $event)">
-      <summary>{{ isClass ? 'Features' : 'Traits' }} <span class="muted small">{{ traits.length }}</span></summary>
-      <TraitList :traits="traits" :by-level="isClass ? classLabel(e) : undefined" :lineage="e.type === 'race' && e.fields.parent ? e.name : undefined" />
+      <summary>{{ isClass ? (level ? `Features up to level ${level}` : 'Features') : 'Traits' }} <span class="muted small">{{ later.length && !allLevels ? upTo.length : traits.length }}</span></summary>
+      <TraitList :traits="later.length && !allLevels ? upTo : traits" :by-level="isClass ? classLabel(e) : undefined" :lineage="e.type === 'race' && e.fields.parent ? e.name : undefined" />
+      <button v-if="later.length" type="button" class="link-btn wz-all-levels" @click="allLevels = !allLevels">{{ allLevels ? `Only up to level ${level}` : `See all levels (${later.length} more features)` }}</button>
     </details>
     <!-- a subrace also has its main race's traits (but those it replaces): named, they're on that race's page -->
     <p v-if="inherited.length" class="small wz-inherited"><b>Also from {{ parentName }}:</b>{{ ' ' }}<span v-for="t in inherited" :key="t.id" class="chip" :title="(t.text ?? '').slice(0, 300)">{{ t.name }}</span></p>

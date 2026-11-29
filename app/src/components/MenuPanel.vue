@@ -101,7 +101,7 @@ function pick(n: MenuNode, i: number, ev: Event) {
     <button v-if="narrow && level > 0" class="menu-row back" @click="emit('back')">‹ Back</button>
     <template v-for="(n, i) in items" :key="i">
       <hr v-if="n.separator" />
-      <component :is="n.href ? 'a' : 'button'" v-else class="menu-row" role="menuitem"
+      <component :is="n.href ? 'a' : 'button'" v-else class="menu-row" role="menuitem" :title="n.note"
                  :href="n.href" :data-i="i" :class="{ open: openIndex === i, sub: !!n.children }"
                  :aria-haspopup="n.children ? 'menu' : undefined" :aria-expanded="n.children ? openIndex === i : undefined"
                  @mouseenter="hover(i, $event)" @click="pick(n, i, $event)">

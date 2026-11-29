@@ -8,7 +8,7 @@
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
 import { ask } from '../ask'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
 import { subclassLevelOf } from '../classRules'
 import { levelCap } from '../rules'
@@ -52,6 +52,21 @@ function nextOpen() {
   f?.focus({ preventScroll: true })
   el.classList.remove('wz-flash'); void el.offsetWidth; el.classList.add('wz-flash')
 }
+// only the first open pick of the step is marked in the accent (.wz-next); the others wait with a faint mark, so six
+// score boxes and every tab aren't all orange at once
+let marking = 0
+function markNext() {
+  marking = 0
+  const all = area.value ? [...area.value.querySelectorAll<HTMLElement>('.wz-todo')] : []
+  all.forEach((el, i) => el.classList.toggle('wz-next', i === 0))
+}
+const watcher = new MutationObserver(() => { if (!marking) marking = requestAnimationFrame(markNext) })
+// the steps' area comes and goes (the start page has none): watched whenever it's there
+watch(area, el => {
+  watcher.disconnect()
+  if (el) { watcher.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); markNext() }
+}, { flush: 'post' })
+onBeforeUnmount(() => watcher.disconnect())
 /** The steps that show the character's numbers themselves: no panel beside them. */
 // the open step stays in view in the step bar (it scrolls sideways on a narrow window)
 watch(() => wizard.step, () => { void nextTick(() => document.querySelector('.wizard-steps .wz-step.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })) })

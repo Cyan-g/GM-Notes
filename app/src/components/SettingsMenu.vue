@@ -18,7 +18,10 @@ const open = ref<null | 'menu'>(null)
 const themeOpen = ref(false)
 function theme() { open.value = null; themeOpen.value = true }
 const backupAge = computed(() => daysSince(state.db?.meta.externalBackup))
-const overdue = computed(() => backupAge.value == null || backupAge.value > 7)
+/** A week without a backup copy; a world without one yet only once it's a week old (its oldest entry), not in its first
+ * minute when there's nothing of the user's to keep. */
+const worldAge = computed(() => { let t = Infinity; for (const e of Object.values(state.db?.entries ?? {})) { const x = Date.parse(e.created); if (x < t) t = x } return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : 0 })
+const overdue = computed(() => (backupAge.value == null ? worldAge.value > 7 : backupAge.value > 7))
 const toggle = () => { open.value = open.value ? null : 'menu' }
 defineExpose({ toggle })
 function importFile() { open.value = null; pickImport() }
@@ -48,7 +51,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
       </label>
       <button v-if="desktop?.devices && !state.db?.follow" role="menuitem" @click="myDevices"><span><AppIcon ui="link" /></span>My devices…<span class="hint">{{ paired ? `${paired} paired` : 'sync this world' }}</span></button>
       <button role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
-      <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'to share' : 'for a player' }}</span></button>
+      <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'a copy to share' : 'a copy for a player' }}</span></button>
       <button role="menuitem" @click="importFile"><span><AppIcon ui="importFile" /></span>Import from a file…<span class="hint">entry or world</span></button>
       <button role="menuitem" :class="{ warn: overdue }" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups
         <span class="hint">{{ backupAge == null ? 'no backup copy yet' : backupAge === 0 ? 'backup copy today' : `backup copy ${backupAge} d ago` }}</span></button>

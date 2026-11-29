@@ -284,3 +284,7 @@ td.clip { max-width: 360px; }
 .cd-tones .tone-hindered .cd-tone-dot { background: var(--caution); }
 .cd-tones .tone-helpful .cd-tone-dot { background: var(--info); }
 .list-pending { flex: none; padding: 0 .3rem; white-space: nowrap; }
+/* the New dialog's types in groups, like the menus, with what the picked one is for under them */
+.new-groups { display: grid; gap: .5rem; }
+.new-group h4 { margin: 0 0 .2rem; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.new-hint { margin: 0; min-height: 1.4em; }

@@ -7,7 +7,7 @@ import { dieSize, mod, signed } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
 import HitDieChoice from '../HitDieChoice.vue'
 import { hpFirstMode, hpMode } from '../../hitPoints'
-import { rule, term } from '../../rules'
+import { rule, termOf } from '../../rules'
 import { speciesEffects } from '../../species'
 
 const { d, scores } = useDraft()
@@ -32,5 +32,5 @@ const setRoll = (i: number, v: number | null | undefined) => { const l = [...d.v
         <td><HitDieChoice :mode="hpMode(draftRules())" :model-value="d.hpRolls[l - 1]" :die="dieOfDraft(d)" :con="laterCon ? con : 0" :no-con="!laterCon" :adv="adv" :label="`Hit points at level ${l + 1}`" @update:model-value="v => setRoll(l - 1, v)" /></td></tr>
     </tbody>
   </table>
-  <p><b>Hit points: <span v-flash="hpOf(d)">{{ hpOf(d) }}</span></b> <span class="muted small">(the {{ term('species', draftRules(), 'lower') }}'s or gear's extra HP comes on top on the sheet)</span></p>
+  <p><b>Hit points: <span v-flash="hpOf(d)">{{ hpOf(d) }}</span></b> <span class="muted small">(the {{ termOf('species', draftRules(), 'lower') }} or gear's extra HP comes on top on the sheet)</span></p>
 </template>

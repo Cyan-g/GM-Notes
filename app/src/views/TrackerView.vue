@@ -236,7 +236,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>
-        <button class="primary" title="Next turn (N or Space)" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next <Ico n="play" /></template></button>
+        <button class="primary" :title="t.combatants.length ? 'Next turn (N or Space)' : 'Add fighters first: the party, an encounter or a creature (below)'" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next <Ico n="play" /></template></button>
       </div>
     </header>
 

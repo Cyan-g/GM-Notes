@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // The World menu's dashboard: the whole world as rings, every map, what's coming up in the calendar,
 // and the factions at a glance.
+import TypeIcon from '../components/TypeIcon.vue'
+import { newEntry } from '../ui'
+import { playerMode } from '../store'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
@@ -75,6 +78,12 @@ const seat = (o: Entry) => o.fields.seat
     </nav>
 
     <TimelineView v-if="tab === 'timeline'" embedded />
+    <div v-else-if="!places.length" class="empty-state">
+      <TypeIcon type="place" class="empty-icon" />
+      <p class="empty-title">No places yet.</p>
+      <p class="muted">The atlas shows your world as rings of regions and places, with their maps and what's coming up in the calendar.</p>
+      <button v-if="!playerMode" type="button" class="primary" @click="newEntry('place')"><Ico n="plus" /> New place</button>
+    </div>
     <div v-else class="atlas-grid">
       <div class="atlas-main">
         <section v-if="root" class="card atlas-world">

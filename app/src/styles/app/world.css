@@ -312,3 +312,26 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .map-tile-text { display: flex; flex-direction: column; padding: .45rem .6rem; gap: .1rem; min-width: 0; }
 .map-tile-text b { font-family: var(--serif); }
 .map-tile-text .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a new world's Home: the first things to do, ticking themselves off (HomeView.vue) */
+.first-steps h3 { display: flex; align-items: baseline; gap: .5rem; }
+.first-steps h3 .x { margin-left: auto; }
+.first-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.first-steps li { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.first-steps li .ai { color: var(--accent-text); }
+.first-steps li.done { opacity: .7; }
+.first-steps li.done :is(a, .link-btn) { color: var(--muted); text-decoration: line-through; }
+.first-steps li.done .ai { color: var(--good); }
+.first-steps .link-btn { font-size: var(--fs-body); }
+.card-hint { font: var(--fs-small) var(--sans); font-variant: normal; letter-spacing: 0; text-transform: none; margin-left: .3rem; }
+/* a list, map or timeline with nothing in it yet: what it's for and one button, centred (DataTable and the others) */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; padding: 3rem 1rem 3.5rem; max-width: 34rem; margin: 0 auto; }
+.empty-state p { margin: 0; }
+.empty-state .empty-icon { font-size: 2.6rem; width: 2.6rem; height: 2.6rem; opacity: .75; }
+.empty-state .empty-title { font: 600 var(--fs-lead) var(--serif); color: var(--ink); }
+.empty-state button { margin-top: .6rem; }
+/* a player's Home: their character as a tile */
+.pc-tile { display: flex; flex-direction: column; gap: .2rem; padding: .6rem .75rem; margin: .2rem 0 .6rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel-2); }
+.pc-tile-name { font: 600 var(--fs-h3) var(--name-font, var(--serif)); color: var(--ink); }
+.pc-tile-stats { display: flex; gap: 1rem; font-size: var(--fs-ui); color: var(--muted); }
+.pc-tile-stats b { font-size: var(--fs-lead); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-tile-tabs { display: flex; gap: .9rem; margin-top: .2rem; }

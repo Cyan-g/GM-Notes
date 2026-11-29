@@ -244,6 +244,8 @@ ul.rel li.ended { opacity: .72; }
 ul.rel.nested { padding-left: 1.6rem; width: 100%; }
 .role { color: var(--ink-2); font-size: var(--fs-small); }
 .when { color: var(--muted); font-size: var(--fs-small); }
+/* the rule preset of an entry sharing its name with another (dupes.ts): "Wizard 5e", "Wizard Shadowdark" */
+.dup-tag { display: inline-block; margin-left: .35em; padding: 0 .35em; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font: 600 var(--fs-tiny) var(--sans); letter-spacing: .02em; color: var(--muted); vertical-align: .12em; line-height: 1.5; white-space: nowrap; }
 .badge { font-size: var(--fs-small); background: var(--chip); border-radius: var(--r-sm); padding: .1em .5em; }
 .badge.dm-only { background: var(--secret-bg); border: 1px solid var(--secret-line); }
 .tag { font-size: var(--fs-small); color: var(--muted); }
@@ -375,3 +377,4 @@ table.grid td.name { font-weight: 500; }
   .menubar { order: 3; width: 100%; overflow-x: auto; }
 }
 @media (max-width: 760px) { .main { padding: 1rem 16px 3rem; } }
+.row-dm { margin-left: .45em; vertical-align: .1em; }

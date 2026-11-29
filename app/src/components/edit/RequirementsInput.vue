@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An item's requirements (requirements.ts): minimum scores, classes or any spellcaster, races, skill
 // proficiencies and a note. Empty parts are left out, and nothing at all clears the field.
+import { term } from '../../rules'
 import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
@@ -52,7 +53,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
       <label class="check-chip small effect-check"><input type="checkbox" role="switch" :checked="!!r.spellcaster" @change="put({ spellcaster: ($event.target as HTMLInputElement).checked })" /> or any spellcaster</label>
     </div>
     <div class="req-row">
-      <span class="req-label">Race</span>
+      <span class="req-label">{{ term('species') }}</span>
       <span v-for="id in r.races ?? []" :key="id" class="chip"><EntryLink :id="id" /><button type="button" class="link-btn" title="Remove" @click="put({ races: (r.races ?? []).filter(x => x !== id) })"><Ico n="close" /></button></span>
       <EntryPicker add :types="['race']" :exclude="r.races ?? []" placeholder="Add a race (subraces count)…" @pick="id => put({ races: [...(r.races ?? []), id] })" />
     </div>

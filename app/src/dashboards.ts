@@ -29,7 +29,7 @@ const CRAFTED = ['Potion', 'Poison', 'Scroll', 'Other']
 export const DASHBOARDS: Dashboard[] = [
   {
     id: 'spells', title: 'Spells', icon: '🔮', typeIcon: 'spell', views: [
-      { name: 'All spells', filter: is('spell'), cols: ['@spellLevel', 'school', 'castingTime', '@attackSave', 'range', 'duration', '@concRitual', 'classes'], facets: ['level', 'school', '@attackSave', 'classes', 'concentration', 'ritual'], sort: { key: '@spellLevel', dir: 1 }, creates: 'spell' },
+      { name: 'All spells', filter: is('spell'), cols: ['@spellLevel', 'school', 'castingTime', '@attackSave', 'range', 'duration', '@concRitual', 'classes'], facets: ['@presets', 'level', 'school', '@attackSave', 'classes', 'concentration', 'ritual'], sort: { key: '@spellLevel', dir: 1 }, creates: 'spell' },
       { name: 'Cantrips', filter: e => e.type === 'spell' && e.fields.level === 'Cantrip', cols: ['school', 'castingTime', '@attackSave', 'range', 'duration', '@concRitual', 'classes'], facets: ['school', '@attackSave', 'classes', 'concentration'], creates: 'spell' },
       // a tab per spell level; within one level the level column and filter would say nothing
       ...SPELL_LEVEL_TABS.map((name, i) => ({ name, filter: (e: Entry) => e.type === 'spell' && e.fields.level === String(i + 1), cols: ['school', 'castingTime', '@attackSave', 'range', 'duration', '@concRitual', 'classes'], facets: ['school', '@attackSave', 'classes', 'concentration', 'ritual'], creates: 'spell' as const })),

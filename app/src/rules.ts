@@ -4,6 +4,7 @@
 // what a new character starts with and what counts where no character is involved. The rest of the app asks
 // `rule(id, who)`, `who` being the character (or a preset; none: the default). A world without presets plays by the
 // defaults (the "5e" preset is made the first time something changes). The currency belongs to the world, not a preset.
+import { setSpeciesWord } from './model/schema'
 import { computed, ref } from 'vue'
 import { db, state, touch } from './store'
 import type { CharacterSheet, Entry } from './model/types'
@@ -521,10 +522,15 @@ export function term(key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'l
   const [id, fallback] = TERMS[key]
   const w = rule(id, who).trim() || fallback
   if (form === 'a') return `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w.toLowerCase()}`
-  const plural = (s: string) => (/[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(s) ? `${s}es` : `${s}s`)
+  // "species" is its own plural
+  const plural = (s: string) => (/species$/i.test(s) ? s : /[^aeiou]y$/i.test(s) ? `${s.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(s) ? `${s}es` : `${s}s`)
   const t = form === 'plural' || form === 'Plural' ? plural(w) : w
   return form === 'lower' || form === 'plural' ? t.toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1)
 }
+/** The word with 's, or ' after an s: "the species' traits", "the background's". */
+export const termOf = (key: keyof typeof TERMS, who?: RulesFor, form: 'Title' | 'lower' = 'Title') => { const w = term(key, who, form); return /s$/i.test(w) ? `${w}'` : `${w}'s` }
+// the race entries' type is named with the same word (model/schema.ts speciesWord)
+setSpeciesWord(plural => term('species', undefined, plural ? 'Plural' : 'Title'))
 /** Whether spells are counted in tiers for a character (or preset), or, for a spell entry, for the presets it's tagged
  * with (an untagged spell: the default preset's way). */
 export function usesTiers(who?: RulesFor): boolean {

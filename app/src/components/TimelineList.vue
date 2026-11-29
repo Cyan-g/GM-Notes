@@ -40,6 +40,6 @@ const typeLabel = (it: TItem) => it.kind === 'relation' ? RELATION_KINDS[it.rel!
         </tr>
       </tbody>
     </table>
-    <p v-if="!items.length" class="muted pad">Nothing on the timeline matches.</p>
+    <p v-if="!items.length" class="muted pad">Nothing matches the filters above.</p>
   </div>
 </template>

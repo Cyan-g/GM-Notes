@@ -113,7 +113,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
     <nav class="menubar" role="menubar">
       <component :is="m.home ? 'a' : 'button'" v-for="(m, i) in visibleMenus" :key="m.title" class="menu-title" role="menuitem" aria-haspopup="menu"
-              :href="m.home" :title="m.home ? `Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : undefined"
+              :href="m.home" :title="m.home ? `${m.about ? m.about + '. ' : ''}Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : m.about"
               :aria-expanded="open === i" :class="{ open: open === i, current: current === i }"
               @pointerdown="notePointer" @click="clickTitle(i, $event)" @keydown="titleKey(i, $event)"
               @mouseenter="hoverTitle(i, $event)" @mouseleave="leave">{{ m.title }}</component>

@@ -10,7 +10,7 @@ import { computed, watchEffect } from 'vue'
 import { POINT_COST, STANDARD_ARRAY, bonusAdds, bonusOf, featLevels, pointBudget, pointMax, pointsSpent, wizard } from '../../wizard'
 import { abilityBonusText } from '../../abilityBonus'
 import { ABILITY_KEYS, ABILITY_NAME, signed } from '../../model/dnd'
-import { bonusSources, rule, scoreMethods, term } from '../../rules'
+import { bonusSources, rule, scoreMethods, term, termOf } from '../../rules'
 import { raceChain } from '../../species'
 import { get } from '../../store'
 import { useDraft } from '../../composables/useDraft'
@@ -65,7 +65,7 @@ watchEffect(() => { if (!sources.value.includes(d.value.bonusFrom)) setBonusFrom
 const methods = computed(() => scoreMethods(draftRules()))
 const METHOD: Record<string, string> = { array: 'Standard array', pointbuy: 'Point buy', typed: 'Typed in' }
 watchEffect(() => { if (!methods.value.includes(d.value.method)) setMethod(methods.value[0]) })
-const LABEL = computed<Record<string, string>>(() => ({ background: `${term('background', draftRules())}'s`, species: `${term('species', draftRules())}'s`, subrace: "Subrace's only", custom: 'Typed in' }))
+const LABEL = computed<Record<string, string>>(() => ({ background: termOf('background', draftRules()), species: termOf('species', draftRules()), subrace: "Subrace's only", custom: 'Typed in' }))
 /** Rolled scores: 3d6 in order (Shadowdark), else 4d6 dropping the lowest. */
 const threeD6 = computed(() => rule('scoreRoll', draftRules()) === '3d6')
 /** Typed scores a roll can't make (3–18 before bonuses). */

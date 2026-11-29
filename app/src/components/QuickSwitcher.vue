@@ -2,6 +2,7 @@
 // Ctrl+K: jump anywhere. Before typing: the entries opened lately and the favourites. Typing: pages of the menus,
 // entries by name or alias (punctuation and small typos forgiven), then entries whose text holds the words.
 // Player mode leaves out the DM's encounters and creatures.
+import { dupTag } from '../dupes'
 import EntryIcon from './EntryIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -105,7 +106,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
             </template>
             <template v-else-if="it.kind === 'entry'">
               <span class="icon"><EntryIcon :e="it.e" /></span>
-              <span class="qs-name">{{ it.e.name }}</span>
+              <span class="qs-name">{{ it.e.name }}<small v-if="dupTag(it.e)" class="dup-tag">{{ dupTag(it.e) }}</small></span>
               <span class="qs-alias">{{ describe(it.e) || it.e.aliases.slice(0, 2).join(', ') }}</span>
               <span class="qs-type">{{ TYPES[it.e.type].label }}</span>
             </template>

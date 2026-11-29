@@ -5,7 +5,7 @@ import TypeIcon from './TypeIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import type { Entry, EntryType } from '../model/types'
-import { TYPES, typeWord } from '../model/schema'
+import { TYPES, TYPE_PURPOSE, typeWord } from '../model/schema'
 import { addRelation, createEntry } from '../edit'
 import { get, playerMode } from '../store'
 import { carryOver } from '../checklist'
@@ -18,10 +18,18 @@ import { wizard } from '../wizard'
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ type?: EntryType; fields?: Record<string, unknown> }>()
 
-/** The most used types first. Player mode creates only what it shows. */
-const ORDER: EntryType[] = ['npc', 'place', 'item', 'session', 'organization', 'event', 'note', 'spell', 'creature', 'encounter', 'pc', 'campaign', 'deity', 'race', 'background', 'class', 'subclass', 'feat', 'writing']
+/** The types in groups, as the top menus have them. Player mode creates only what it shows. */
+const GROUPS: { label: string; types: EntryType[] }[] = [
+  { label: 'People and places', types: ['npc', 'organization', 'place', 'event'] },
+  { label: 'Campaign', types: ['campaign', 'session', 'encounter', 'pc'] },
+  { label: 'Things and spells', types: ['item', 'spell', 'creature', 'deity'] },
+  { label: 'Rules and texts', types: ['race', 'background', 'class', 'subclass', 'feat', 'writing', 'note'] },
+]
 const PLAYER: EntryType[] = ['pc', 'npc', 'organization', 'campaign', 'session', 'note', 'place', 'event', 'spell', 'item']
-const types = computed(() => ORDER.filter(t => TYPES[t] && (!playerMode.value || PLAYER.includes(t))))
+const allowed = (t: EntryType) => !!TYPES[t] && (!playerMode.value || PLAYER.includes(t))
+const groups = computed(() => GROUPS.map(g => ({ label: g.label, types: g.types.filter(allowed) })).filter(g => g.types.length))
+/** In the order shown (the arrow keys walk it). */
+const types = computed(() => groups.value.flatMap(g => g.types))
 
 const type = ref<EntryType>('npc')
 const name = ref('')
@@ -69,13 +77,14 @@ function toGuide() { open.value = false; wizard.started = true; if (name.value.t
 function gridKey(ev: KeyboardEvent) {
   if (ev.key === 'Enter') { ev.preventDefault(); create(); return }
   const i = types.value.indexOf(type.value)
-  const cols = Math.max(1, Math.round((grid.value?.clientWidth ?? 1) / ((grid.value?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1)))
+  const first = grid.value?.querySelector<HTMLElement>('.new-types')
+  const cols = Math.max(1, Math.round((first?.clientWidth ?? 1) / ((first?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1)))
   const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[ev.key]
   if (!step) return
   ev.preventDefault()
   const j = Math.max(0, Math.min(types.value.length - 1, i + step))
   type.value = types.value[j]
-  ;(grid.value?.children[j] as HTMLElement | undefined)?.focus()
+  grid.value?.querySelectorAll<HTMLElement>('.new-type-btn')[j]?.focus()
 }
 
 function create() {
@@ -111,12 +120,18 @@ const { requestClose } = useDialog(dlg, () => { open.value = false }, { dirty: (
           <button type="button" class="link-btn" @click="openExisting(s.e)">Open</button>
         </li>
       </ul>
-      <div ref="grid" class="new-types" role="radiogroup" aria-label="Type" @keydown="gridKey">
-        <button v-for="t in types" :key="t" type="button" role="radio" :aria-checked="type === t" :tabindex="type === t ? 0 : -1"
-                class="new-type-btn" :class="{ on: type === t }" @click="type = t">
-          <TypeIcon :type="t" /><span>{{ TYPES[t].label }}</span>
-        </button>
+      <div ref="grid" class="new-groups" role="radiogroup" aria-label="Type" @keydown="gridKey">
+        <div v-for="g in groups" :key="g.label" class="new-group">
+          <h4>{{ g.label }}</h4>
+          <div class="new-types">
+            <button v-for="t in g.types" :key="t" type="button" role="radio" :aria-checked="type === t" :tabindex="type === t ? 0 : -1"
+                    class="new-type-btn" :class="{ on: type === t }" :title="TYPE_PURPOSE[t]" @click="type = t">
+              <TypeIcon :type="t" /><span>{{ TYPES[t].label }}</span>
+            </button>
+          </div>
+        </div>
       </div>
+      <p v-if="TYPE_PURPOSE[type]" class="small muted new-hint">{{ TYPE_PURPOSE[type] }}</p>
       <p v-if="type === 'pc' && !Object.keys(fields ?? {}).length" class="small muted new-guide">A blank sheet with this name. <button type="button" class="link-btn" @click="toGuide">Make it with the guide instead →</button></p>
       <label v-if="place && placeText" class="new-in"><input v-model="inPlace" type="checkbox" /> {{ placeText }} <b>{{ place.name }}</b></label>
       <div class="actions">

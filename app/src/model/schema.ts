@@ -256,6 +256,9 @@ export const SCHEMA = [
       // a container's room with inventory slots (Shadowdark's Bag of Holding: 10): what's in it takes these, not the
       // character's (items.ts holdsOf, the Inventory's slot grid)
       { key: 'holds', label: 'Holds (slots)', kind: 'number', when: GEAR },
+      // the same by weight (5e's Bag of Holding: 500 lb, a backpack 30): what's in it is listed in it, not in the pack;
+      // a magic one's contents weigh nothing, an ordinary one's still count (items.ts counted)
+      { key: 'holdsLb', label: 'Holds (lb)', kind: 'weight', when: GEAR },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       { key: 'weaponCategory', label: 'Weapon category', kind: 'select', options: WEAPON_CATEGORIES, fixed: WEAPON_CATEGORIES, when: W, group: 'Weapon' },
       { key: 'baseWeapon', label: 'Base weapon', kind: 'select', options: [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].sort(), when: W, group: 'Weapon' },

@@ -200,6 +200,22 @@
 .equipped-card li[draggable="true"], .attune-slots .cs-item[draggable="true"] { cursor: grab; }
 .drop-zone { border-radius: var(--r-md); transition: background .12s, box-shadow .12s; }
 .drop-over { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+/* a weight inventory's containers (InventoryCard, ContainerModal): the row's fill button, the row lit while something
+   is dragged onto it, a typed line's room */
+.cs-bag { margin-left: .5rem; font-variant-numeric: tabular-nums; }
+.cs-bag.over, .bag-fill .over { color: var(--bad); border-color: var(--bad); }
+tr.drop-into > td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.cs-holds { margin-left: .5rem; white-space: nowrap; }
+.cs-holds input { width: 4em; }
+.modal.bag-modal { width: min(560px, 100%); }
+.bag-modal h2 .link-btn { font: inherit; }
+.bag-fill { margin: 0 0 .6rem; }
+.bag-fill .bad { color: var(--bad); }
+.bag-list .num { text-align: right; white-space: nowrap; }
+.bag-list td:last-child { white-space: nowrap; }
+.bag-list tr[draggable="true"] { cursor: grab; }
+.modal-back.bag-out-over { background: color-mix(in srgb, var(--accent) 18%, var(--scrim)); }
 .cs-inv-side .cs-inv td { padding: .15rem .2rem; }
 /* the slot grid (Inventory slots, SlotGrid.vue): boxes over the slots they take, 8 cells to a row (4 when narrow); a
    box cut at a row's end has its open sides dashed; worn and wielded gear in the accent color */

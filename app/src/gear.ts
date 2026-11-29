@@ -2,7 +2,7 @@
 // gearSlots.ts), swapping what's there, holding a versatile weapon in two hands, and the treasury — what the character
 // keeps elsewhere, not carried, weighed or worn. Attunement stays as it is: an item that needs it only works attuned,
 // and putting it in a slot attunes it too while there's an attunement slot free.
-import { holdsOf, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
+import { anyContainer, holdRefusal, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
 import type { CharacterSheet, InventoryLine } from './model/types'
 import { get } from './store'
 import { rule, ruleNumber, type RulesFor } from './rules'
@@ -144,12 +144,26 @@ function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryL
   list.push(copy)
   return copy
 }
+/** Inventory line `i` into container line `into` (taken off first when it's worn), or back into the pack (no `into`).
+ * Why it can't go in, or '' when it went (itemBasics holdRefusal: never into itself, no magic container in another). */
+export function putInto(s: CharacterSheet, i: number, into: InventoryLine | undefined): string {
+  let l = s.inventory[i]
+  if (!l) return ''
+  if (!into) { delete l.inside; return '' }
+  const why = holdRefusal(s, into, l)
+  if (why) return why
+  // taken off first: what comes off may land on another line (a stack), which is then the one put in
+  if (l.equipped || l.attuned) { const j = unequip(s, i, true); l = s.inventory[j] ?? l }
+  into.id ??= newLineId()
+  l.inside = into.id
+  return ''
+}
 /** Move `qty` (all, by default) of inventory line `i` into the treasury: taken off and out of attunement. */
 export function toTreasury(s: CharacterSheet, i: number, qty?: number) {
   const l = s.inventory[i]
   if (!l) return
   // a container (slot inventory) goes as it is, with what's in it (and in the containers in it)
-  const inside = holdsOf(l) > 0 ? nestedContentsOf(s.inventory, l) : []
+  const inside = anyContainer(l) ? nestedContentsOf(s.inventory, l) : []
   if (inside.length) {
     const moved = [l, ...inside]
     for (const x of moved) { delete x.equipped; delete x.attuned; delete x.slot; delete x.twoHands }
@@ -166,7 +180,7 @@ export function fromTreasury(s: CharacterSheet, j: number, qty?: number): number
   const l = s.treasury?.[j]
   if (!l) return -1
   // a container comes back with what's in it
-  const inside = l.id && holdsOf(l) > 0 ? nestedContentsOf(s.treasury!, l) : []
+  const inside = l.id && anyContainer(l) ? nestedContentsOf(s.treasury!, l) : []
   if (inside.length) {
     s.treasury = s.treasury!.filter(x => x !== l && !inside.includes(x))
     if (!s.treasury.length) delete s.treasury

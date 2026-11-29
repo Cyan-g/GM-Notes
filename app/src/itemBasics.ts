@@ -3,7 +3,7 @@
 // so the two don't import each other.
 import type { CharacterSheet, Entry, InventoryLine } from './model/types'
 import { get } from './store'
-import { presetFor, ruleNumber, type RulesFor } from './rules'
+import { presetFor, rule, ruleNumber, type RulesFor } from './rules'
 
 // ---- an item under a character's rule preset ----
 /** The item as a character of a preset sees it: its numbers for that preset where it has some (presetStats). */
@@ -18,11 +18,26 @@ export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
 export const needsAttunement = (item: Entry | undefined, who?: RulesFor) => !!item?.fields.attunement && ruleNumber('attunementSlots', who) > 0
 /** The slots a line holds as a container: its item's Holds, or a typed line's own. */
 export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holds) || 0 : Number(l.holds) || 0)
+/** The pounds a line holds as a container in a weight inventory: its item's Holds (lb), or a typed line's own. */
+export const holdsLbOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? Number(get(l.item)?.fields.holdsLb) || 0 : Number(l.holdsLb) || 0)
+/** Whether the character's inventory counts slots (Shadowdark's grid) rather than weight. */
+export const slotInventory = (s: CharacterSheet) => rule('carryingCapacity', s) === 'slots'
+/** A container under either rule: room in slots or in pounds. */
+export const anyContainer = (l: InventoryLine | undefined) => holdsOf(l) > 0 || holdsLbOf(l) > 0
+/** A container for this character: with inventory slots, one with room in slots; by weight, either (a Portable Hole's
+ * slots and no pound limit: a container without a limit). */
+export const isContainer = (s: CharacterSheet, l: InventoryLine | undefined) => (slotInventory(s) ? holdsOf(l) > 0 : anyContainer(l))
 /** The container line a line is in; none in the pack (also when its container is gone or no longer one). */
 export function containerOf(s: CharacterSheet, l: InventoryLine): InventoryLine | undefined {
   if (!l.inside) return undefined
   const c = s.inventory.find(x => x.id === l.inside)
-  return c && c !== l && holdsOf(c) > 0 ? c : undefined
+  return c && c !== l && isContainer(s, c) ? c : undefined
+}
+/** In a magic container, or in one inside a magic container (a pouch in a Bag of Holding): its weight doesn't count. */
+export function inMagicContainer(s: CharacterSheet, l: InventoryLine): boolean {
+  const seen = new Set<InventoryLine>()
+  for (let c = containerOf(s, l); c && !seen.has(c); c = containerOf(s, c)) { seen.add(c); if (get(c.item)?.fields.magical) return true }
+  return false
 }
 /** The lines in a container. */
 export const contentsOf = (s: CharacterSheet, c: InventoryLine) => (c.id ? s.inventory.filter(l => l.inside === c.id && l !== c) : [])
@@ -31,7 +46,7 @@ export function nestedContentsOf(list: InventoryLine[], c: InventoryLine): Inven
   const out: InventoryLine[] = []
   const walk = (x: InventoryLine) => {
     if (!x.id) return
-    for (const l of list) if (l.inside === x.id && l !== c && !out.includes(l)) { out.push(l); if (holdsOf(l) > 0) walk(l) }
+    for (const l of list) if (l.inside === x.id && l !== c && !out.includes(l)) { out.push(l); if (anyContainer(l)) walk(l) }
   }
   walk(c)
   return out
@@ -45,7 +60,7 @@ const lineName = (l: InventoryLine) => l.label || get(l.item)?.name || l.name ||
  */
 export function holdRefusal(s: CharacterSheet, into: InventoryLine, l: InventoryLine): string {
   for (let c: InventoryLine | undefined = into; c; c = containerOf(s, c)) if (c === l) return `${lineName(l)} can't go inside itself.`
-  const magic = (x: InventoryLine) => !!x.item && holdsOf(x) > 0 && !!get(x.item)?.fields.magical
+  const magic = (x: InventoryLine) => !!x.item && anyContainer(x) && !!get(x.item)?.fields.magical
   if (magic(into) && magic(l)) return `${lineName(into)} can't hold ${lineName(l)}: one magic container in another destroys both.`
   return ''
 }

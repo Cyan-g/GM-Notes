@@ -8,9 +8,9 @@ import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Prese
 import { byType, get } from './store'
 import { ord } from './model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
-import { containerOf, holdsOf, itemFor, needsAttunement } from './itemBasics'
+import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
-export { containerOf, contentsOf, holdRefusal, holdsOf, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
+export { anyContainer, containerOf, contentsOf, holdRefusal, holdsLbOf, holdsOf, inMagicContainer, isContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 
 /** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
 export function shopPrice(shop: Entry, line: StockLine): number | undefined {
@@ -250,9 +250,15 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
  * Ruleset's "Worn gear weight" says it doesn't count (gear.ts). The treasury never counts. */
 const counted = (s: CharacterSheet) => {
   const worn = wornFree(s) ? gearPlacement(s).slotOf : undefined
-  // what's in a container fills its slots, not the character's
-  return s.inventory.filter((l, i) => !worn?.has(i) && !containerOf(s, l))
+  // with slots, what's in a container fills its slots, not the character's; by weight, what's in an ordinary container
+  // (a backpack) still weighs, and only a magic one's contents (a Bag of Holding's) don't
+  const slots = slotInventory(s)
+  return s.inventory.filter((l, i) => !worn?.has(i) && (slots ? !containerOf(s, l) : !inMagicContainer(s, l)))
 }
+/** One line's weight, in lb (its stack). */
+export const lineWeight = (s: CharacterSheet, l: InventoryLine) => (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0)
+/** What's in a container weighs, in lb, also what's in the containers in it: what its Holds (lb) is measured against. */
+export const containerLoad = (s: CharacterSheet, c: InventoryLine) => nestedContentsOf(s.inventory, c).reduce((n, l) => n + lineWeight(s, l), 0)
 /** Total weight carried, in lb. */
 export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
   + (rule('coinWeight', s) === 'on' ? coinsCarried(s) / 50 : 0)

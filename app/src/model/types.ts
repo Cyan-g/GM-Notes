@@ -548,6 +548,8 @@ export interface InventoryLine {
   inside?: string
   /** A typed line's own room (a mule, a floating disk): it holds this many slots and takes none itself. */
   holds?: number
+  /** A typed line's own room in a weight inventory (a mule's saddlebags), in lb. */
+  holdsLb?: number
   /** Coins in a container (in copper): they fill its slots, 100 to a slot. */
   money?: Copper
 }

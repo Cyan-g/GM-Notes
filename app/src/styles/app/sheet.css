@@ -209,6 +209,12 @@ tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 .cs-holds { margin-left: .5rem; white-space: nowrap; }
 .cs-holds input { width: 4em; }
 .modal.bag-modal { width: min(560px, 100%); }
+/* an item's Edit form under another rule preset (composables/itemPresetView): its own values marked */
+.item-preset-pick { display: inline-flex; align-items: center; gap: .4rem; }
+.edit-meta .aliases { max-width: 26rem; }
+.if-own-note { margin: 0 0 .6rem; padding: .4rem .6rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: var(--r-sm); }
+.if-own .own-field > span:first-child, .if-own .own-field.check-chip { color: var(--accent-text); }
+.if-own .own-field > span:first-child::after { content: ' ·'; }
 .bag-modal h2 .link-btn { font: inherit; }
 .bag-fill { margin: 0 0 .6rem; }
 .bag-fill .bad { color: var(--bad); }
@@ -222,6 +228,11 @@ tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 .slot-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(2.7rem, auto); gap: 4px; margin: .45rem 0 .3rem; }
 .sg-box { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: .2rem .45rem; background: var(--chip); border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: var(--fs-small); line-height: 1.2; text-align: left; color: var(--ink); cursor: pointer; overflow: hidden; }
 .sg-box[draggable="true"] { cursor: grab; }
+/* an item's box: its name, and on its last part the × that takes it out */
+.sg-item { flex-direction: row; align-items: center; gap: .3rem; }
+.sg-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; }
+.sg-x { flex: none; padding: .1rem .2rem; color: var(--muted); opacity: .7; }
+.sg-x:hover, .sg-x:focus-visible { color: var(--bad); opacity: 1; }
 .sg-box:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 /* a name in two lines before it's cut ("Longs…") */
 .sg-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; overflow-wrap: anywhere; }
@@ -418,12 +429,6 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .rs-bar-actions .rs-files { margin-left: auto; flex-basis: auto; }
 .rs-actions { display: inline-flex; gap: .6rem; align-items: center; margin-left: auto; }
 .rs-search { width: 100%; margin-bottom: .6rem; }
-.item-preset-stats { margin-top: .8rem; }
-.ips-block { border: 1px solid var(--line); border-radius: var(--r-md); padding: .4rem .6rem; margin: .4rem 0; }
-.ips-head { display: flex; align-items: center; gap: .5rem; }
-.ips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .4rem .8rem; margin-top: .3rem; }
-.ips-grid label { display: flex; flex-direction: column; gap: .15rem; }
-.ips-wide { grid-column: 1 / -1; }
 .sr-feature { margin: .3rem 0; }
 .sr-feature .sr-text { margin: .1rem 0 0; }
 .sr-ration.warn { color: var(--caution); font-weight: 600; }

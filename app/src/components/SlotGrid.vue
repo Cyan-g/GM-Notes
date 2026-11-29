@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The inventory as gear slots (the Ruleset's "Carrying capacity: Inventory slots", Shadowdark's): each line is a box
-// over the slots its stack takes (inventorySlots.ts), in the inventory's order, 8 cells to a row (4 where the card is
-// narrow); a box that runs past a row's end goes on at the next row. The coins are a box of their own, what takes no
+// over the slots its stack takes (inventorySlots.ts), in the inventory's order, two slots to a row; a box that runs
+// past a row's end goes on at the next row, and its last part has the × that takes it out of the inventory. The coins are a box of their own, what takes no
 // slot is listed under the grid, and what doesn't fit goes in an "over capacity" band. Worn and wielded gear is in the
 // grid while it takes slots (Worn gear weight: counts, as in Shadowdark), marked, and stays on the Equipped card too.
 // A box opens its item (the Inventory card's pop-up). Dragging: a box dropped on another goes just before it, on a free
@@ -12,7 +12,7 @@
 // inside; a magic container refuses another (items.ts holdRefusal), and says why while one is dragged. Coins: typed
 // into a container's head, or the coin box dragged onto a grid (into a container: what fits, the character keeping the
 // 100 that take no slot). The coin box fills the free cells first; only the rest is over capacity.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
 import { get } from '../store'
 import { boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, lineSlots, takeCoins } from '../items'
@@ -27,23 +27,15 @@ import { currency, rule } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; side?: boolean; /** A container line's grid (its index). */ container?: number }>()
-const emit = defineEmits<{ open: [i: number] }>()
+const emit = defineEmits<{ open: [i: number]; remove: [i: number] }>()
 const ro = useReadOnly()
 
-// rows of 8, or of 4 where the card is narrow (beside the sheet, a small window)
-const root = ref<HTMLElement>()
-const width = ref(800)
-let watcher: ResizeObserver | undefined
-onMounted(() => {
-  watcher = new ResizeObserver(([x]) => { width.value = x.contentRect.width })
-  if (root.value) watcher.observe(root.value)
-})
-onBeforeUnmount(() => watcher?.disconnect())
-const cols = computed(() => (props.side || width.value < 460 ? 4 : 8))
+// two slots to a row, wide enough for a name and its ×
+const cols = computed(() => 2)
 
 /** The container this grid is (none: the character's own slots). */
 const box = computed(() => (props.container != null ? props.s.inventory[props.container] : undefined))
-const capacity = computed(() => (box.value ? holdsOf(box.value) : loadOf(props.s, gearTotals(props.s))?.capacity ?? 10))
+const capacity = computed(() => (box.value ? holdsOf(box.value, props.s) : loadOf(props.s, gearTotals(props.s))?.capacity ?? 10))
 /** The lines the grid is about: those in this container (or in the pack), not the ingredient pouch, nor what sits in
  * a gear slot while worn gear is free. */
 const lines = computed(() => {
@@ -54,7 +46,7 @@ const lines = computed(() => {
 const boxName = computed(() => (box.value ? box.value.label || get(box.value.item)?.name || box.value.name || 'Container' : ''))
 const usedHere = computed(() => lines.value.reduce((n, x) => n + x.size, 0) + (box.value ? coins.value : 0))
 /** The containers in this one (a bag on a mule): each shows its own grid inside this one's. */
-const inner = computed(() => (box.value ? lines.value.filter(x => holdsOf(x.l) > 0).map(x => x.i) : []))
+const inner = computed(() => (box.value ? lines.value.filter(x => holdsOf(x.l, props.s) > 0).map(x => x.i) : []))
 const setBoxMoney = (v: number | null | undefined) => editSheet(props.pc, x => { const c = x.inventory[props.container!]; if (!c) return; if (v) c.money = v; else delete c.money })
 const byKey = computed(() => new Map(lines.value.map(x => [String(x.i), x])))
 /** The coins here: the character's (while they count), or the container's (100 to a slot). */
@@ -177,7 +169,7 @@ function drop(ev: DragEvent) {
 </script>
 
 <template>
-  <div ref="root" class="slot-grid-wrap" :class="{ 'sg-container': box }" @dragleave="leave">
+  <div class="slot-grid-wrap" :class="{ 'sg-container': box }" @dragleave="leave">
     <h5 v-if="box" class="sg-head">{{ boxName }} <span class="muted small">{{ usedHere }} / {{ capacity }} slots</span>
       <label class="sg-money small" title="Coins in it (100 to a slot)"><span class="muted">Coins</span><MoneyInput :model-value="box.money" :disabled="ro" placeholder="none" @update:model-value="setBoxMoney" /></label></h5>
     <p v-if="refusal" class="sg-refuse small warn-text">{{ refusal }}</p>
@@ -187,13 +179,18 @@ function drop(ev: DragEvent) {
              @dragstart="startDrag($event, pc, container ?? -1, 'coins')" @dragend="endDrag" @dragover="overAt($event, 'end')" @drop="drop">
           <span class="sg-name">Coins</span><small v-if="p.first" class="muted">{{ coins }} slot{{ coins === 1 ? '' : 's' }}</small>
         </div>
-        <button v-else type="button" class="sg-box" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :tabindex="p.first ? 0 : -1"
+        <!-- a box (a div: its × is a button of its own); its last part has the × that takes it out of the inventory -->
+        <div v-else role="button" class="sg-box sg-item" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :tabindex="p.first ? 0 : -1"
              :title="tipOf(byKey.get(p.key)!)" :draggable="!ro && !!byKey.get(p.key)!.e"
              @dragstart="startDrag($event, pc, byKey.get(p.key)!.i, 'inventory')" @dragend="endDrag" @click="emit('open', byKey.get(p.key)!.i)"
+             @keydown.enter.self.prevent="emit('open', byKey.get(p.key)!.i)" @keydown.space.self.prevent="emit('open', byKey.get(p.key)!.i)"
              @dragover="overAt($event, p.key)" @drop="drop">
-          <span class="sg-name">{{ nameOf(byKey.get(p.key)!) }}<span v-if="p.first && byKey.get(p.key)!.l.qty > 1" class="sg-qty"> ×{{ byKey.get(p.key)!.l.qty }}</span></span>
-          <small v-if="p.first && markOf(byKey.get(p.key)!)" class="sg-mark">{{ markOf(byKey.get(p.key)!) }}</small>
-        </button>
+          <span class="sg-text">
+            <span class="sg-name">{{ nameOf(byKey.get(p.key)!) }}<span v-if="p.first && byKey.get(p.key)!.l.qty > 1" class="sg-qty"> ×{{ byKey.get(p.key)!.l.qty }}</span></span>
+            <small v-if="p.first && markOf(byKey.get(p.key)!)" class="sg-mark">{{ markOf(byKey.get(p.key)!) }}</small>
+          </span>
+          <button v-if="p.last && !ro" type="button" class="link-btn sg-x" :title="`Take ${nameOf(byKey.get(p.key)!)} out of the inventory`" :aria-label="`Remove ${nameOf(byKey.get(p.key)!)}`" @click.stop="emit('remove', byKey.get(p.key)!.i)"><Ico n="close" /></button>
+        </div>
       </template>
       <div v-for="c in grid.free" :key="`free-${c.row}-${c.col}`" class="sg-free" :style="{ gridRow: c.row + 1, gridColumn: c.col + 1 }" @dragover="overAt($event, 'end')" @drop="drop" />
       <!-- where the dragged box would go -->
@@ -210,6 +207,6 @@ function drop(ev: DragEvent) {
       <template v-if="freeCoins">the first 100 coins</template>
     </p>
     <!-- the containers in this one, each with its own grid -->
-    <SlotGrid v-for="c in inner" :key="`inner-${s.inventory[c].id ?? c}`" class="sg-inner" :pc="pc" :s="s" side :container="c" @open="i => emit('open', i)" />
+    <SlotGrid v-for="c in inner" :key="`inner-${s.inventory[c].id ?? c}`" class="sg-inner" :pc="pc" :s="s" side :container="c" @open="i => emit('open', i)" @remove="i => emit('remove', i)" />
   </div>
 </template>

@@ -3,7 +3,8 @@
 // weapon's showing its base weapon's damage, properties and mastery as defaults, armor's AC only for real armor.
 // Below, side by side: what it gives (when it works, then its effects, spells & charges and features, each with
 // what it's for; empty ones fold into + buttons) and what it needs (attunement, and who can use it, step by step).
-import ItemPresetStats from './ItemPresetStats.vue'
+import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, unused, viewOf } from '../../composables/itemPresetView'
+import { presets } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Regain } from '../../model/types'
@@ -11,7 +12,7 @@ import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
 import { changed, setField, toggleField } from '../../edit'
 import { listOptions } from '../../store'
 import { parseRegain, worksWhileOf } from '../../items'
-import { anyPresetHas, mainCoin, formatMoney } from '../../rules'
+import { mainCoin, formatMoney } from '../../rules'
 import { itemNamed } from '../../lookup'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
@@ -23,8 +24,29 @@ import { openRecipe, recipeShown } from '../../composables/recipeOpen'
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => byKey(props.entry.fields))
 const shown = (d: FieldDef) => !d.when || d.when.is.includes(String(f.value[d.when.field] ?? ''))
-// an item's inventory slots only matter while the Ruleset counts slots
-const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && d.key !== 'summary' && d.kind !== 'recipe' && (d.key !== 'slots' || anyPresetHas('carryingCapacity', 'slots'))))
+
+// ---- the rule preset shown (the Rules dropdown in the header, composables/itemPresetView) ----
+const view = computed(() => viewOf(props.entry))
+/** Editing that preset's own values (not the item's): its inputs write there, the item's show as hints. */
+const own = computed(() => editsBlock(props.entry, view.value))
+/** The item as the preset's own values (the preset's inputs), or the item itself. */
+const target = computed(() => entryFor(props.entry, view.value))
+const t = computed(() => byKey(target.value.fields))
+/** The entry an input edits: a preset's own value, or the item's. */
+const entryOf = (key: string) => (isOwnKey(key) ? target.value : props.entry)
+/** What the preset's rules don't use (slots or weight, attunement, mastery…): left out. */
+const hidden = computed(() => unused(view.value))
+const hasOwnHere = computed(() => hasOwn(props.entry, view.value))
+const viewName = computed(() => presets.value.find(p => p.id === view.value)?.name ?? '')
+/** Under a preset's own values: the item's own one, as a hint, while the preset has none of its own. */
+function baseHint(key: string): string {
+  if (!own.value || !isOwnKey(key) || t.value[key] != null) return ''
+  const d = TYPES.item.fields.find(x => x.key === key), v = f.value[key]
+  if (v == null || v === '' || (Array.isArray(v) && !v.length)) return ''
+  const shownV = d?.kind === 'money' ? formatMoney(v) : d?.kind === 'weight' ? `${v} lb` : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? 'yes' : String(v)
+  return `as the item: ${shownV}`
+}
+const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
 const fieldOf = (k: string) => fields.value.find(d => d.key === k)
 
 /** What it gives, each with what it's for. */
@@ -51,7 +73,7 @@ const visible = computed(() => shownIds.value.map(give))
 const isGear = computed(() => !!fieldOf('effects'))
 
 // ---- the basics and the kind's own stats ----
-// (presetStats: its own editor, ItemPresetStats, in the needs column; not an empty cell in Basics)
+// (presetStats: edited through the Rules dropdown in the header, composables/itemPresetView)
 const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats']
 const basics = computed(() => fields.value.filter(d => !d.group && !GIVE_KEYS.includes(d.key) && !NEED_KEYS.includes(d.key) && !SPECIAL.includes(d.key)))
 const groups = computed(() => {
@@ -65,11 +87,15 @@ const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesT
 const short = (l: FieldDef[]) => l.filter(d => !WIDE.includes(d.kind) && d.kind !== 'bool')
 const wide = (l: FieldDef[]) => l.filter(d => WIDE.includes(d.kind))
 const bools = (l: FieldDef[]) => l.filter(d => d.kind === 'bool')
-const toggleBool = (key: string) => toggleField(props.entry, key)
-const setText = (k: string, v: string) => setField(props.entry, k, v.trim())
-const setNumber = (k: string, v: string) => setField(props.entry, k, v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
+const toggleBool = (key: string) => toggleField(entryOf(key), key)
+const setText = (k: string, v: string) => setField(entryOf(k), k, v.trim())
+const setNumber = (k: string, v: string) => setField(entryOf(k), k, v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v))
+/** A preset without a weapon's properties (Shadowdark's longsword): an empty list, which setField would drop. */
+const noProps = computed(() => own.value && Array.isArray(t.value.properties) && !(t.value.properties as unknown[]).length)
+function setNoProps(on: boolean) { if (on) t.value.properties = []; else delete t.value.properties; changed(props.entry) }
 /** What the armor type adds to the AC number. */
-const acHint = computed(() => ({ Light: '+ Dex', Medium: '+ Dex (max 2)', Heavy: 'no Dex', Shield: 'added to AC' } as Record<string, string>)[String(f.value.armorType ?? '')] ?? '')
+const armorType = computed(() => String(t.value.armorType ?? f.value.armorType ?? ''))
+const acHint = computed(() => ({ Light: '+ Dex', Medium: '+ Dex (max 2)', Heavy: 'no Dex', Shield: 'added to AC' } as Record<string, string>)[armorType.value] ?? '')
 
 // ---- rarity: the usual price (2024 rules; consumables half) ----
 const PRICE: Record<string, number> = { Common: 100, Uncommon: 400, Rare: 4000, 'Very rare': 40000, Legendary: 200000 }
@@ -87,9 +113,9 @@ const base = computed(() => (f.value.baseWeapon ? itemNamed(String(f.value.baseW
 const baseMastery = computed(() => (f.value.baseWeapon ? MASTERY_OF[String(f.value.baseWeapon)] : undefined))
 const ranged = computed(() => {
   const p = ((f.value.properties as string[] | undefined) ?? []).concat((base.value?.fields.properties as string[] | undefined) ?? []).map(x => x.toLowerCase())
-  return !!f.value.range || p.some(x => x === 'ammunition' || x === 'thrown')
+  return !!f.value.range || !!t.value.range || p.some(x => x === 'ammunition' || x === 'thrown')
 })
-const realArmor = computed(() => ['Light', 'Medium', 'Heavy', 'Shield'].includes(String(f.value.armorType ?? '')))
+const realArmor = computed(() => ['Light', 'Medium', 'Heavy', 'Shield'].includes(armorType.value))
 /** Heavy armor's Strength: its requirements' STR score (worn without it: −10 ft speed). */
 const strNeeded = computed(() => (f.value.requirements as { scores?: { ability: string; min: number }[] } | undefined)?.scores?.find(x => x.ability === 'str')?.min)
 function setStr(v: string) {
@@ -121,11 +147,14 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
 </script>
 
 <template>
-  <div class="item-form">
+  <div class="item-form" :class="{ 'if-own': own }">
+    <!-- another preset's own values: which inputs are its own, and the rest shared -->
+    <p v-if="own" class="small if-own-note"><b>{{ viewName }}</b>: the marked fields are its own values (empty: as the item); the others are the same under every preset.
+      <button v-if="hasOwnHere" type="button" class="link-btn small" :title="`Remove ${viewName}'s own values: it shows the item's again`" @click="clearOwn(entry, view)">Clear its own values</button></p>
     <section class="if-section">
       <h4>Basics</h4>
       <div class="if-grid">
-        <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
+        <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small></label>
         <label class="sheet-field"><span>Rarity</span>
           <Dropdown :value="String(f.rarity ?? '')" @change="setRarity(val($event))">
             <option value="">—</option>
@@ -142,7 +171,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
         <label v-else class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
       </template>
       <div v-if="bools(basics).length" class="if-bools">
-        <label v-for="d in bools(basics)" :key="d.key" class="check-chip"><input type="checkbox" role="switch" :checked="!!f[d.key]" @change="toggleBool(d.key)" />{{ d.label }}</label>
+        <label v-for="d in bools(basics)" :key="d.key" class="check-chip"><input type="checkbox" role="switch" :checked="!!(isOwnKey(d.key) ? t : f)[d.key]" @change="toggleBool(d.key)" />{{ d.label }}</label>
       </div>
     </section>
 
@@ -153,23 +182,30 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
     <section v-for="[g, ds] in groups.filter(([g]) => g !== 'Crafting' || recipeShown(entry))" :key="g" class="if-section">
       <h4>{{ g }}</h4>
       <div class="if-grid">
-        <label v-for="d in short(ds)" :key="d.key" class="sheet-field" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
+        <label v-for="d in short(ds)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small></label>
         <!-- a weapon: damage, range and mastery with its base weapon's as defaults -->
         <template v-if="g === 'Weapon'">
-          <label class="sheet-field"><span>Damage</span><input :value="String(f.damage ?? '')" :placeholder="base?.fields.damage ? `${base.fields.damage} (from ${base.name})` : 'e.g. 1d8'" @change="setText('damage', val($event))" /></label>
-          <label v-if="ranged" class="sheet-field"><span>Range</span><input :value="String(f.range ?? '')" :placeholder="base?.fields.range ? `${base.fields.range} (from ${base.name})` : 'e.g. 80/320'" @change="setText('range', val($event))" /></label>
-          <label class="sheet-field"><span>Mastery</span><FieldInput v-if="fieldOf('mastery')" :def="fieldOf('mastery')!" :entry="entry" />
+          <label class="sheet-field" :class="{ 'own-field': own }"><span>Damage</span><input :value="String(t.damage ?? '')" :placeholder="own ? String(f.damage ?? '') : base?.fields.damage ? `${base.fields.damage} (from ${base.name})` : 'e.g. 1d8'" @change="setText('damage', val($event))" /><small v-if="baseHint('damage')" class="muted">{{ baseHint('damage') }}</small></label>
+          <label v-if="ranged" class="sheet-field" :class="{ 'own-field': own }"><span>Range</span><input :value="String(t.range ?? '')" :placeholder="own ? String(f.range ?? '') : base?.fields.range ? `${base.fields.range} (from ${base.name})` : 'e.g. 80/320'" @change="setText('range', val($event))" /><small v-if="baseHint('range')" class="muted">{{ baseHint('range') }}</small></label>
+          <label v-if="!hidden.has('mastery')" class="sheet-field"><span>Mastery</span><FieldInput v-if="fieldOf('mastery')" :def="fieldOf('mastery')!" :entry="entry" />
             <small v-if="!f.mastery && baseMastery" class="muted">{{ baseMastery }} (from {{ f.baseWeapon }})</small></label>
         </template>
         <template v-if="g === 'Armor'">
-          <label v-if="realArmor" class="sheet-field"><span>Armor class</span><input type="number" min="0" :value="f.armorClass ?? ''" :placeholder="f.armorType === 'Shield' ? 'e.g. 2' : 'e.g. 14'" @change="setNumber('armorClass', val($event))" /><small v-if="acHint" class="muted">{{ acHint }}</small></label>
-          <label v-if="f.armorType === 'Heavy'" class="sheet-field"><span>Strength needed</span><input type="number" min="0" max="30" :value="strNeeded ?? ''" placeholder="e.g. 15" @change="setStr(val($event))" /><small class="muted">worn without it: −10 ft speed</small></label>
+          <label v-if="realArmor" class="sheet-field" :class="{ 'own-field': own }"><span>Armor class</span><input type="number" min="0" :value="t.armorClass ?? ''" :placeholder="own && f.armorClass != null ? String(f.armorClass) : armorType === 'Shield' ? 'e.g. 2' : 'e.g. 14'" @change="setNumber('armorClass', val($event))" /><small v-if="baseHint('armorClass') || acHint" class="muted">{{ [baseHint('armorClass'), acHint].filter(Boolean).join(' · ') }}</small></label>
+          <label v-if="armorType === 'Heavy' && !hidden.has('strength')" class="sheet-field"><span>Strength needed</span><input type="number" min="0" max="30" :value="strNeeded ?? ''" placeholder="e.g. 15" @change="setStr(val($event))" /><small class="muted">worn without it: −10 ft speed</small></label>
         </template>
       </div>
-      <div v-if="g === 'Armor' && (realArmor || f.stealthDis)" class="if-bools">
-        <label class="check-chip" title="Disadvantage on Stealth checks while worn"><input type="checkbox" role="switch" :checked="!!f.stealthDis" @change="toggleBool('stealthDis')" />Stealth disadvantage</label>
+      <div v-if="g === 'Armor' && !hidden.has('stealthDis') && (realArmor || t.stealthDis || f.stealthDis)" class="if-bools">
+        <label class="check-chip" :class="{ 'own-field': own }" title="Disadvantage on Stealth checks while worn"><input type="checkbox" role="switch" :checked="!!t.stealthDis" @change="toggleBool('stealthDis')" />Stealth disadvantage<small v-if="baseHint('stealthDis')" class="muted"> ({{ baseHint('stealthDis') }})</small></label>
       </div>
-      <label v-for="d in wide(ds)" :key="d.key" class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
+      <template v-for="d in wide(ds)" :key="d.key">
+        <label class="sheet-field if-wide" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span>
+          <FieldInput v-if="!(d.key === 'properties' && noProps)" :def="d" :entry="entryOf(d.key)" />
+          <small v-if="baseHint(d.key) && !(d.key === 'properties' && noProps)" class="muted">{{ baseHint(d.key) }}</small>
+          <!-- a weapon without properties under this preset (Shadowdark's longsword), where none would mean the item's -->
+          <span v-if="d.key === 'properties' && own" class="small"><label class="check-chip"><input type="checkbox" role="switch" :checked="noProps" @change="setNoProps(($event.target as HTMLInputElement).checked)" />None under {{ viewName }}</label></span>
+        </label>
+      </template>
     </section>
 
     <div v-if="isGear" class="item-cols">
@@ -209,8 +245,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
       </div>
       <div class="ff-col ff-needs">
         <h4>What it needs</h4>
-        <ItemNeeds :e="entry" />
-        <ItemPresetStats :entry="entry" />
+        <ItemNeeds :e="entry" :no-attune="hidden.has('attunement')" />
       </div>
     </div>
   </div>

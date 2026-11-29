@@ -143,7 +143,7 @@ async function removeLine(i: number) {
   shown.value = null; typed.value = null
 }
 /** Containers in the pack (a Bag of Holding, a mule): each with its own grid under the character's. */
-const containers = computed(() => s.value.inventory.map((l, i) => ({ l, i })).filter(x => holdsOf(x.l) > 0 && !containerOf(s.value, x.l)).map(x => x.i))
+const containers = computed(() => s.value.inventory.map((l, i) => ({ l, i })).filter(x => holdsOf(x.l, s.value) > 0 && !containerOf(s.value, x.l)).map(x => x.i))
 
 // ---- a weight inventory's containers: a row takes what's dropped on it; Open shows what's in it ----
 /** The container whose contents are open (ContainerModal). */
@@ -151,7 +151,7 @@ const bagOpen = shallowRef<InventoryLine | null>(null)
 const round1 = (n: number) => Math.round(n * 10) / 10
 /** A container row's fill: "23 / 500 lb", or how many lines are in one without a pound limit. */
 function bagFill(l: InventoryLine) {
-  const lb = holdsLbOf(l), load = containerLoad(s.value, l), n = contentsOf(s.value, l).length
+  const lb = holdsLbOf(l, s.value), load = containerLoad(s.value, l), n = contentsOf(s.value, l).length
   return { text: lb ? `${round1(load)} / ${lb} lb` : `${n} in it`, over: !!lb && load > lb }
 }
 const bagOver = shallowRef<InventoryLine | null>(null)
@@ -202,8 +202,8 @@ function onDrop(ev: DragEvent) {
       <span v-if="noWeight.length && !slotMode" class="muted small tip" :data-tip="`No weight given for ${noWeight.join(', ')}: they count as 0 lb`"> · {{ noWeight.length }} without a weight</span></h3>
     <p v-if="load && load.state !== 'ok'" class="warn-note small">{{ load.state === 'over' ? (load.unit === 'slots' ? `More than ${load.capacity} slots: something has to be left behind.` : `Over the carrying capacity (${round(load.capacity)} lb): the DM decides what that means.`) : load.state === 'encumbered' ? `Encumbered (over ${round(load.light!)} lb): −10 ft speed.` : `Heavily encumbered (over ${round(load.heavy!)} lb): −20 ft speed, disadvantage on ability checks, attack rolls and STR, DEX and CON saves.` }}</p>
     <template v-if="slotMode">
-      <SlotGrid :pc="pc" :s="s" :side="side" @open="openLine" />
-      <SlotGrid v-for="c in containers" :key="`container-${s.inventory[c].id ?? c}`" :pc="pc" :s="s" :side="side" :container="c" @open="openLine" />
+      <SlotGrid :pc="pc" :s="s" :side="side" @open="openLine" @remove="removeLine" />
+      <SlotGrid v-for="c in containers" :key="`container-${s.inventory[c].id ?? c}`" :pc="pc" :s="s" :side="side" :container="c" @open="openLine" @remove="removeLine" />
       <!-- a line of its own (a bundle of letters): its name and how many, here -->
       <div v-if="typedLine" class="sg-typed small">
         <input :data-line="typed" :value="typedLine.name ?? ''" placeholder="Name" aria-label="The line's name" :disabled="ro" @change="nameOther(typed!, $event)" />
@@ -269,13 +269,14 @@ function onDrop(ev: DragEvent) {
     <!-- a container's contents (weight inventory), under an item opened from it -->
     <ContainerModal v-if="bagOpen && !slotMode && s.inventory.includes(bagOpen)" :pc="pc" :s="s" :line="bagOpen" :ro="ro" @close="bagOpen = null" @open="i => shown = i" />
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
-      <template #actions>
+      <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
+           pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->
+      <template v-if="slotMode" #actions>
         <label class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
         <GearToggles :pc="pc" :i="shown!" />
         <button v-if="usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
         <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>
-        <button v-if="!ro && slotMode" class="chip-toggle" title="Take it out of the inventory" @click="removeLine(shown!)">Remove</button>
-        <!-- in or out of a container (a Bag of Holding, a backpack), with either kind of inventory -->
+        <!-- in or out of a container (a Bag of Holding, a mule) -->
         <label v-if="!ro && putTargets.length" class="small inv-put">Put in
           <Dropdown compact :value="shownLine.inside ?? ''" aria-label="Put it in" @change="putIn(($event.target as HTMLSelectElement).value)">
             <option value="">the pack</option>

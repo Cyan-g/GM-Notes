@@ -15,7 +15,8 @@ import ProfChips from '../ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../EntryLink.vue'
 
-const props = defineProps<{ e: Entry }>()
+// noAttune: the shown rule preset has no attunement (Shadowdark): its switch isn't shown
+const props = defineProps<{ e: Entry; noAttune?: boolean }>()
 const f = computed(() => props.e.fields)
 const req = computed<Requirements>(() => f.value.requirements ?? {})
 /** Checks other than heavy armor's Strength (set with the armor). */
@@ -70,10 +71,10 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
 </script>
 
 <template>
-  <p v-if="!editing" class="small item-needs-line">Anyone can use it, no attunement · <button type="button" class="link-btn" @click="editing = true">change</button></p>
+  <p v-if="!editing" class="small item-needs-line">Anyone can use it{{ noAttune ? '' : ', no attunement' }} · <button type="button" class="link-btn" @click="editing = true">change</button></p>
   <div v-else class="feat-prereqs item-needs">
-    <label class="check-chip fp-switch"><input type="checkbox" role="switch" :checked="!!f.attunement" @change="toggleAttune" /> <b>Requires attunement</b></label>
-    <span class="muted small">Who can use it{{ f.attunement ? ' (attune to it)' : ' (equip it)' }}:</span>
+    <label v-if="!noAttune" class="check-chip fp-switch"><input type="checkbox" role="switch" :checked="!!f.attunement" @change="toggleAttune" /> <b>Requires attunement</b></label>
+    <span class="muted small">Who can use it{{ f.attunement && !noAttune ? ' (attune to it)' : ' (equip it)' }}:</span>
     <div class="seg fp-mode">
       <button type="button" :class="{ on: !restricted }" @click="setRestricted(false)">Anyone</button>
       <button type="button" :class="{ on: restricted }" @click="setRestricted(true)">Only some characters</button>

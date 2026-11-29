@@ -26,7 +26,7 @@ const find = (l: InventoryLine) => props.s.inventory.find(x => x === l || (!!l.i
 const here = computed(() => find(path.value[path.value.length - 1]))
 const nameOf = (l: InventoryLine) => l.label || get(l.item)?.name || l.name || 'Container'
 const rows = computed(() => contentsOf(props.s, here.value).map(l => ({ l, i: props.s.inventory.indexOf(l), e: get(l.item) })))
-const limit = computed(() => holdsLbOf(here.value))
+const limit = computed(() => holdsLbOf(here.value, props.s))
 const load = computed(() => containerLoad(props.s, here.value))
 const round = (n: number) => Math.round(n * 10) / 10
 const magic = computed(() => !!get(here.value.item)?.fields.magical)

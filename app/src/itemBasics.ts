@@ -17,18 +17,19 @@ export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
  * (0: no attunement, such items work while worn). */
 export const needsAttunement = (item: Entry | undefined, who?: RulesFor) => !!item?.fields.attunement && ruleNumber('attunementSlots', who) > 0
 /** A Container item's field (only that kind has room of its own; another kind's stored Holds is left alone). */
-const room = (id: string, key: 'holds' | 'holdsLb') => { const f = get(id)?.fields; return f?.kind === 'Container' ? Number(f[key]) || 0 : 0 }
+/** `s`: the character, whose rule preset may give the item other room (presetStats); without one, the item's own. */
+const room = (id: string, key: 'holds' | 'holdsLb', s?: RulesFor) => { const f = itemFor(get(id), s)?.fields; return f?.kind === 'Container' ? Number(f[key]) || 0 : 0 }
 /** The slots a line holds as a container: its Container item's Holds, or a typed line's own. */
-export const holdsOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? room(l.item, 'holds') : Number(l.holds) || 0)
+export const holdsOf = (l: InventoryLine | undefined, s?: RulesFor) => (!l ? 0 : l.item ? room(l.item, 'holds', s) : Number(l.holds) || 0)
 /** The pounds a line holds as a container in a weight inventory: its item's Holds (lb), or a typed line's own. */
-export const holdsLbOf = (l: InventoryLine | undefined) => (!l ? 0 : l.item ? room(l.item, 'holdsLb') : Number(l.holdsLb) || 0)
+export const holdsLbOf = (l: InventoryLine | undefined, s?: RulesFor) => (!l ? 0 : l.item ? room(l.item, 'holdsLb', s) : Number(l.holdsLb) || 0)
 /** Whether the character's inventory counts slots (Shadowdark's grid) rather than weight. */
 export const slotInventory = (s: CharacterSheet) => rule('carryingCapacity', s) === 'slots'
 /** A container under either rule: room in slots or in pounds. */
 export const anyContainer = (l: InventoryLine | undefined) => holdsOf(l) > 0 || holdsLbOf(l) > 0
 /** A container for this character: with inventory slots, one with room in slots; by weight, either (a Portable Hole's
  * slots and no pound limit: a container without a limit). */
-export const isContainer = (s: CharacterSheet, l: InventoryLine | undefined) => (slotInventory(s) ? holdsOf(l) > 0 : anyContainer(l))
+export const isContainer = (s: CharacterSheet, l: InventoryLine | undefined) => (slotInventory(s) ? holdsOf(l, s) > 0 : holdsOf(l, s) > 0 || holdsLbOf(l, s) > 0)
 /** The container line a line is in; none in the pack (also when its container is gone or no longer one). */
 export function containerOf(s: CharacterSheet, l: InventoryLine): InventoryLine | undefined {
   if (!l.inside) return undefined

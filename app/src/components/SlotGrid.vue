@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The inventory as gear slots (the Ruleset's "Carrying capacity: Inventory slots", Shadowdark's): each line is a box
-// over the slots its stack takes (inventorySlots.ts), in the inventory's order, two slots to a row; a box that runs
-// past a row's end goes on at the next row, and its last part has the × that takes it out of the inventory. The coins are a box of their own, what takes no
+// over the slots its stack takes (inventorySlots.ts), in the inventory's order, in two columns filled one after the
+// other (10 slots: 1–5 down the left, 6–10 down the right); a box of 2 or 3 slots runs down its column, one that
+// reaches its foot goes on at the top of the next, and its last part has the × that takes it out of the inventory. The coins are a box of their own, what takes no
 // slot is listed under the grid, and what doesn't fit goes in an "over capacity" band. Worn and wielded gear is in the
 // grid while it takes slots (Worn gear weight: counts, as in Shadowdark), marked, and stays on the Equipped card too.
 // A box opens its item (the Inventory card's pop-up). Dragging: a box dropped on another goes just before it, on a free
@@ -67,7 +68,7 @@ const boxList = computed(() => [
     : [{ key: String(x.i), size: x.size }])),
   ...(coins.value ? [{ key: 'coins', size: coins.value, split: true }] : []),
 ])
-const grid = computed(() => layoutSlots(boxList.value, capacity.value, cols.value))
+const grid = computed(() => layoutSlots(boxList.value, capacity.value, cols.value, true))
 /** What takes no slot (the first backpack, a holy symbol, clothing), and empty stacks. */
 const noSlot = computed(() => lines.value.filter(x => x.size === 0))
 const over = computed(() => grid.value.over.map(k => (k === 'coins' ? { key: k, name: grid.value.cut.coins ? 'Coins (the rest)' : 'Coins', size: grid.value.cut.coins ?? coins.value } : { key: k, name: nameOf(byKey.value.get(k)!), size: byKey.value.get(k)!.piece >= 1 ? byKey.value.get(k)!.piece : byKey.value.get(k)!.size })))
@@ -94,7 +95,9 @@ function markOf(x: Line): string {
 }
 const tipOf = (x: Line) => (x.piece >= 1 ? `${nameOf(x)}: ${x.piece} slot${x.piece === 1 ? '' : 's'} each${x.l.qty > 1 ? ` (${x.l.qty} carried)` : ''}` : `${nameOf(x)} ×${x.l.qty}: ${x.size} slot${x.size === 1 ? '' : 's'}`) + (markOf(x) ? `, ${markOf(x)}` : '')
 const coinTip = computed(() => `Coins: ${coinsHere.value} in ${coins.value} slot${coins.value === 1 ? '' : 's'} (100 to a slot${box.value ? '' : '; the first 100 are free'}). Drag onto ${box.value ? 'the character\u2019s grid to take them out' : 'a container\u2019s grid to put them in'}`)
-const at = (p: SlotPiece) => ({ gridRow: p.row + 1, gridColumn: `${p.col + 1} / span ${p.span}` })
+const at = (p: SlotPiece) => (p.down ? { gridRow: `${p.row + 1} / span ${p.span}`, gridColumn: p.col + 1 } : { gridRow: p.row + 1, gridColumn: `${p.col + 1} / span ${p.span}` })
+/** A box's piece that goes on in the next column (or row) is open on that side. */
+const openOf = (p: SlotPiece) => (p.down ? { 'open-b': !p.last, 'open-t': !p.first } : { 'open-r': !p.last, 'open-l': !p.first })
 const freeCoins = computed(() => !box.value && rule('coinWeight', props.s) === 'on' && coinsHere.value > 0)
 
 // ---- drag and drop ----
@@ -124,7 +127,7 @@ const preview = computed(() => {
   const list = boxList.value.filter(b => lineKeyOf(b.key) !== dragKey.value)
   const at = list.findIndex(b => b.key === (target.value === 'end' ? 'coins' : target.value))
   list.splice(at < 0 ? list.length : at, 0, { key: dragKey.value, size })
-  return layoutSlots(list, capacity.value, cols.value)
+  return layoutSlots(list, capacity.value, cols.value, true)
 })
 const lit = computed(() => preview.value?.pieces.filter(p => p.key === dragKey.value) ?? [])
 const wontFit = computed(() => !!preview.value?.over.includes(dragKey.value))
@@ -196,12 +199,12 @@ function drop(ev: DragEvent) {
     <p v-if="refusal" class="sg-refuse small warn-text">{{ refusal }}</p>
     <div class="slot-grid" :style="{ '--cols': cols }" @dragover="overGrid" @drop="drop">
       <template v-for="(p, n) in grid.pieces" :key="`${p.key}-${n}`">
-        <div v-if="p.key === 'coins'" class="sg-box sg-coins tip" :class="{ 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :data-tip="coinTip" :draggable="!ro"
+        <div v-if="p.key === 'coins'" class="sg-box sg-coins tip" :class="openOf(p)" :style="at(p)" :data-tip="coinTip" :draggable="!ro"
              @dragstart="startDrag($event, pc, container ?? -1, 'coins')" @dragend="endDrag" @dragover="overAt($event, 'end')" @drop="drop">
           <span class="sg-name">Coins</span><small v-if="p.first" class="muted">{{ coins }} slot{{ coins === 1 ? '' : 's' }}</small>
         </div>
         <!-- a box (a div: its × is a button of its own); its last part has the × that takes it out of the inventory -->
-        <div v-else role="button" class="sg-box sg-item" :class="{ 'sg-eq': !!markOf(byKey.get(p.key)!), 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" :tabindex="p.first ? 0 : -1"
+        <div v-else role="button" class="sg-box sg-item" :class="[openOf(p), { 'sg-eq': !!markOf(byKey.get(p.key)!) }]" :style="at(p)" :tabindex="p.first ? 0 : -1"
              :title="tipOf(byKey.get(p.key)!)" :draggable="!ro && !!byKey.get(p.key)!.e"
              @dragstart="startDrag($event, pc, byKey.get(p.key)!.i, 'inventory')" @dragend="endDrag" @click="emit('open', byKey.get(p.key)!.i)"
              @keydown.enter.self.prevent="emit('open', byKey.get(p.key)!.i)" @keydown.space.self.prevent="emit('open', byKey.get(p.key)!.i)"
@@ -219,7 +222,7 @@ function drop(ev: DragEvent) {
       </template>
       <div v-for="c in grid.free" :key="`free-${c.row}-${c.col}`" class="sg-free" :style="{ gridRow: c.row + 1, gridColumn: c.col + 1 }" @dragover="overAt($event, 'end')" @drop="drop" />
       <!-- where the dragged box would go -->
-      <div v-for="(p, n) in lit" :key="`lit-${n}`" class="sg-lit" :class="{ 'open-r': !p.last, 'open-l': !p.first }" :style="at(p)" />
+      <div v-for="(p, n) in lit" :key="`lit-${n}`" class="sg-lit" :class="openOf(p)" :style="at(p)" />
     </div>
     <!-- what the slots can't hold: the order says what's left behind -->
     <div v-if="over.length || wontFit" class="sg-over" :class="{ lit: wontFit }" @dragover="overAt($event, 'end')" @drop="drop">

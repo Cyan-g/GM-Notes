@@ -244,6 +244,9 @@ tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 .sg-box.open-r { border-right-style: dashed; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .sg-box.open-l { border-left-style: dashed; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .sg-box.open-l .sg-name { color: var(--muted); }
+.sg-box.open-b { border-bottom-style: dashed; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.sg-box.open-t { border-top-style: dashed; border-top-left-radius: 0; border-top-right-radius: 0; }
+.sg-box.open-t .sg-name { color: var(--muted); }
 .sg-eq { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .sg-coins { cursor: default; background: color-mix(in srgb, var(--caution) 14%, var(--panel)); }
 .sg-free { border: 1px dashed var(--line); border-radius: var(--r-sm); }

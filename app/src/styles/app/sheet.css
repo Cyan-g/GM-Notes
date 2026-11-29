@@ -37,7 +37,8 @@
 .cs-ac b { color: var(--accent-text); }
 .cs-insp { cursor: pointer; }
 .cs-insp.on b { color: var(--accent-text); }
-.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: start; }
+/* the cards of a row fill the row: a short one reaches as low as its neighbour (no gap under it) */
+.cs-hp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: stretch; }
 @media (max-width: 560px) { .cs-hp-cards { grid-template-columns: 1fr; } }
 .cs-hp { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem .8rem; padding: .45rem .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .cs-hp-main { flex: 1 1 10rem; }
@@ -64,7 +65,7 @@
 /* six ability cards (score, save, skills) in a grid, attacks and spellcasting beside them */
 .cs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
 /* each ability card as tall as its own skills (stretched to the tallest, STR and CON were 110 px of empty box) */
-.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.cs-abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: stretch; }
 @media (max-width: 900px) { .cs-top.with-portrait:not(.no-portrait) { grid-template-columns: 160px minmax(0, 1fr); } }
 @media (max-width: 800px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -669,3 +670,7 @@ svg.gi.off { opacity: .35; }
 
 /* narrow windows: the Spells table leaves out casting time and duration (quick view and the page still show them) */
 @media (max-width: 800px) { .grid .col-castingTime, .grid .col-duration { display: none; } }
+/* the Hit Dice as pips (HitDiceRests): a row per die size, the pips wrapping at high levels */
+.cs-hd-row { display: flex; width: 100%; }
+.cs-hd-row .sp-uses { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; flex: 1; }
+.ar-what { margin: -.3rem 0 .5rem; }

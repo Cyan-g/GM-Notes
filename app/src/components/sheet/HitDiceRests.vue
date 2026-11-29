@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// The play sheet's conditions, Hit Dice and rests card: the conditions bar, the Hit Dice left (not with one kind of
-// rest), the rest buttons with their Undo note, item charges to roll after a rest, and the rest screen.
+// The play sheet's conditions and Hit Dice card: the conditions bar, the Hit Dice as pips like Uses (not with one kind
+// of rest), item charges to roll after a rest, and the rest screen. The rests themselves are asked for from the sheet
+// header's menu (EntryHeader: ui.rest), and happen here, with their Undo note.
 // Split out of CharacterSheet.vue.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { ui } from '../../ui'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { useReadOnly } from '../../composables/useReadOnly'
 import { changed } from '../../edit'
@@ -11,14 +13,13 @@ import { longRest, restSummary, shortRest } from '../../rest'
 import { sheetOrBlank, sheetToEdit } from '../../sheetData'
 import { noteUndo, restoreSheet, snapSheet } from '../../undoNote'
 import { addRolledCharges, type RegainRoll } from '../../items'
-import { longRestHeals, oneRest, restLengths, rule } from '../../rules'
+import { oneRest } from '../../rules'
 import ConditionsBar from '../ConditionsBar.vue'
 import ShortRestModal from '../ShortRestModal.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 function edit(fn: (s: CharacterSheet) => void) { if (ro.value) return; fn(sheetToEdit(props.pc)); changed(props.pc) }
 
 // ---- hit dice: one pool per die size ----
@@ -44,6 +45,8 @@ function restNow(kind: 'short' | 'long') {
   resting.value = what
 }
 const restKind = ref<'short' | 'long'>('short')
+// a rest from the header's menu (Short rest, Long rest, Rest): taken here, where the sheet and its rest screen are
+watch(() => ui.rest, r => { if (r && r.id === props.pc.id) { ui.rest = null; restNow(oneRest(props.pc) ? 'long' : r.kind) } }, { immediate: true })
 /** The rest screen, open with what the rest gave back. */
 const resting = ref('')
 /** Item charges a rest gives back by a dice roll: the player rolls and types the number. */
@@ -63,21 +66,22 @@ function addCharges(r: RegainRoll, v: string | number) {
     <!-- Hit Dice: not with one kind of rest (Shadowdark) -->
     <div v-if="!oneRest(pc)" class="cs-hitdice">
       <span class="cs-label">Hit dice</span>
-      <div v-for="p in pools" :key="p.die" class="cs-hp-row">
-        <input v-flash="p.total - p.spent" type="number" min="0" :max="p.total" :value="p.total - p.spent" :disabled="ro" :title="`${p.die} left`" :aria-label="`${p.die} left`" @change="setLeft(p.die, p.total, num($event))" />
-        <span class="muted">/ {{ p.total }}</span>
-        <b class="cs-die-label">{{ p.die }}</b>
+      <!-- one row per die size, a pip per die like Uses: filled while left; a click spends one or gives it back (the
+           healing is rolled in the Short rest screen) -->
+      <div v-for="p in pools" :key="p.die" class="cs-use cs-hd-row" :title="`${p.die}: ${p.total - p.spent} of ${p.total} left`">
+        <b class="cs-use-name">{{ p.die }}</b>
+        <span class="sp-uses">
+          <button v-for="k in p.total" :key="k" type="button" class="pip" :class="{ on: k <= p.total - p.spent }" :disabled="ro" :title="k <= p.total - p.spent ? 'Spend one' : 'Get one back'" :aria-label="`${p.die} ${k}`" @click="setLeft(p.die, p.total, k <= p.total - p.spent ? p.total - p.spent - 1 : p.total - p.spent + 1)" />
+        </span>
+        <span v-flash="p.total - p.spent" class="small muted">{{ p.total - p.spent }}/{{ p.total }}</span>
       </div>
     </div>
-    <div class="cs-rests">
-      <button v-if="!oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A short rest (${restLengths(pc).short}): features, pact slots and item spells that recharge on a short rest come back; then spend Hit Dice`" @click="restNow('short')">Short rest</button>
+    <div v-if="rolls.length" class="cs-rests">
       <div v-if="rolls.length" class="cs-regain">
         <div v-for="r in rolls" :key="r.i" class="cs-regain-row small">Roll <b>{{ r.dice }}</b> for {{ r.name }}'s charges:
           <input type="number" min="0" class="effect-value" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="addCharges(r, ($event.target as HTMLInputElement).value)" @change="addCharges(r, ($event.target as HTMLInputElement).value)" />
           <button type="button" class="link-btn" title="Skip" @click="rolls = rolls.filter(x => x !== r)"><Ico n="close" /></button></div>
       </div>
-      <button v-if="oneRest(pc)" class="cs-rest" :disabled="ro" :title="`A rest (${restLengths(pc).long}): full HP, no temp HP, lost spells and everything that recharges on a rest back`" @click="restNow('long')">Rest</button>
-      <button v-else class="cs-rest" :disabled="ro" :title="`A long rest (${restLengths(pc).long}): ${longRestHeals(pc) ? 'full HP' : 'no HP by itself (spend Hit Dice)'}, no temp HP, every spell slot, ${rule('hitDiceLongRest', pc) === 'half' ? 'half your' : 'all'} Hit Dice back, and one level of exhaustion off`" @click="restNow('long')">Long rest</button>
     </div>
     <ShortRestModal v-if="resting" :pc="pc" :s="s" :summary="resting" :kind="restKind" :rolls="rolls" @charges="addCharges" @close="resting = ''" />
   </div>

@@ -20,8 +20,15 @@ export const ui = reactive({
   worldExport: false,
   /** The Publish for players dialog. */
   publishOpen: false,
+  /** A rest asked for from the Edit button's menu: the character, and the kind (HitDiceRests.vue takes it). */
+  rest: null as null | { id: string; kind: 'short' | 'long' },
   /** Level up asked for from the Edit button's menu: the character whose sheet opens its dialog. */
   levelUp: null as string | null,
+  /** What the open page adds to its header's More menu (EntryHeader): the spellbook's Class spells…, Spells as cards…
+   * and New spell. Set by the page while it's open. */
+  /** Who set pageActions: only that page clears them (the next page may already have set its own). */
+  pageActionsBy: null as symbol | null,
+  pageActions: [] as { label: string; icon?: import('./icons/ui').UiIcon; title?: string; disabled?: boolean; run: () => void }[],
   /** My devices: this world synced with the user's other computers (DevicesDialog.vue). */
   devices: false,
   /** Cards to print (PrintCards.vue): a title for the file, and one or more sets to choose from. */

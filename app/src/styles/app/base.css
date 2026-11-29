@@ -337,7 +337,8 @@ table.mini tfoot td { font-weight: 600; border-bottom: none; }
 .facet { display: flex; align-items: center; gap: .35rem; font-size: var(--fs-small); color: var(--muted); }
 .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); overflow-x: auto; box-shadow: var(--shadow); }
 table.grid { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
-table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; }
+table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+/* (z-index: rows that make a layer of their own, a dimmed one or a ritual tag, showed through the sticky header) */
 table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
 /* columns of short values take only their content's width; the name keeps room; a chip never breaks inside */
 table.grid :is(td, th).short { width: 1%; white-space: nowrap; }

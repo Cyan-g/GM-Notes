@@ -7,7 +7,9 @@ import { computed, onUnmounted, ref, watchEffect } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { optionLabel } from '../store'
 import type { Entry, Id, ItemSpell, Spellbook } from '../model/types'
-import { get, playerMode, touch } from '../store'
+import { get, playerMode, state, touch } from '../store'
+import { summon, summonCount, summonsOf, type SummonPick } from '../summons'
+import SummonDialog from '../components/SummonDialog.vue'
 import { activeSpellbook, currentPc, levelOf as charLevel, score, spellDamageAdd, spellStats } from '../sheet'
 import { longRest, restSummary, shortRest as sheetShortRest } from '../rest'
 import ShortRestModal from '../components/ShortRestModal.vue'
@@ -93,10 +95,30 @@ function restCharges(r: RegainRoll, n: number) {
 function cast(e: Entry, slot?: SlotRow) {
   const r = slot ?? slotFor(rows.value, Number(e.fields.level))
   if (!r) return
-  useSlot(book.value, r, 1)
-  touch()
-  begin(e)
+  summoning(e, r.level, () => {
+    useSlot(book.value, r, 1)
+    touch()
+    begin(e)
+    upcastOf.value = null
+  })
+}
+// ---- summoning spells (summons.ts): their creature joins the Companions (and the fight); a choice of several asks first ----
+const summonAsk = ref<{ spell: Entry; level: number; run: () => void } | null>(null)
+const inFight = computed(() => !!caster.value && !!state.db?.tracker?.combatants.some(c => c.entry === caster.value!.id && c.isPlayer))
+/** Cast (`run`), then call its creature; with a choice of creatures or a count, the dialog asks first (Cancel casts nothing). */
+function summoning(e: Entry, level: number, run: () => void) {
+  const list = summonsOf(e), pc = caster.value
+  if (!list.length || !pc || ro.value) { run(); return }
+  if (list.length === 1 && summonCount(e, level) == null) { run(); noteUndo(summon(pc, e, level, [{ creature: list[0].id, n: 1 }], { attack: attack.value, dc: dc.value })); return }
   upcastOf.value = null
+  summonAsk.value = { spell: e, level, run }
+}
+function summonPicked(picks: SummonPick[]) {
+  const a = summonAsk.value, pc = caster.value
+  summonAsk.value = null
+  if (!a || !pc) return
+  a.run()
+  noteUndo(summon(pc, a.spell, a.level, picks, { attack: attack.value, dc: dc.value }))
 }
 /** A cast concentration spell starts concentrating (ending the one before); one with effects is switched on. */
 function begin(e: Entry) {
@@ -128,17 +150,21 @@ const freeTip = (e: Entry) => { const a = freeFor(e), pc = owner.value; return a
 function castFree(e: Entry) {
   const pc = owner.value, a = freeFor(e)
   if (!pc || !a) return
-  const before = snapSheet(pc)
-  editSheet(pc, x => spendUse(x, pc, a, 1, score))
-  begin(e)
-  noteUndo(`${e.name} cast free with ${a.trait.name}: ${usesLeft(pc, sheetOf(pc), a, score)} of ${usesMax(pc, a, sheetOf(pc), score)} left`, restoreSheet(pc, before))
+  summoning(e, Number(e.fields.level) || 1, () => {
+    const before = snapSheet(pc)
+    editSheet(pc, x => spendUse(x, pc, a, 1, score))
+    begin(e)
+    noteUndo(`${e.name} cast free with ${a.trait.name}: ${usesLeft(pc, sheetOf(pc), a, score)} of ${usesMax(pc, a, sheetOf(pc), score)} left`, restoreSheet(pc, before))
+  })
 }
 // ---- rituals: 10 minutes longer, no slot (a prepared ritual spell; a Wizard's from the book, prepared or not) ----
 function castRitual(e: Entry) {
-  const pc = owner.value, before = pc ? snapSheet(pc) : undefined
-  begin(e)
-  upcastOf.value = null
-  noteUndo(`${e.name} cast as a ritual: it takes 10 minutes longer and uses no slot`, pc ? restoreSheet(pc, before) : undefined, 6000)
+  summoning(e, Number(e.fields.level) || 1, () => {
+    const pc = owner.value, before = pc ? snapSheet(pc) : undefined
+    begin(e)
+    upcastOf.value = null
+    noteUndo(`${e.name} cast as a ritual: it takes 10 minutes longer and uses no slot`, pc ? restoreSheet(pc, before) : undefined, 6000)
+  })
 }
 const canCast = (e: Entry) => {
   const lvl = Number(e.fields.level)
@@ -721,6 +747,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       </section>
       </div>
     </div>
+    <SummonDialog v-if="summonAsk" :spell="summonAsk.spell" :level="summonAsk.level" :attack="attack" :dc="dc" :in-fight="inFight" @close="summonAsk = null" @summon="summonPicked" />
     <SpellModal v-if="shown" :id="shown" @close="shown = null">
       <template #actions>
         <button v-if="!isPrepared(shown)" class="chip-btn" @click="prepare(shown!)">Prepare</button>

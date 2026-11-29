@@ -9,6 +9,7 @@ import { useDialog } from '../composables/useDialog'
 import type { Combatant, Id, ShortStatblock, Statblock } from '../model/types'
 import { byType, get, playerMode, touch } from '../store'
 import { newCombatantId, statsOf } from '../encounter'
+import { combatantStats } from '../summons'
 import { currentCampaign } from '../sessions'
 import { rule } from '../rules'
 import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../tracker'
@@ -142,7 +143,7 @@ const panelWhy = computed(() => {
   if (!c || current(c) || c.id === pinned.value) return ''
   return c.id === lastActed.value ? 'last turn' : 'acts next'
 })
-const panelStats = computed(() => statsOf(get(panelC.value?.entry)) as Statblock | undefined)
+const panelStats = computed(() => combatantStats(panelC.value) as Statblock | undefined)
 // ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), and the short stat
 // blocks it shows under Shadowdark ----
 const fight = computed(() => fightPreset(t.value))
@@ -183,7 +184,7 @@ watch(() => t.value.combatants.map(c => c.init).join(','), () => sortByInitiativ
 // ---- statblock pop-up ----
 const shown = ref<string | null>(null)
 const shownC = computed(() => t.value.combatants.find(c => c.id === shown.value))
-const shownStats = computed(() => statsOf(get(shownC.value?.entry)) as Statblock | undefined)
+const shownStats = computed(() => combatantStats(shownC.value) as Statblock | undefined)
 
 function onKey(ev: KeyboardEvent) {
   if (playerMode.value || ev.ctrlKey || ev.altKey || ev.metaKey || shown.value || document.querySelector('.modal-back, .qs-backdrop')) return

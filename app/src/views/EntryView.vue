@@ -217,13 +217,16 @@ const journalOf = computed(() => {
       <a v-else class="crumb-root" :href="hrefList(e.type)"><TypeIcon :type="e.type" /> {{ def.plural }}</a>
       <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
     </nav>
-    <EntryHeader :e="e" />
+    <!-- a character's name and tabs stay in view under the menu bar on every tab -->
+    <div :class="{ 'entry-stick': e.type === 'pc' }">
+      <EntryHeader :e="e" />
 
-    <MapView v-if="e.fields.map" :place="e" banner />
-    <nav v-if="hasFamily && tabs.length" class="tabs entry-tabs">
-      <a :href="hrefEntry(e.id)" :class="{ on: onOverview }">Overview</a>
-      <a v-for="t in tabs" :key="t.label" :href="t.href" :class="{ on: t.on }"><AppIcon :ui="t.icon" /> {{ t.label }} <span v-if="t.count" class="muted small">{{ t.count }}</span></a>
-    </nav>
+      <MapView v-if="e.fields.map" :place="e" banner />
+      <nav v-if="hasFamily && tabs.length" class="tabs entry-tabs">
+        <a :href="hrefEntry(e.id)" :class="{ on: onOverview }">Overview</a>
+        <a v-for="t in tabs" :key="t.label" :href="t.href" :class="{ on: t.on }"><AppIcon :ui="t.icon" /> {{ t.label }} <span v-if="t.count" class="muted small">{{ t.count }}</span></a>
+      </nav>
+    </div>
     <FamilyTree v-if="onFamily" :id="e.id" />
     <InventoryTab v-else-if="onInv" :pc="e" />
     <SpellbookView v-else-if="onBook" :pc="e" />

@@ -8,6 +8,7 @@ import { ui } from './ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
 import { goBack, goForward, route } from './router'
 import { startFlash } from './flash'
+import { watchSummons } from './summons'
 import TopBar from './components/TopBar.vue'
 import QuickSwitcher from './components/QuickSwitcher.vue'
 import HomeView from './views/HomeView.vue'
@@ -52,6 +53,8 @@ import './playerCharacters'
 
 syncTitle()
 startFlash()
+// summons go when their spell ends or they drop to 0 HP (summons.ts)
+watchSummons()
 
 /** A world is open (StartScreen opens it). */
 const ready = ref(false)

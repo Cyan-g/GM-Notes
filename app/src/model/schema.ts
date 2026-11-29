@@ -78,6 +78,7 @@ const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'A
 const A = { field: 'kind', is: ['Armor'] }
 const ING = { field: 'kind', is: ['Ingredient'] }
 const CRAFT = { field: 'kind', is: ['Potion', 'Poison', 'Scroll', 'Other'] }
+const SUMMONING = { field: 'spellType', is: ['Summoning'] }
 
 export const SCHEMA = [
   {
@@ -318,6 +319,14 @@ export const SCHEMA = [
       { key: 'material', label: 'Material', kind: 'text', group: 'Components' },
       { key: 'spellType', label: 'Type', kind: 'select', options: ['Attack', 'Saving throw', 'Healing', 'Buff', 'Debuff', 'Utility', 'Control', 'Summoning'], fixed: ['Attack', 'Saving throw'] },
       { key: 'savingThrow', label: 'Saving throw', kind: 'select', options: ABILITY, list: 'ability', fixed: ABILITY },
+      // The creatures it calls (summons.ts): casting it adds them to the caster's companions and the fight; with several,
+      // the player picks one (or, with a count, how many of each).
+      { key: 'summons', label: 'Summons', kind: 'refs', to: ['creature'], when: SUMMONING, group: 'Summoning' },
+      // How many it calls at its own level (Animate Dead: 1), and how many more per slot level above (2); none: one creature.
+      { key: 'summonCount', label: 'How many', kind: 'number', when: SUMMONING, group: 'Summoning' },
+      { key: 'summonCountUp', label: 'More per level above', kind: 'number', when: SUMMONING, group: 'Summoning' },
+      // A familiar rolls its own initiative; other summons act right after their caster.
+      { key: 'summonOwnTurn', label: 'Rolls its own initiative', kind: 'bool', when: SUMMONING, group: 'Summoning' },
       { key: 'classes', label: 'Classes', kind: 'refs', to: ['class'] },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       // What it rolls (spells.ts): damage, healing, temporary hit points, with how it grows; shown in the Spellbook.

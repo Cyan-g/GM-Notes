@@ -22,6 +22,13 @@ import { inputValue as val } from '../../dom'
 const props = defineProps<{ entry: Entry }>()
 const sb = computed<Statblock>(() => (props.entry.fields.statblock) ?? {})
 
+/** A spell summon's level numbers: without the spell's level there is nothing to count from. */
+function setLevel(k: 'base' | 'ac' | 'hp', v: number | undefined) {
+  const next = { ...(sb.value.spellLevel ?? { base: 0 }), [k]: v }
+  if (!next.ac) delete next.ac
+  if (!next.hp) delete next.hp
+  set('spellLevel', next.base ? next : undefined)
+}
 function set<K extends keyof Statblock>(key: K, v: Statblock[K] | undefined) {
   const next: Statblock = { ...sb.value }
   if (isEmpty(v)) delete next[key]
@@ -394,6 +401,19 @@ import { conditionIds, conditionName } from '../../conditionList'
           <TokenField :model-value="sb.languages" :suggestions="LANGS" placeholder="Add a language…" @update:model-value="v => set('languages', v)" />
         </div>
       </div>
+    </section>
+
+    <!-- a spell's summon (summons.ts): its AC and HP above are at the spell's own level; each slot level above adds these -->
+    <section class="card cf-card">
+      <details class="cf-summon" :open="!!sb.spellLevel">
+        <summary>Summoned by a spell</summary>
+        <p class="muted small">For a spell's spirit (Summon Fiend's): AC and HP above are at the spell's own level. Its text's "the spell's level", "your spell attack modifier" and "your spell save DC" are filled in when it's cast.</p>
+        <div class="cf-row small">
+          <label>Spell's level <input type="number" min="1" max="9" class="effect-value" :value="sb.spellLevel?.base ?? ''" placeholder="—" @change="setLevel('base', num(val($event)))" /></label>
+          <label>AC per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.ac ?? ''" placeholder="0" @change="setLevel('ac', num(val($event)))" /></label>
+          <label>HP per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.hp ?? ''" placeholder="0" @change="setLevel('hp', num(val($event)))" /></label>
+        </div>
+      </details>
     </section>
 
     <!-- damage and conditions -->

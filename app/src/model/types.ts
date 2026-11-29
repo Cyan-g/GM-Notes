@@ -583,6 +583,21 @@ export interface Statblock {
   legendaryResistanceLair?: number
   /** Lair actions (initiative 20). */
   lair?: Feature[]
+  /** A spell's summon (Fiendish Spirit): its AC and HP are written at the spell's own level (base); each slot level above
+   * adds ac and hp. Its text's "the spell's level", spell attack and save DC are filled in when cast (summons.ts). */
+  spellLevel?: { base: number; ac?: number; hp?: number }
+}
+/** A creature a spell called (Summon Fiend at 7th): the spell, the slot's level, and the caster's numbers then. */
+export interface Summoned {
+  spell: Id
+  level: number
+  /** The caster's spell attack bonus and save DC when it was cast. */
+  attack?: number
+  dc?: number
+  /** Rolls its own initiative (a familiar) instead of acting right after its caster. */
+  ownTurn?: boolean
+  /** Kept on purpose (Undo after it went): stays when the spell ends or at 0 HP. */
+  kept?: boolean
 }
 /** A short stat block (Shadowdark's): what it looks like, level, AC, HP, the attacks and movement as written, the six
  * modifiers, alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset
@@ -704,6 +719,8 @@ export interface Combatant {
   note?: string
   /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
   morale?: boolean
+  /** A character's summon in the fight: its companion (pc, key), acting right after that character. */
+  summon?: Summoned & { pc: Id; key: string }
 }
 
 export interface Tracker {
@@ -827,4 +844,6 @@ export interface Companion {
   /** Hit points now; the statblock's when empty. */
   hp?: number
   tempHp?: number
+  /** Called by a spell: its numbers at that level, and it goes when the spell ends or it drops to 0 HP (summons.ts). */
+  summon?: Summoned
 }

@@ -229,7 +229,7 @@ export const moraleOn = () => rule('morale', fightPreset()) === 'on'
  * or each side sharing one roll (a d20 + the side's best modifier), so a side acts together.
  */
 export function rollInitiative(includePlayers = false) {
-  const how = rule('initiative', fightPreset()), todo = tracker().combatants.filter(c => c.init == null && (includePlayers || !c.isPlayer))
+  const how = rule('initiative', fightPreset()), todo = tracker().combatants.filter(c => c.init == null && (includePlayers || !c.isPlayer) && !ownerOf(c))
   if (how === 'side') {
     for (const party of [true, false]) {
       const side = todo.filter(c => isParty(c) === party)
@@ -246,14 +246,27 @@ export function rollInitiative(includePlayers = false) {
       c.init = roll + fighterStats(c).initMod
     }
   }
+  // a character's summons share their initiative count
+  for (const c of tracker().combatants) { const o = ownerOf(c); if (c.summon && o) c.init = o.init }
   sortByInitiative()
 }
+
+/** The character a summon in the fight acts after, when they're in it too (not one that rolls its own: a familiar). */
+export const ownerOf = (c: Combatant) => (c.summon && !c.summon.ownTurn ? tracker().combatants.find(x => x.entry === c.summon!.pc && x.isPlayer) : undefined)
 
 export function sortByInitiative() {
   const t = tracker()
   const current = t.combatants[t.turn]?.id
   const mod = new Map(t.combatants.map(c => [c, fighterStats(c).initMod]))
-  t.combatants.sort((a, b) => (b.init ?? -99) - (a.init ?? -99) || mod.get(b)! - mod.get(a)! || Number(b.isPlayer) - Number(a.isPlayer))
+  // a summon sorts as its caster does, right after them, on their count (typed or rolled)
+  for (const c of t.combatants) { const o = ownerOf(c); if (o && c.init !== o.init) c.init = o.init }
+  const as = new Map(t.combatants.map(c => [c, ownerOf(c) ?? c]))
+  const at = new Map(t.combatants.map((c, i) => [c, i]))
+  t.combatants.sort((x, y) => {
+    const a = as.get(x)!, b = as.get(y)!
+    if (a === b) return Number(x !== a) - Number(y !== a) || at.get(x)! - at.get(y)!
+    return (b.init ?? -99) - (a.init ?? -99) || mod.get(b)! - mod.get(a)! || Number(b.isPlayer) - Number(a.isPlayer) || at.get(a)! - at.get(b)!
+  })
   if (current) t.turn = t.combatants.findIndex(c => c.id === current)
   touch()
 }

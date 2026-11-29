@@ -10,6 +10,7 @@ import type { Combatant } from '../model/types'
 import { byType, get, touch } from '../store'
 import SuggestInput from './SuggestInput.vue'
 import { statsOf } from '../encounter'
+import { combatantStats } from '../summons'
 import { signed } from '../model/dnd'
 import { conditionIdsFor, conditionName, conditionText, conditionTone } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
@@ -113,7 +114,7 @@ const dying = computed(() => isParty(c.value) && state.value === 'down' && !c.va
 const ds = computed(() => deathSavesOf(c.value))
 const rollNotes = computed(() => saveRollNotes(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
-const sb = computed(() => (c.value.isPlayer ? undefined : statsOf(get(c.value.entry))))
+const sb = computed(() => (c.value.isPlayer ? undefined : combatantStats(c.value)))
 /** Its short stat block under the fight's preset (Shadowdark), if it has one. */
 const short = computed(() => (c.value.isPlayer ? undefined : shortStatsOf(get(c.value.entry), fightPreset())))
 const legendary = computed(() => (c.value.inLair && sb.value?.legendaryLair ? sb.value.legendaryLair : sb.value?.legendaryUses ?? 0))

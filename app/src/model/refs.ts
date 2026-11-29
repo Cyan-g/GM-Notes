@@ -192,7 +192,14 @@ function mapSheet(s: CharacterSheet, to: RefMap, word: (id: Id) => string) {
     if (n != null) s.concentrating = n; else delete s.concentrating
   }
   // A companion is its creature's statblock with a name: without the creature there is nothing left to show.
-  if (Array.isArray(s.companions)) s.companions = s.companions.flatMap(c => { const n = c.creature ? to(c.creature) : null; return n == null ? [] : [{ ...c, creature: n }] })
+  if (Array.isArray(s.companions)) s.companions = s.companions.flatMap(c => {
+    const n = c.creature ? to(c.creature) : null
+    if (n == null) return []
+    // a summon's spell: without it, it stays as a plain companion
+    const sp = c.summon?.spell ? to(c.summon.spell) : null
+    const { summon, ...rest } = c
+    return [summon && sp != null ? { ...rest, creature: n, summon: { ...summon, spell: sp } } : { ...rest, creature: n }]
+  })
   if (s.renown && typeof s.renown === 'object') {
     const renown: Record<Id, number> = {}
     for (const [id, v] of Object.entries(s.renown)) { const n = to(id); if (n != null) renown[n] = v }

@@ -487,7 +487,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
     <ShortRestModal v-if="resting && owner" :pc="owner" :s="sheetOrBlank(owner)" :summary="resting" :kind="restKind" :rolls="restRolls" @charges="restCharges" @close="resting = ''" />
     <!-- read-only here: every button and field in the book is off at once -->
     <fieldset class="ro-fieldset" :disabled="ro">
-    <header class="list-head">
+    <!-- the world's own Spellbook page only: on a character the header's menu has the buttons (no empty rule here) -->
+    <header v-if="!pc" class="list-head">
       <h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
       <div v-if="!pc" class="row-btns">
         <button v-if="listClasses.length" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>

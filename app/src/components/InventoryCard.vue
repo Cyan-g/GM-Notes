@@ -195,7 +195,7 @@ function onDrop(ev: DragEvent) {
       <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Add an item…" @pick="addItem" @text="addText" />
       <button class="link-btn" @click="addNamed"><Ico n="plus" /> Other</button>
     </div>
-    <label class="cs-money"><span>Money</span><MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span class="muted small">{{ formatMoney(s.money) }}</span></label>
+    <label class="cs-money"><span>Money</span><MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span v-if="formatMoney(s.money).split(' ').length > 2" class="muted small" title="In the world's coins">{{ formatMoney(s.money) }}</span></label>
     <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>
 
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">

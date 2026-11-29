@@ -125,8 +125,9 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
              own Workbench picks them here. -->
         <section v-if="!owner" class="card">
           <h3>Tool proficiencies</h3>
-          <div class="seg wrap">
-            <button v-for="t in TOOLS" :key="t.id" type="button" :class="{ on: c.tools.includes(t.id) }" @click="toggleTool(t.id)">{{ t.name }}</button>
+          <p class="muted small">The ones this Workbench can use: ticked.</p>
+          <div class="chip-toggles wb-tools">
+            <button v-for="t in TOOLS" :key="t.id" type="button" class="chip-toggle" :class="{ on: c.tools.includes(t.id) }" :aria-pressed="c.tools.includes(t.id)" @click="toggleTool(t.id)"><Ico v-if="c.tools.includes(t.id)" n="done" />{{ t.name }}</button>
           </div>
           <p v-if="!TOOLS.length" class="muted small">No tools yet: tools are items of the kind Tool.</p>
         </section>

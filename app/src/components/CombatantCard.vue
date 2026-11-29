@@ -76,6 +76,14 @@ function setRounds(x: string, raw: string) {
   if (raw.trim() && n > 0) c.value.rounds = { ...(c.value.rounds ?? {}), [x]: n }
   else dropRounds(x)
   touch()
+  editing.value = ''
+}
+/** A chip's rounds or what it concentrates on, being typed ('r:Blinded', 'on'): the field shows only then, or when set. */
+const editing = ref('')
+async function edit(what: string) {
+  editing.value = what
+  await nextTick()
+  ;(document.activeElement?.closest('.cond-chip') ?? document).querySelector<HTMLInputElement>('.cond-chip.editing input')?.focus()
 }
 
 // ---- concentration: on what, and the saves ----
@@ -171,11 +179,17 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     </div>
 
     <div class="conds" @click.stop>
-      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who) }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
+      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who), editing: editing === 'r:' + x || (x === 'Concentrating' && editing === 'on') }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
         <ConditionIcon :name="x" :who="who" />{{ conditionName(x, who) }}
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
-        <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i><SuggestInput v-else class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="on…" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value)" /></template>
-        <input type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="∞" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" />
+        <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i>
+          <SuggestInput v-else-if="editing === 'on'" class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="the spell" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value); editing = ''" @keydown.escape.stop="editing = ''" />
+          <button v-else-if="c.concOn" type="button" class="cond-on link-btn" :title="`Concentrating on ${c.concOn}: click to change`" @click="edit('on')">on {{ c.concOn }}</button>
+          <button v-else type="button" class="cond-more link-btn" :title="`What ${c.name} concentrates on`" @click="edit('on')">on…</button></template>
+        <!-- rounds left: shown when set ("3 rds"), typed after a click; until removed otherwise -->
+        <input v-if="editing === 'r:' + x" type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="rds" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" @blur="editing = ''" @keydown.escape.stop="editing = ''" />
+        <button v-else-if="c.rounds?.[x]" type="button" class="cond-rds" :title="`${c.rounds[x]} rounds left (counts down at the end of ${c.name}'s turn): click to change`" @click="edit('r:' + x)">{{ c.rounds[x] }} rds</button>
+        <button v-else type="button" class="cond-more cond-add-rds" :title="`Set rounds left (until removed now)`" :aria-label="`Rounds left for ${conditionName(x, who)}`" @click="edit('r:' + x)"><AppIcon ui="timeline" /></button>
         <button type="button" class="cond-x" :title="`Remove ${conditionName(x, who)}`" @click="remove(x)"><Ico n="close" /></button>
       </span>
       <Dropdown class="cond-add" :aria-label="`Add a condition to ${c.name}`" @change="add">

@@ -150,13 +150,19 @@ async function remove() {
 
 <template>
   <article v-if="e && def && isShared(e)" class="entry">
-    <p class="muted">“{{ e.name }}” comes {{ sharedBy(e)?.label }}, so it's updated from there and can't be edited here. <a :href="hrefEntry(e.id)">Back to it</a></p>
+    <!-- an entry that comes from someone else (a player's character, the DM's world): said in a card, with the way back -->
+    <section class="card shared-edit">
+      <h2>{{ e.name }} is kept {{ e.type === 'pc' ? 'by its player' : 'elsewhere' }}</h2>
+      <p>It comes {{ sharedBy(e)?.label }}, so it's changed there and arrives here by itself; this copy can't be edited.</p>
+      <p><a class="button primary" :href="hrefEntry(e.id)">Back to {{ e.name }}</a></p>
+    </section>
   </article>
   <article v-else-if="e && def" class="entry editing">
     <div class="edit-bar">
       <span class="muted small">Editing · changes save automatically</span>
+      <!-- Delete apart from Done, small: not the button next to the one pressed at the end of every edit -->
+      <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
-      <button class="danger" @click="remove">Delete</button>
       <a class="button primary" :href="hrefEntry(e.id)">Done</a>
     </div>
 

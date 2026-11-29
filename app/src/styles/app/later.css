@@ -283,7 +283,8 @@ table.grid td.col-kind, table.grid th.col-kind { white-space: nowrap; }
 .sp-sub-head { margin-bottom: .15rem; }
 .cs-auto-head { margin: 1rem 0 .3rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
 /* on the Edit page, a feature's choices under its line */
-.feature-list .sp-choice-block { margin: .1rem 0 .5rem 1.1rem; }
+/* each choice its own block, apart from the next (they touched) */
+.feature-list .sp-choice-block { margin: .3rem 0 .8rem 1.1rem; }
 .feature-list .sp-sub { margin-left: 1.1rem; }
 .feature-list .sp-sub .sp-choice-block { margin: 0 0 .3rem; }
 .cs-feature-feat { grid-template-columns: 1fr auto; align-items: start; margin-bottom: .3rem; }
@@ -318,3 +319,6 @@ label.check-chip:has(> input:disabled) { opacity: .6; cursor: default; }
 .add-feat-modal .lu-foot { display: flex; gap: .5rem; }
 .sp-again { display: inline-flex; gap: .4rem; align-items: center; margin-left: .4rem; }
 .old-fight { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .8rem; margin-bottom: .6rem; border-color: var(--accent); }
+/* Add a feat: the creator's chooser (list left, the feat's card right) at a fixed height inside the dialog */
+.modal.add-feat-modal { width: min(940px, 100%); }
+.add-feat-modal .wz-chooser { height: min(52vh, 460px); }

@@ -313,7 +313,7 @@ import { conditionIds, conditionName } from '../../conditionList'
               <option v-for="c in CRS" :key="c" :value="c">{{ c }}</option>
               <option v-if="sb.cr && !CRS.includes(sb.cr)" :value="sb.cr">{{ sb.cr }}</option>
             </Dropdown>
-            <span class="muted small">{{ xpFor(sb.cr) != null ? xpFor(sb.cr)!.toLocaleString() + ' XP · ' : '' }}proficiency {{ signedText(prof) }}</span>
+            <span class="muted small cr-hint">{{ xpFor(sb.cr) != null ? xpFor(sb.cr)!.toLocaleString() + ' XP · ' : '' }}proficiency&nbsp;{{ signedText(prof) }}</span>
           </span>
         </label>
       </div>

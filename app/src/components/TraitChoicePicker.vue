@@ -35,9 +35,12 @@ const props = defineProps<{
   /** The character's sheet (as it is with the picks made), its proficiency bonus and where its skills come from:
    * skill and expertise choices show the skill grid (SkillGrid) with only this choice's picks changeable. */
   sheet?: CharacterSheet; prof?: number; from?: (name: string) => string | undefined
+  /** Skills as chips, not the six-card skill grid (a dialog listing several choices showed the grid once per choice). */
+  chips?: boolean
 }>()
 const hasIt = (id: string) => (c.value.kind === 'spell' ? props.owned?.get(id)?.join(', ') : undefined)
 const emit = defineEmits<{ pick: [picks: string[]] }>()
+const ORD_WORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
 const c = computed(() => props.a.trait.choice!)
 const n = computed(() => choiceCount(props.a))
 const options = computed(() => choiceOffer(c.value, props.have, props.a.picks, w => categoryOf(w), w => MASTERY_OF[w]))
@@ -53,7 +56,7 @@ watch(() => props.a.key, () => { folded.value = full.value })
 
 // ---- skills and expertise: the skill grid, only this choice's picks changeable ----
 const SKILL_NAMES = new Set(SKILLS.map(x => x.name))
-const grid = computed(() => !!props.sheet && ['skill', 'expertise', 'skillTool'].includes(c.value.kind))
+const grid = computed(() => !!props.sheet && !props.chips && ['skill', 'expertise', 'skillTool'].includes(c.value.kind))
 /** Pick or take back one (a choice of one: the new one replaces the old). */
 function toggleId(id: string) {
   if (props.disabled) return
@@ -69,10 +72,11 @@ const frame = computed(() => (grid.value && !props.disabled ? pickFrame({
   toggle: toggleId,
 }) : undefined))
 // ---- tools and languages (and a skill-or-tool's tools): chips to tick ----
-const chipKinds = computed(() => ['tool', 'language'].includes(c.value.kind) || (c.value.kind === 'skillTool' && grid.value))
-const chipOptions = computed(() => options.value.filter(o => c.value.kind !== 'skillTool' || !SKILL_NAMES.has(o.id)))
+const chipKinds = computed(() => ['tool', 'language'].includes(c.value.kind) || (c.value.kind === 'skillTool' && grid.value) || (!!props.chips && ['skill', 'expertise', 'skillTool'].includes(c.value.kind)))
+// a skill-or-tool choice beside the skill grid: the grid has the skills, the chips the tools; as chips alone, both
+const chipOptions = computed(() => options.value.filter(o => c.value.kind !== 'skillTool' || !grid.value || !SKILL_NAMES.has(o.id)))
 /** One the character has already (a language they speak). */
-const hadChip = (id: string) => !props.a.picks.includes(id) && !!(c.value.kind === 'language' ? props.have?.languages.includes(id) : props.sheet?.proficiencies?.tools.includes(id))
+const hadChip = (id: string) => !props.a.picks.includes(id) && !!(c.value.kind === 'language' ? props.have?.languages.includes(id) : SKILL_NAMES.has(id) ? c.value.kind !== 'expertise' && props.have?.skills.includes(id) : props.sheet?.proficiencies?.tools.includes(id))
 
 // ---- dropdowns (spells, weapons, and skills where there's no sheet to show) ----
 function set(slot: number, id: string) {
@@ -223,7 +227,7 @@ const { requestClose } = useDialog(dlg, () => { close() })
     <!-- everything else: one dropdown per pick -->
     <div v-if="!listed && !grid && !chipKinds" class="sp-pick-selects">
       <Dropdown v-for="k in n" :key="k" :value="a.picks[k - 1] ?? ''" :disabled="disabled" :aria-label="`${a.trait.name}: pick ${k}`" :data-tip="masteryTip(a.picks[k - 1])" @change="set(k - 1, ($event.target as HTMLSelectElement).value)">
-        <option value="">—</option>
+        <option value="">Pick {{ n > 1 ? `the ${ORD_WORD[k - 1] ?? k}` : 'one' }}…</option>
         <option v-for="o in options" :key="o.id" :value="o.id" :disabled="a.picks.includes(o.id) && a.picks[k - 1] !== o.id" :data-tip="masteryTip(o.id)">{{ weaponLabel(o) }}<template v-if="hasIt(o.id)"> (has it: {{ hasIt(o.id) }})</template>{{ hadSkill(o.id) }}</option>
       </Dropdown>
       <template v-if="c.kind === 'spell'"><span v-for="id in a.picks" :key="id"><EntryLink :id="id" /><span v-if="hasIt(id)" class="wz-had small" :title="`Already has it: ${hasIt(id)}`"><Ico n="done" /> also from {{ hasIt(id) }}</span></span></template>

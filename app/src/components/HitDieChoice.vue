@@ -36,6 +36,7 @@ defineExpose({ gain })
     <span v-else-if="how === 'average'" title="The Ruleset counts the die's average">Average: {{ avg }} <template v-if="!noCon">{{ signed(con) }} CON</template></span>
     <span v-else title="The Ruleset counts the die's maximum">Maximum: {{ size }} <template v-if="!noCon">{{ signed(con) }} CON</template></span>
     <b v-if="gain != null" class="lu-gain">+{{ gain }} HP</b>
-    <span v-else class="small wz-bad">{{ model == null ? `roll the ${die} and type what it shows` : `a ${die} shows 1 to ${size}` }}</span>
+    <span v-else-if="model == null" class="small muted">roll the {{ die }} and type what it shows</span>
+    <span v-else class="small wz-bad">a {{ die }} shows 1 to {{ size }}</span>
   </div>
 </template>

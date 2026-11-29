@@ -2,11 +2,10 @@
 // "＋ Feat" on a character's Edit page: a feat taken outside a level-up (a boon, a DM's gift, a missing one). The same
 // pick as the level-up dialog's (feats.ts): the feats by kind, each with what it still needs said beside it but never
 // locked (the editor decides), its ability increases on a score table, and the same sheet line written.
-import { stripSource } from '../model/text'
 import { term } from '../rules'
-import Dropdown from './Dropdown.vue'
+import WzChooser, { type ChooserItem } from './wizard/WzChooser.vue'
+import FeatCard from './FeatCard.vue'
 import FeatScoreTable from './FeatScoreTable.vue'
-import EntryLink from './EntryLink.vue'
 import { computed, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import type { CharacterSheet, Entry } from '../model/types'
@@ -20,7 +19,6 @@ import { featBonusFor } from '../species'
 import { applyFeat, featGroups, featLacks } from '../feats'
 import { featsAllowed } from '../rules'
 import { editSheet } from '../sheetData'
-import { renderInline } from '../markdown'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 const emit = defineEmits<{ close: [] }>()
@@ -33,7 +31,9 @@ const asiOnly = computed(() => !featsAllowed(props.pc))
 /** Why each feat doesn't fit yet, worked out once per render of the list. */
 const lacksAll = computed(() => new Map((byType.value.get('feat') ?? []).map(f => [f.id, featLacks(props.pc, props.s, f, level.value, a => scoreNow(a))])))
 const lacks = (f: Entry) => lacksAll.value.get(f.id) ?? featLacks(props.pc, props.s, f, level.value, a => scoreNow(a))
-const note = (f: Entry) => (lacks(f) ? ` (${lacks(f)})` : '')
+/** Every feat as a row of the chooser (the creator's list with the card beside it), by kind; what it still needs as
+ * its hint (said, never locked). */
+const items = computed<ChooserItem[]>(() => groups.value.flatMap(g => g.list.map(f => ({ id: f.id, label: f.name, group: g.label, hint: lacks(f) || undefined }))))
 const feat = ref('')
 const picked = computed(() => get(feat.value || undefined))
 const choice = ref<BonusChoice>({ picks: [] })
@@ -64,17 +64,14 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
           <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p v-if="asiOnly" class="small muted">This world's Ruleset allows the Ability Score Improvement only at level-up; here any feat can be added.</p>
-        <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pick(($event.target as HTMLSelectElement).value)">
-          <option value="">Pick one…</option>
-          <optgroup v-for="g in groups" :key="g.kind" :label="g.label">
-            <option v-for="f in g.list" :key="f.id" :value="f.id">{{ f.name }}{{ note(f) }}</option>
-          </optgroup>
-        </Dropdown>
+        <WzChooser :items="items" :picked="feat || null" :label="term('feat', pc, 'Plural')" intro="Click one on the left to see what it does; clicking picks it." @pick="pick">
+          <template #detail="{ item }">
+            <FeatCard v-if="get(item.id)" :e="get(item.id)!" title />
+          </template>
+        </WzChooser>
         <template v-if="picked">
           <!-- what it still needs: said, not enforced -->
           <p v-if="lacks(picked)" class="small warn-text">Doesn't fit yet: {{ lacks(picked) }}. It can be added anyway.</p>
-          <p class="small"><EntryLink :id="picked.id" /><template v-if="picked.fields.prerequisite"> · <i>{{ picked.fields.prerequisite }}</i></template>
-            <span class="muted" v-html="' ' + renderInline(stripSource(picked.fields.summary))" /></p>
           <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :s="s" :prof="profBonus(level)" :level="level"
                           :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" />
           <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>

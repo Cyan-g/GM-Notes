@@ -181,6 +181,8 @@ input.init { width: 4em; }
 .slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
 .slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
+/* three, five or six slots in rows of three (3 was 2+1); four stay 2+2 */
+.pips:has(> :nth-child(3):last-child, > :nth-child(5):last-child, > :nth-child(6):last-child) { grid-template-columns: repeat(3, 22px); gap: .3rem .1rem; }
 .pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: var(--r-xs); }
 .pip.on { background: var(--accent); }
 .pip:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
@@ -335,3 +337,6 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .pc-tile-stats { display: flex; gap: 1rem; font-size: var(--fs-ui); color: var(--muted); }
 .pc-tile-stats b { font-size: var(--fs-lead); color: var(--ink); font-variant-numeric: tabular-nums; }
 .pc-tile-tabs { display: flex; gap: .9rem; margin-top: .2rem; }
+.wb-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+/* a dialog's header actions (Equip, Cast, Open page…): one size, the × apart */
+.modal-head :is(button, a.button):not(:has(> .ai-close:only-child)) { font-size: var(--fs-small); padding: .25em .75em; min-height: 0; border-radius: var(--r-pill); }

@@ -95,7 +95,7 @@ function addCondition(ev: Event) {
       <div class="spell-form">
         <div class="sf-cell full">
           <span class="sf-label" :title="tiers ? 'Its presets count spells in tiers (1 to 5)' : undefined">{{ tiers ? 'Tier' : 'Level' }}</span>
-          <Dropdown :value="f.level ?? ''" :aria-label="tiers ? 'Spell tier' : 'Spell level'" @change="set('level', val($event) || undefined)">
+          <Dropdown class="sf-level" :value="f.level ?? ''" :aria-label="tiers ? 'Spell tier' : 'Spell level'" @change="set('level', val($event) || undefined)">
             <option value="">—</option>
             <option v-for="l in (tiers ? LEVELS.filter(x => ['1', '2', '3', '4', '5'].includes(x.id) || x.id === f.level) : LEVELS)" :key="l.id" :value="l.id">{{ tiers && l.id !== 'Cantrip' ? `Tier ${l.id}` : l.label }}</option>
           </Dropdown>

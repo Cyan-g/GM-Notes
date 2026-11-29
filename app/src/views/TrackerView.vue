@@ -162,6 +162,8 @@ const panelShort = computed(() => shortOf(panelC.value))
 const hasStats = (c: Combatant) => !!shortOf(c) || !!statsOf(get(c.entry))
 /** The Rules picker's first line: what the fight follows by itself, and why. */
 const autoRules = computed(() => ({ encounter: `${fight.value.name} (the encounter's)`, party: `${fight.value.name} (as the party)`, default: `${fight.value.name} (the default: the party mixes rules)`, pick: `${fight.value.name}` })[fightSource(t.value)])
+/** The same, short, for the picker (the reason is in its tooltip). */
+const autoShort = computed(() => `${fight.value.name} (auto)`)
 /** A card's name: its statblock beside the cards on a wide screen, in a pop-up on a narrow one. */
 function showStats(c: Combatant) {
   if (window.matchMedia('(min-width: 1200px)').matches && hasStats(c)) pinned.value = c.id
@@ -225,12 +227,13 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
-      <label v-if="presets.length > 1" class="small tr-rules" title="The rules this fight goes by: the stat blocks it shows, its morale and dying rules. Unpicked: the encounter's, else the one the party plays by, else the default">Rules
-        <Dropdown :value="t.rules ?? ''" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
-          <option value="">{{ t.rules ? 'as it follows by itself' : autoRules }}</option>
+      <span class="spacer" />
+      <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->
+      <label v-if="presets.length > 1" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
+        <Dropdown class="compact" :value="t.rules ?? ''" aria-label="Rules for this fight" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
+          <option value="">{{ t.rules ? 'Follow by itself' : autoShort }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
-      <span class="spacer" />
       <button v-if="t.combatants.length" :aria-pressed="compact" :class="{ on: compact }" title="One row per fighter, so the whole fight fits on the screen" @click="toggleCompact">Compact</button>
       <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>

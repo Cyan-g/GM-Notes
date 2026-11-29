@@ -132,7 +132,7 @@ function blur() { setTimeout(() => { editing.value = false; q.value = '' }, 150)
         <li v-for="(o, i) in options" :key="o.e?.id ?? o.kind" :class="{ sel: i === sel }" @mousedown.prevent="choose(i)" @mousemove="sel = i; moved = true">
           <template v-if="o.kind === 'pick'">
             <span class="icon"><EntryIcon :e="o.e!" /></span>{{ o.e!.name }}<span v-if="presetTag(o.e!)" class="muted small ep-preset"> · {{ presetTag(o.e!) }}</span>
-            <span class="muted small">{{ TYPES[o.e!.type].label }}</span>
+            <span class="muted small ep-type">{{ TYPES[o.e!.type].label }}</span>
           </template>
           <template v-else-if="o.kind === 'text'"><Ico n="plus" /> Add “{{ q.trim() }}” <span class="muted small">{{ freeText }}</span></template>
           <template v-else><Ico n="plus" /> Create {{ typeWord(createType!) }} “{{ q.trim() }}”</template>

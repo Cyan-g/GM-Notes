@@ -20,7 +20,7 @@ import {
 import { swapFrame } from '../skillFrames'
 import { inputValue as val } from '../dom'
 
-const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?: ActiveTrait[] }>()
+const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?: ActiveTrait[]; /** skills as chips (TraitChoicePicker) */ chips?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 /** The skill grid's numbers: the proficiency bonus, and where each skill comes from. */
@@ -80,11 +80,11 @@ const optionName = (x: ActiveTrait) => props.a.options.find(o => o.id === x.pare
         </Dropdown>
       </label>
     </div>
-    <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="s" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(a, p)" />
+    <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="s" :chips="chips" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(a, p)" />
     <!-- what a picked option asks for in turn, under it: Agonizing Blast's cantrip, Pact of the Tome's cantrips -->
     <div v-for="x in subs ?? []" :key="x.key" class="sp-sub" :class="{ 'sp-pending': choiceOpen(x) }">
       <div class="sp-sub-head small"><b>{{ optionName(x) }}</b> <span class="muted">· {{ subLabel(x) }}</span></div>
-      <TraitChoicePicker :a="x" :sheet="s" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(x, p)" />
+      <TraitChoicePicker :a="x" :sheet="s" :chips="chips" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(x, p)" />
     </div>
   </div>
 </template>

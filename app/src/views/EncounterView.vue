@@ -60,11 +60,12 @@ async function remove() {
       <span class="icon"><TypeIcon type="encounter" /></span>
       <input class="name-input" :value="e.name" aria-label="Name" @change="setName(($event.target as HTMLInputElement).value)" />
       <span class="muted small">changes save automatically</span>
+      <!-- Delete small and apart: Run is what this page is for -->
+      <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites' : 'Add to favourites'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
       <button class="export-btn" title="Earlier versions of this encounter" @click="showHistory = true"><AppIcon ui="history" /> History</button>
       <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
-      <button class="danger" @click="remove">Delete</button>
       <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run"><Ico n="play" /> Run</button>
     </header>
 

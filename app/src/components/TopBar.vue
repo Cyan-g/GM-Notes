@@ -14,6 +14,12 @@ import SessionButton from './SessionButton.vue'
 import SyncChip from './SyncChip.vue'
 /** The world's name: a menu with Home and the known worlds (desktop app). */
 const worldsOpen = ref(false)
+/** The fight going on (a turn taken), away from the tracker. */
+const fight = computed(() => {
+  const t = db().tracker
+  if (!t || t.turn < 0 || !t.combatants.length || route.current.name === 'tracker') return null
+  return { round: t.round || 1, who: t.combatants[t.turn]?.name ?? 'someone' }
+})
 const brandBox = ref<HTMLElement | null>(null)
 function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.value?.contains(ev.target as Node)) worldsOpen.value = false }
 onMounted(() => document.addEventListener('pointerdown', brandOutside))
@@ -124,6 +130,8 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     <div class="bar-tools">
       <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd>Ctrl K</kbd></button>
       <button class="new-btn" title="New entry" @click="newEntry()"><Ico n="plus" /></button>
+      <!-- a fight going on, seen from any other page: its round and whose turn, back to the tracker in a click -->
+      <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn. Back to the tracker`"><AppIcon ui="combat" /> R{{ fight.round }}<span class="fight-who"> · {{ fight.who }}</span></a>
       <span class="save-status" :class="{ err: !!state.error }">
         <template v-if="state.readOnly"><span :title="state.readOnly"><AppIcon ui="padlock" /> Not saving</span></template>
         <template v-else-if="state.error"><AppIcon ui="warning" /> Not saved <button class="link-btn" :title="state.error" @click="save()">Retry</button></template>

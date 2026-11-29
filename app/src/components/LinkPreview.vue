@@ -16,6 +16,8 @@ let current: HTMLAnchorElement | null = null
 function linkOf(t: EventTarget | null) {
   const a = (t as HTMLElement | null)?.closest?.('a[href^="#/e/"]') as HTMLAnchorElement | null
   if (!a || a.closest('.link-preview, .qs, .picker-list, .topbar, .menu-panel, .crumbs')) return null
+  // no preview of the page that's open (its Edit button, a link to itself): it would cover what it describes
+  if (a.classList.contains('button') || a.getAttribute('href')?.split('/').slice(0, 3).join('/') === location.hash.split('/').slice(0, 3).join('/')) return null
   return a
 }
 function over(ev: MouseEvent) {

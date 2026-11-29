@@ -51,7 +51,7 @@ const { shown, addable, open, close } = useParts(PARTS, k => !isEmpty(f.value[k]
         <AttitudePicker type="npc" :model-value="f.attitude" @update:model-value="v => set('attitude', v)" />
       </div>
       <label class="sf-field npc-status"><span class="sf-label">Status</span>
-        <SuggestInput :value="f.status ?? ''" :options="statuses" placeholder="Alive" title="Pick one or type your own" @change="set('status', val($event).trim())" />
+        <SuggestInput :value="f.status ?? ''" :options="statuses" placeholder="empty: alive" title="Pick one (dead, missing…) or type your own; empty means alive" @change="set('status', val($event).trim())" />
       </label>
       <label v-if="!living" class="sf-field"><span class="sf-label">Since</span>
         <DateInput :model-value="f.statusSince" @update:model-value="v => set('statusSince', v)" />

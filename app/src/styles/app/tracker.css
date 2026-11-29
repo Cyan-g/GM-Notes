@@ -392,3 +392,11 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .down-row.current { border-color: var(--accent); color: var(--ink); }
 /* removing a fighter: a little away from ⇄ (switch side), so one isn't hit for the other */
 .cc-remove { margin-left: .35rem; }
+/* a condition chip's rounds and "on Bless": text when set, a field only while typed, a small button on hover otherwise */
+.cond-rds { border: none; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; border-radius: var(--r-pill); padding: 0 .45em; min-height: 0; font-size: var(--fs-tiny); font-weight: 600; margin-left: .2rem; }
+.cond-more { opacity: 0; min-height: 0; padding: 0 .2em; margin-left: .15rem; font-size: var(--fs-tiny); color: inherit; transition: opacity .15s; }
+.cond-chip:is(:hover, :focus-within) .cond-more { opacity: .75; }
+button.cond-on { margin-left: .25rem; padding: 0; font-style: italic; color: var(--muted); min-height: 0; }
+/* an encounter's HP and AC from the statblock read as values (in the ink), typed ones in bold: not faint placeholders */
+.enc-creatures input.short::placeholder { color: var(--ink-2); opacity: 1; }
+.enc-creatures input.short.overridden { font-weight: 700; }

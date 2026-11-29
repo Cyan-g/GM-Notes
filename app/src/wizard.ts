@@ -292,7 +292,7 @@ export function loadSrdGear(): Promise<void> {
 /** The SRD item a kit line names ("Arrows" finds "Arrow"), if the app has one. */
 export const srdItemNamed = (name: string) => srdGear.value?.get(norm(name)) ?? srdGear.value?.get(norm(name).replace(/s$/, ''))
 /** A kit line for a pick the player makes ("Musical Instrument (one you chose)"), when the pick wasn't made. */
-export const UNCHOSEN = /one you chose|of your choice|chosen above/i
+export const UNCHOSEN = /one you chose|of your choice|chosen above|picked on the Proficiencies step/i
 /**
  * Where a kit line's item comes from: the world's item, the SRD's (added to the world when the character is made), a
  * new item with just its name, or nowhere (a pick the player didn't make).
@@ -337,7 +337,10 @@ export function backgroundKit(d: Draft): Kit | undefined {
       const pick = d.kitPicks?.[i], e = pick && l.among.includes(pick) ? get(pick) : undefined
       return e ? { name: e.name, item: e.id, amount: l.amount } : { name: l.name || `one of ${l.among.map(id => get(id)?.name ?? id).join(', ')}`, amount: l.amount, among: l.among }
     }
-    return { name: (!l.item && tool && /chosen above|of your choice/i.test(l.name ?? '') ? tool : (l.item ? get(l.item)?.name : l.name)) ?? l.name ?? '?', amount: l.amount }
+    const chosen = !l.item && /chosen above|of your choice/i.test(l.name ?? '')
+    // not picked yet: says where it's picked, not the book's "(the one chosen above)"
+    const open = chosen && !tool ? `${(l.name ?? '').replace(/\s*\((the one )?chosen above\)|\s*of your choice/i, '')} (picked on the Proficiencies step)` : undefined
+    return { name: (chosen && tool ? tool : open ?? (l.item ? get(l.item)?.name : l.name)) ?? l.name ?? '?', amount: l.amount }
   }), money: eq.money ?? 0 }
 }
 export const backgroundGold = (d: Draft): Copper | undefined => get(d.background)?.fields.equipment?.instead

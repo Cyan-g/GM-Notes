@@ -72,12 +72,11 @@ function sortOf(e: Entry): Sort {
   return 'utility'
 }
 const sortFilter = ref<Sort | ''>('')
-const SCHOOL: Record<string, string> = { Abjuration: 'Abj', Conjuration: 'Conj', Divination: 'Div', Enchantment: 'Ench', Evocation: 'Evoc', Illusion: 'Illus', Necromancy: 'Necro', Transmutation: 'Trans' }
 /** The tile's facts: school, its dice or save, casting time when not an action, C and R. */
 function facts(e: Entry): string[] {
   const out: string[] = []
   const school = String(e.fields.school ?? '')
-  if (school) out.push(SCHOOL[school] ?? school.slice(0, 5))
+  if (school) out.push(school)
   const dmg = rollsOf(e).find(r => r.kind === 'damage'), heal = rollsOf(e).find(r => r.kind !== 'damage')
   const save = saveText(e)
   if (save) out.push(save)
@@ -88,8 +87,8 @@ function facts(e: Entry): string[] {
   if (/reaction/.test(cast)) out.push('reaction')
   else if (/bonus/.test(cast)) out.push('bonus')
   else if (/minute|hour/.test(cast)) out.push(cast.split(',')[0])
-  if (e.fields.concentration) out.push('C')
-  if (e.fields.ritual) out.push('R')
+  if (e.fields.concentration) out.push('concentration')
+  if (e.fields.ritual) out.push('ritual')
   return out
 }
 const tiles = computed(() => {

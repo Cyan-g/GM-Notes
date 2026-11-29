@@ -93,12 +93,15 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
 <template>
   <!-- the two choices side by side: where the scores come from, and where the bonus comes from -->
   <div class="wz-score-src">
+    <!-- one way only (the Ruleset leaves one): said as a fact, not a one-button choice -->
     <span class="wz-src-label">Scores</span>
-    <div class="seg">
+    <b v-if="methods.length === 1" class="wz-src-only">{{ METHOD[methods[0]] }}</b>
+    <div v-else class="seg">
     <button v-for="m in methods" :key="m" type="button" :class="{ on: d.method === m }" @click="setMethod(m)">{{ METHOD[m] }}</button>
     </div>
     <span class="wz-src-label">Bonus</span>
-    <div class="seg">
+    <b v-if="sources.length === 1" class="wz-src-only">{{ LABEL[sources[0]] ?? sources[0] }}</b>
+    <div v-else class="seg">
       <button v-for="x in sources" :key="x" type="button" :class="{ on: d.bonusFrom === x }" :disabled="x === 'subrace' && !hasSubrace && d.bonusFrom !== 'subrace'" :title="x === 'subrace' && !hasSubrace ? 'Only with a subrace' : undefined" @click="setBonusFrom(x)">{{ LABEL[x] }}</button>
     </div>
   </div>

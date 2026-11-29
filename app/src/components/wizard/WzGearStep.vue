@@ -22,7 +22,7 @@ const linesFrom = (from: ReturnType<typeof kitLineSource>) => taken.value.items.
 const fromSrd = computed(() => linesFrom('srd'))
 const asNew = computed(() => linesFrom('new'))
 const unchosen = computed(() => linesFrom('none'))
-const MARK: Record<string, string> = { srd: 'SRD', new: 'new', none: 'not picked' }
+const MARK: Record<string, string> = { srd: 'SRD', new: 'new', none: 'to pick' }
 const SOURCE: Record<string, string> = { srd: 'Added to this world from the SRD when the character is made', new: 'Made as a new item with just its name', none: 'Nothing picked for it yet: left out' }
 const bgKit = computed(() => backgroundKit(d.value))
 const bgGold = computed(() => backgroundGold(d.value))

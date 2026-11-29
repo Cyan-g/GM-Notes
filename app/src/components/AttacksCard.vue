@@ -5,7 +5,7 @@ import AppIcon from './AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { byType, get, listOptions } from '../store'
-import { ammoFor, armorItemOptions } from '../items'
+import { ammoFor, armorItemOptions, grantedSpells } from '../items'
 import { castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
 import { attacks } from '../attacks'
 import { sheetOrBlank } from '../sheetData'
@@ -49,9 +49,12 @@ const rollMode = computed(() => (['adv', 'dis'] as const).flatMap(mode => {
 const cantrips = computed(() => {
   const book = s.value.spellbook, ids = new Set([...(book?.known ?? []), ...(book?.prepared ?? []), ...(book?.always ?? [])])
   const own = [...ids].map(id => ({ id, ability: undefined as Ability | undefined }))
-  const innate = speciesSpells(props.pc, s.value).filter(x => x.spell.how === 'atWill').map(x => ({ id: x.spell.spell, ability: x.spell.ability as Ability | undefined }))
+  // a cantrip a species or feature gives, however it's marked (at will, always prepared: the Air Genasi's Shocking
+  // Grasp), not one it only puts on a list or in the book; and an item's, used without charges
+  const innate = speciesSpells(props.pc, s.value).filter(x => !['list', 'book', 'known'].includes(x.spell.how)).map(x => ({ id: x.spell.spell, ability: x.spell.ability as Ability | undefined }))
+  const fromItems = grantedSpells(s.value).filter(g => g.spell.how === 'atWill' || g.spell.how === 'prepared').map(g => ({ id: g.spell.spell, ability: undefined as Ability | undefined }))
   const seen = new Set<string>()
-  return [...own, ...innate].flatMap(({ id, ability }) => {
+  return [...own, ...innate, ...fromItems].flatMap(({ id, ability }) => {
     const e = get(id)
     if (!e || e.type !== 'spell' || e.fields.level !== 'Cantrip' || seen.has(id) || !rollsOf(e).some(r => r.kind === 'damage')) return []
     if (!['Attack', 'Saving throw'].includes(String(e.fields.spellType ?? ''))) return []

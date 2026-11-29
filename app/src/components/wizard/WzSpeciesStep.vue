@@ -2,12 +2,13 @@
 // The wizard's species step: the species as a list (size, speed and subraces beside each), and beside it the one
 // looked at: for the picked one, first what its traits ask the player to choose (a skill, the size), then its
 // description and traits. A species with subraces gets a Subrace step after this one (WzSubraceStep).
+import { term } from '../../rules'
+import { draftRules } from '../../wizard'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { mainRace, species, subracesOf, wizard } from '../../wizard'
 import { speciesSizes } from '../../species'
-import { traitsOf } from '../../model/traits'
 import { get } from '../../store'
 import { useDraft } from '../../composables/useDraft'
 import { inputValue as val } from '../../dom'
@@ -31,7 +32,7 @@ const isMine = (id: string) => id === main.value?.id
 </script>
 
 <template>
-  <WzChooser :items="items" :picked="main?.id" label="Species" :need="!main" intro="Click a species on the left to see its size, speed, senses and traits. Clicking takes it." @pick="pick">
+  <WzChooser :items="items" :picked="main?.id" :label="term('species', draftRules(), 'Plural')" :need="!main" :intro="`Click ${term('species', draftRules(), 'lower') === 'species' ? 'a species' : `an ${term('species', draftRules(), 'lower')}`.replace(/^an ([^aeiou])/, 'a $1')} on the left to see its size, speed, senses and traits. Clicking takes it.`" @pick="pick">
     <template #detail="{ item }">
       <template v-if="isMine(item.id)">
         <p v-if="subracesOf(main?.id).length" class="small muted">{{ main?.name }} has subraces: the next step picks one.</p>

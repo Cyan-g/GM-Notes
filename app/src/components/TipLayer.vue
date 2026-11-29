@@ -31,12 +31,13 @@ async function show(el: HTMLElement) {
   } else if (pos.value.top + h > window.innerHeight - 8) pos.value = { ...pos.value, top: Math.max(8, r.top - h - 6) }
 }
 function hide() {
+  if (current?.getAttribute('aria-describedby') === 'tip-layer') current.removeAttribute('aria-describedby')
   current = null; text.value = ''
   try { if (box.value?.matches(':popover-open')) box.value.hidePopover() } catch { /* gone */ }
 }
 function over(ev: Event) {
   const el = (ev.target as HTMLElement | null)?.closest?.('[data-tip]') as HTMLElement | null
-  if (el && el !== current) void show(el)
+  if (el && el !== current) { void show(el); if (!el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', 'tip-layer') }
   else if (!el && current) hide()
 }
 onMounted(() => {
@@ -54,5 +55,5 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="box" popover="manual" class="tip-layer" role="tooltip" :style="{ left: pos.left + 'px', top: pos.top + 'px' }">{{ text }}</div>
+  <div id="tip-layer" ref="box" popover="manual" class="tip-layer" role="tooltip" :style="{ left: pos.left + 'px', top: pos.top + 'px' }">{{ text }}</div>
 </template>

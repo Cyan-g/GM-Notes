@@ -77,7 +77,7 @@ const newEncounter = () => newEntry('encounter', { session: props.e.id, ...(prop
       <template v-if="e.fields.playedOn"><dt>Played on</dt><dd>{{ e.fields.playedOn }}</dd></template>
       <template v-if="players.length"><dt>Present</dt><dd><span class="chips"><EntryLink v-for="id in players" :key="id" :id="id" class="chip" /></span></dd></template>
     </dl>
-    <p v-if="!date && !e.fields.playedOn && !players.length" class="muted small">No in-world date yet: ✎ Edit to set one.</p>
+    <p v-if="!date && !e.fields.playedOn && !players.length" class="muted small">No in-world date yet: <Ico n="edit" /> Edit to set one.</p>
     <div v-if="!inBook && pager && (pager.prev || pager.next)" class="pager session-pager">
       <EntryLink v-if="pager.prev" :id="pager.prev.id" :label="'← ' + pager.prev.name" />
       <span v-else />
@@ -88,7 +88,7 @@ const newEncounter = () => newEntry('encounter', { session: props.e.id, ...(prop
   <!-- encounters are the DM's: not in player mode -->
   <div v-if="!playerMode && (encounters.length || !state.readOnly)" class="card">
     <h3>Encounters <span v-if="encounters.length" class="muted small">{{ encounters.length }}</span>
-      <button v-if="!state.readOnly" class="link-btn small push-right" title="A new encounter for this session" @click="newEncounter">＋ Encounter</button></h3>
+      <button v-if="!state.readOnly" class="link-btn small push-right" title="A new encounter for this session" @click="newEncounter"><Ico n="plus" /> Encounter</button></h3>
     <ul v-if="encounters.length" class="plain"><li v-for="x in encounters" :key="x.id"><EntryLink :id="x.id" icon /></li></ul>
     <p v-else class="muted small">None yet.</p>
   </div>

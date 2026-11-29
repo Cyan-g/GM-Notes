@@ -46,7 +46,7 @@ const statOf = (l: EncounterLine, k: 'hp' | 'ac') => lineInfo({ ...l, [k]: undef
         </td>
         <td class="num"><input type="number" class="short" :class="{ overridden: l.hp != null }" :value="l.hp ?? ''" :placeholder="String(statOf(l, 'hp') ?? '')" :title="l.hp != null ? `Typed; the statblock says ${statOf(l, 'hp') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { hp: num(($event.target as HTMLInputElement).value) })" /></td>
         <td class="num"><input type="number" class="short" :class="{ overridden: l.ac != null }" :value="l.ac ?? ''" :placeholder="String(statOf(l, 'ac') ?? '')" :title="l.ac != null ? `Typed; the statblock says ${statOf(l, 'ac') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { ac: num(($event.target as HTMLInputElement).value) })" /></td>
-        <td><button type="button" class="x" title="Remove" @click="remove(i)">×</button></td>
+        <td><button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
       <tr>
         <td colspan="5"><div class="add-row">

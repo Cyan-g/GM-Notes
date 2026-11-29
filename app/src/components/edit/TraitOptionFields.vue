@@ -2,13 +2,15 @@
 // The parts a species trait and each option of its choice share: name, text, effects (as on gear), the proficiencies
 // and languages it grants, and the spells it gives. Only the parts in use show, each as a TraitSection; the others are
 // chips in the Add row at the bottom, which the feature's own parts (TraitsInput: choice, uses…) join through slots.
+import { ask } from '../../ask'
+import { newPartId } from '../../model/traits'
+import { classOptions } from '../../classRules'
 import TextWithTables from './TextWithTables.vue'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitGrant, TraitOption, TraitSpell } from '../../model/types'
 import { GRANT_KINDS, HOW_SPECIES, grantLabel, grantOptions } from '../../species'
 import { ABILITY_NAME } from '../../model/dnd'
-import { listOptions } from '../../store'
 import EffectsInput from './EffectsInput.vue'
 import TraitSection from './TraitSection.vue'
 import { describeEffects } from '../../effects'
@@ -40,7 +42,7 @@ function setNeeds(p: Partial<NonNullable<TraitOption['needs']>>) {
 }
 const put = (patch: Partial<TraitOption>) => {
   const next: TraitOption = { ...model.value, ...patch }
-  for (const k of ['text', 'effects', 'grants', 'spells', 'needs', 'repeatable'] as const) {
+  for (const k of ['text', 'effects', 'grants', 'spells', 'needs', 'repeatable', 'roll'] as const) {
     const v = next[k]
     if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete next[k]
   }
@@ -54,7 +56,7 @@ function setGrant(i: number, patch: Partial<TraitGrant>) {
   if (patch.kind) l[i].id = grantOptions(patch.kind)[0]?.id ?? ''
   put({ grants: l })
 }
-const addGrant = () => put({ grants: [...grants.value, { kind: 'skill', id: grantOptions('skill')[0].id }] })
+const addGrant = () => put({ grants: [...grants.value, { kind: 'skill', id: grantOptions('skill')[0].id, key: newPartId('g', grants.value.map(g => g.key)) }] })
 const removeGrant = (i: number) => put({ grants: grants.value.filter((_, k) => k !== i) })
 function setSpell(i: number, patch: Partial<TraitSpell>) {
   const l = spells.value.map(x => ({ ...x }))
@@ -65,7 +67,7 @@ function setSpell(i: number, patch: Partial<TraitSpell>) {
   if (!l[i].swap) delete l[i].swap
   put({ spells: l })
 }
-const addSpell = (spell: string) => put({ spells: [...spells.value, { spell, how: 'long' }] })
+const addSpell = (spell: string) => put({ spells: [...spells.value, { id: newPartId('s', spells.value.map(x => x.id)), spell, how: 'long' }] })
 const removeSpell = (i: number) => put({ spells: spells.value.filter((_, k) => k !== i) })
 
 // ---- the parts in use, and the Add row ----
@@ -76,8 +78,8 @@ const showSpells = computed(() => spells.value.length > 0 || spellsOpen.value)
 const effectsSummary = computed(() => describeEffects(model.value.effects ?? []).join(', '))
 const grantsSummary = computed(() => grants.value.map(grantLabel).join(', '))
 const spellsSummary = computed(() => spells.value.map(x => get(x.spell)?.name ?? '?').join(', '))
-function drop(part: 'effects' | 'grants' | 'spells', label: string) {
-  if ((model.value[part]?.length ?? 0) && !confirm(`Take the ${label} off “${model.value.name || 'this'}”?`)) return
+async function drop(part: 'effects' | 'grants' | 'spells', label: string) {
+  if ((model.value[part]?.length ?? 0) && !(await ask({ title: `Take the ${label} off “${model.value.name || 'this'}”?`, yes: 'Take them off', danger: true }))) return
   if (part === 'spells') spellsOpen.value = false
   put({ [part]: undefined })
 }
@@ -87,7 +89,8 @@ function drop(part: 'effects' | 'grants' | 'spells', label: string) {
   <div class="trait-fields">
     <label v-if="!noName" class="trait-name"><span>Name</span><input :value="model.name" placeholder="e.g. Dwarven Resilience" @input="put({ name: val($event) })" /></label>
     <div v-if="siblings" class="trait-needs small">
-      <label class="check-chip" title="It can be picked more than once (Agonizing Blast: a different cantrip each time)"><input type="checkbox" :checked="!!model.repeatable" @change="put({ repeatable: ($event.target as HTMLInputElement).checked || undefined })" /> can be taken again</label>
+      <label title="A table's row: the roll it's on (a Shadowdark talent: 3–6)">roll <input class="effect-value" :value="model.roll ?? ''" placeholder="—" @change="put({ roll: val($event).trim() || undefined })" /></label>
+      <label class="check-chip" title="It can be picked more than once (Agonizing Blast: a different cantrip each time)"><input type="checkbox" role="switch" :checked="!!model.repeatable" @change="put({ repeatable: ($event.target as HTMLInputElement).checked || undefined })" /> can be taken again</label>
       <span class="trait-label">Needs</span>
       <label>{{ levelWord ?? 'level' }} <input type="number" min="1" max="20" class="effect-value" :value="model.needs?.level ?? ''" placeholder="—" @change="setNeeds({ level: Number(val($event)) || undefined })" /></label>
       <label>and <Dropdown :value="model.needs?.option ?? ''" @change="setNeeds({ option: val($event) || undefined })">
@@ -110,9 +113,9 @@ function drop(part: 'effects' | 'grants' | 'spells', label: string) {
             <option v-if="!grantOptions(g.kind).some(o => o.id === g.id)" :value="g.id">{{ g.id }}</option>
             <option v-for="o in grantOptions(g.kind)" :key="o.id" :value="o.id">{{ o.label }}</option>
           </Dropdown>
-          <button type="button" class="link-btn" title="Remove" @click="removeGrant(i)">×</button>
+          <button type="button" class="link-btn" title="Remove" @click="removeGrant(i)"><Ico n="close" /></button>
         </div>
-        <button type="button" class="chip-btn" @click="addGrant">+ Another</button>
+        <button type="button" class="chip-btn" @click="addGrant"><Ico n="plus" /> Another</button>
       </div>
     </TraitSection>
     <TraitSection v-if="showSpells" title="Spells" :summary="spellsSummary" @remove="drop('spells', 'spells')">
@@ -131,10 +134,10 @@ function drop(part: 'effects' | 'grants' | 'spells', label: string) {
             <option v-for="(label, id) in ABILITY_NAME" :key="id" :value="id">{{ label }}</option>
           </Dropdown></label>
           <label class="small" title="Only from a later level than the feature's own; empty: with the feature">from level <input type="number" min="1" max="20" class="effect-value" :value="x.from ?? ''" :placeholder="`${traitLevel ?? 1}`" @change="setSpell(i, { from: Number(val($event)) || undefined })" /></label>
-          <label class="check-chip small" title="The player may swap it for another spell of its level from a class's list (High Elf: a Wizard cantrip)"><input type="checkbox" :checked="!!x.swap" @change="setSpell(i, { swap: ($event.target as HTMLInputElement).checked ? {} : undefined })" /> swappable</label>
+          <label class="check-chip small" title="The player may swap it for another spell of its level from a class's list (High Elf: a Wizard cantrip)"><input type="checkbox" role="switch" :checked="!!x.swap" @change="setSpell(i, { swap: ($event.target as HTMLInputElement).checked ? {} : undefined })" /> swappable</label>
           <Dropdown v-if="x.swap" :value="x.swap.classes?.[0] ?? ''" aria-label="For a spell of which list" @change="setSpell(i, { swap: val($event) ? { classes: [val($event)] } : {} })">
             <option value="">any list</option>
-            <option v-for="o in listOptions('class')" :key="o.id" :value="o.id">{{ o.label }} list</option>
+            <option v-for="o in classOptions" :key="o.id" :value="o.id">{{ o.label }} list</option>
           </Dropdown>
         </div>
         <EntryPicker v-if="!byLevel" add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="Add a spell…" @pick="addSpell" />
@@ -147,11 +150,11 @@ function drop(part: 'effects' | 'grants' | 'spells', label: string) {
 
     <div class="fadd">
       <span class="fadd-label">Add</span>
-      <button v-if="!model.effects?.length" type="button" class="chip-btn" title="Changes a number or gives a sense, resistance, advantage… (as gear does)" @click="put({ effects: [{ on: 'ac', value: 1 }] })">+ Effect</button>
-      <button v-if="!grants.length" type="button" class="chip-btn" title="A skill, tool, weapon, armor or language it gives" @click="addGrant">+ Proficiency or language</button>
-      <button v-if="!showSpells" type="button" class="chip-btn" title="Spells it gives: at will, once per rest, always prepared…" @click="spellsOpen = true">+ Spells</button>
+      <button v-if="!model.effects?.length" type="button" class="chip-btn" title="Changes a number or gives a sense, resistance, advantage… (as gear does)" @click="put({ effects: [{ on: 'ac', value: 1 }] })"><Ico n="plus" /> Effect</button>
+      <button v-if="!grants.length" type="button" class="chip-btn" title="A skill, tool, weapon, armor or language it gives" @click="addGrant"><Ico n="plus" /> Proficiency or language</button>
+      <button v-if="!showSpells" type="button" class="chip-btn" title="Spells it gives: at will, once per rest, always prepared…" @click="spellsOpen = true"><Ico n="plus" /> Spells</button>
       <slot name="add" />
-      <button type="button" class="chip-btn" title="A table in the text, edited as a grid (a d6 table, levels and values)" @click="textBox?.addTable()">+ Table</button>
+      <button type="button" class="chip-btn" title="A table in the text, edited as a grid (a d6 table, levels and values)" @click="textBox?.addTable()"><Ico n="plus" /> Table</button>
     </div>
   </div>
 </template>

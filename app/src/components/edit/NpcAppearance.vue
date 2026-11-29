@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // An NPC's looks: race, gender and age always; hair, eyes, skin and clothing once added. What the world already
 // says (black hair, golden eyes) is offered while typing. An age can be a word or worked out from a birth date.
+import { term } from '../../rules'
 import SuggestInput from '../SuggestInput.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
@@ -32,7 +33,7 @@ const age = computed(() => ageOf(props.entry))
 
 <template>
   <div class="form-grid npc-looks">
-    <label for="f-race">Race</label>
+    <label for="f-race">{{ term('species', entry.type === 'pc' ? entry : undefined) }}</label>
     <div><FieldInput id="f-race" :def="raceDef" :entry="entry" /></div>
 
     <label for="f-gender">Gender</label>
@@ -46,7 +47,7 @@ const age = computed(() => ageOf(props.entry))
         <DateInput :model-value="f.born" @update:model-value="v => { set('born', v); if (!v) bornOpen = false }" />
       </div>
       <small v-if="age" class="muted">{{ age.atDeath ? `Died at ${age.years}` : `${age.years} years old` }} (born {{ formatDate(f.born) }})</small>
-      <button v-else-if="!showBorn" type="button" class="link-btn small" title="Give a birth date instead, and the age follows the world's date" @click="bornOpen = true">＋ birth date</button>
+      <button v-else-if="!showBorn" type="button" class="link-btn small" title="Give a birth date instead, and the age follows the world's date" @click="bornOpen = true"><Ico n="plus" /> birth date</button>
     </div>
 
     <PartRow v-for="k in shownLooks" :key="k" :label="label(k)" :label-for="`f-${k}`" @remove="close(k)">

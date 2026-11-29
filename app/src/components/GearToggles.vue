@@ -1,28 +1,34 @@
 <script setup lang="ts">
-// The Equip and Attune buttons for one inventory line. Turning one on is refused (the button greyed out, the
-// reason on hover) when the character doesn't meet the item's requirements (requirements.ts); off always works.
+// The Equip and Attune buttons for one inventory line. When the character doesn't meet the item's requirements
+// (requirements.ts) the button says why (marked, the reason on hover) and asks before turning it on anyway: the rules
+// guide, they don't stop the table. Off always works.
+import { ask } from '../ask'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
-import { state } from '../store'
 import { blockedFor, canAttune, canEquip } from '../sheet'
 import { editSheet, sheetOf } from '../sheetData'
 import { setInUse } from '../gear'
+import { noteUndo } from '../undoNote'
 
 const props = defineProps<{ pc: Entry; i: number }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 const l = computed(() => sheetOf(props.pc)?.inventory[props.i])
 const blocked = (key: 'equipped' | 'attuned') => (l.value && !l.value[key] ? blockedFor(props.pc, l.value, key) : undefined)
-function toggle(key: 'equipped' | 'attuned') {
-  if (ro.value || !l.value || blocked(key)) return
-  editSheet(props.pc, x => { setInUse(x, props.i, key, !x.inventory[props.i][key]) })
+async function toggle(key: 'equipped' | 'attuned') {
+  if (ro.value || !l.value) return
+  const why = blocked(key)
+  if (why && !(await ask({ title: `${key === 'attuned' ? 'Attune' : 'Equip'} anyway?`, text: `${why}.`, yes: key === 'attuned' ? 'Attune anyway' : 'Equip anyway' }))) return
+  let said = ''
+  editSheet(props.pc, x => { said = setInUse(x, props.i, key, !x.inventory[props.i][key]) })
+  if (said) noteUndo(said)
 }
 </script>
 
 <template>
   <template v-if="l">
-    <button v-if="canEquip(l)" class="chip-toggle" :class="{ on: l.equipped, tip: blocked('equipped') }" :data-tip="blocked('equipped')" :disabled="ro || !!blocked('equipped')" @click="toggle('equipped')">{{ l.equipped ? 'Equipped' : 'Equip' }}</button>
-    <button v-if="canAttune(l)" class="chip-toggle" :class="{ on: l.attuned, tip: blocked('attuned') }" :data-tip="blocked('attuned')" :disabled="ro || !!blocked('attuned')" @click="toggle('attuned')">{{ l.attuned ? 'Attuned' : 'Attune' }}</button>
+    <button v-if="canEquip(l, pc)" class="chip-toggle" :class="{ on: l.equipped, tip: blocked('equipped'), unmet: blocked('equipped') }" :data-tip="blocked('equipped')" :disabled="ro" @click="toggle('equipped')">{{ l.equipped ? 'Equipped' : 'Equip' }}</button>
+    <button v-if="canAttune(l, pc)" class="chip-toggle" :class="{ on: l.attuned, tip: blocked('attuned'), unmet: blocked('attuned') }" :data-tip="blocked('attuned')" :disabled="ro" @click="toggle('attuned')">{{ l.attuned ? 'Attuned' : 'Attune' }}</button>
   </template>
 </template>

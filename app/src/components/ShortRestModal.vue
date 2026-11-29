@@ -1,19 +1,28 @@
 <script setup lang="ts">
-// After a short rest (taken when this opens), or a long one that heals no hit points by itself (the Ruleset's slow
-// natural healing): what came back, and the Hit Dice to spend. The player rolls; they type
-// how many dice and what the dice showed, and the sheet adds the CON modifier per die, heals and counts the dice.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+// After a rest (taken when this opens): what came back; the Hit Dice to spend after a short rest, or a long one that
+// heals no hit points by itself (the Ruleset's slow natural healing) - the player rolls, types how many dice and what
+// they showed, and the sheet adds the CON modifier per die, heals and counts the dice; the features used during this
+// rest (Song of Rest, Arcane Recovery) with their uses to spend; and, where the preset tracks them, a ration to eat on
+// a long rest.
+import { computed, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { CharacterSheet, Entry } from '../model/types'
+import type { RegainRoll } from '../items'
 import { hitDiceOf, maxHpOf, score } from '../sheet'
 import { editSheet } from '../sheetData'
 import { hpChanged } from '../conditions'
 import { mod, signed } from '../model/dnd'
 import ArcaneRecovery from './ArcaneRecovery.vue'
-import { restLengths } from '../rules'
+import { longRestHeals, oneRest, restLengths, restWord, rule } from '../rules'
+import { restFeatures, spendUse, usesLeft, usesMax } from '../species'
+import { renderInline } from '../markdown'
+import { get } from '../store'
 
-const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long' }>()
-const title = computed(() => `${props.kind === 'long' ? 'Long' : 'Short'} rest (${props.kind === 'long' ? restLengths().long : restLengths().short})`)
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave back, in words. */ summary: string; kind?: 'short' | 'long'
+  /** Item charges the rest gives back by a roll (a wand's 1d6 + 1 at dawn): the player rolls and types it. */ rolls?: RegainRoll[] }>()
+const title = computed(() => `${oneRest(props.pc) ? 'Rest' : props.kind === 'long' ? 'Long rest' : 'Short rest'} (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
+const emit = defineEmits<{ close: []; charges: [r: RegainRoll, n: number] }>()
+const typed = (ev: Event) => Number((ev.target as HTMLInputElement).value) || 0
 const con = computed(() => mod(score(props.s, 'con')))
 const pools = computed(() => hitDiceOf(props.pc, props.s).map(p => ({ ...p, left: p.total - p.spent })))
 const max = computed(() => maxHpOf(props.s))
@@ -38,21 +47,71 @@ function spend(die: string) {
   count.value = { ...count.value, [die]: 0 }
   rolled.value = { ...rolled.value, [die]: undefined }
 }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
+/** Hit Dice: after a short rest, or a long one that heals nothing by itself. */
+const hitDice = computed(() => !oneRest(props.pc) && (props.kind !== 'long' || !longRestHeals(props.pc)))
+// ---- the features used during this rest: their text, and their uses to spend ----
+const features = computed(() => restFeatures(props.pc, props.s, props.kind ?? 'short'))
+const left = (a: (typeof features.value)[number]) => usesLeft(props.pc, props.s, a, score)
+const most = (a: (typeof features.value)[number]) => usesMax(props.pc, a, props.s, score)
+const used = ref<string[]>([])
+function useIt(a: (typeof features.value)[number]) {
+  if (!a.trait.uses || left(a) <= 0) return
+  editSheet(props.pc, x => spendUse(x, props.pc, a, 1, score))
+  used.value.push(a.trait.name)
+}
+// ---- a ration (the preset's "Rations on a long rest") ----
+const rations = computed(() => props.kind === 'long' && rule('rations', props.pc) === 'on')
+const RATION = /\bration/i
+const rationLeft = computed(() => props.s.inventory.filter(l => RATION.test(get(l.item)?.name ?? l.name ?? '')).reduce((n, l) => n + (l.qty || 0), 0))
+const ate = ref(false)
+function eat() {
+  editSheet(props.pc, x => {
+    const i = x.inventory.findIndex(l => RATION.test(get(l.item)?.name ?? l.name ?? '') && (l.qty || 0) > 0)
+    if (i < 0) return
+    x.inventory[i].qty -= 1
+    if (x.inventory[i].qty <= 0) x.inventory.splice(i, 1)
+  })
+  ate.value = true
+}
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => Object.values(rolled.value).some(v => v != null), ask: 'Close it? The Hit Dice rolls typed here aren\u2019t spent.' })
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal short-rest" role="dialog" :aria-label="title">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal short-rest" role="dialog" :aria-label="title">
         <header class="modal-head">
           <h2>{{ title }}</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p class="small">{{ summary }}</p>
+        <p v-if="kind === 'long' && !longRestHeals(pc)" class="small muted">This world's rules: a long rest heals no hit points by itself; spend Hit Dice below.</p>
+        <!-- a ration for the long rest -->
+        <p v-if="rations" class="small sr-ration" :class="{ warn: !rationLeft && !ate }">
+          <template v-if="ate">Ate a ration: {{ rationLeft }} left.</template>
+          <template v-else-if="rationLeft">A {{ restWord('long', pc) }} takes a ration: {{ rationLeft }} carried. <button type="button" class="chip-btn primary" @click="eat">Eat one</button></template>
+          <template v-else>A {{ restWord('long', pc) }} takes a ration, and none is carried.</template>
+        </p>
+        <!-- the features used during this rest: what they say, and their uses -->
+        <template v-if="features.length">
+          <h3>Used during the rest</h3>
+          <div v-for="a in features" :key="a.key" class="sr-feature">
+            <b>{{ a.trait.name }}</b> <span class="muted small">{{ a.race.name }}</span>
+            <template v-if="a.trait.uses"> <span class="small" :class="{ muted: !left(a) }">{{ left(a) }} / {{ most(a) }}</span>
+              <button type="button" class="chip-btn" :disabled="left(a) <= 0" :title="left(a) > 0 ? 'Spend a use' : 'No use left'" @click="useIt(a)">Use</button></template>
+            <p v-if="a.trait.text" class="small muted sr-text" v-html="renderInline(String(a.trait.text).split(/\n\n/)[0])" />
+          </div>
+          <p v-if="used.length" class="small">Used: {{ used.join(' · ') }}</p>
+        </template>
+        <!-- item charges that come back by a roll -->
+        <div v-if="rolls?.length" class="sr-charges">
+          <p v-for="r in rolls" :key="r.i" class="small">{{ r.name }} regains <b>{{ r.dice }}</b> charges: roll and type it
+            <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, typed($event))" @change="emit('charges', r, typed($event))" /></p>
+        </div>
+        <template v-if="hitDice">
         <h3>Spend Hit Dice <span class="muted small">HP {{ hp }} / {{ max ?? '?' }}</span></h3>
         <p class="small muted">Roll the dice you spend and type what they show together; each die adds CON {{ signed(con) }}.</p>
         <div v-for="p in pools" :key="p.die" class="sr-pool">
@@ -63,6 +122,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <button type="button" class="chip-btn" :class="{ primary: gain(p.die) != null }" :disabled="gain(p.die) == null || (count[p.die] ?? 0) > p.left" @click="spend(p.die)">Heal</button>
         </div>
         <p v-if="healed.length" class="small">Healed: {{ healed.join(' · ') }}</p>
+        </template>
         <ArcaneRecovery v-if="kind !== 'long'" :pc="pc" :s="s" />
         <footer class="lu-foot"><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></footer>
       </div>

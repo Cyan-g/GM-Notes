@@ -1,5 +1,6 @@
 // Parts of a form added on demand: a part shows once it has something in it or was added with its "＋" button, and
 // its × takes it away again (clearing what it held). The parts not shown yet are the ones offered as buttons.
+import { ask } from '../ask'
 import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface PartsOptions<K extends string> {
@@ -17,11 +18,15 @@ export function useParts<K extends string>(keys: MaybeRefOrGetter<readonly K[]>,
   const shown = computed(() => toValue(keys).filter(k => has(k) || opened.value.has(k)))
   const addable = computed(() => toValue(keys).filter(k => !shown.value.includes(k) && !o.hidden?.(k)))
   function open(k: K) { opened.value = new Set([...opened.value, k]) }
-  function close(k: K) {
-    const ask = has(k) ? o.confirmClose?.(k) : undefined
-    if (ask && !confirm(ask)) return
+  async function close(k: K) {
+    const q = has(k) ? o.confirmClose?.(k) : undefined
+    if (q && !(await ask({ title: q, yes: 'Remove', danger: true }))) return
     const s = new Set(opened.value); s.delete(k); opened.value = s
     o.onClose?.(k)
   }
   return { shown, addable, open, close }
 }
+
+/** When a part was last added with its "+ X" button (AddPartsBar): the part's row that appears right after takes the
+ * cursor (PartRow), so typing goes into it, not into the text box that had it before. */
+export const partAdded = { at: 0 }

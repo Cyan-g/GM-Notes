@@ -3,13 +3,15 @@
 // range and area, duration, components, concentration and ritual), what it does (attack or save, its rolls, the
 // conditions it causes, its effects while active) and who learns it (classes). Casting time, range and duration take
 // any text, with the usual wordings one click away.
+import { usesTiers } from '../../rules'
+import { classOptions } from '../../classRules'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import { fieldOptions } from '../../store'
 import type { Entry, SpellArea } from '../../model/types'
 import { TYPES, type FieldKey } from '../../model/schema'
 import { setField, toggleField } from '../../edit'
-import { CONDITION_RULES } from '../../conditions'
+import { conditionIds, conditionName, conditionText, conditionTone } from '../../conditionList'
 import { areaText } from '../../spells'
 import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
@@ -19,6 +21,8 @@ import ProfChips from '../ProfChips.vue'
 import { inputValue as val } from '../../dom'
 
 const props = defineProps<{ entry: Entry }>()
+/** A spell of presets that count tiers (Shadowdark): its Level is called Tier, 1 to 5. */
+const tiers = computed(() => usesTiers(props.entry))
 const f = computed(() => props.entry.fields)
 /** A field's options from the world's lists (ids stored, labels shown). */
 const opts = (key: string) => fieldOptions(TYPES.spell.fields.find(x => x.key === key))
@@ -34,9 +38,7 @@ const LEVELS = computed(() => opts('level'))
 const SCHOOLS = computed(() => opts('school'))
 const KINDS = computed(() => opts('spellType'))
 const ABILITIES = computed(() => opts('savingThrow'))
-const CLASSES = computed(() => opts('classes'))
-/** The world's conditions a spell can cause (the Lists page). */
-const CONDITION_OPTS = computed(() => opts('conditions').map(o => o.id))
+const CLASSES = classOptions
 /** The usual wordings, one click away. */
 const QUICK = {
   castingTime: ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours'],
@@ -77,10 +79,11 @@ function setArea(p: Partial<SpellArea> | null) {
 const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
 
 // ---- conditions: the ones it causes, more from the menu ----
-const missing = computed(() => CONDITION_OPTS.value.filter(c => !(f.value.conditions ?? []).includes(c)))
+const missing = computed(() => conditionIds.value.filter(c => !(f.value.conditions ?? []).includes(c)))
+const missingOpts = computed(() => missing.value.map(c => ({ value: c, label: conditionName(c) })))
 /** A condition typed or picked in the box: added when it's one of the list's (any case), and the box empties. */
 function addCondition(ev: Event) {
-  const el = ev.target as HTMLInputElement, c = missing.value.find(x => x.toLowerCase() === el.value.trim().toLowerCase())
+  const el = ev.target as HTMLInputElement, w = el.value.trim().toLowerCase(), c = missing.value.find(x => x.toLowerCase() === w || conditionName(x).toLowerCase() === w)
   if (c) { toggleIn('conditions', c); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })) }
 }
 </script>
@@ -91,10 +94,10 @@ function addCondition(ev: Event) {
       <h4>Casting</h4>
       <div class="spell-form">
         <div class="sf-cell full">
-          <span class="sf-label">Level</span>
-          <Dropdown :value="f.level ?? ''" aria-label="Spell level" @change="set('level', val($event) || undefined)">
+          <span class="sf-label" :title="tiers ? 'Its presets count spells in tiers (1 to 5)' : undefined">{{ tiers ? 'Tier' : 'Level' }}</span>
+          <Dropdown class="sf-level" :value="f.level ?? ''" :aria-label="tiers ? 'Spell tier' : 'Spell level'" @change="set('level', val($event) || undefined)">
             <option value="">—</option>
-            <option v-for="l in LEVELS" :key="l.id" :value="l.id">{{ l.label }}</option>
+            <option v-for="l in (tiers ? LEVELS.filter(x => ['1', '2', '3', '4', '5'].includes(x.id) || x.id === f.level) : LEVELS)" :key="l.id" :value="l.id">{{ tiers && l.id !== 'Cantrip' ? `Tier ${l.id}` : l.label }}</option>
           </Dropdown>
         </div>
         <label class="sf-cell">
@@ -108,9 +111,9 @@ function addCondition(ev: Event) {
           <span class="sf-label">Components</span>
           <div class="sf-inline">
             <div class="chip-toggles" role="group" aria-label="Components">
-              <button class="chip-toggle" type="button" :class="{ on: f.verbal }" title="Verbal" @click="toggle('verbal')">V</button>
-              <button class="chip-toggle" type="button" :class="{ on: f.somatic }" title="Somatic" @click="toggle('somatic')">S</button>
-              <button class="chip-toggle" type="button" :class="{ on: hasM }" title="Material" @click="toggleM">M</button>
+              <button class="chip-toggle" type="button" :class="{ on: f.verbal }" :aria-pressed="!!(f.verbal)" title="Verbal" @click="toggle('verbal')">V</button>
+              <button class="chip-toggle" type="button" :class="{ on: f.somatic }" :aria-pressed="!!(f.somatic)" title="Somatic" @click="toggle('somatic')">S</button>
+              <button class="chip-toggle" type="button" :class="{ on: hasM }" :aria-pressed="!!(hasM)" title="Material" @click="toggleM">M</button>
             </div>
             <input v-if="hasM" class="sf-material" :value="materialText" placeholder="Which materials (optional)" @change="setMaterial(($event.target as HTMLInputElement).value)" />
           </div>
@@ -140,9 +143,9 @@ function addCondition(ev: Event) {
         </div>
         <div class="sf-cell">
           <span class="sf-label">Casting</span>
-          <div class="chip-toggles">
-            <button class="chip-toggle" type="button" :class="{ on: f.concentration }" @click="toggle('concentration')">Concentration</button>
-            <button class="chip-toggle" type="button" :class="{ on: f.ritual }" @click="toggle('ritual')">Ritual</button>
+          <div class="if-bools">
+            <label class="check-chip"><input type="checkbox" role="switch" :checked="!!f.concentration" @change="toggle('concentration')" />Concentration</label>
+            <label class="check-chip"><input type="checkbox" role="switch" :checked="!!f.ritual" @change="toggle('ritual')" />Ritual</label>
           </div>
         </div>
       </div>
@@ -172,8 +175,8 @@ function addCondition(ev: Event) {
         <div class="sf-cell full">
           <span class="sf-label">Conditions it can cause</span>
           <div class="conds">
-            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :title="CONDITION_RULES[c]?.text"><ConditionIcon :name="c" />{{ c }}<button type="button" class="cond-x" :title="`Remove ${c}`" @click="toggleIn('conditions', c)">×</button></span>
-            <SuggestInput class="cond-add-box" :options="missing" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
+            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
+            <SuggestInput class="cond-add-box" :options="missingOpts" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
           </div>
         </div>
         <div class="sf-cell full">

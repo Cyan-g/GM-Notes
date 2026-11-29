@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Shop stock: item, optional own price, optional count. Empty price = item value × markup.
+import { formatMoney } from '../../rules'
 import { computed } from 'vue'
 import type { StockLine } from '../../model/types'
-import { formatMoney, get } from '../../store'
+import { get } from '../../store'
 import EntryPicker from './EntryPicker.vue'
 import MoneyInput from './MoneyInput.vue'
 
@@ -34,7 +35,7 @@ function add(id: string) { emit('update:modelValue', [...lines.value, { item: id
         <td class="num">{{ formatMoney(l.price ?? listPrice(l.item)) }}</td>
         <td class="num"><MoneyInput :model-value="l.price" placeholder="auto" @update:model-value="v => update(i, { price: v })" /></td>
         <td class="num"><input type="number" min="0" class="short" :value="l.stock ?? ''" placeholder="∞" @change="update(i, { stock: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value) })" /></td>
-        <td><button type="button" class="x" title="Remove" @click="remove(i)">×</button></td>
+        <td><button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
       <tr><td colspan="5"><EntryPicker add :types="['item']" :exclude="lines.map(l => l.item)" placeholder="Add item…" @pick="add" /></td></tr>
     </tbody>

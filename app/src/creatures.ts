@@ -2,7 +2,8 @@
 // the Spellcasting action from its spell lists, the legendary actions' opening line, the speed line — and the checks
 // that point out what imported text left behind (an unknown condition, saves in the skills, stray periods).
 import type { Feature, StatAttack, Statblock } from './model/types'
-import { ABILITY_NAME, CONDITIONS, crProf, diceAverage, mod, signed, type Ability } from './model/dnd'
+import { conditionIds, conditionName, conditionNamed } from './conditionList'
+import { ABILITY_NAME, crProf, diceAverage, mod, signed, type Ability } from './model/dnd'
 
 /** A creature's modifier for an ability (10 when its score isn't filled in). */
 export const modOf = (sb: Statblock, a: Ability) => mod(sb.abilities?.[a] ?? 10)
@@ -60,13 +61,13 @@ export interface StatProblem { key: string; text: string; fix: string; apply: (s
 /** The closest condition to a misspelt one ("Grapple4d" → Grappled), if one is close. */
 function closestCondition(w: string): string | undefined {
   const s = w.toLowerCase().replace(/[^a-z]/g, '')
-  return CONDITIONS.find(c => c.toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
+  return conditionIds.value.map(x => conditionName(x)).find(c => c.toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
 }
 export function statProblems(sb: Statblock): StatProblem[] {
   const out: StatProblem[] = []
   // condition immunities that aren't conditions
   for (const w of (sb.conditionImmunities ?? '').split(/\s*[,;]\s*/).filter(Boolean)) {
-    if (CONDITIONS.some(c => c.toLowerCase() === w.toLowerCase())) continue
+    if (conditionNamed(w)) continue
     const c = closestCondition(w)
     out.push({
       key: 'cond-' + w, text: `“${w}” in the condition immunities isn't a condition.`, fix: c ? `Make it ${c}` : 'Remove it',

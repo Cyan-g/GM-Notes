@@ -3,21 +3,21 @@
 // to another world), its picture, and under its name
 // the badges (kind, status, attitude, DM only), its other names, its one-line description and the facts that belong
 // right there (entryFacts.ts).
+import { ask } from '../ask'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../model/types'
-import { TYPES } from '../model/schema'
 import { playerMode, state } from '../store'
 import { printable } from '../cards'
 import { fromPlayer, isShared, sharedBy } from '../sync'
 import { removePlayerCharacter, removedFrom } from '../playerCharacters'
-import { XP_AT, currentPc, levelOf, setCurrent } from '../sheet'
+import { currentPc, levelOf, setCurrent, xpForNext } from '../sheet'
 import { currentCampaign, setCurrentCampaign } from '../sessions'
-import { levelCap, rule } from '../rules'
+import { levelCap, presetFor, presetNames, presets } from '../rules'
 import { go, hrefEntry, route } from '../router'
 import { printCards, ui } from '../ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../edit'
 import { canExport } from '../transfer'
-import { describe } from '../describe'
+import { describe, isPartyMember, typeLabel } from '../describe'
 import { statusText } from '../npc'
 import { factsOf } from '../entryFacts'
 import { isPlayable } from '../species'
@@ -34,7 +34,6 @@ import DmOnlyBadge from './DmOnlyBadge.vue'
 import { focusText } from '../items'
 
 const props = defineProps<{ e: Entry }>()
-const def = computed(() => TYPES[props.e.type])
 /** Shared by the DM's world this one follows, or sent by a player: read-only here. */
 const shared = computed(() => isShared(props.e))
 const by = computed(() => sharedBy(props.e))
@@ -42,8 +41,8 @@ const by = computed(() => sharedBy(props.e))
 const player = computed(() => fromPlayer(props.e))
 /** The campaigns the DM took this player's character out of. */
 const removed = computed(() => (player.value ? removedFrom(props.e.id) : []))
-function removeIt() {
-  if (!confirm(`Remove ${props.e.name} from your world? ${player.value?.gone ? 'Its player no longer shares it.' : 'While its player shares it, it comes back the next time they\'re connected.'}`)) return
+async function removeIt() {
+  if (!(await ask({ title: `Remove ${props.e.name} from your world?`, text: player.value?.gone ? 'Its player no longer shares it.' : "While its player shares it, it comes back the next time they're connected.", yes: 'Remove', danger: true }))) return
   removePlayerCharacter(props.e.id)
   go('#/')
 }
@@ -62,9 +61,9 @@ const facts = computed(() => factsOf(props.e))
 const menu = ref(false)
 const menuEl = ref<HTMLElement | null>(null)
 /** A character of one's own can level up (not a shared one, not past 20, not in a read-only world). */
-const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap())
+const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap(props.e))
 /** Enough XP for the next level (XP rule): the menu says so, and the button shows a dot. */
-const ready = computed(() => canLevel.value && rule('experience') === 'xp' && (props.e.fields.sheet?.xp ?? 0) >= XP_AT[levelOf(props.e)])
+const ready = computed(() => { const need = canLevel.value ? xpForNext(props.e) : undefined; return need != null && (props.e.fields.sheet?.xp ?? 0) >= need })
 function pick(job: () => void) { menu.value = false; job() }
 /** An item or spell to make a variant of (a +2 version, a cursed one): a copy, opened in its editor. */
 const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value)
@@ -96,9 +95,9 @@ watch(() => route.current, () => { menu.value = false })
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <div ref="menuEl" class="split-btn">
-        <a v-if="!shared" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)">✎ Edit</a>
+        <a v-if="!shared" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
         <button type="button" class="split-more" :class="{ alone: shared, ready }" aria-haspopup="menu" :aria-expanded="menu"
-                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="menu = !menu">{{ shared ? 'More' : '' }}<span class="split-arrow">▾</span></button>
+                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="menu = !menu">{{ shared ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
         <div v-if="menu" class="menu-panel head-menu" role="menu">
           <button v-if="canLevel" type="button" class="menu-row" role="menuitem" title="Class, hit points, new features, feat and spells" @click="levelUp"><AppIcon ui="upgrade" /><span class="menu-label">Level up</span><span v-if="ready" class="menu-hint">ready</span></button>
           <button type="button" class="menu-row" role="menuitem" title="Earlier versions of this entry" @click="pick(() => showHistory = true)"><AppIcon ui="history" /><span class="menu-label">History</span></button>
@@ -118,16 +117,22 @@ watch(() => route.current, () => { menu.value = false })
     <DataImage v-if="e.image && e.type !== 'pc' && e.type !== 'item'" :path="e.image" :alt="e.name" class="portrait head-portrait" />
     <div class="head-text">
     <div class="title-line">
-      <h1><span class="icon"><EntryIcon :e="e" /></span>{{ e.name }}</h1>
+      <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
       <div class="sub">
-        <span class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || def.label }}</span>
+        <!-- the kind (a place's, an item's) or "Player character" for a party member; the type itself is in the crumbs
+             above and the icon, so no badge repeats it -->
+        <span v-if="(e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || isPartyMember(e)" class="badge">{{ (e.type === 'place' && e.fields.placeType) || (e.type === 'item' && e.fields.kind) || typeLabel(e) }}</span>
+        <!-- A rules entry's presets (it's offered to characters of those only) -->
+        <a v-if="e.type !== 'pc' && e.fields.presets?.length" class="badge" href="#/rules" title="Offered only to characters of these rule presets">{{ presetNames(e.fields.presets) }}</a>
+        <!-- A character's rule preset (fixed when it was made), once the world has more than one -->
+        <a v-if="e.type === 'pc' && presets.length > 1" class="badge" href="#/rules" :title="`Plays by the ${presetFor(e).name} rules (set when the character was made)`">{{ presetFor(e).name }}</a>
         <span v-if="e.type === 'item' && focusText(e)" class="badge" title="A spellcasting focus: a caster of a class that uses it can hold it instead of materials without a cost">{{ focusText(e) }}</span>
         <!-- A character: whether the Spellbook, Workbench and Character menu use them. -->
-        <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :disabled="!!state.readOnly"
+        <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :aria-pressed="!!(currentPc?.id === e.id)" :disabled="!!state.readOnly"
                 :title="currentPc?.id === e.id ? 'The Spellbook, Workbench and Character menu use this character' : 'Use this character in the Spellbook, Workbench and Character menu'"
                 @click="setCurrent(currentPc?.id === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(currentPc?.id === e.id) }" /> {{ currentPc?.id === e.id ? 'Current character' : 'Make current' }}</button>
         <!-- A campaign: whether Home, the Campaign menu and new characters follow it. -->
-        <button v-if="e.type === 'campaign' && !playerMode" class="chip-toggle current-toggle" :class="{ on: currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign }" :disabled="!!state.readOnly"
+        <button v-if="e.type === 'campaign' && !playerMode" class="chip-toggle current-toggle" :class="{ on: currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign }" :aria-pressed="!!(currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign)" :disabled="!!state.readOnly"
                 :title="currentCampaign?.id === e.id && state.db?.meta.currentCampaign ? 'Home, the Campaign menu, new characters and the combat tracker follow this campaign' : 'Make this the campaign being played: Home, the Campaign menu, new characters and the combat tracker follow it'"
                 @click="setCurrentCampaign(state.db?.meta.currentCampaign === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(state.db?.meta.currentCampaign === e.id) }" /> {{ state.db?.meta.currentCampaign === e.id ? 'Current campaign' : 'Make current' }}</button>
         <span v-if="status" class="badge npc-status-badge" :class="'st-' + String(e.fields.status).toLowerCase()">{{ status }}</span>

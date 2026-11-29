@@ -21,7 +21,7 @@ const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.tri
   <div class="speeds-input">
     <label v-for="[k, label] in KINDS" :key="k" class="small"><span>{{ label }}</span>
       <input type="number" min="0" step="5" :value="cur[k] ?? ''" :placeholder="inherited?.[k] != null ? String(inherited[k]) : k === 'walk' ? '30' : '—'" @change="set({ [k]: num($event) })" /> ft</label>
-    <label v-if="cur.fly || inherited?.fly" class="check-chip small"><input type="checkbox" :checked="!!cur.hover" @change="set({ hover: ($event.target as HTMLInputElement).checked || undefined })" /> hover</label>
+    <label v-if="cur.fly || inherited?.fly" class="check-chip small"><input type="checkbox" role="switch" :checked="!!cur.hover" @change="set({ hover: ($event.target as HTMLInputElement).checked || undefined })" /> hover</label>
     <input class="speeds-note" :value="cur.note ?? ''" :placeholder="inherited?.note ?? 'Note (optional)'" @change="set({ note: ($event.target as HTMLInputElement).value.trim() || undefined })" />
   </div>
 </template>

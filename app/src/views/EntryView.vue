@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ShortStatblockView from '../components/ShortStatblock.vue'
+import { abilitiesBeside, presets } from '../rules'
+import type { ShortStatblock } from '../model/types'
 import AppIcon from '../components/AppIcon.vue'
 import TypeIcon from '../components/TypeIcon.vue'
 import { NOTE_TYPES, fromPlayer, isShared } from '../sync'
@@ -7,7 +10,7 @@ import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { TYPES, byKey, type FieldDef } from '../model/schema'
 import { childrenOf, get, hiddenFromPlayers, placePath, playerMode, state } from '../store'
-import { go, hrefDashboard, hrefEntry, hrefFamily, hrefList, hrefTab, type EntryTab } from '../router'
+import { hrefDashboard, hrefEntry, hrefFamily, hrefList, hrefTab, type EntryTab } from '../router'
 import type { UiIcon } from '../icons/ui'
 import SpellbookView from './SpellbookView.vue'
 import InventoryTab from '../components/InventoryTab.vue'
@@ -26,7 +29,7 @@ import MapView from '../components/MapView.vue'
 import SubTree from '../components/SubTree.vue'
 import Sunburst from '../components/Sunburst.vue'
 import { ui } from '../ui'
-import { createEntry, isEmpty } from '../edit'
+import { isEmpty } from '../edit'
 import EntryLink from '../components/EntryLink.vue'
 import EntryHeader from '../components/EntryHeader.vue'
 import MarkdownView from '../components/MarkdownView.vue'
@@ -44,6 +47,7 @@ import SpellCard from '../components/SpellCard.vue'
 import CharacterSheet from '../components/CharacterSheet.vue'
 import PcNotes from '../components/PcNotes.vue'
 import AttacksCard from '../components/AttacksCard.vue'
+import AbilityCard from '../components/AbilityCard.vue'
 import FeatCard from '../components/FeatCard.vue'
 import TraitList from '../components/TraitList.vue'
 import { traitsOf } from '../model/traits'
@@ -103,7 +107,8 @@ const groups = computed(() => {
   const x = e.value
   if (!x || !def.value) return []
   if (x.type === 'item' || x.type === 'spell' || x.type === 'feat') return []
-  const big = ['statblock', 'recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
+  // (a Shadowdark short block shows as its own stat block, not in the side card)
+  const big = ['statblock', 'shortStats', 'recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
   const out = new Map<string, { def: FieldDef; value: unknown }[]>()
   for (const f of def.value.fields) {
     // an NPC's race, gender and age are in the line under its name; status and attitude by the name; how to play them in their own card
@@ -146,6 +151,9 @@ const canTick = computed(() => !state.readOnly && !shared.value)
 const setPart = (p: BodyPart, md: string) => { if (e.value) setBodyPart(e.value, p, md) }
 const scrollSpell = computed(() => (e.value?.type === 'item' && e.value.fields.kind === 'Scroll' ? get(e.value.fields.spell) : undefined))
 const statblock = computed(() => statsOf(e.value))
+/** Its short stat blocks (Shadowdark's), by rule preset. */
+const shortBlocks = computed(() => Object.entries((e.value?.fields.shortStats ?? {}) as Record<string, ShortStatblock>).filter(([, b]) => Object.keys(b).length))
+const presetName = (id: string) => presets.value.find(p => p.id === id)?.name ?? id
 
 /** An item's breadcrumb follows the top-bar menu its table is in: "Crafting › Potions & poisons", "Archive › Weapons". */
 const ITEM_HOME: Record<string, [string, string, string]> = {
@@ -235,9 +243,11 @@ const journalOf = computed(() => {
         <SpellCard v-if="e.type === 'spell'" :e="e" upcast />
 
         <CharacterSheet v-if="e.type === 'pc'" :pc="e" />
-        <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" class="wide" />
-        <AddToTracker v-if="statblock && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
-        <p v-if="!statblock && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to fill in the statblock</template>.</p>
+        <!-- a creature with only a short block (one of Shadowdark's) goes into fights too; above its stats, where it's seen -->
+        <AddToTracker v-if="(statblock || shortBlocks.length) && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
+        <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" no-title class="wide" />
+        <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
+        <p v-if="!statblock && !shortBlocks.length && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to fill in the statblock</template>.</p>
         <FeatCard v-if="e.type === 'feat'" :e="e" source />
         <FeatInfo v-if="e.type === 'feat'" :e="e" />
         <SubclassInfo v-if="e.type === 'subclass'" :e="e" />
@@ -250,7 +260,7 @@ const journalOf = computed(() => {
           <div v-else-if="p.insert === 'feats'" class="feat-list"><FeatCard v-for="f in grantedFeats" :key="f.id" :e="f" title /></div>
         </template>
         <!-- not on a campaign (its party and sessions are the page) nor on what comes from the DM (it can't be edited here) -->
-        <p v-if="!e.body && !shared && !['item', 'spell', 'feat', 'creature', 'encounter', 'pc', 'campaign'].includes(e.type)" class="muted">No text yet<template v-if="!state.readOnly"> — <a :href="hrefEntry(e.id) + '/edit'">✎ Edit</a> to write some</template>.</p>
+        <p v-if="!e.body && !shared && !['item', 'spell', 'feat', 'creature', 'encounter', 'pc', 'campaign'].includes(e.type)" class="muted">No text yet<template v-if="!state.readOnly"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to write some</template>.</p>
         <PlayerNotes v-if="shared && NOTE_TYPES.includes(e.type)" :entry="e" />
 
         <ClassOverview v-if="e.type === 'class'" :e="e" />
@@ -302,6 +312,7 @@ const journalOf = computed(() => {
         <NpcRoleplay v-if="e.type === 'npc'" :e="e" />
         <TextLinks v-if="e.type === 'deity' || e.type === 'organization'" :e="e" />
         <StatblockView v-if="statblock && e.type !== 'creature'" :sb="statblock" :name="e.name" />
+        <template v-if="e.type !== 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" /></template>
         <AddToTracker v-if="statblock && e.type === 'npc' && !state.readOnly && !playerMode" :id="e.id" />
 
         <MembersCard v-if="e.type === 'organization'" :org="e" />
@@ -310,7 +321,9 @@ const journalOf = computed(() => {
         <PlaceCards v-if="e.type === 'place'" :e="e" />
         <OrgsHere v-if="e.type === 'place'" :place="e" />
         <!-- A character's attacks and proficiencies instead of the relation cards (Equipped and the inventory are under the sheet). -->
-        <AttacksCard v-if="e.type === 'pc'" :pc="e" />
+        <!-- no skills and no saves in its preset (Shadowdark): the abilities sit above the attacks -->
+        <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" />
+        <AttacksCard v-if="e.type === 'pc'" class="atk-wide" :pc="e" />
         <StandingCard v-if="e.type === 'pc'" :pc="e" />
         <!-- A character's details and appearance come after what they carry. -->
         <FieldGroupCard v-for="[g, fs] in e.type === 'pc' ? groups : []" :key="'pc-' + g" :title="g" :fields="fs" :entry="e" />

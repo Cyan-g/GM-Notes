@@ -3,11 +3,15 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
+import { ask } from '../ask'
+import { formatMoney } from '../rules'
 import AppIcon from '../components/AppIcon.vue'
-import { computed, ref } from 'vue'
-import type { Entry, Id, RecipeLine } from '../model/types'
-import { byType, formatMoney, get } from '../store'
-import { activeBench, currentPc } from '../sheet'
+import { computed } from 'vue'
+import type { Entry, Id } from '../model/types'
+import { byType, get } from '../store'
+import { currentPc } from '../sheet'
+import { activeBench } from '../crafting'
+import { useReadOnly } from '../composables/useReadOnly'
 import type { Entry as PcEntry } from '../model/types'
 import { craftingRule, craftingTime, recipeCost } from '../crafting'
 import EntryLink from '../components/EntryLink.vue'
@@ -18,7 +22,8 @@ import EntryPicker from '../components/edit/EntryPicker.vue'
 const props = defineProps<{ pc?: PcEntry }>()
 const owner = computed(() => props.pc ?? currentPc.value)
 const c = computed(() => activeBench(props.pc))
-
+/** Nothing changes here on a character that's read-only here, nor in a read-only world. */
+const ro = useReadOnly()
 
 // ---- proficiencies: the Tool items ----
 // With a current character these are the tool proficiencies on their sheet, changed only there; the recipes show
@@ -54,9 +59,11 @@ const proficient = (e: Entry) => !e.fields.craftingType || c.value.tools.include
 /** Whether the character carries the tool (crafting needs it at hand; said, not blocked). */
 const carries = (tool: Id) => !!owner.value?.fields.sheet?.inventory?.some(l => l.item === tool && l.qty > 0)
 const enough = (e: Entry) => lines(e).every(l => have(l.item) >= (l.amount || 1))
-const canCraft = (e: Entry) => proficient(e) && enough(e) && lines(e).length > 0
-function craft(e: Entry) {
+/** The ingredients are there (the tool proficiency is asked about, not required). */
+const canCraft = (e: Entry) => enough(e) && lines(e).length > 0
+async function craft(e: Entry) {
   if (!canCraft(e)) return
+  if (!proficient(e) && !(await ask({ title: `Craft ${e.name} anyway?`, text: `${owner.value?.name ?? 'The character'} isn't proficient with ${get(String(e.fields.craftingType))?.name ?? 'the tool'}.`, yes: 'Craft anyway' }))) return
   for (const l of lines(e)) addTo('pouch', l.item, -(l.amount || 1))
   addTo('made', e.id, 1)
   // said where it's seen (the note at the bottom), with where it went
@@ -70,6 +77,8 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
 
 <template>
   <div class="workbench">
+    <!-- read-only here: every button and field is off at once -->
+    <fieldset class="ro-fieldset" :disabled="ro">
     <!-- on a character's own tab the tab is the heading: no empty header line under it -->
     <header v-if="!pc" class="list-head">
       <h1><span class="icon"><AppIcon ui="workbench" /></span>Workbench<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
@@ -82,7 +91,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
           <table v-if="known.length" class="grid wb-recipes">
             <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num">Currently in inventory</th><th></th></tr></thead>
             <tbody>
-              <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) }">
+              <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) && proficient(e) }">
                 <td><EntryLink :id="e.id" icon /></td>
                 <td :class="{ missing: !proficient(e) }"><EntryLink v-if="e.fields.craftingType" :id="e.fields.craftingType" /><template v-else>—</template>
                   <!-- what's missing, in words: the proficiency (it can't be crafted), or the tool itself (said, not blocked) -->
@@ -98,14 +107,14 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
                 <td class="num">{{ craftingTime(e.fields.value) }}</td>
                 <td class="num wb-owned"><input type="number" min="0" :value="owned(e.id)" :aria-label="`${e.name} in the inventory`" @change="setOwned(e.id, ($event.target as HTMLInputElement).value)" /></td>
                 <td class="wb-actions">
-                  <button class="chip-btn" :disabled="!canCraft(e)" :title="canCraft(e) ? 'Use the ingredients from the pouch' : !proficient(e) ? 'Needs the tool proficiency' : 'Not enough ingredients'" @click="craft(e)">Craft</button>
-                  <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)">✕</button>
+                  <button class="chip-btn" :disabled="!canCraft(e)" :title="!canCraft(e) ? 'Not enough ingredients' : proficient(e) ? 'Use the ingredients from the pouch' : 'Not proficient with the tool: asks before crafting anyway'" @click="craft(e)">Craft</button>
+                  <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)"><Ico n="close" /></button>
                 </td>
               </tr>
             </tbody>
           </table>
           <p v-else class="muted small">No recipes yet.</p>
-          <EntryPicker add :types="['item']" :exclude="c.known" placeholder="Learn a recipe: type an item…"
+          <EntryPicker add :types="['item']" :who="owner ?? undefined" :exclude="c.known" placeholder="Learn a recipe: type an item…"
                        :only="learnable" @pick="learn" />
         </section>
 
@@ -116,8 +125,9 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
              own Workbench picks them here. -->
         <section v-if="!owner" class="card">
           <h3>Tool proficiencies</h3>
-          <div class="seg wrap">
-            <button v-for="t in TOOLS" :key="t.id" type="button" :class="{ on: c.tools.includes(t.id) }" @click="toggleTool(t.id)">{{ t.name }}</button>
+          <p class="muted small">The ones this Workbench can use: ticked.</p>
+          <div class="chip-toggles wb-tools">
+            <button v-for="t in TOOLS" :key="t.id" type="button" class="chip-toggle" :class="{ on: c.tools.includes(t.id) }" :aria-pressed="c.tools.includes(t.id)" @click="toggleTool(t.id)"><Ico v-if="c.tools.includes(t.id)" n="done" />{{ t.name }}</button>
           </div>
           <p v-if="!TOOLS.length" class="muted small">No tools yet: tools are items of the kind Tool.</p>
         </section>
@@ -131,7 +141,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
               <span class="wb-qty">
                 <button class="link-btn" title="Take one out" @click="addTo('pouch', r.item, -1)">−</button>
                 <input v-flash="r.qty" type="number" min="0" :value="r.qty" @change="setQty('pouch', r.item, ($event.target as HTMLInputElement).value)" />
-                <button class="link-btn" title="Add one" @click="addTo('pouch', r.item, 1)">＋</button>
+                <button class="link-btn" title="Add one" @click="addTo('pouch', r.item, 1)"><Ico n="plus" /></button>
               </span>
             </li>
           </ul>
@@ -140,5 +150,6 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
         </section>
       </aside>
     </div>
+    </fieldset>
   </div>
 </template>

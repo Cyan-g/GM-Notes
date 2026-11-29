@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The menu bar at the top: one menu per category, cascading into types and entries.
 import AppIcon from './AppIcon.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { visibleMenus } from '../menu'
 import { db, playerMode, save, setMode, state } from '../store'
 import { newEntry } from '../ui'
@@ -14,12 +14,17 @@ import SessionButton from './SessionButton.vue'
 import SyncChip from './SyncChip.vue'
 /** The world's name: a menu with Home and the known worlds (desktop app). */
 const worldsOpen = ref(false)
+/** The fight going on (a turn taken), away from the tracker. */
+const fight = computed(() => {
+  const t = db().tracker
+  if (!t || t.turn < 0 || !t.combatants.length || route.current.name === 'tracker') return null
+  return { round: t.round || 1, who: t.combatants[t.turn]?.name ?? 'someone' }
+})
 const brandBox = ref<HTMLElement | null>(null)
 function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.value?.contains(ev.target as Node)) worldsOpen.value = false }
 onMounted(() => document.addEventListener('pointerdown', brandOutside))
 onUnmounted(() => document.removeEventListener('pointerdown', brandOutside))
 watch(() => route.current, () => { worldsOpen.value = false })
-const settingsMenu = ref<InstanceType<typeof SettingsMenu> | null>(null)
 
 defineEmits<{ search: [] }>()
 
@@ -54,12 +59,45 @@ function clickTitle(i: number, ev: MouseEvent) {
   ev.preventDefault()
   // Hovering usually opened it already; a click keeps it open (Esc, a click elsewhere or leaving closes it).
   if (open.value !== i) show(i, ev)
+  // Enter or Space on a title button (a click with no pointer): into the menu
+  if (ev.detail === 0) focusMenu()
+}
+/** Focus the open menu's first row (after it's drawn). */
+const focusMenu = () => nextTick(() => nextTick(() => (document.querySelector('.menu-host .menu-panel > .menu-row') as HTMLElement | null)?.focus()))
+const titles = () => [...document.querySelectorAll<HTMLElement>('.menubar .menu-title')]
+/** A title's keys: ↓ (Space on a link title) opens its menu and goes into it; ← → move to the next title. */
+function titleKey(i: number, ev: KeyboardEvent) {
+  if (ev.key === 'ArrowDown' || (ev.key === ' ' && visibleMenus.value[i].home)) {
+    ev.preventDefault()
+    show(i, { currentTarget: ev.currentTarget } as unknown as Event)
+    focusMenu()
+  } else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+    ev.preventDefault()
+    const l = titles()
+    l[(i + (ev.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length]?.focus()
+  }
 }
 
 function outside(ev: PointerEvent) {
   if (!(ev.target as Element).closest?.('.menubar, .menu-panel')) close()
 }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && open.value != null) { ev.stopPropagation(); close() } }
+const onKey = (ev: KeyboardEvent) => {
+  if (ev.key !== 'Escape') return
+  // a dialog on top (a question asked from the worlds panel) answers Escape itself (useDialog)
+  if (document.querySelector('[aria-modal="true"]')) return
+  // the worlds panel under the title closes first, back to its button
+  if (worldsOpen.value) {
+    ev.stopPropagation(); worldsOpen.value = false
+    brandBox.value?.querySelector<HTMLElement>('.brand')?.focus()
+    return
+  }
+  if (open.value == null) return
+  ev.stopPropagation()
+  const i = open.value, inside = !!(document.activeElement as HTMLElement | null)?.closest?.('.menu-panel')
+  close()
+  // back to the title the menu came from
+  if (inside) titles()[i]?.focus()
+}
 onMounted(() => { document.addEventListener('pointerdown', outside); window.addEventListener('keydown', onKey, true); window.addEventListener('resize', close) })
 onUnmounted(() => { document.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', close) })
 watch(() => route.current, close)
@@ -73,7 +111,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
   <header class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <span class="brand-caret">▾</span></button>
+      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -83,9 +121,9 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
     <nav class="menubar" role="menubar">
       <component :is="m.home ? 'a' : 'button'" v-for="(m, i) in visibleMenus" :key="m.title" class="menu-title" role="menuitem" aria-haspopup="menu"
-              :href="m.home" :title="m.home ? `Open ${m.title.toLowerCase()} (hover for the menu)` : undefined"
+              :href="m.home" :title="m.home ? `${m.about ? m.about + '. ' : ''}Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : m.about"
               :aria-expanded="open === i" :class="{ open: open === i, current: current === i }"
-              @pointerdown="notePointer" @click="clickTitle(i, $event)"
+              @pointerdown="notePointer" @click="clickTitle(i, $event)" @keydown="titleKey(i, $event)"
               @mouseenter="hoverTitle(i, $event)" @mouseleave="leave">{{ m.title }}</component>
     </nav>
     <div class="menu-host" @mouseenter="keep" @mouseleave="leave">
@@ -93,13 +131,15 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
     <div class="bar-tools">
       <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd>Ctrl K</kbd></button>
-      <button class="new-btn" title="New entry" @click="newEntry()">＋</button>
+      <button class="new-btn" title="New entry" @click="newEntry()"><Ico n="plus" /></button>
+      <!-- a fight going on, seen from any other page: its round and whose turn, back to the tracker in a click -->
+      <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn. Back to the tracker`"><AppIcon ui="combat" /> R{{ fight.round }}<span class="fight-who"> · {{ fight.who }}</span></a>
       <span class="save-status" :class="{ err: !!state.error }">
         <template v-if="state.readOnly"><span :title="state.readOnly"><AppIcon ui="padlock" /> Not saving</span></template>
         <template v-else-if="state.error"><AppIcon ui="warning" /> Not saved <button class="link-btn" :title="state.error" @click="save()">Retry</button></template>
         <template v-else-if="state.saving">Saving…</template>
         <template v-else-if="state.dirty">Unsaved…</template>
-        <template v-else-if="state.savedAt">✓ Saved</template>
+        <template v-else-if="state.savedAt"><Ico n="done" /> Saved</template>
       </span>
       <SyncChip />
       <SessionButton />

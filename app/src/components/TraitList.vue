@@ -9,7 +9,6 @@ import { wantsSpellTable } from '../traitSpells'
 import TraitSpellTable from './TraitSpellTable.vue'
 import { ABILITY_NAME } from '../model/dnd'
 import TraitChips from './TraitChips.vue'
-import EntryLink from './EntryLink.vue'
 import MarkdownView from './MarkdownView.vue'
 
 const props = defineProps<{ traits: Trait[]; /** A class's or subclass's features: grouped under level headings ("Warlock" for a subclass's). */ byLevel?: string; /** On a subrace's page: its name; an option choice with an option of that name (a lineage) shows only that one. */ lineage?: string; /** The race it's a subrace of (its name is left out when matching). */ parent?: string; /** The page's own description: a trait text it already says isn't shown again (a feat's). */ known?: string }>()
@@ -70,7 +69,7 @@ const scale = (t: Trait) => t.scale ? `${t.scale.label}: ${t.scale.steps.map(([l
             <component :is="shownOptions(t.choice).length > 6 ? 'details' : 'div'" class="trait-options-wrap">
               <summary v-if="shownOptions(t.choice).length > 6" class="small">{{ shownOptions(t.choice).length }} options</summary>
               <ul class="trait-options">
-                <li v-for="o in shownOptions(t.choice)" :key="o.id"><b>{{ o.name }}</b> <TraitChips :t="o" />
+                <li v-for="o in shownOptions(t.choice)" :key="o.id"><span v-if="o.roll" class="muted">{{ o.roll }} </span><b>{{ o.name }}</b> <TraitChips :t="o" />
                   <MarkdownView v-if="multi(o.text)" class="trait-md" :source="o.text!" /><span v-else-if="o.text" class="md"> — <span v-html="renderInline(o.text)" /></span>
                   <span v-for="(c, k) in o.choices ?? []" :key="k" class="muted small trait-choice">Choose {{ count(c) }} {{ words(c) }}<template v-if="c.spell"> ({{ spellHow(c) }})</template>.</span></li>
               </ul>

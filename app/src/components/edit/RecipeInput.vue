@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Recipe lines: any number of ingredient + amount, with live cost.
+import { formatMoney } from '../../rules'
 import AppIcon from '../AppIcon.vue'
 import { computed } from 'vue'
 import type { RecipeLine } from '../../model/types'
-import { formatMoney, get } from '../../store'
+import { get } from '../../store'
 import EntryPicker from './EntryPicker.vue'
 import { craftingRule, craftingTime } from '../../crafting'
 
@@ -29,7 +30,7 @@ function add(id: string) { emit('update:modelValue', [...lines.value, { item: id
         <td><EntryPicker :model-value="l.item" :types="['item']" no-clear @update:model-value="v => v ? update(i, { item: v }) : remove(i)" /></td>
         <td class="num"><input type="number" min="0" step="1" class="short" :value="l.amount" @change="update(i, { amount: Number(($event.target as HTMLInputElement).value) || 0 })" /></td>
         <td class="num">{{ formatMoney((price(l.item) ?? 0) * l.amount) }}</td>
-        <td><button type="button" class="x" title="Remove" @click="remove(i)">×</button></td>
+        <td><button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
       <tr><td colspan="4"><EntryPicker add :types="['item']" placeholder="Add ingredient…" @pick="add" /></td></tr>
     </tbody>

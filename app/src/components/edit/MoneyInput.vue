@@ -3,9 +3,8 @@
 // Ruleset's "Currency"); stored as a number of its smallest coin.
 // What it refuses, it says why (below the field, and on hover).
 import { computed, ref, watch } from 'vue'
-import { formatMoney } from '../../store'
 import { parseMoney } from '../../money'
-import { currency } from '../../rules'
+import { currency, formatMoney } from '../../rules'
 
 // other attributes (disabled, aria-label) go to the input, not the wrapper
 defineOptions({ inheritAttrs: false })

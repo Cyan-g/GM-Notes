@@ -2,10 +2,11 @@
 // A shop's stock on its page: price (the item's value × the markup, or the shop's own) and how many are left.
 // "Sell to …" hands the current character the item and takes the price from their purse: bookkeeping for the
 // table, a sale the players agreed to.
+import { formatMoney } from '../rules'
 import { computed } from 'vue'
 import type { Entry, StockLine } from '../model/types'
 import { changed } from '../edit'
-import { formatMoney, playerMode, state } from '../store'
+import { playerMode, state } from '../store'
 import { currentPc } from '../sheet'
 import { addToInventory, editSheet, sheetOf } from '../sheetData'
 import { shopPrice } from '../items'

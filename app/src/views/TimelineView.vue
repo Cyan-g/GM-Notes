@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import TypeIcon from '../components/TypeIcon.vue'
+import { newEntry } from '../ui'
+import { playerMode } from '../store'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, reactive, watch } from 'vue'
@@ -53,13 +56,21 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
       <button @click="clear">Clear</button>
     </div>
 
-    <section>
-      <TimelineChart :items="items" :from="f.from" :to="f.to" />
-    </section>
-    <section>
-      <h2>List</h2>
-      <TimelineList :items="items" />
-    </section>
+    <div v-if="!allItems.length" class="empty-state">
+      <TypeIcon type="event" class="empty-icon" />
+      <p class="empty-title">Nothing on the timeline yet.</p>
+      <p class="muted">Events with a date, sessions with an in-world date and dated relations (reigns, memberships) show here.</p>
+      <button v-if="!playerMode" type="button" class="primary" @click="newEntry('event')"><Ico n="plus" /> New event</button>
+    </div>
+    <template v-else>
+      <section>
+        <TimelineChart :items="items" :from="f.from" :to="f.to" />
+      </section>
+      <section>
+        <h3 class="tl-list-head">Every event and dated relation</h3>
+        <TimelineList :items="items" />
+      </section>
+    </template>
 
     <details class="card help">
       <summary>How things get on the timeline</summary>

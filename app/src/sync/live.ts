@@ -1,0 +1,78 @@
+// Live sessions on the local network: hosting as the DM, joining as a player, and who this player is to the DM.
+// Split out of sync.ts.
+import { errorText } from '../errors'
+import { reactive } from 'vue'
+import type { Database } from '../model/types'
+import { db, state, touch } from '../store'
+import { desktop, type HostStatus, type PlayerStatus } from '../storage/desktop'
+import { sendChanges } from './publish'
+import { checkShared } from './follow'
+
+// ---------- live sessions ----------
+
+/**
+ * The DM's hosting and a player's connection, as the main process reports them; how a player's world gets its
+ * updates (`via`: from the live session and/or a shared folder); and why hosting on opening didn't start.
+ */
+export const live = reactive({
+  host: { hosting: false } as HostStatus, player: { state: 'off' } as PlayerStatus,
+  via: { live: false, folder: false }, hostError: '',
+})
+if (desktop?.live) {
+  desktop.live.onHost(s => { live.host = s })
+  desktop.live.onPlayer(s => { live.player = s })
+  // The DM sent a new version: fetch it (nothing happens when it's the one this world already has).
+  desktop.live.onPublished(p => { if (state.db?.follow?.published !== p) checkShared() })
+}
+/** The name the DM sees for this player: their current character, or the world's title. */
+export const whoAmI = () => {
+  const id = state.db?.meta.currentCharacter
+  return (id && state.db?.entries[id]?.name) || ''
+}
+
+let timer: number | undefined
+/**
+ * In a world that follows a shared one: keep in touch with the DM's live session (if it has one), and check the
+ * shared folder now and every 5 minutes (if it has one).
+ */
+export async function startFollowing() {
+  if (!desktop) return
+  const f = await desktop.shared.get()
+  if (!(state.db?.follow || f)) return
+  live.via = { live: !!f?.live, folder: !!f?.folder }
+  if (f?.live) live.player = await desktop.live.follow(whoAmI())
+  if (f?.live && !f.folder) return
+  await checkShared()
+  clearInterval(timer)
+  timer = window.setInterval(() => checkShared(), 5 * 60 * 1000)
+}
+
+/** Follow the world's live session from now on (a world that already follows the same DM world, e.g. via Drive). */
+export async function connectLive(s: { host: string; port: number; worldId: string }, code: string) {
+  await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, code })
+  live.via.live = true
+  live.player = await desktop!.live.follow(whoAmI())
+}
+
+/** On opening a world: follow the DM's world (a player's), or host the live session if the DM asked for that. */
+export async function startSharing() {
+  await startFollowing()
+  if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen) return
+  try {
+    live.host = await desktop.live.start(db().meta.title)
+    live.hostError = ''
+    if (state.db.meta.sharing.autoSend) await sendChanges()
+  } catch (e) { live.hostError = hostErrorText(e) }
+}
+/** A hosting error without Electron's wrapping. */
+export const hostErrorText = (e: unknown) => errorText(e)
+
+/** Change the DM's sharing choices; turning auto-send on while hosting sends what's new right away. */
+export function setSharing(patch: NonNullable<Database['meta']['sharing']>) {
+  const m = db().meta
+  const next = { ...m.sharing, ...patch }
+  for (const k of Object.keys(next) as (keyof typeof next)[]) if (!next[k]) delete next[k]
+  m.sharing = Object.keys(next).length ? next : undefined
+  touch()
+  if (patch.autoSend && live.host.hosting) sendChanges()
+}

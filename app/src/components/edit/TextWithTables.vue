@@ -28,7 +28,7 @@ defineExpose({ addTable })
 </script>
 
 <template>
-  <LinkTextarea v-if="!hasTable" v-bind="$attrs" :rows="rows" :value="value" :placeholder="placeholder" @input="emit('update', ($event.target as HTMLTextAreaElement).value)" />
+  <LinkTextarea v-if="!hasTable" v-bind="$attrs" grow :rows="rows" :value="value" :placeholder="placeholder" @input="emit('update', ($event.target as HTMLTextAreaElement).value)" />
   <div v-else class="text-tables" v-bind="$attrs">
     <template v-for="(p, k) in parts" :key="k">
       <LinkTextarea v-if="p.kind === 'text'" grow :rows="1" :value="p.text" :placeholder="k === 0 ? 'Text above the table' : k === parts.length - 1 ? 'Text below the table' : 'Text between the tables'"

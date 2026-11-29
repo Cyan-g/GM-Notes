@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // A spell as it reads in a spellbook.
+import { className } from '../classRules'
 import { computed } from 'vue'
 import { optionLabel } from '../store'
 import type { Entry } from '../model/types'
@@ -21,6 +22,7 @@ const grid = computed(() => ([
   ['Components', components.value],
   ['Duration', [f.value.concentration && 'Concentration,', f.value.duration].filter(Boolean).join(' ')],
 ] as [string, string][]))
+import { conditionName } from '../conditionList'
 </script>
 
 <template>
@@ -33,10 +35,10 @@ const grid = computed(() => ([
     <!-- what it rolls, causes and does while active, as data -->
     <div v-if="rolls.length || f.conditions?.length || active.length" class="sc-data">
       <div v-for="(r, i) in rolls" :key="i"><b>{{ rollText(e, r) }}</b><span v-if="r.note" class="muted">, {{ r.note }}</span><span v-if="growthText(e, r)" class="muted small"> ({{ growthText(e, r) }})</span></div>
-      <div v-if="f.conditions?.length" class="small"><span class="muted">Can cause:</span> <span class="chips"><span v-for="c in f.conditions" :key="c" class="chip">{{ c }}</span></span></div>
+      <div v-if="f.conditions?.length" class="small"><span class="muted">Can cause:</span> <span class="chips"><span v-for="c in f.conditions" :key="c" class="chip">{{ conditionName(c) }}</span></span></div>
       <div v-if="active.length" class="small"><span class="muted">While active:</span> <span class="chips"><span v-for="(x, i) in active" :key="i" class="chip">{{ x }}</span></span></div>
       <UpcastTable v-if="upcast" :e="e" />
     </div>
-    <div v-if="f.classes?.length" class="sc-classes"><span class="muted small">Classes:</span> <span class="chips"><span v-for="c in f.classes" :key="c" class="chip">{{ optionLabel('class', c) }}</span></span></div>
+    <div v-if="f.classes?.length" class="sc-classes"><span class="muted small">Classes:</span> <span class="chips"><span v-for="c in f.classes" :key="c" class="chip">{{ className(c) }}</span></span></div>
   </div>
 </template>

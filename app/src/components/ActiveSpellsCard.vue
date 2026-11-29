@@ -6,7 +6,7 @@ import { useReadOnly } from '../composables/useReadOnly'
 import { computed } from 'vue'
 import type { CharacterSheet, Entry } from '../model/types'
 import { editSheet } from '../sheetData'
-import { get, state } from '../store'
+import { get } from '../store'
 import { endConcentration } from '../conditions'
 import { activeEffectsOf, activeSpells, toggleActive } from '../spells'
 import { describeEffects } from '../effects'
@@ -31,18 +31,18 @@ const endConc = () => { if (!ro.value) editSheet(props.pc, x => endConcentration
     <div v-for="a in features" :key="a.key" class="cs-active-row">
       <b>{{ a.trait.name }}</b>
       <span class="muted small">{{ describeEffects((a.trait.effects ?? []).map(f => withScale(f, a))).join(' · ') }}</span>
-      <button class="link-btn" :disabled="ro" title="End it" @click="endFeature(a.key)">✕</button>
+      <button class="link-btn" :disabled="ro" title="End it" @click="endFeature(a.key)"><Ico n="close" /></button>
     </div>
     <div v-if="conc" class="cs-active-row">
       <b><EntryLink :id="conc.id" /></b>
       <span class="chip small">concentration</span>
-      <button class="link-btn" :disabled="ro" title="Stop concentrating: the spell ends" @click="endConc">✕</button>
+      <button class="link-btn" :disabled="ro" title="Stop concentrating: the spell ends" @click="endConc"><Ico n="close" /></button>
     </div>
     <div v-for="e in list" :key="e.id" class="cs-active-row">
       <b><EntryLink :id="e.id" /></b>
       <span v-if="s.concentrating === e.id" class="chip small">concentration</span>
       <span class="muted small">{{ describeEffects(activeEffectsOf(e)).join(' · ') }}</span>
-      <button class="link-btn" :disabled="ro" title="End it" @click="end(e.id)">✕</button>
+      <button class="link-btn" :disabled="ro" title="End it" @click="end(e.id)"><Ico n="close" /></button>
     </div>
   </div>
 </template>

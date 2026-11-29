@@ -2,6 +2,7 @@
 // One fighter in the initiative tracker: name, AC, initiative, an HP bar with damage and healing, the conditions in
 // effect (with rounds left), concentration saves to roll and, for a party member at 0 HP, death saves.
 // A player character's AC, initiative bonus and HP are their sheet's.
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import AppIcon from './AppIcon.vue'
 import { computed, nextTick, ref } from 'vue'
@@ -9,11 +10,12 @@ import type { Combatant } from '../model/types'
 import { byType, get, touch } from '../store'
 import SuggestInput from './SuggestInput.vue'
 import { statsOf } from '../encounter'
-import { TRACKER_CONDITIONS, signed } from '../model/dnd'
-import { CONDITION_RULES } from '../conditions'
+import { signed } from '../model/dnd'
+import { conditionIdsFor, conditionName, conditionText, conditionTone } from '../conditionList'
 import ConditionIcon from './ConditionIcon.vue'
 import DeathSaves from './DeathSaves.vue'
-import { applyHp, deathSavesOf, isParty, removeCombatant, fighterStats, saveRollNotes, setDeathSaves } from '../tracker'
+import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../tracker'
+import { shortStatsOf } from '../encounter'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean; compact?: boolean; /** Say how to give it stats (the first one without, not every one). */ hint?: boolean }>()
@@ -32,10 +34,13 @@ const editMax = ref(false)
 const maxBox = ref<HTMLInputElement>()
 async function startMax() { editMax.value = true; await nextTick(); maxBox.value?.focus(); maxBox.value?.select() }
 function endMax(raw: string) { if (!editMax.value) return; editMax.value = false; setNum('maxHp', raw) }
-function hp(op: '-' | '+' | 't' | '') {
+async function hp(op: '-' | '+' | 't' | '') {
   const v = amount.value.trim()
   if (!v) return
-  if (applyHp(c.value, /^[+\-=tT]/.test(v) || !op ? v : op + v)) amount.value = ''
+  const input = /^[+\-=tT]/.test(v) || !op ? v : op + v
+  // healing the dead: only on the DM's yes (a revivify)
+  if (healsTheDead(c.value, input) && !(await ask({ title: `Heal ${c.value.name}?`, text: `${c.value.name} is dead (three failed death saves). Healing brings them back only if something in the game does (a revivify).`, yes: 'Heal anyway', no: 'Leave them' }))) return
+  if (applyHp(c.value, input, true)) amount.value = ''
 }
 const sheetNote = computed(() => (st.value.acFromSheet ? `From ${c.value.name}'s character sheet` : ''))
 
@@ -47,7 +52,9 @@ function setNum(key: 'init' | 'ac' | 'maxHp', raw: string) {
 }
 
 // ---- conditions: the ones in effect as chips, more from the menu ----
-const missing = computed(() => TRACKER_CONDITIONS.filter(x => !c.value.conditions.includes(x)))
+/** Whose rules its conditions follow: a character's own preset, else the world's default. */
+const who = computed(() => { const e = get(c.value.entry); return e?.type === 'pc' ? e : fightPreset() })
+const missing = computed(() => conditionIdsFor(who.value).filter(x => !c.value.conditions.includes(x)))
 function add(ev: Event) {
   const sel = ev.target as HTMLSelectElement
   if (sel.value) { c.value.conditions = [...c.value.conditions, sel.value]; touch() }
@@ -69,6 +76,16 @@ function setRounds(x: string, raw: string) {
   if (raw.trim() && n > 0) c.value.rounds = { ...(c.value.rounds ?? {}), [x]: n }
   else dropRounds(x)
   touch()
+  editing.value = ''
+}
+/** A chip's rounds or what it concentrates on, being typed ('r:Blinded', 'on'): the field shows only then, or when set. */
+const editing = ref('')
+/** The card itself: the field being typed in is looked for in it, not in the page (another card may be editing too). */
+const card = ref<HTMLElement>()
+async function edit(what: string) {
+  editing.value = what
+  await nextTick()
+  card.value?.querySelector<HTMLInputElement>('.cond-chip.editing input')?.focus()
 }
 
 // ---- concentration: on what, and the saves ----
@@ -89,15 +106,18 @@ function concDone(i: number, kept: boolean) {
 }
 
 // ---- death saves ----
-const dying = computed(() => isParty(c.value) && state.value === 'down')
+/** Down and not dead: the dying note (Shadowdark's timer) or the death saves (5e). */
+const dying = computed(() => isParty(c.value) && state.value === 'down' && !c.value.conditions.includes('Dead'))
 const ds = computed(() => deathSavesOf(c.value))
 const rollNotes = computed(() => saveRollNotes(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
 const sb = computed(() => (c.value.isPlayer ? undefined : statsOf(get(c.value.entry))))
+/** Its short stat block under the fight's preset (Shadowdark), if it has one. */
+const short = computed(() => (c.value.isPlayer ? undefined : shortStatsOf(get(c.value.entry), fightPreset())))
 const legendary = computed(() => (c.value.inLair && sb.value?.legendaryLair ? sb.value.legendaryLair : sb.value?.legendaryUses ?? 0))
 function toggleLair() { if (c.value.inLair) delete c.value.inLair; else c.value.inLair = true; touch() }
 /** A creature or NPC with nothing to fight with: no statblock, no HP, no AC. */
-const noStats = computed(() => !c.value.isPlayer && !sb.value && c.value.maxHp == null && c.value.ac == null)
+const noStats = computed(() => !c.value.isPlayer && !sb.value && !short.value && c.value.maxHp == null && c.value.ac == null)
 function useLegendary(n: number) { const used = c.value.legendaryUsed ?? 0; c.value.legendaryUsed = used >= n ? n - 1 : n; if (!c.value.legendaryUsed) delete c.value.legendaryUsed; touch() }
 
 /** Clicking into a box selects its number, so typing replaces it. */
@@ -106,9 +126,9 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 </script>
 
 <template>
-  <article class="fighter card" :class="[state, { current, selected, compact, party: isParty(c) }]" @click="emit('select')">
+  <article ref="card" class="fighter card" :class="[state, { current, selected, compact, party: isParty(c) }]" @click="emit('select')">
     <header class="fighter-head">
-      <span v-if="current" class="turn-mark" title="Their turn">▶</span>
+      <span v-if="current" class="turn-mark" title="Their turn"><Ico n="play" /></span>
       <button type="button" class="fighter-name link-btn" title="Show the statblock" @click.stop="emit('stats')">{{ c.name }}</button>
       <span v-if="c.isPlayer" class="badge">PC</span>
       <span class="spacer" />
@@ -119,22 +139,22 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <b v-if="st.acFromSheet" class="fighter-ac">{{ st.ac }}</b>
         <input v-else type="number" :value="c.ac ?? ''" @click.stop @focus="selectAll" @change="setNum('ac', ($event.target as HTMLInputElement).value)" />
       </label>
-      <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click.stop="switchSide">⇄</button>
-      <button type="button" class="x" title="Remove from the fight" @click.stop="removeCombatant(c.id)">×</button>
+      <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click.stop="switchSide"><Ico n="swap" /></button>
+      <button type="button" class="x cc-remove" title="Remove from the fight (Undo for a few seconds)" @click.stop="removeCombatant(c.id)"><Ico n="close" /></button>
     </header>
 
     <div class="hp-row">
       <div class="hp-bar" :class="state" :title="(max ? `${st.hp} / ${max} HP` : 'No max HP set') + (st.hpFromSheet ? ' · shared with the character sheet' : '')">
         <div class="hp-fill" :style="{ width: pct + '%' }" />
         <div v-if="tempPct" class="hp-temp" :style="{ left: pct + '%', width: tempPct + '%' }" />
-        <span class="hp-text">
-          <b>{{ st.hp ?? '—' }}</b> /
+        <span class="hp-text"><span class="hp-plate">
+          <b class="hp-now">{{ st.hp ?? '—' }}</b> /
           <b v-if="st.hpFromSheet" class="hp-max-ro">{{ max }}</b>
           <input v-else-if="editMax" ref="maxBox" type="number" class="hp-max" :value="c.maxHp ?? ''" title="Max HP" placeholder="max" @click.stop
                  @keydown.enter="($event.target as HTMLInputElement).blur()" @keydown.esc="editMax = false" @blur="endMax(($event.target as HTMLInputElement).value)" />
           <button v-else type="button" class="hp-max-text" :class="{ unset: !max }" title="Max HP: click to change" @click.stop="startMax">{{ max || 'set max' }}</button>
           <span v-if="st.tempHp" class="hp-temp-text" title="Temporary HP">+{{ st.tempHp }}</span>
-        </span>
+        </span></span>
       </div>
       <input v-model="amount" class="hp-amount" placeholder="dmg / heal" title="Amount. Enter = damage; or type +5 heal, =20 set, t5 temporary" @click.stop @focus="selectAll" @keydown.enter="hp('')" />
       <button type="button" class="hp-btn dmg" title="Damage" @click.stop="hp('-')"><AppIcon ui="dagger" /></button>
@@ -149,25 +169,34 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <label v-if="sb?.legendaryLair" class="muted" title="In its lair it has more legendary actions"><input type="checkbox" :checked="!!c.inLair" @change="toggleLair" /> in its lair</label>
     </div>
     <p v-if="noStats && hint" class="small muted cc-nostats" @click.stop>No stats: type its HP and AC here, or give it a statblock on its page (or one from the SRD).</p>
-    <DeathSaves v-if="dying" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
+    <p v-if="dying && dyingTimer(c) && c.conditions.includes('Dying')" class="small warn-note cc-dying" @click.stop>Dying: type the d4 + CON rounds (at least 1) on the Dying chip; they count down at the end of {{ c.name }}'s turn. <button type="button" class="chip-btn" @click="applyHp(c, '=1')">Natural 20: 1 HP</button> <button type="button" class="chip-btn" title="An ally's check stabilized them (Shadowdark: DC 15 Intelligence, in reach): no longer dying, unconscious at 0 HP until healed" @click="stabilize(c)">Stabilized</button></p>
+    <p v-else-if="dying && dyingTimer(c)" class="small muted cc-dying" @click.stop>Stable: unconscious at 0 HP until healed.</p>
+    <p v-if="c.morale && moraleOn()" class="small warn-note cc-morale" @click.stop>Morale check: DC 15 WIS (on a fail it flees or gives up). <button type="button" class="link-btn small" title="Done" @click="delete c.morale; touch()"><Ico n="close" /></button></p>
+    <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
-      <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
-      <button type="button" class="chip-btn" @click="concDone(i, true)">Kept</button>
-      <button type="button" class="chip-btn" @click="concDone(i, false)">Lost</button>
+      <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><span v-if="rollNotes.conSave" class="muted"> ({{ c.name }}'s CON save {{ rollNotes.conSave }})</span><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
+      <button type="button" class="chip-btn conc-kept" @click="concDone(i, true)">Kept</button>
+      <button type="button" class="chip-btn conc-lost" @click="concDone(i, false)">Lost</button>
     </div>
 
     <div class="conds" @click.stop>
-      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="{ tip: !!CONDITION_RULES[x] }" :data-tip="CONDITION_RULES[x] ? `${x}: ${CONDITION_RULES[x].text}` : undefined">
-        <ConditionIcon :name="x" />{{ x }}
+      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who), editing: editing === 'r:' + x || (x === 'Concentrating' && editing === 'on') }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
+        <ConditionIcon :name="x" :who="who" />{{ conditionName(x, who) }}
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
-        <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i><SuggestInput v-else class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="on…" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value)" /></template>
-        <input type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="∞" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" />
-        <button type="button" class="cond-x" :title="`Remove ${x}`" @click="remove(x)">×</button>
+        <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i>
+          <SuggestInput v-else-if="editing === 'on'" class="cond-on-input" :value="c.concOn ?? ''" :options="concSpells" placeholder="the spell" :title="`What ${c.name} concentrates on`" @change="setConcOn(($event.target as HTMLInputElement).value); editing = ''" @keydown.escape.stop="editing = ''" />
+          <button v-else-if="c.concOn" type="button" class="cond-on link-btn" :title="`Concentrating on ${c.concOn}: click to change`" @click="edit('on')">on {{ c.concOn }}</button>
+          <button v-else type="button" class="cond-more link-btn" :title="`What ${c.name} concentrates on`" @click="edit('on')">on…</button></template>
+        <!-- rounds left: shown when set ("3 rds"), typed after a click; until removed otherwise -->
+        <input v-if="editing === 'r:' + x" type="number" min="1" class="cond-rounds" :value="c.rounds?.[x] ?? ''" placeholder="rds" :title="`Rounds left (counts down at the end of ${c.name}'s turn); empty: until removed`" @focus="selectAll" @change="setRounds(x, ($event.target as HTMLInputElement).value)" @blur="editing = ''" @keydown.escape.stop="editing = ''" />
+        <button v-else-if="c.rounds?.[x]" type="button" class="cond-rds" :title="`${c.rounds[x]} rounds left (counts down at the end of ${c.name}'s turn): click to change`" @click="edit('r:' + x)">{{ c.rounds[x] }} rds</button>
+        <button v-else type="button" class="cond-more cond-add-rds" :title="`Set rounds left (until removed now)`" :aria-label="`Rounds left for ${conditionName(x, who)}`" @click="edit('r:' + x)"><AppIcon ui="timeline" /></button>
+        <button type="button" class="cond-x" :title="`Remove ${conditionName(x, who)}`" @click="remove(x)"><Ico n="close" /></button>
       </span>
       <Dropdown class="cond-add" :aria-label="`Add a condition to ${c.name}`" @change="add">
-        <option value="">{{ compact ? '＋' : '＋ Condition' }}</option>
-        <option v-for="x in missing" :key="x" :value="x">{{ x }}</option>
+        <option value="">{{ compact ? '+' : '+ Condition' }}</option>
+        <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x, who) }}</option>
       </Dropdown>
     </div>
   </article>

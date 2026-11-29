@@ -2,6 +2,8 @@
 // The wizard's subclass step, once the level reaches the class's subclass level: the subclasses as a list (how many
 // features each gives at the chosen level beside it), and the one looked at beside the list: what it gives up to the
 // level first, then its description and every feature. Clicking the picked one again leaves it unpicked.
+import { term } from '../../rules'
+import { draftRules } from '../../wizard'
 import { computed } from 'vue'
 import { subclassesOf, wizard } from '../../wizard'
 import { traitsOf } from '../../model/traits'
@@ -19,7 +21,7 @@ const pick = (id: string) => { wizard.d.subclass = d.value.subclass === id ? und
 </script>
 
 <template>
-  <WzChooser :items="items" :picked="d.subclass" label="Subclasses" :need="!d.subclass && items.length > 0" intro="Click a subclass on the left to see the features it gives. Clicking takes it." empty="The world has no subclasses of this class yet; add them on the class's page, or go on without one." @pick="pick">
+  <WzChooser :items="items" :picked="d.subclass" :label="term('subclass', draftRules(), 'Plural')" :need="!d.subclass && items.length > 0" :intro="`Click ${term('subclass', draftRules(), 'a')} on the left to see the features it gives. Clicking takes it.`" :empty="`The world has no ${term('subclass', draftRules(), 'plural')} of this class yet; add them on the class's page, or go on without one.`" @pick="pick">
     <template #detail="{ item, picked }">
       <p v-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it.</p>
       <WizardPage v-if="get(item.id)" :e="get(item.id)!" :title="item.label" :level="d.level" />

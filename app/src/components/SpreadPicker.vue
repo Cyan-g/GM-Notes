@@ -14,7 +14,7 @@ const { adds, cap, fixed, points, spent, canAdd, add } = useSpread(toRef(props, 
 </script>
 
 <template>
-  <div class="spread">
+  <div class="spread-pick">
     <p class="small muted">{{ points - spent }} of {{ points }} point{{ points === 1 ? '' : 's' }} left<template v-if="cap !== 20"> · up to {{ cap }}</template></p>
     <div class="spread-grid">
       <div v-for="a in ABILITY_KEYS" :key="a" class="spread-cell" :class="{ up: adds[a] }">

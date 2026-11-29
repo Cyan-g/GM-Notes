@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A sortable, filterable table of entries. For the DM, a "Known" column switches entries between known to players
 // and DM only, one by one or every row shown at once (asking first when that's many).
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import { printable } from '../cards'
 import AppIcon from './AppIcon.vue'
@@ -10,10 +11,12 @@ import SpellModal from './SpellModal.vue'
 import { computed, ref, watch } from 'vue'
 import type { Entry, EntryType } from '../model/types'
 import { column, facet } from '../columns'
-import { formatMoney } from '../store'
-import { TYPES, byKey, typeWord } from '../model/schema'
+import { formatMoney } from '../rules'
+import { TYPES, TYPE_PURPOSE, byKey, pluralWord, typeWord } from '../model/schema'
+import TypeIcon from './TypeIcon.vue'
 import { newEntry, printCards } from '../ui'
 import EntryLink from './EntryLink.vue'
+import DmOnlyBadge from './DmOnlyBadge.vue'
 import FieldValue from './FieldValue.vue'
 import { changed, isEmpty } from '../edit'
 import { canExport } from '../transfer'
@@ -125,7 +128,20 @@ function sortBy(k: string) {
   if (sortKey.value === k) sortDir.value *= -1
   else { sortKey.value = k; sortDir.value = 1 }
 }
-const arrow = (k: string) => (sortKey.value === k ? (sortDir.value > 0 ? '▲' : '▼') : '')
+/** Columns whose values are all short (a word or two, a number): as narrow as their content and never wrapping, so the
+ * name and the longer columns get the room (a wide window used to give "action" 440 px while "Saving throw" wrapped). */
+const LONG_KINDS = ['longtext', 'refs', 'list', 'skills', 'effects', 'stock', 'speeds']
+const shortCols = computed(() => new Set(columns.value.filter(c => {
+  if (c.kind === 'ids' || LONG_KINDS.includes(c.field?.kind ?? '')) return false
+  for (const e of shown.value.slice(0, 400)) {
+    const v = c.value(e)
+    if (Array.isArray(v) || (v != null && String(v).length > 24)) return false
+  }
+  return true
+}).map(c => c.key)))
+/** A column of numbers (money, weight, a number field): right-aligned, header too, in figures of one width. */
+const isNumCol = (c: { kind?: string; field?: { kind: string } }) => c.kind === 'money' || ['money', 'weight', 'number'].includes(c.field?.kind ?? '')
+const arrow = (k: string) => (sortKey.value === k ? (sortDir.value > 0 ? 'up' : 'down') : '')
 
 // ---- every shown spell or item as a printed card, in the order shown (the filters pick) ----
 const cardRows = computed(() => shown.value.filter(printable))
@@ -143,7 +159,7 @@ function open(ev: MouseEvent, e: Entry) {
   quick.value = e.id
 }
 const bookName = computed(() => (currentPc.value ? `${currentPc.value.name}'s spellbook` : "the world's spellbook"))
-const inBook = (id: string) => activeSpellbook().known.includes(id)
+const inBook = (id: string) => activeSpellbook(undefined, false).known.includes(id)
 function addToBook(id: string) {
   const b = activeSpellbook()
   if (!b.known.includes(id)) { b.known.push(id); touch() }
@@ -156,13 +172,13 @@ function setKnown(e: Entry, known: boolean) {
   const v = known ? 'known' : 'secret'
   if (e.visibility !== v) { e.visibility = v; changed(e) }
 }
-/** The header's box: every row shown known to players, or all DM only. */
-function setAllKnown(known: boolean, ev: Event) {
+/** Every row shown known to players, or all DM only (the button above the table). */
+async function setAllKnown(known: boolean, ev?: Event) {
   const list = shownShareable.value.filter(e => e.visibility !== (known ? 'known' : 'secret'))
   const one = new Set(list.map(e => e.type)).size === 1 ? TYPES[list[0].type] : undefined
   const what = list.length === 1 ? `1 ${one ? typeWord(one.type) : 'entry'}` : `${list.length} ${one ? one.plural.toLowerCase() : 'entries'}`
-  if (list.length > 20 && !confirm(known ? `Make ${what} known to players? They go to the players with your next send.` : `Make ${what} DM only? Players lose them with your next send.`)) {
-    (ev.target as HTMLInputElement).checked = !known
+  if (list.length > 20 && !(await ask(known ? { title: `Make ${what} known to players?`, text: 'They go to the players with your next send.', yes: 'Make them known' } : { title: `Make ${what} DM only?`, text: 'Players lose them with your next send.', yes: 'Make them DM only', danger: true }))) {
+    if (ev?.target instanceof HTMLInputElement) ev.target.checked = !known
     return
   }
   for (const e of list) setKnown(e, known)
@@ -172,7 +188,7 @@ defineExpose({ count: computed(() => shown.value.length) })
 
 <template>
   <div>
-    <div class="filters table-filters">
+    <div v-if="base.length" class="filters table-filters">
       <input v-model="q" type="search" placeholder="Filter by name…" />
       <label v-for="{ f, values } in facetDefs" :key="f.key" class="facet">
         <span>{{ f.label }}</span>
@@ -189,27 +205,25 @@ defineExpose({ count: computed(() => shown.value.length) })
         </Dropdown>
       </label>
       <span class="muted small">{{ shown.length === base.length ? `${shown.length} shown` : `${shown.length} of ${base.length} shown` }}</span>
+      <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (DM-only rows are marked DM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown DM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
       <button v-if="cardRows.length" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
     </div>
-    <div class="table-wrap">
+    <div v-if="base.length" class="table-wrap">
       <table class="grid">
         <thead>
           <tr>
-            <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow">{{ arrow('name') }}</span></th>
-            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: c.kind === 'money' || c.field?.kind === 'money' }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow">{{ arrow(c.key) }}</span></th>
+            <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow"><Ico v-if="arrow('name')" n="sortUp" :class="arrow('name')" /></span></th>
+            <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow"><Ico v-if="arrow(c.key)" n="sortUp" :class="arrow(c.key)" /></span></th>
             <th v-if="spells" class="book-col" />
-            <th v-if="knownCol" class="known-col" :title="allKnown ? 'All shown are known to players; untick to make them DM only' : 'Tick to make every row shown known to players'">
-              <label><input type="checkbox" :checked="allKnown" :indeterminate="someKnown && !allKnown" :aria-label="'Known to players: every row shown'" @change="setAllKnown(($event.target as HTMLInputElement).checked, $event)" /> Players see</label>
-            </th>
           </tr>
         </thead>
         <tbody>
           <template v-for="g in grouped ?? [{ label: '', rows: [] }]" :key="g.label">
-          <tr v-if="grouped" class="group-row"><td :colspan="columns.length + 1 + (spells ? 1 : 0) + (knownCol ? 1 : 0)">{{ g.label || `No ${groupCols.find(c => c.key === groupBy)?.label.toLowerCase()}` }} <span class="muted small">{{ g.rows.length }}</span></td></tr>
+          <tr v-if="grouped" class="group-row"><td :colspan="columns.length + 1 + (spells ? 1 : 0) + 0">{{ g.label || `No ${groupCols.find(c => c.key === groupBy)?.label.toLowerCase()}` }} <span class="muted small">{{ g.rows.length }}</span></td></tr>
           <tr v-for="{ e, depth, kids } in (grouped ? g.rows.map(e => ({ e, depth: 0, kids: 0 })) : tableRows)" :key="e.id" :class="{ 'tree-child': depth }">
             <td class="name" :style="tree ? { paddingLeft: `${0.6 + depth * 1.3}rem` } : undefined" @click.capture="open($event, e)"><button v-if="tree" type="button" class="tree-toggle" :class="{ none: !kids }" :disabled="!kids"
-                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)">{{ kids ? (collapsed.has(e.id) ? '▸' : '▾') : '' }}</button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
-            <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: c.kind === 'money' || c.field?.kind === 'money', clip: c.field?.kind === 'longtext' }]">
+                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)"><Ico v-if="kids" :n="collapsed.has(e.id) ? 'caretRight' : 'caret'" /></button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><DmOnlyBadge v-if="knownCol && shareable(e) && e.visibility !== 'known'" class="row-dm" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
+            <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key), clip: c.field?.kind === 'longtext' }]">
               <template v-if="isEmpty(c.value(e))" />
               <FieldValue v-else-if="c.field" :def="c.field" :value="c.value(e)" :entry="e" />
               <span v-else-if="c.kind === 'ids'" class="chips"><EntryLink v-for="id in (c.value(e) as string[])" :key="id" :id="id" class="chip" /></span>
@@ -219,23 +233,26 @@ defineExpose({ count: computed(() => shown.value.length) })
             <td v-if="spells" class="book-col">
               <template v-if="e.type === 'spell'">
                 <span v-if="inBook(e.id)" class="muted small" :title="`In ${bookName}`">in book</span>
-                <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(e.id)">＋ Book</button>
+                <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(e.id)"><Ico n="plus" /> Book</button>
               </template>
-            </td>
-            <td v-if="knownCol" class="known-col">
-              <input v-if="shareable(e)" type="checkbox" :checked="e.visibility === 'known'" :title="e.visibility === 'known' ? 'Known to players' : 'DM only'" :aria-label="`${e.name}: known to players`" @change="setKnown(e, ($event.target as HTMLInputElement).checked)" />
             </td>
           </tr>
           </template>
         </tbody>
       </table>
-      <p v-if="!base.length" class="muted pad">No {{ (TYPES[creates ?? type ?? 'note']?.plural ?? 'entries').toLowerCase() }} yet<template v-if="creates ?? type"> — <button class="link-btn" @click="newEntry((creates ?? type)!)">＋ New {{ typeWord((creates ?? type)!) }}</button></template>.</p>
-      <p v-else-if="!shown.length" class="muted pad">Nothing matches.</p>
+      <p v-if="!shown.length" class="muted pad">Nothing matches the filters.</p>
+    </div>
+    <!-- nothing at all yet: what the list is for and one button, instead of filters and headers over nothing -->
+    <div v-else class="empty-state">
+      <TypeIcon v-if="creates ?? type" :type="(creates ?? type)!" class="empty-icon" />
+      <p class="empty-title">No {{ creates ?? type ? pluralWord((creates ?? type)!) : 'entries' }} yet.</p>
+      <p v-if="(creates ?? type) && TYPE_PURPOSE[(creates ?? type)!]" class="muted">{{ TYPE_PURPOSE[(creates ?? type)!] }}</p>
+      <button v-if="(creates ?? type) && !playerMode" type="button" class="primary" @click="newEntry((creates ?? type)!)"><Ico n="plus" /> New {{ typeWord((creates ?? type)!) }}</button>
     </div>
     <SpellModal v-if="quick" :id="quick" @close="quick = null">
       <template v-if="spells" #actions>
         <span v-if="inBook(quick)" class="muted small">in {{ bookName }}</span>
-        <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(quick!)">＋ Book</button>
+        <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(quick!)"><Ico n="plus" /> Book</button>
       </template>
     </SpellModal>
   </div>

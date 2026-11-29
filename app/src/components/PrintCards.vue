@@ -5,6 +5,7 @@
 // A card whose text doesn't fit gets smaller text first (down to 6.5 pt); then its end moves, sentence by sentence,
 // to a card marked "(continued)" right after it. The layout is measured at 100 %, as it prints.
 // In print only the pages are shown (see style.css, @media print).
+import { errorText } from '../errors'
 import Dropdown from './Dropdown.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ui } from '../ui'
@@ -117,6 +118,12 @@ async function layout() {
 // fonts and size change the layout; colours, paper and the rest don't
 watch([set, paper, () => style.value.size, () => style.value.headFont, () => style.value.textFont, () => style.value.show.facts], layout)
 onMounted(layout)
+// the cards print edge to edge (their pages carry their own margins): this @page holds only while they're open, so a
+// page printed otherwise (printPage.ts) keeps its margins
+const pageRule = document.createElement('style')
+pageRule.textContent = '@media print { @page { margin: 0; } }'
+onMounted(() => document.head.appendChild(pageRule))
+onUnmounted(() => pageRule.remove())
 
 // ---- zoom: the preview only (the layout is measured at 100 %) ----
 const zoom = ref(0.62)
@@ -151,7 +158,7 @@ async function save() {
     try { await desktop.cardsMakePdf(paper.value) } finally { finish() }
     const file = await desktop.cardsPdf(paper.value, name)
     if (file) saved.value = file
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
   finally { busy.value = false }
 }
 const close = () => { ui.printCards = null }

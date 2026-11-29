@@ -1,4 +1,5 @@
 // The loaded world plus lookups the pages need, and saving it (only what changed) with backups.
+import { errorDetail, errorText } from './errors'
 import { reactive, computed, shallowRef } from 'vue'
 import type { Database, Entry, EntryType, Id, Relation, RelationKind, WorldDate } from './model/types'
 import type { Storage } from './storage/storage'
@@ -9,11 +10,11 @@ import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from './calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
 import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
-import { formatCoins } from './money'
-import { currency } from './rules'
+import SYNC_KEYS from '../electron/syncKeys.json'
 
 /** The play state (the fight, the world's own spellbook and workbench): saved like the rest, but not a "world edit". */
-const PLAY_KEYS = ['tracker', 'spellbook', 'crafting', 'follow', 'playerNotes'] as const
+/** The play state kept as plain settings (one list with the main process: electron/syncKeys.json). */
+const PLAY_KEYS = SYNC_KEYS.playKeys as ('tracker' | 'spellbook' | 'crafting' | 'follow' | 'playerNotes')[]
 const BACKUP_EVERY_MS = 10 * 60 * 1000
 /** What the database must allow: every entry type and relation kind the app knows. */
 const TYPES_LIST = SCHEMA.map(t => t.type) as string[]
@@ -30,6 +31,8 @@ export const state = reactive({
   dirty: false,
   saving: false,
   error: '' as string,
+  /** The error as it came, behind the banner's Details (errors.ts). */
+  errorDetail: '' as string,
   lastBackup: 0,
   /** Bumped on every change; lets a save notice edits made while it was writing. */
   changes: 0,
@@ -38,6 +41,8 @@ export const state = reactive({
   readOnly: '' as string,
   /** Another copy of the app saved since this one loaded. */
   conflict: false,
+  /** The last save stopped because many entries would disappear at once (it can be saved anyway, after a backup). */
+  massRemoval: false,
   /** The data was just converted from the JSON files of an earlier version. */
   converted: null as { entries: number; relations: number } | null,
   /** The open world's permanent ID (desktop app), and the world it may be a copy of. */
@@ -88,24 +93,54 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
     state.readOnly = `This data was saved by a newer version of the app (data version ${d.version}, this one knows up to ${DATA_VERSION}). Update the app; until then nothing is saved here.`
     return true
   }
-  if (upgrade(d)) touch()
+  // a data upgrade: an upgrade that fails leaves nothing open (and nothing saved); one that works gets a backup of the
+  // data as it was, before its first save, that thinning never removes
+  const from = d.version ?? 1
+  let upgraded = false
+  try { upgraded = upgrade(d) } catch (e) {
+    state.db = null
+    state.readOnly = `This world couldn't be brought up to date for this version of the app (${(e as Error).message}). Nothing was changed or saved.`
+    throw e
+  }
+  if (upgraded) { upgradedFrom = from; touch() }
+  // a current character that no longer exists (deleted, or made again under another id) is forgotten
+  if (d.meta.currentCharacter && d.entries[d.meta.currentCharacter]?.type !== 'pc') { delete d.meta.currentCharacter; touch() }
   state.problems = checkDatabase(d)
   return true
 }
 
-/** What changed since the last save; `world` says whether entries or relations did. */
-function changesOf(d: Database): Changes & { world: boolean } {
+/**
+ * What changed since the last save, as a copy taken now (from the JSON it's compared by): what's sent is exactly what's
+ * recorded as saved afterwards, so an edit made while the save is under way is still unsaved after it. Stamps "last
+ * edit" when the world itself changed.
+ */
+function changesOf(d: Database) {
   const upsert: Entry[] = [], relUpsert: Relation[] = []
-  for (const e of Object.values(d.entries)) if (saved.entries.get(e.id) !== JSON.stringify(e)) upsert.push(e)
+  const json = { entries: new Map<Id, string>(), relations: new Map<string, string>(), play: {} as Record<string, string>, meta: '' }
+  for (const e of Object.values(d.entries)) { const j = JSON.stringify(e); if (saved.entries.get(e.id) !== j) { upsert.push(JSON.parse(j)); json.entries.set(e.id, j) } }
   const remove = [...saved.entries.keys()].filter(id => !d.entries[id])
   const ids = new Set(d.relations.map(r => r.id))
-  for (const r of d.relations) if (saved.relations.get(r.id) !== JSON.stringify(r)) relUpsert.push(r)
+  for (const r of d.relations) { const j = JSON.stringify(r); if (saved.relations.get(r.id) !== j) { relUpsert.push(JSON.parse(j)); json.relations.set(r.id, j) } }
   const relRemove = [...saved.relations.keys()].filter(id => !ids.has(id))
   const play: Changes['play'] = {}
-  for (const k of PLAY_KEYS) if (saved.play[k] !== JSON.stringify(d[k] ?? null)) play[k] = d[k] ?? null
-  const metaChanged = saved.meta !== JSON.stringify(d.meta)
+  for (const k of PLAY_KEYS) { const j = JSON.stringify(d[k] ?? null); if (saved.play[k] !== j) { play[k] = JSON.parse(j); json.play[k] = j } }
   const world = !!(upsert.length || remove.length || relUpsert.length || relRemove.length)
-  return { rev, upsert, remove, relUpsert, relRemove, play, world, meta: metaChanged || world ? d.meta : undefined, version: d.version !== saved.version ? d.version : undefined }
+  // "Last edit" on the Data page: stamped only when the world itself changes, not on every click in a fight.
+  if (world) d.meta.edited = new Date().toISOString()
+  json.meta = JSON.stringify(d.meta)
+  const meta = saved.meta !== json.meta || world ? JSON.parse(json.meta) as Database['meta'] : undefined
+  const c: Changes = { rev, upsert, remove, relUpsert, relRemove, play, meta, version: d.version !== saved.version ? d.version : undefined, world: state.worldId ?? undefined }
+  return { c, json }
+}
+/** After a save landed: exactly what it sent counts as saved. */
+function recordSaved(c: Changes, json: ReturnType<typeof changesOf>['json']) {
+  for (const [id, j] of json.entries) saved.entries.set(id, j)
+  for (const id of c.remove) saved.entries.delete(id)
+  for (const [id, j] of json.relations) saved.relations.set(id, j)
+  for (const id of c.relRemove) saved.relations.delete(id)
+  for (const [k, j] of Object.entries(json.play)) saved.play[k] = j
+  if (c.meta) saved.meta = json.meta
+  if (c.version != null) saved.version = c.version
 }
 
 /**
@@ -120,21 +155,32 @@ function checkBeforeSave(c: Changes): string {
 /**
  * Save what changed, as one transaction: it lands completely or not at all. At most every 10 minutes a copy of
  * the database goes to data/backups first. Another copy of the app having saved in between stops the save.
+ * Saves run one after another (a call while one runs waits its turn), and the promise says whether what changed up to
+ * the call is on disk, so callers (device sync, switching worlds) never carry on after a failed save.
+ * `force`: after a conflict, overwrite what another copy saved. `removals`: save even though many entries go at once.
  */
-export async function save(force = false) {
+let queue: Promise<boolean> = Promise.resolve(true)
+/** The data version a world was upgraded from when it opened, until its first save backs it up as it was. */
+let upgradedFrom: number | null = null
+export function save(force = false, removals = false): Promise<boolean> {
+  queue = queue.then(() => saveNow(force, removals), () => saveNow(force, removals))
+  return queue
+}
+async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
   const b = state.backend, d = state.db
-  if (!b || !d || state.saving || state.readOnly) return
+  if (!b || !d || state.readOnly) return false
   state.saving = true
   const at = state.changes
   try {
-    // "Last edit" on the Data page: stamped only when the world itself changes, not on every click in a fight.
-    if (changesOf(d).world) d.meta.edited = new Date().toISOString()
-    const { world: _world, ...c } = changesOf(d)
+    const { c, json } = changesOf(d)
     const nothing = !c.upsert.length && !c.remove.length && !c.relUpsert.length && !c.relRemove.length && !c.meta && c.version == null && !Object.keys(c.play ?? {}).length
     if (!nothing) {
       const problem = checkBeforeSave(c)
-      if (problem && !force) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back.`)
-      const backupDue = force || Date.now() - state.lastBackup > BACKUP_EVERY_MS
+      state.massRemoval = !!problem && !force && !removals
+      if (state.massRemoval) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back, or save anyway (a backup is made first).`)
+      // the data as it was before an upgrade: a backup of its own, outside the thinning (its name isn't an automatic one's)
+      if (upgradedFrom != null) { await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}-before-upgrade-from-v${upgradedFrom}.sqlite`); upgradedFrom = null }
+      const backupDue = force || removals || Date.now() - state.lastBackup > BACKUP_EVERY_MS
       if (backupDue) await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}.sqlite`)
       if (force) c.rev = -1
       c.keep = c.upsert.filter(e => keepVersion.has(e.id)).map(e => e.id)
@@ -143,7 +189,7 @@ export async function save(force = false) {
       keepVersion.clear()
       syncSave.origin = {}
       syncSave.removals = 0
-      remember(d)
+      recordSaved(c, json)
       if (backupDue && !b.readOnly) {
         for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR))) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
         state.lastBackup = Date.now()
@@ -152,12 +198,14 @@ export async function save(force = false) {
     state.dirty = state.changes !== at
     state.savedAt = Date.now()
     state.error = ''
+    return true
   } catch (e) {
     const m = (e as Error).message
     if (m.startsWith('Conflict')) {
       state.conflict = true
       state.readOnly = "The data was saved by another copy of the app since this one loaded it. To keep those changes, reload. To keep this window's version instead, overwrite (the other version is kept in the backups)."
-    } else state.error = m
+    } else { state.error = errorText(e); state.errorDetail = errorDetail(e) }
+    return false
   } finally {
     state.saving = false
     if (state.dirty && !state.error && !state.readOnly) scheduleSave()
@@ -187,6 +235,8 @@ export function scheduleSave(delay = 1200) {
   timer = window.setTimeout(save, delay)
 }
 
+/** Names in order, the user's way (much faster than localeCompare for a few thousand names). */
+const byName = new Intl.Collator()
 // ---------- lookups ----------
 
 const version = shallowRef(0)
@@ -285,7 +335,18 @@ export async function createWorld(backend: Backend, storage: Storage, title: str
 }
 
 // every entry there is to see: in player mode, only what players know (hiddenFromPlayers)
-export const entries = computed(() => { version.value; const all = state.db ? Object.values(state.db.entries) : []; return playerMode.value ? all.filter(e => !hiddenFromPlayers(e)) : all })
+// The list keeps its identity while only what's inside entries changes (a typed body, a sheet): the lookups built from
+// it (byType's sorting, the name index) aren't rebuilt on every keystroke, only when an entry comes, goes or is renamed.
+let lastEntries: Entry[] = [], lastShape = ''
+export const entries = computed(() => {
+  version.value
+  const all = state.db ? Object.values(state.db.entries) : []
+  const list = playerMode.value ? all.filter(e => !hiddenFromPlayers(e)) : all
+  const shape = list.map(e => `${e.id}\u0001${e.type}\u0001${e.name}`).join('\u0002')
+  if (shape === lastShape && list.length === lastEntries.length && list.every((e, i) => e === lastEntries[i])) return lastEntries
+  lastShape = shape; lastEntries = list
+  return list
+})
 
 /** In a player's world: the entries that come from the DM's published world (they're replaced by every update). */
 export const dmIds = computed(() => { version.value; return new Set(state.db?.follow?.ids ?? []) })
@@ -295,14 +356,17 @@ export const byType = computed(() => {
     if (!m.has(e.type)) m.set(e.type, [])
     m.get(e.type)!.push(e)
   }
-  for (const list of m.values()) list.sort((a, b) => a.name.localeCompare(b.name))
+  for (const list of m.values()) list.sort((a, b) => byName.compare(a.name, b.name))
   return m
 })
 
 export const relationsOf = computed(() => {
   version.value
   const m = new Map<Id, Relation[]>()
+  // player mode shows what the players get (transfer.ts): no DM-only relation, none to an entry they don't know
+  const hidden = (r: Relation) => playerMode.value && (r.visibility === 'secret' || hiddenFromPlayers(state.db!.entries[r.a]) || hiddenFromPlayers(state.db!.entries[r.b]))
   for (const r of state.db?.relations ?? []) {
+    if (hidden(r)) continue
     for (const id of [r.a, r.b]) {
       if (!m.has(id)) m.set(id, [])
       m.get(id)!.push(r)
@@ -333,7 +397,7 @@ export const childrenOf = computed(() => {
     if (!m.has(p)) m.set(p, [])
     m.get(p)!.push(e)
   }
-  for (const list of m.values()) list.sort((a, b) => a.name.localeCompare(b.name))
+  for (const list of m.values()) list.sort((a, b) => byName.compare(a.name, b.name))
   return m
 })
 
@@ -353,7 +417,10 @@ export const backlinks = computed(() => {
   return m
 })
 
-export const get = (id: Id | undefined | null) => (id ? state.db?.entries[id] : undefined)
+export const get = (id: Id | undefined | null) => (id ? state.db?.entries[id] ?? standIns.get(id) : undefined)
+/** Entries shown but not stored: the creator's preview of the SRD gear it adds when the character is made (wizard.ts
+ * draftSheet), so the summary's AC and gear match the sheet. Ids start with "srd-preview:". */
+export const standIns = new Map<Id, Entry>()
 
 /** Places from the top down to this entry: World › Region › City. */
 export function placePath(id: Id): Entry[] {
@@ -371,7 +438,6 @@ export function placePath(id: Id): Entry[] {
 // ---------- formatting ----------
 
 /** An amount (in base coins) in the world's coins: "12 gp 5 sp 3 cp" (the Ruleset's "Currency"). */
-export const formatMoney = (cp: unknown): string => formatCoins(cp, currency())
 
 export function formatDate(d: WorldDate | undefined | null): string {
   if (!d || d.year == null) return ''

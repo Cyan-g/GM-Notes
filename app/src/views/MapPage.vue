@@ -21,7 +21,7 @@ const upMaps = computed(() => path.value.filter(p => p.fields.map).reverse())
       <div class="cal-nav">
         <a v-for="p in upMaps" :key="p.id" class="button" :href="hrefMap(p.id)" :title="'Map of ' + p.name">↑ {{ p.name }}</a>
         <a class="button" :href="'#/e/' + place.id">Page</a>
-        <button :class="{ primary: editing }" @click="editing = !editing">{{ editing ? 'Done' : '✎ Edit pins' }}</button>
+        <button :class="{ primary: editing }" @click="editing = !editing"><Ico v-if="!editing" n="edit" />{{ editing ? 'Done' : 'Edit pins' }}</button>
       </div>
     </header>
     <nav class="crumbs"><template v-for="(c, i) in path" :key="c.id"><span v-if="i" class="sep">›</span><EntryLink :id="c.id" /></template></nav>

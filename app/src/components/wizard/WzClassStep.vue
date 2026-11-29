@@ -2,6 +2,7 @@
 // The wizard's class step: the classes as a list (hit die and saves beside each), the level above it, and the class
 // looked at beside the list: what it gives up to the chosen level first, then its description, table and features.
 // The subclass is a step of its own (WzSubclassStep).
+import { dupTag } from '../../dupes'
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import { dieOfDraft, rules, wizard } from '../../wizard'
@@ -9,7 +10,7 @@ import { classEntry } from '../../classRules'
 import { DICE } from '../../model/classes'
 import { ABILITY_SHORT } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num, inputValue as val } from '../../dom'
+import { inputValue as val } from '../../dom'
 import WizardPage from '../WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 
@@ -17,7 +18,9 @@ const { d, r, classes } = useDraft()
 // the world's classes first; one it has no page for (a class made by hand) after them, in a group of its own
 const items = computed<ChooserItem[]>(() => classes.value.map(c => {
   const cr = rules({ ...d.value, cls: c.id }), page = classEntry(c.id)
-  return { id: c.id, label: c.label, hint: cr ? `${dieOfDraft({ ...d.value, cls: c.id, die: undefined })} · ${cr.saves.map(a => ABILITY_SHORT[a]).join(' ')}` : 'by hand', ...(page ? {} : { group: 'Not in this world: by hand' }) }
+  // the hit die and the saves (Shadowdark classes have none: no dangling "d8 ·"); two of one name say their rules
+  const hint = cr ? [dieOfDraft({ ...d.value, cls: c.id, die: undefined }), cr.saves.map(a => ABILITY_SHORT[a]).join(' '), dupTag(page)].filter(Boolean).join(' · ') : 'by hand'
+  return { id: c.id, label: c.label, hint, ...(page ? {} : { group: 'Not in this world: by hand' }) }
 }).sort((a, b) => Number(!!a.group) - Number(!!b.group)))
 /** Another class: what was picked for the old one goes. */
 function setClass(cls: string) {

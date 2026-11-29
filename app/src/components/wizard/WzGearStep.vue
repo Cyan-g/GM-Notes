@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // The wizard's equipment step: the class's starting kit options, the background's items or gold, and what goes into
-// the inventory. What the world has no item for comes from the SRD's gear (or is made as a plain item) when the
+// the inventory. With rolled gold (Shadowdark): the 2d6 roll typed in (× 5 gp), the Crawling Kit in one click, and the
+// gear slots it all takes. What the world has no item for comes from the SRD's gear (or is made as a plain item) when the
 // character is made, and the step says so.
+import { formatMoney } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import { computed, onMounted } from 'vue'
-import { backgroundGold, backgroundKit, classKitsOf, kitLineSource, loadSrdGear, wizard } from '../../wizard'
+import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, wizard } from '../../wizard'
+import { loadOf } from '../../effects'
 import { itemNamed } from '../../lookup'
-import { formatMoney, get } from '../../store'
+import { get } from '../../store'
 import { inputValue as val } from '../../dom'
 import { useDraft } from '../../composables/useDraft'
 import EntryLink from '../EntryLink.vue'
 
-const { d, classPage, taken } = useDraft()
+const { d, taken } = useDraft()
 const kits = computed(() => classKitsOf(d.value.cls))
 onMounted(loadSrdGear)
 /** The kit lines by where their item comes from. */
@@ -19,7 +22,7 @@ const linesFrom = (from: ReturnType<typeof kitLineSource>) => taken.value.items.
 const fromSrd = computed(() => linesFrom('srd'))
 const asNew = computed(() => linesFrom('new'))
 const unchosen = computed(() => linesFrom('none'))
-const MARK: Record<string, string> = { srd: 'SRD', new: 'new', none: 'not picked' }
+const MARK: Record<string, string> = { srd: 'SRD', new: 'new', none: 'to pick' }
 const SOURCE: Record<string, string> = { srd: 'Added to this world from the SRD when the character is made', new: 'Made as a new item with just its name', none: 'Nothing picked for it yet: left out' }
 const bgKit = computed(() => backgroundKit(d.value))
 const bgGold = computed(() => backgroundGold(d.value))
@@ -27,10 +30,26 @@ const bgGold = computed(() => backgroundGold(d.value))
 const picks = computed(() => (get(d.value.background)?.fields.equipment?.items ?? []).map((l, i) => ({ l, i })).filter(x => x.l.among?.length))
 const pickName = (id: string) => get(id)?.name ?? id
 function setPick(i: number, id: string) { wizard.d.kitPicks = { ...(wizard.d.kitPicks ?? {}), [i]: id } }
+// ---- rolled gold ----
+const gold = computed(() => rolledGold(d.value))
+const kit = computed(() => crawlingKit())
+const kitItems = computed(() => kitContents(kit.value).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`).join(', '))
+const setGold = (v: string) => { const n = parseInt(v, 10); wizard.d.goldRoll = Number.isFinite(n) ? n : undefined }
+/** The gear slots the starting gear takes, against the character's (Shadowdark: STR, at least 10). */
+const slots = computed(() => (gold.value ? loadOf(draftSheet(d.value, true)) : undefined))
 </script>
 
 <template>
-  <template v-if="kits.length">
+  <template v-if="gold">
+    <h3>Starting gold</h3>
+    <p class="small">Roll 2d6 and multiply by 5: the gold pieces to buy gear with (from the gear list, on the sheet).</p>
+    <label class="wz-gold small" :class="{ 'wz-todo': d.goldRoll == null }">2d6 rolled: <input type="number" min="2" max="12" :value="d.goldRoll ?? ''" placeholder="2–12" @change="setGold(val($event))" /> × 5 = <b>{{ (d.goldRoll ?? 0) * 5 }} gp</b></label>
+    <p v-if="d.goldRoll != null && (d.goldRoll < 2 || d.goldRoll > 12)" class="small warn-text">2d6 makes 2 to 12.</p>
+    <label v-if="kit" class="wz-kit"><input type="checkbox" :checked="!!d.crawlingKit" @change="wizard.d.crawlingKit = ($event.target as HTMLInputElement).checked || undefined" />
+      <span><b><EntryLink :id="kit.id" /></b> for {{ formatMoney(Number(kit.fields.value) || 0) }} of the gold: {{ kitItems || 'what its page lists' }}</span></label>
+    <p v-if="slots" class="small">Gear slots: <b :class="{ 'warn-text': slots.state === 'over' }">{{ slots.carried }} of {{ slots.capacity }}</b> <span class="muted">(STR, at least 10; coins past the first 100 take a slot per 100)</span></p>
+  </template>
+  <template v-else-if="kits.length">
     <h3>From the class</h3>
     <label v-for="(k, i) in kits" :key="i" class="wz-kit">
       <input type="radio" :checked="d.classKit === i" @change="wizard.d.classKit = i" />
@@ -38,7 +57,7 @@ function setPick(i: number, id: string) { wizard.d.kitPicks = { ...(wizard.d.kit
     </label>
   </template>
   <p v-else-if="d.cls" class="muted small">This class has no starting equipment here; add it on the sheet.</p>
-  <template v-if="bgKit || bgGold">
+  <template v-if="!gold && (bgKit || bgGold)">
     <h3>From the background</h3>
     <label v-if="bgKit" class="wz-kit"><input type="radio" :checked="d.bgKit === 'items'" @change="wizard.d.bgKit = 'items'" />
       <span><b>A</b> {{ bgKit.items.map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`).join(', ') }}<template v-if="bgKit.money"> and {{ formatMoney(bgKit.money) }}</template></span></label>

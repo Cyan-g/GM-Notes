@@ -1,6 +1,6 @@
 // Every place an entry points at another entry, in one walk: ref and refs fields, recipe and stock lines, map pins,
 // encounter lines, a statblock's base creature and spells, required races, a background's and a class's starting
-// equipment, a character sheet's inventory, spellbook, active and concentrated spells, recipes, tools, companions
+// equipment, the classes of a character's class lines and of spell lists and requirements, a character sheet's inventory, spellbook, active and concentrated spells, recipes, tools, companions
 // and renown, an item's spells, a species trait's spells and tools, and [[links]] in the text.
 // Sharing uses it both to follow what an entry needs and to rewrite the ids when it lands in another world.
 import type { CharacterSheet, ClassBasics, Entry, Id, ItemSpell, Requirements, Statblock, Trait, TraitOption } from './types'
@@ -18,6 +18,9 @@ export const LINK = /\[\[([^\]|\\]+)((?:\\?\|)[^\]]*)?\]\]/g
  */
 export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => id, text = true): Set<string> {
   const cut = new Set<string>()
+  // a class id where it filters or names a class: renamed, kept as it is when dropped (a class the other side lacks)
+  const cls = (id: Id) => to(id) ?? id
+  const classIds = (l: unknown) => (Array.isArray(l) ? [...new Set(l.map(x => (typeof x === 'string' ? cls(x) : x)))] : l) as Id[] | undefined
   const f = e.fields as Record<string, unknown>
   for (const def of TYPES[e.type]?.fields ?? []) {
     const v = f[def.key]
@@ -85,16 +88,19 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
       case 'speciesTraits': {
         if (!Array.isArray(v)) break
         let lost = false
+        const choiceClasses = <C extends { spell?: { classes?: Id[] } }>(c: C): C => (c.spell?.classes ? { ...c, spell: { ...c.spell, classes: classIds(c.spell.classes) } } : c)
         const part = <T extends TraitOption>(t: T): T => {
-          const spells = t.spells?.flatMap(x => { const n = to(x.spell); return n == null ? [] : [{ ...x, spell: n }] })
+          const spells = t.spells?.flatMap(x => { const n = to(x.spell); return n == null ? [] : [{ ...x, spell: n, ...(x.swap?.classes ? { swap: { ...x.swap, classes: classIds(x.swap.classes) } } : {}) }] })
           const grants = t.grants?.flatMap(g => { if (g.kind !== 'tool') return [g]; const n = to(g.id); return n == null ? [] : [{ ...g, id: n }] })
           if ((spells?.length ?? 0) < (t.spells?.length ?? 0) || (grants?.length ?? 0) < (t.grants?.length ?? 0)) lost = true
           // The tool choices that come with an option pick among Tool items, like a trait's own.
-          const choices = t.choices?.map(c => (c.kind === 'tool' && c.among ? { ...c, among: c.among.flatMap(id => { const n = to(id); return n == null ? [] : [n] }) } : c))
+          const choices = t.choices?.map(c => choiceClasses(c.kind === 'tool' && c.among ? { ...c, among: c.among.flatMap(id => { const n = to(id); return n == null ? [] : [n] }) } : c))
           return { ...t, ...(t.spells ? { spells } : {}), ...(t.grants ? { grants } : {}), ...(t.choices ? { choices } : {}) }
         }
         f[def.key] = (v as Trait[]).map(t => {
           const x = part(t)
+          if (x.spellLists) x.spellLists = classIds(x.spellLists)
+          if (x.choice) x.choice = choiceClasses(x.choice)
           if (x.choice?.options) x.choice = { ...x.choice, options: x.choice.options.map(part) }
           if (x.choice?.kind === 'tool' && x.choice.among) x.choice = { ...x.choice, among: x.choice.among.flatMap(id => { const n = to(id); return n == null ? [] : [n] }) }
           return x
@@ -104,12 +110,13 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
       }
       case 'classes': {
         if (!Array.isArray(v)) break
-        f[def.key] = (v as { subclass?: Id }[]).map(l => {
-          if (!l.subclass) return l
-          const n = to(l.subclass)
-          if (n != null) return { ...l, subclass: n }
+        f[def.key] = (v as { class?: Id; subclass?: Id }[]).map(l => {
+          const c = typeof l.class === 'string' ? { ...l, class: cls(l.class) } : l
+          if (!c.subclass) return c
+          const n = to(c.subclass)
+          if (n != null) return { ...c, subclass: n }
           cut.add(def.key)
-          const { subclass, ...rest } = l
+          const { subclass, ...rest } = c
           return rest
         })
         break
@@ -134,8 +141,9 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
         break
       }
       case 'requires': {
-        // The races it asks for; the rest is names and numbers.
+        // The races and classes it asks for; the rest is names and numbers.
         const r = v as Requirements
+        if (Array.isArray(r.classes)) r.classes = classIds(r.classes)
         if (!Array.isArray(r.races)) break
         const races = r.races.flatMap(id => { const n = typeof id === 'string' ? to(id) : null; return n == null ? [] : [n] })
         if (races.length < r.races.length) cut.add(def.key)
@@ -143,8 +151,10 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
         break
       }
       case 'classBasics': {
-        // Its starting equipment options, each like a background's equipment: a lost item keeps its name.
+        // Its starting equipment options, each like a background's equipment: a lost item keeps its name; and the entry
+        // a check caster's natural 1 points at (dropped when it doesn't come along).
         const b = v as ClassBasics
+        if (b.mishap) { const n = to(b.mishap); if (n == null) { delete b.mishap; cut.add(def.key) } else b.mishap = n }
         if (!Array.isArray(b.equipment)) break
         b.equipment = b.equipment.map(eq => (Array.isArray(eq.items) ? { ...eq, items: eq.items.map(l => equipmentLine(l, to, word)) } : eq))
         break

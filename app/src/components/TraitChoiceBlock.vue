@@ -3,6 +3,7 @@
 // and "to pick" windows (FeatureChoices): the proficiencies it gives, with a way to swap one; the ability its spells are
 // cast with; spells it gives that may be swapped; its choice (TraitChoicePicker); and under it what its picked options
 // ask for in turn (`subs`: Agonizing Blast's cantrip, Pact of the Tome's cantrips).
+import { profFor } from '../rules'
 import Dropdown from './Dropdown.vue'
 import TraitChoicePicker from './TraitChoicePicker.vue'
 import SkillGrid from './SkillGrid.vue'
@@ -11,7 +12,7 @@ import type { CharacterSheet, Entry, TraitGrant } from '../model/types'
 import { useReadOnly } from '../composables/useReadOnly'
 import { editSheet } from '../sheetData'
 import { haveNow, skillLevel } from '../sheet'
-import { ABILITY_NAME, profBonus } from '../model/dnd'
+import { ABILITY_NAME } from '../model/dnd'
 import { totalLevel } from '../model/classes'
 import {
   choiceOpen, grantOptions, setCastAbility, setPicks, setSwap, skillSources, subLabel, swappableSpells, traitGrants, GRANT_KINDS, type ActiveTrait,
@@ -19,11 +20,11 @@ import {
 import { swapFrame } from '../skillFrames'
 import { inputValue as val } from '../dom'
 
-const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?: ActiveTrait[] }>()
+const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?: ActiveTrait[]; /** skills as chips (TraitChoicePicker) */ chips?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 /** The skill grid's numbers: the proficiency bonus, and where each skill comes from. */
-const prof = computed(() => profBonus(totalLevel(props.pc)))
+const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
 const sources = computed(() => skillSources(props.pc, props.s))
 function swapOptions(g: TraitGrant & { was?: string }) {
   const opts = grantOptions(g.kind)
@@ -79,11 +80,11 @@ const optionName = (x: ActiveTrait) => props.a.options.find(o => o.id === x.pare
         </Dropdown>
       </label>
     </div>
-    <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="s" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(a, p)" />
+    <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="s" :chips="chips" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(a, p)" />
     <!-- what a picked option asks for in turn, under it: Agonizing Blast's cantrip, Pact of the Tome's cantrips -->
     <div v-for="x in subs ?? []" :key="x.key" class="sp-sub" :class="{ 'sp-pending': choiceOpen(x) }">
       <div class="sp-sub-head small"><b>{{ optionName(x) }}</b> <span class="muted">· {{ subLabel(x) }}</span></div>
-      <TraitChoicePicker :a="x" :sheet="s" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(x, p)" />
+      <TraitChoicePicker :a="x" :sheet="s" :chips="chips" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(x, p)" />
     </div>
   </div>
 </template>

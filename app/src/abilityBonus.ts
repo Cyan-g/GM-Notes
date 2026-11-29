@@ -1,6 +1,6 @@
 // Ability score bonuses of races and feats (their abilityIncrease field): fixed bonuses ("+2 Con"), picks the player
 // makes ("+1 to one score", "+1 Strength or Dexterity"), an alternative set of picks, and a cap on the raised score.
-// Kept as data only: nothing here changes a character sheet. The character creation wizard will offer it.
+// Kept as data only: nothing here changes a character sheet; the creator and level-up offer the picks.
 import type { Abilities, AbilityBonus, AbilityPick } from './model/types'
 import { ABILITY_KEYS, ABILITY_NAME, ABILITY_SHORT, signed, type Ability } from './model/dnd'
 

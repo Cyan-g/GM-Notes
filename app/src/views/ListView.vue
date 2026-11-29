@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { EntryType } from '../model/types'
 import { TYPES, typeWord } from '../model/schema'
 import { byType } from '../store'
+import { column } from '../columns'
 import { newEntry } from '../ui'
 import DataTable from '../components/DataTable.vue'
 
@@ -27,7 +28,7 @@ const COLS: Partial<Record<EntryType, { cols: string[]; facets?: string[]; sort?
   deity: { cols: ['epithet', 'rank', 'domains', 'portfolio', 'alignment', 'plane', 'worshippers', 'symbol'], facets: ['rank', 'domains', 'alignment'], groups: ['rank', 'plane'] },
   creature: { cols: ['creatureType', '@cr'], facets: ['creatureType'] },
   item: { cols: ['kind', 'subtype', 'rarity', 'magical', 'attunement', 'weight', 'value', '@where'], facets: ['kind', 'rarity', 'attunement', 'magical'], groups: ['kind', 'rarity'] },
-  spell: { cols: ['level', 'school', 'castingTime', 'spellType', 'classes'], facets: ['level', 'school', 'classes'] },
+  spell: { cols: ['level', 'school', 'castingTime', 'spellType', 'classes'], facets: ['@presets', 'level', 'school', 'classes'] },
   event: { cols: ['date', 'category', 'places'], facets: ['category'] },
   campaign: { cols: ['status', '@sessions', '@lastPlayed', '@party'] },
   session: { cols: ['campaign', '@sessionNo', 'date'], facets: ['campaign'], sort: { key: '@sessionNo', dir: -1 } },
@@ -38,15 +39,20 @@ const COLS: Partial<Record<EntryType, { cols: string[]; facets?: string[]; sort?
   class: { cols: ['@hitDie', '@saves', '@caster'] },
   subclass: { cols: ['class'], facets: ['class'] },
 }
-const cfg = computed(() => COLS[props.type] ?? { cols: [] })
 const rows = computed(() => byType.value.get(props.type) ?? [])
+/** Columns left out when no row has a value (the passives and spell DC of a Shadowdark party). */
+const OPTIONAL = new Set(['@passives', '@spellDc'])
+const cfg = computed(() => {
+  const c = COLS[props.type] ?? { cols: [] }
+  return { ...c, cols: c.cols.filter(k => !OPTIONAL.has(k) || rows.value.some(e => column(k, props.type).value(e) !== '')) }
+})
 </script>
 
 <template>
   <div class="list-view">
     <header class="list-head">
       <h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1>
-      <button class="primary" @click="newEntry(type)">＋ New {{ typeWord(type) }}</button>
+      <button class="primary" @click="newEntry(type)"><Ico n="plus" /> New {{ typeWord(type) }}</button>
     </header>
     <DataTable :key="type" :rows="rows" :cols="cfg.cols" :facets="cfg.facets" :sort="cfg.sort" :tree="cfg.tree" :groups="cfg.groups" :type="type" />
   </div>

@@ -1,0 +1,392 @@
+/* Tokens, the page and its shell (menu bar, cards, entry pages, markdown, lists, home, switcher, start), narrow screens. Part of style.css, in its order. */
+:root {
+  /* The type scale: every font size is one of these. Text sizes are multiplied by --fs-k, the text font's own
+     correction (theme.ts TEXT_FONTS: fonts with a small x-height, like Crimson Pro, are set larger so they read as large
+     as the others); heading sizes aren't. tiny: only for uppercase labels and badges; small: secondary text (the
+     smallest that's read); ui: dense controls; list: tables and lists; body: reading text; lead: big values, small heads. */
+  --fs-k: 1;
+  --fs-tiny: calc(11px * var(--fs-k));
+  --fs-small: calc(12.5px * var(--fs-k));
+  --fs-ui: calc(14px * var(--fs-k));
+  --fs-list: calc(15px * var(--fs-k));
+  --fs-body: calc(16px * var(--fs-k));
+  --fs-lead: calc(17px * var(--fs-k));
+  --fs-h3: 21px;
+  --fs-h2: 28px;
+  --fs-h1: 36px;
+  /* corner radii: xs (marks, swatches, code), sm (small boxes), md (fields, buttons, badges), lg (menus and boxes inside
+     a card), card, dialog, pill (chips, switches) */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-card: 12px;
+  --r-dialog: 14px;
+  --r-pill: 999px;
+  /* the item rarities' colours (the same in every theme, as in the books) */
+  --rarity-uncommon: #3f8f4f; --rarity-rare: #3a6fc4; --rarity-very-rare: #8a4fc7; --rarity-legendary: #d08a1e; --rarity-artifact: #b8432e;
+  /* colours before the theme is applied: theme.ts tokens() for Parchment, and Candlelight in dark mode */
+  --bg: #f4ecdc;
+  --panel: #fffaf0;
+  --panel-2: #f2ede4;
+  --ink: #2a2420;
+  --ink-2: #5d564f;
+  --muted: #716a62;
+  --line: #dad2c4;
+  --line-strong: #888278;
+  --focus: #8c2f1f;
+  --accent: #8c2f1f;
+  --accent-text: #8c2f1f;
+  --accent-2: #a35949;
+  --on-accent: #ffffff;
+  --good: #2f793d;
+  --bad: #b3261e;
+  --on-bad: #ffffff;
+  --info: #2f62b3;
+  --caution: #8a5a00;
+  --link: #7a2a1b;
+  --paper: #f3e6c8;
+  --book-cover: #6b4426;
+  --chip: #eee3da;
+  --secret-bg: #f7ece1;
+  --secret-line: #cb9f92;
+  --warn: #faedd1;
+  --sb-bg: #fdf4e4;
+  --sb-line: #8c2f1f;
+  --shadow: 0 1px 2px rgb(60 40 20 / .07), 0 4px 16px rgb(60 40 20 / .07);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171412;
+    --panel: #211c18;
+    --panel-2: #2b2622;
+    --ink: #ece4d8;
+    --ink-2: #b7b0a7;
+    --muted: #968f88;
+    --line: #393532;
+    --line-strong: #756f69;
+    --focus: #e0835f;
+    --accent: #e0835f;
+    --accent-text: #e0835f;
+    --accent-2: #e69c7f;
+    --on-accent: #1a1410;
+    --good: #5fbf6f;
+    --bad: #ef6a5a;
+    --on-bad: #1a1410;
+    --info: #7aa7e6;
+    --caution: #e0a83a;
+    --link: #f0a27f;
+    --paper: #2c241d;
+    --book-cover: #5a1a16;
+    --chip: #3c312a;
+    --secret-bg: #382821;
+    --secret-line: #774a38;
+    --warn: #403119;
+    --sb-bg: #29221b;
+    --sb-line: #e0835f;
+    --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 4px 16px rgb(0 0 0 / .3);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+/* room for the scrollbar on every page: the top bar doesn't shift between short and long pages */
+html { scrollbar-gutter: stable; }
+body {
+  color: var(--ink); font: var(--fs-body)/1.6 var(--sans);
+  /* lining figures: an old-style 0 reads as an o, and numbers line up (Alegreya, Book and Uncial default to old-style) */
+  font-variant-numeric: lining-nums;
+  /* A faint parchment glow in the middle and darker edges, built from the theme colours. */
+  background:
+    var(--texture, linear-gradient(transparent, transparent)) fixed,
+    radial-gradient(ellipse 120% 90% at 50% 0%, color-mix(in srgb, var(--panel) 55%, transparent), transparent 70%) fixed,
+    radial-gradient(ellipse 140% 120% at 50% 40%, transparent 55%, color-mix(in srgb, var(--ink) 7%, transparent)) fixed,
+    var(--bg);
+}
+/* Each theme's signature, under the page's glow: paper grain, a candle's warmth, stone grain, leaf light, starlight,
+   embers from below, cold light, dusk at the corners. Faint on purpose: texture, not pattern. */
+:root[data-preset="parchment"] { --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-preset="candlelight"] { --texture: radial-gradient(ellipse 70% 55% at 50% -10%, rgb(255 170 90 / .07), transparent 70%); }
+:root[data-preset="dungeon"] { --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, rgb(232 163 61 / .035), transparent 40%); }
+:root[data-preset="grove"] { --texture: radial-gradient(ellipse 60% 50% at 0% 0%, rgb(120 170 80 / .09), transparent 70%), radial-gradient(ellipse 50% 40% at 100% 0%, rgb(220 190 90 / .07), transparent 70%); }
+:root[data-preset="arcane"] { --texture: radial-gradient(circle at 20% 30%, rgb(196 181 253 / .35) 0 1px, transparent 1.5px) 0 0 / 160px 160px, radial-gradient(circle at 70% 80%, rgb(196 181 253 / .25) 0 1px, transparent 1.5px) 0 0 / 230px 230px; }
+:root[data-preset="infernal"] { --texture: radial-gradient(ellipse 90% 45% at 50% 110%, rgb(220 70 30 / .14), transparent 70%); }
+:root[data-preset="frost"] { --texture: linear-gradient(180deg, rgb(200 225 245 / .35), transparent 30%); }
+:root[data-preset="feywild"] { --texture: radial-gradient(ellipse 45% 40% at 0% 100%, rgb(230 120 190 / .1), transparent 70%), radial-gradient(ellipse 45% 40% at 100% 0%, rgb(150 110 230 / .08), transparent 70%); }
+a { color: var(--link); text-decoration: none; }
+/* a heading that's also a link (a region, a lane) keeps the heading's colour; it shows it's a link when pointed at */
+:is(h1, h2, h3, h4, h5) a:not(.button) { color: inherit; }
+:is(h1, h2, h3, h4, h5) a:not(.button):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--serif); font-weight: 600; line-height: 1.25; }
+/* An entry's name (page title, statblock, journal page, the edit page's name): in the heading font, or, when that font is
+   hard to read in a name (theme.ts FONTS hard: Uncial, MedievalSharp, Almendra), in a readable serif with only the first
+   letter in it, like an illuminated initial. Section heads keep the heading font either way. */
+:is(.entry-name, .name-input) { font-family: var(--name-font, var(--serif)); }
+:root[data-initial] span.entry-name { display: inline-block; }
+:root[data-initial] .entry-name::first-letter { font-family: var(--serif); font-size: 1.15em; font-weight: 400; color: var(--accent-text); }
+code { background: var(--chip); padding: .05em .35em; border-radius: var(--r-xs); font-size: .9em; }
+/* Controls come in two sizes: regular (--ctl-h) and compact (--ctl-h-sm: class "compact", or inside a dense row that
+   sets --ctl-h itself). Every field shows its value in one size (--fs-list; --fs-ui when compact), with one line
+   height, so a form's fields line up. Their edge is --line-strong (3:1 on the panel), not the faint --line of cards. */
+:root { --ctl-h: 2.25rem; --ctl-h-sm: 1.875rem; }
+button {
+  /* the family and weight of the text around it; the size comes from the :where() rules below, so any class can set it */
+  font-family: inherit; font-weight: inherit; font-style: inherit; line-height: 1.35; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+  /* as tall as a field (--ctl-h) at any text size; chips, links and icon buttons set their own padding */
+  padding: calc((var(--ctl-h) - 1.35em - 2px) / 2) .9em; border-radius: var(--r-md); cursor: pointer;
+}
+:where(button) { font-size: var(--fs-ui); }
+button:hover { border-color: var(--accent-2); }
+/* checkboxes, radios and progress bars in the theme's accent, not the system's blue */
+:where(input[type=checkbox], input[type=radio], input[type=range], progress) { accent-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+input, select, textarea {
+  font-family: inherit; font-weight: inherit; font-style: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong);
+  border-radius: var(--r-md); padding: .35em .65em;
+}
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select) { font-size: var(--fs-list); line-height: 1.35; min-height: var(--ctl-h); }
+:where(textarea) { font-size: var(--fs-list); line-height: 1.5; }
+/* compact: the control itself, or every control inside a dense part (a compact card, a table row) */
+.compact { --ctl-h: var(--ctl-h-sm); }
+/* dense rows and small boxes are compact too: a level pill, quantities in a table, a cell being typed in */
+:is(.fhead-lv, .cs-inv, .inv-qty, .wb-owned, .wb-qty, .cb-table, .tgrid, .cf-skill, .token-free, .members-card h3, .lists-table, .roll-pick, .if-charges, .cs-ab-head, .abi-score, .rel-line, .cond-on-input, .saved-name-input) { --ctl-h: var(--ctl-h-sm); }
+:is(.fhead-lv, .cs-inv, .inv-qty, .wb-owned, .wb-qty, .cb-table, .tgrid, .cf-skill, .token-free, .members-card h3, .lists-table, .roll-pick, .if-charges, .cs-ab-head, .abi-score, .rel-line, .cond-on-input, .saved-name-input) :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select), :where(input, select).cond-on-input, :where(input).saved-name-input { font-size: var(--fs-ui); }
+:where(input, select, button).compact { font-size: var(--fs-ui); }
+/* Focus: one ring for everything reached by keyboard (2 px in --focus, 2 px off the edge); fields show it while typed
+   in, buttons only when reached by keyboard, never after a click. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(input, select, textarea):focus-visible { outline-offset: 1px; border-color: var(--focus); }
+.muted { color: var(--muted); }
+.pad { padding: .75rem 1rem; }
+.icon { display: inline-block; width: 1.4em; text-align: center; margin-right: .2em; }
+/* action icons (Ico.vue, icons/actions.ts): one line weight, the text's colour and size */
+.ai { width: 1.05em; height: 1.05em; vertical-align: -.16em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ai .f { fill: currentColor; stroke: none; }
+.ai:is(.ai-caret, .ai-caretRight, .ai-sortUp) { width: .8em; height: .8em; vertical-align: -.02em; opacity: .75; }
+/* a list sorted the other way (DataTable) */
+.ai-sortUp.down { rotate: 180deg; }
+/* an icon next to words gets a little room; an icon alone on a button is centred */
+.ai + :not(.ai), :not(.ai) + .ai { margin-inline-start: 0; }
+button:has(> .ai:only-child), a:has(> .ai:only-child) { display: inline-flex; align-items: center; justify-content: center; }
+:is(button, a, span, small, h3, h4, p) > .ai:not(:last-child) { margin-inline-end: .35em; }
+:is(button, a, span) > .ai:not(:first-child):last-child { margin-inline-start: .3em; }
+/* the same caret drawn by CSS (dropdowns, the search pickers): icons/actions.ts caret */
+:root { --caret-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 9h13L12 16.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.error { color: var(--bad); }
+
+/* ---------- shell: menu bar on top ---------- */
+:root { --bar-h: 52px; }
+.shell { min-height: 100vh; }
+.topbar {
+  /* above the banners under it (save-banner), so its menus and panels open over them */
+  position: sticky; top: 0; z-index: 26; height: var(--bar-h);
+  display: flex; align-items: center; gap: 1rem; padding: 0 1.25rem;
+  background: linear-gradient(var(--panel), var(--panel-2));
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 0 -1px color-mix(in srgb, var(--accent) 55%, transparent), var(--shadow);
+}
+.brand { font: 700 var(--fs-h3) var(--serif); color: var(--accent-text); font-variant: small-caps; letter-spacing: .06em; white-space: nowrap; }
+.brand:hover { text-decoration: none; color: var(--accent-text); }
+.menubar { display: flex; gap: .15rem; }
+a.menu-title { display: inline-block; text-decoration: none; }
+.menu-title { border: none; background: none; padding: .4em .75em; border-radius: var(--r-sm); color: var(--ink-2); font-weight: 500; }
+.menu-title:hover, .menu-title.open { background: var(--panel); color: var(--ink); }
+.menu-title.current { color: var(--accent-text); }
+.menu-title.open { box-shadow: var(--shadow); }
+.bar-tools { margin-left: auto; display: flex; align-items: center; gap: .5rem; min-width: 0; }
+/* (narrower in a narrower window, so the bar fits before it wraps to two rows) */
+.search-btn { display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; color: var(--muted); min-width: clamp(120px, 12vw, 200px); }
+kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 1px 5px; color: var(--muted); }
+.new-btn { padding: .45em .7em; }
+.save-status { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; min-width: 4.5em; }
+.save-status.err { color: var(--accent-text); }
+
+/* dropdowns: position: fixed, placed by MenuPanel.vue */
+.menu-panel {
+  position: fixed; z-index: 30; min-width: 210px; max-width: 320px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px;
+  box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .18);
+}
+.menu-panel hr { border: none; border-top: 1px solid var(--line); margin: 4px 6px; }
+.menu-row {
+  display: flex; align-items: center; gap: .3rem; width: 100%; text-align: left;
+  border: none; background: none; border-radius: var(--r-sm); padding: .32rem .5rem; color: var(--ink-2); font: inherit; font-size: var(--fs-ui); cursor: pointer;
+}
+.menu-row:hover, .menu-row.open { background: var(--chip); color: var(--ink); text-decoration: none; }
+.menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-hint { font-size: var(--fs-small); color: var(--muted); }
+.menu-arrow { color: var(--muted); padding: 0 .1rem 0 .4rem; font-size: var(--fs-body); line-height: 1; }
+.menu-row.back { color: var(--muted); }
+.menu-panel.narrow { width: calc(100vw - 16px); max-width: none; }
+.menu-panel.covered { visibility: hidden; }
+.menu-panel.covered .menu-panel { visibility: visible; }
+.main { padding: 1.5rem 2rem 4rem; min-width: 0; }
+
+/* ---------- cards ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); padding: .8rem 1rem; box-shadow: var(--shadow); }
+.card h3 { margin: 0 0 .5rem; font-size: var(--fs-lead); color: var(--accent-text); font-variant: small-caps; letter-spacing: .04em; }
+.card.warn { background: var(--warn); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .9rem; margin: 0; }
+dt { color: var(--muted); font-size: var(--fs-small); padding-top: .1em; }
+dd { margin: 0; }
+.chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.chip { background: var(--chip); border-radius: var(--r-pill); padding: .05em .6em; font-size: var(--fs-small); }
+ul.rel, ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
+ol.plain { counter-reset: none; }
+ul.rel li, ol.plain li { padding: .2rem 0; display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; }
+ul.rel li.ended { opacity: .72; }
+ul.rel.nested { padding-left: 1.6rem; width: 100%; }
+.role { color: var(--ink-2); font-size: var(--fs-small); }
+.when { color: var(--muted); font-size: var(--fs-small); }
+/* the rule preset of an entry sharing its name with another (dupes.ts): "Wizard 5e", "Wizard Shadowdark" */
+.dup-tag { display: inline-block; margin-left: .35em; padding: 0 .35em; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font: 600 var(--fs-tiny) var(--sans); letter-spacing: .02em; color: var(--muted); vertical-align: .12em; line-height: 1.5; white-space: nowrap; }
+.badge { font-size: var(--fs-small); background: var(--chip); border-radius: var(--r-sm); padding: .1em .5em; }
+.badge.dm-only { background: var(--secret-bg); border: 1px solid var(--secret-line); }
+.tag { font-size: var(--fs-small); color: var(--muted); }
+.wl.missing { color: var(--muted); border-bottom: 1px dashed var(--muted); }
+
+/* ---------- entry ---------- */
+/* Where the entry sits (Places › Eldoria › Ardenvale › …): the only place the hierarchy is spelled out, so it reads clearly. */
+.crumbs { font: 500 var(--fs-list) var(--sans); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: .2rem .45rem; align-items: center; }
+.crumbs a { color: var(--link); }
+.crumbs .crumb-root { color: var(--muted); }
+.crumbs .sep { color: var(--accent-text); opacity: .7; font-size: 1.1em; }
+.entry-head h1 { font-size: var(--fs-h1); margin: 0; }
+/* Title, type badge, aliases and tags on one line; room on the right for the Edit button. */
+.title-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin: .2rem 0 .25rem; padding-right: 9rem; }
+.entry-head .sub { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; color: var(--muted); font-size: var(--fs-small); }
+.entry-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 2rem; margin-top: 1.25rem; align-items: start; }
+.entry-side { columns: 320px; column-gap: 1rem; }
+.entry-side > * { break-inside: avoid; margin: 0 0 1rem; }
+.entry-main > section { margin-top: 2rem; }
+/* Both columns start at the same height. */
+.entry-main > :first-child { margin-top: 0; }
+/* a page's sections (Timeline, Traits) look like the text's own top headings (.md h1): one style for that level */
+.entry-main h2:not(.md *) { font-size: var(--fs-h3); color: var(--accent-text); font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); padding-bottom: .2rem; }
+.pager { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: var(--fs-ui); }
+
+/* ---------- markdown ---------- */
+/* Reading text stops at about 72 characters a line, however wide the page; tables, statblocks and pictures use the
+   full width. Headings step down clearly: # with the rule (and the style's ornament), ## smaller in the accent,
+   ### bold, #### a bold lead-in, ##### small capitals. */
+.md { max-width: none; }
+.md > :is(p, ul, ol, blockquote, dl, h1, h2, h3, h4, h5, h6) { max-width: 72ch; }
+.md h1 { font-size: var(--fs-h3); color: var(--accent-text); font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); padding-bottom: .2rem; margin-top: 1.8rem; }
+.md h2 { font-size: var(--fs-lead); color: var(--accent-text); font-variant: small-caps; letter-spacing: .04em; margin: 1.5rem 0 .4rem; }
+.md h3 { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; color: var(--ink); margin: 1.2rem 0 .3rem; }
+.md h4 { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; font-style: italic; color: var(--ink); margin: 1rem 0 .2rem; }
+.md h5, .md h6 { font-size: var(--fs-small); font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 1rem 0 .2rem; }
+.md > :first-child { margin-top: 0; }
+.md img { max-width: 100%; border-radius: var(--r-md); cursor: zoom-in; }
+/* In a dark theme a white diagram or a bright map glares: pictures are dimmed a little, and full bright when pointed at or
+   opened large (ImageViewer.vue: a click on a picture in a text). */
+:root[data-scheme="dark"] :is(.md img, .portrait, .map-box img) { filter: brightness(.8) contrast(1.04); transition: filter .2s; }
+:root[data-scheme="dark"] :is(.md img, .portrait):hover, :root[data-scheme="dark"] .map-box:hover img { filter: none; }
+.image-back { z-index: 60; }
+.image-view { position: relative; display: flex; flex-direction: column; align-items: center; gap: .4rem; max-width: 100%; max-height: 100%; }
+.image-view img { max-width: calc(100vw - 48px); max-height: calc(100vh - 80px); object-fit: contain; border-radius: var(--r-md); background: #fff; box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
+.image-view p { margin: 0; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.image-view > .x { position: absolute; top: -.4rem; right: -.4rem; z-index: 1; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink); }
+.md img.broken { display: none; }
+table.mini { border-collapse: collapse; margin: 1rem 0; font-size: var(--fs-list); display: block; overflow-x: auto; }
+/* a table in a text looks like the app's tables: the text's width, a frame, the same header and row lines */
+.md .md-table { margin: 1rem 0; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); }
+.md table { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
+.md .md-table tr:last-child td { border-bottom: none; }
+.md th, .md td, table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: .45rem .8rem; text-align: left; vertical-align: top; }
+.md th, table.mini th { font-weight: 600; color: var(--ink-2); background: var(--panel-2); }
+table.mini { display: table; width: 100%; }
+table.mini tfoot td { font-weight: 600; border-bottom: none; }
+.num { text-align: right !important; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.md blockquote { margin: 1rem 0; padding: .2rem 1rem; border-left: 3px solid var(--accent-2); color: var(--ink-2); background: var(--panel); }
+.md hr { border: none; border-top: 1px solid var(--line); margin: 1.5rem 0; }
+.md pre { background: var(--panel-2); padding: .8rem; border-radius: var(--r-md); overflow-x: auto; font-size: var(--fs-small); }
+.secret { position: relative; background: var(--secret-bg); border: 1px dashed var(--secret-line); border-radius: var(--r-md); padding: .6rem 1rem; margin: 1rem 0; }
+.secret-tag { position: absolute; top: -.75em; right: .8rem; font: 600 var(--fs-small) var(--sans); background: var(--secret-bg); padding: 0 .5em; color: var(--secret-ink, var(--accent-text)); border: 1px solid var(--secret-line); border-radius: var(--r-pill); }
+.secret-tag::before { content: ''; display: inline-block; width: .85em; height: .85em; margin-right: .3em; vertical-align: -.08em; background: currentColor; -webkit-mask: var(--lock-mask); mask: var(--lock-mask); }
+:root { --lock-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--accent-2); border-radius: var(--r-md); padding: .5rem 1rem; margin: 1rem 0; background: var(--panel); }
+.callout-title, .callout summary { font-weight: 600; cursor: default; }
+.callout summary { cursor: pointer; }
+
+/* ---------- statblock ---------- */
+.statblock { background: var(--sb-bg); border-top: 4px solid var(--sb-line); border-bottom: 4px solid var(--sb-line); padding: .7rem 1rem; font-size: var(--fs-ui); box-shadow: var(--shadow); }
+.statblock h3 { margin: 0; font-size: var(--fs-h3); color: var(--sb-line); font-variant: small-caps; }
+.statblock h4 { color: var(--sb-line); border-bottom: 1px solid var(--sb-line); margin: .8rem 0 .3rem; font-size: var(--fs-lead); font-variant: small-caps; }
+.statblock hr { border: none; border-top: 2px solid var(--sb-line); margin: .5rem 0; opacity: .7; }
+.sb-sub { font-style: italic; color: var(--ink-2); }
+.sb-srd { margin-top: .3rem; font-size: var(--fs-small); color: var(--ink-2); }
+.sb-line b { color: var(--sb-line); }
+.sb-abilities { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; gap: .2rem; }
+.sb-abilities b { display: block; color: var(--sb-line); font-size: var(--fs-small); }
+.sb-abilities span { font-size: var(--fs-small); }
+.sb-feat { margin: .35rem 0; }
+.statblock.compact { padding-top: .8rem; }
+
+/* ---------- list ---------- */
+.list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+.list-head h1 { margin: 0; display: flex; align-items: baseline; gap: .5rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.filters input[type=search] { width: 240px; }
+.facet { display: flex; align-items: center; gap: .35rem; font-size: var(--fs-small); color: var(--muted); }
+.table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); overflow-x: auto; box-shadow: var(--shadow); }
+table.grid { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
+table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; }
+table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
+/* columns of short values take only their content's width; the name keeps room; a chip never breaks inside */
+table.grid :is(td, th).short { width: 1%; white-space: nowrap; }
+table.grid td.name { min-width: 11rem; }
+table.grid .chips .chip, table.grid .chip { white-space: nowrap; }
+table.grid tr:hover td { background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
+table.grid td.name { font-weight: 500; }
+
+/* ---------- home ---------- */
+.home h1 { font-size: var(--fs-h1); margin: 0; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1.5rem; align-items: start; }
+
+/* ---------- quick switcher ---------- */
+.qs-backdrop { position: fixed; inset: 0; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
+.qs { width: min(640px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-dialog); box-shadow: 0 20px 60px rgb(0 0 0 / .35); overflow: hidden; }
+/* the dialogs drawn in it (New, Export, Import, Copy, Share) wear the dialog frame (world.css .modal) */
+.qs:is(.transfer, .new-entry) { overflow-y: auto; }
+.qs input { width: 100%; border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: .9rem 1.1rem; font-size: var(--fs-lead); outline: none; }
+.qs ul { list-style: none; margin: 0; padding: .3rem; max-height: 60vh; overflow-y: auto; }
+.qs li { display: flex; align-items: baseline; gap: .5rem; padding: .45rem .7rem; border-radius: var(--r-md); cursor: pointer; }
+.qs li.sel { background: var(--chip); }
+.qs-name { font-weight: 500; }
+.qs-alias { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-type { margin-left: auto; color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
+
+/* ---------- start ---------- */
+.start { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.start-card { max-width: 700px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 2rem; box-shadow: var(--shadow); }
+.start-card h1 { margin-top: 0; font-size: var(--fs-h1); }
+.start-card button { margin: .3rem .5rem .3rem 0; }
+.empty-state { padding: 3rem 0; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 1100px) { .entry-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .search-btn { min-width: 0; }
+  .search-btn kbd, .save-status { display: none; }
+}
+/* the top bar takes two rows (menus below) before it runs out of room */
+@media (max-width: 1200px) {
+  :root { --bar-h: 88px; }
+  .topbar { flex-wrap: wrap; height: auto; min-height: var(--bar-h); gap: .25rem .5rem; padding: .4rem 16px; }
+  .menubar { order: 3; width: 100%; overflow-x: auto; }
+}
+@media (max-width: 760px) { .main { padding: 1rem 16px 3rem; } }
+.row-dm { margin-left: .45em; vertical-align: .1em; }
+/* a fight going on, from any other page (TopBar.vue) */
+.fight-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2em .65em; border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--on-accent); background: var(--accent); max-width: 15rem; }
+.fight-chip:hover { text-decoration: none; filter: brightness(1.08); }
+.fight-who { overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+/* the save status keeps one width, so Share and DM mode don't shift between "Unsaved…" and "Saved" */
+.save-status { min-width: 5.6rem; text-align: center; }

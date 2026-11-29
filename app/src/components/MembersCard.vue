@@ -35,6 +35,8 @@ function addMember(id: string) {
   if (newRank.value.trim()) { r.role = newRank.value.trim(); relationChanged(r) }
 }
 const range = (r: Relation) => (r.from || r.to) ? `${r.from ? formatDate(r.from) : '?'} – ${r.to ? formatDate(r.to) : 'now'}` : ''
+/** The add-a-member fields are open. */
+const adding = ref(false)
 </script>
 
 <template>
@@ -46,8 +48,10 @@ const range = (r: Relation) => (r.from || r.to) ? `${r.from ? formatDate(r.from)
       <li v-for="r in split.now" :key="r.id"><EntryLink :id="r.a" icon /><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></li>
     </ul>
     <p v-if="!split.now.length" class="muted small">Nobody known in {{ year }}.</p>
-    <div v-if="canEdit" class="members-add">
-      <EntryPicker add :types="['npc', 'pc', 'creature', 'deity', 'organization']" :exclude="[org.id, ...members.map(r => r.a)]" placeholder="＋ member…" @pick="addMember" />
+    <!-- adding a member: a button while reading; the fields once it's pressed -->
+    <button v-if="canEdit && !adding" type="button" class="chip-btn" @click="adding = true"><Ico n="plus" /> Member</button>
+    <div v-if="canEdit && adding" class="members-add">
+      <EntryPicker add focus :types="['npc', 'pc', 'creature', 'deity', 'organization']" :exclude="[org.id, ...members.map(r => r.a)]" placeholder="＋ member…" @pick="addMember" />
       <span class="muted small">as</span>
       <SuggestInput v-model="newRank" class="short" :options="ranksOf(org).map(k => k.title)" :placeholder="ranksOf(org).length ? 'rank' : 'role'" title="Their rank or role (optional)" />
     </div>

@@ -7,7 +7,7 @@
 // Spellbook does it later as well.
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../../model/types'
-import { ownedSpells, spellChoices, spellCounts, wizard } from '../../wizard'
+import { extraKnown, ownedSpells, spellChoices, spellCounts, wizard } from '../../wizard'
 import { ORD } from '../../model/dnd'
 import { rollsOf, saveText } from '../../spells'
 import { get } from '../../store'
@@ -51,6 +51,9 @@ const tabs = computed<Tab[]>(() => {
   for (const lv of [...new Set(sc.value.spells.map(e => Number(e.fields.level)))].sort((a, b) => a - b)) {
     const list = sc.value.spells.filter(e => Number(e.fields.level) === lv)
     const taken = list.filter(e => isPicked(e.id)).length
+    // a check caster: a tab per tier, with how many of its spells known are taken
+    const tierMax = counts.value.tiers?.[lv - 1]
+    if (counts.value.tiers) { if (tierMax) out.push({ key: String(lv), label: `Tier ${lv} · ${taken} / ${tierMax}`, list, taken, open: taken < list.length && (taken < tierMax || anyLeft.value > 0) }); continue }
     out.push({ key: String(lv), label: `${ORD[lv]}${taken ? ` · ${taken}` : ''}`, list, taken, open: bookLeft })
   }
   return out
@@ -69,12 +72,11 @@ function sortOf(e: Entry): Sort {
   return 'utility'
 }
 const sortFilter = ref<Sort | ''>('')
-const SCHOOL: Record<string, string> = { Abjuration: 'Abj', Conjuration: 'Conj', Divination: 'Div', Enchantment: 'Ench', Evocation: 'Evoc', Illusion: 'Illus', Necromancy: 'Necro', Transmutation: 'Trans' }
 /** The tile's facts: school, its dice or save, casting time when not an action, C and R. */
 function facts(e: Entry): string[] {
   const out: string[] = []
   const school = String(e.fields.school ?? '')
-  if (school) out.push(SCHOOL[school] ?? school.slice(0, 5))
+  if (school) out.push(school)
   const dmg = rollsOf(e).find(r => r.kind === 'damage'), heal = rollsOf(e).find(r => r.kind !== 'damage')
   const save = saveText(e)
   if (save) out.push(save)
@@ -85,8 +87,8 @@ function facts(e: Entry): string[] {
   if (/reaction/.test(cast)) out.push('reaction')
   else if (/bonus/.test(cast)) out.push('bonus')
   else if (/minute|hour/.test(cast)) out.push(cast.split(',')[0])
-  if (e.fields.concentration) out.push('C')
-  if (e.fields.ritual) out.push('R')
+  if (e.fields.concentration) out.push('concentration')
+  if (e.fields.ritual) out.push('ritual')
   return out
 }
 const tiles = computed(() => {
@@ -100,12 +102,6 @@ const looked = ref<Id | null>(null)
 const lookedEntry = computed(() => (looked.value ? get(looked.value) : undefined))
 function clickTile(id: Id) { if (looked.value === id) pick(id); else looked.value = id }
 function keyTile(ev: KeyboardEvent, id: Id) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); looked.value = id; pick(id) } }
-/** What's still to pick in the list (cantrips; a Wizard's spellbook spells), for its tag. */
-const spellsLeft = computed(() => {
-  const c = counts.value.cantrips != null ? counts.value.cantrips - d.value.cantrips.length : 0
-  const b = counts.value.book != null ? Math.min(counts.value.book, sc.value.spells.length) - d.value.spells.length - d.value.book.length : 0
-  return [c > 0 && `${c} cantrip${c === 1 ? '' : 's'}`, b > 0 && `${b} spellbook spell${b === 1 ? '' : 's'}`].filter(Boolean).join(', ') + (c > 0 || b > 0 ? ' left' : '')
-})
 /** A spellbook class (Wizard): its spells go into the book. */
 const bookCaster = computed(() => counts.value.book != null)
 const inBook = (id: Id) => d.value.spells.includes(id) || d.value.book.includes(id)
@@ -125,8 +121,20 @@ function togglePrepared(id: Id) {
   full.value = ''
   wizard.d.book = d.value.book.filter(x => x !== id); wizard.d.spells = [...d.value.spells, id]
 }
+/** A check caster's extra spells of any tier it knows (a talent's) not taken yet. */
+const anyLeft = computed(() => { const x = extraKnown(d.value); return x.n - x.used })
+/** A check caster's spell: known, up to its tier's count, then the extra ones of any tier. */
+function toggleKnown(id: Id) {
+  const t = Number(get(id)?.fields.level) || 0, max = counts.value.tiers?.[t - 1] ?? 0
+  const l = d.value.spells
+  if (l.includes(id)) { wizard.d.spells = l.filter(x => x !== id); full.value = ''; return }
+  if (!max || (l.filter(x => Number(get(x)?.fields.level) === t).length >= max && anyLeft.value <= 0)) { full.value = `${max} of ${max} tier ${t} spells taken: take one back to choose another.`; return }
+  full.value = ''
+  wizard.d.spells = [...l, id]
+}
 function pick(id: Id) {
-  if (isCantrip(id)) toggleSpell('cantrips', id, counts.value.cantrips)
+  if (counts.value.tiers) toggleKnown(id)
+  else if (isCantrip(id)) toggleSpell('cantrips', id, counts.value.cantrips)
   else if (bookCaster.value) toBook(id)
   else toggleSpell('spells', id, counts.value.prepared)
 }
@@ -136,9 +144,10 @@ function pick(id: Id) {
   <div class="wz-spells">
     <div class="wz-sp-main">
       <p class="small wz-ch-top">
-        <template v-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
+        <template v-if="counts.tiers">Spells known: {{ counts.tiers.map((n, i) => n ? `tier ${i + 1}: ${d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length} / ${n}` : '').filter(Boolean).join(' · ') }}<template v-if="counts.anyTier"> · {{ counts.anyTier }} more of any tier ({{ Math.max(0, anyLeft) }} left)</template> <span class="muted">(cast with a spellcasting check: d20 + the casting ability against 10 + the tier)</span></template>
+        <template v-else-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
         <template v-else>{{ d.cantrips.length }} cantrips · {{ d.spells.length }} spells</template>
-        <template v-if="sc.maxLevel"> · up to {{ ORD[sc.maxLevel] }} level</template>
+        <template v-if="sc.maxLevel && !counts.tiers"> · up to {{ ORD[sc.maxLevel] }} level</template>
         <template v-if="counts.book != null"> · spellbook {{ d.spells.length + d.book.length }} / {{ counts.book }}</template>
       </p>
       <p v-if="full" class="small wz-need-line" role="status">{{ full }}</p>
@@ -162,7 +171,7 @@ function pick(id: Id) {
         <button v-for="e in tiles" :key="e.id" type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
                 :class="{ on: isPicked(e.id), looked: looked === e.id, had: !!hasIt(e.id) }" :title="hasIt(e.id) ? `Already has it: ${hasIt(e.id)}` : ''"
                 @click="clickTile(e.id)" @keydown="keyTile($event, e.id)">
-          <span class="wz-sp-name"><span class="wz-sp-tick">{{ isPicked(e.id) ? '✓' : '' }}</span>{{ e.name }}</span>
+          <span class="wz-sp-name"><span class="wz-sp-tick"><Ico v-if="isPicked(e.id)" n="done" /></span>{{ e.name }}</span>
           <span class="wz-sp-facts">{{ facts(e).join(' · ') }}<template v-if="bookCaster && d.spells.includes(e.id)"> · prepared</template><template v-else-if="d.book.includes(e.id)"> · in the book</template></span>
         </button>
         <p v-if="!tiles.length" class="muted small">{{ sc.cantrips.length || sc.spells.length ? 'No spell matches.' : 'The world has no spells for this class (a spell\'s Classes field lists who can cast it).' }}</p>
@@ -173,14 +182,17 @@ function pick(id: Id) {
     <div class="wz-ch-detail">
       <template v-if="lookedEntry">
         <div class="wz-spell-pick">
-          <template v-if="isCantrip(lookedEntry.id)">
-            <button type="button" class="chip-btn" :class="{ on: isPicked(lookedEntry.id), primary: !isPicked(lookedEntry.id) }" @click="toggleSpell('cantrips', lookedEntry.id, counts.cantrips)">{{ isPicked(lookedEntry.id) ? '✓ Cantrip taken' : 'Take this cantrip' }}</button>
+          <template v-if="counts.tiers">
+            <button type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleKnown(lookedEntry.id)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Known' : 'Know this spell' }}</button>
+          </template>
+          <template v-else-if="isCantrip(lookedEntry.id)">
+            <button type="button" class="chip-btn" :class="{ on: isPicked(lookedEntry.id), primary: !isPicked(lookedEntry.id) }" @click="toggleSpell('cantrips', lookedEntry.id, counts.cantrips)"><Ico v-if="isPicked(lookedEntry.id)" n="done" />{{ isPicked(lookedEntry.id) ? 'Cantrip taken' : 'Take this cantrip' }}</button>
           </template>
           <template v-else-if="bookCaster">
-            <button type="button" class="chip-btn" :class="{ on: inBook(lookedEntry.id), primary: !inBook(lookedEntry.id) }" :title="inBook(lookedEntry.id) ? 'In the spellbook. Click to take it out' : 'Put it in the spellbook'" @click="toBook(lookedEntry.id)">{{ inBook(lookedEntry.id) ? '✓ In the spellbook' : 'Into the spellbook' }}</button>
-            <button v-if="inBook(lookedEntry.id)" type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id) }" :title="d.spells.includes(lookedEntry.id) ? 'Prepared. Click to keep it in the book only' : 'Prepare it as well'" @click="togglePrepared(lookedEntry.id)">{{ d.spells.includes(lookedEntry.id) ? '✓ Prepared' : 'Prepare it' }}</button>
+            <button type="button" class="chip-btn" :class="{ on: inBook(lookedEntry.id), primary: !inBook(lookedEntry.id) }" :title="inBook(lookedEntry.id) ? 'In the spellbook. Click to take it out' : 'Put it in the spellbook'" @click="toBook(lookedEntry.id)"><Ico v-if="inBook(lookedEntry.id)" n="done" />{{ inBook(lookedEntry.id) ? 'In the spellbook' : 'Into the spellbook' }}</button>
+            <button v-if="inBook(lookedEntry.id)" type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id) }" :title="d.spells.includes(lookedEntry.id) ? 'Prepared. Click to keep it in the book only' : 'Prepare it as well'" @click="togglePrepared(lookedEntry.id)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Prepared' : 'Prepare it' }}</button>
           </template>
-          <button v-else type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleSpell('spells', lookedEntry.id, counts.prepared)">{{ d.spells.includes(lookedEntry.id) ? '✓ Prepared' : 'Prepare it' }}</button>
+          <button v-else type="button" class="chip-btn" :class="{ on: d.spells.includes(lookedEntry.id), primary: !d.spells.includes(lookedEntry.id) }" @click="toggleSpell('spells', lookedEntry.id, counts.prepared)"><Ico v-if="d.spells.includes(lookedEntry.id)" n="done" />{{ d.spells.includes(lookedEntry.id) ? 'Prepared' : 'Prepare it' }}</button>
           <span v-if="hasIt(lookedEntry.id)" class="small muted">Already has it: {{ hasIt(lookedEntry.id) }}</span>
         </div>
         <h3 class="wz-page-head">{{ lookedEntry.name }}</h3>

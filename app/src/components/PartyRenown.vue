@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The party's renown with an organization: each character's number (the DM hands it out), the rank it earns and
 // what the next one takes. Characters show once they have renown or belong; others are a pick away.
+import { ref } from 'vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { byType, playerMode, state } from '../store'
@@ -25,6 +26,8 @@ function setRenown(pc: Entry, raw: string) {
   })
 }
 const add = (id: string) => { const pc = pcs.value.find(p => p.id === id); if (pc) setRenown(pc, '0') }
+/** The add field is open. */
+const adding = ref(false)
 </script>
 
 <template>
@@ -38,6 +41,7 @@ const add = (id: string) => { const pc = pcs.value.find(p => p.id === id); if (p
         <span v-if="r.next" class="muted"> · {{ r.next.title }} at {{ r.next.renown }}</span>
       </span>
     </div>
-    <EntryPicker v-if="canEdit && rows.length < pcs.length" add :types="['pc']" :exclude="rows.map(r => r.pc.id)" placeholder="＋ a character's renown…" @pick="add" />
+    <button v-if="canEdit && rows.length < pcs.length && !adding" type="button" class="chip-btn" @click="adding = true"><Ico n="plus" /> A character's renown</button>
+    <EntryPicker v-if="canEdit && rows.length < pcs.length && adding" add focus :types="['pc']" :exclude="rows.map(r => r.pc.id)" placeholder="＋ a character's renown…" @pick="add" />
   </div>
 </template>

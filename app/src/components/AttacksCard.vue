@@ -5,10 +5,12 @@ import AppIcon from './AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { byType, get, listOptions } from '../store'
-import { attacks, castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
+import { ammoFor, armorItemOptions } from '../items'
+import { castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../sheet'
+import { attacks } from '../attacks'
 import { sheetOrBlank } from '../sheetData'
-import { ORD, critDamage, mod, profBonus, signed, type Ability } from '../model/dnd'
-import { rule } from '../rules'
+import { ORD, critDamage, mod, signed, type Ability } from '../model/dnd'
+import { profFor, rule } from '../rules'
 import { speciesSpells, speciesTraits } from '../species'
 import { slotRows, useSlot, type SlotRow } from '../slots'
 import { editSheet, emptyBook } from '../sheetData'
@@ -18,18 +20,25 @@ import { hrefEntry } from '../router'
 import { breakdown, gearTotals, scoreWith, sum } from '../effects'
 import { hrefTab } from '../router'
 import ProfChips from './ProfChips.vue'
+import { casterOf, castsByCheck } from '../classRules'
+import { classesOf } from '../model/classes'
 import ItemModal from './ItemModal.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
-const prof = computed(() => profBonus(levelOf(props.pc)))
+const prof = computed(() => profFor(levelOf(props.pc), props.pc))
 const atks = computed(() => attacks(s.value, prof.value))
+/** A weapon's ammunition carried (Arrows for a bow), and spending one. */
+const ammo = (id: Id) => ammoFor(s.value, get(id))
+const shoot = (id: Id) => { const a = ammo(id); if (a && a.qty > 0 && !ro.value) editSheet(props.pc, x => { const l = x.inventory[a.i]; if (l && l.qty > 0) l.qty -= 1 }) }
 const cast = computed(() => castingAbility(props.pc, s.value))
 // Gear counts: a raised casting score, a +1 to spell attacks or the save DC (an Amulet of the Devout).
 const gt = computed(() => gearTotals(s.value))
 const castMod = computed(() => (cast.value ? mod(scoreWith(s.value, cast.value, gt.value)) : 0))
 const dc = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
 const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
+/** Every casting class casts by checks (Shadowdark): a spellcasting check (d20 + this against 10 + the tier). */
+const byChecks = computed(() => { const c = classesOf(props.pc).filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
 const profs = computed(() => profsOf(s.value))
 /** Advantage or disadvantage on attack rolls from conditions (Poisoned, Invisible…), grouped by which. */
 const rollMode = computed(() => (['adv', 'dis'] as const).flatMap(mode => {
@@ -57,7 +66,7 @@ const cantrips = computed(() => {
 const armorTypes = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })))
 /** A damage line's critical hit, as the Ruleset counts it (dice doubled, or the maximum plus a roll). */
-const crit = (dmg: string) => critDamage(dmg, rule('crits') === 'max' ? 'max' : 'double')
+const crit = (dmg: string) => critDamage(dmg, rule('crits', props.pc) === 'max' ? 'max' : 'double')
 const shown = ref<Id | null>(null)
 const ro = useReadOnly()
 // ---- the Spells column: only for someone with spells; slots to spend; a lineage's own casting ability ----
@@ -97,6 +106,7 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
               <button v-else class="link-btn cs-item" @click="shown = a.id">{{ a.name }}</button><span v-if="a.untrained" class="cs-untrained" title="Not proficient with this weapon: no proficiency bonus to hit"> <AppIcon ui="warning" /></span>
               <span v-if="a.mastery" class="chip atk-mastery tip" :data-tip="a.mastery.rule ? `${a.mastery.name}: ${a.mastery.rule}` : a.mastery.name">{{ a.mastery.name }}</span>
               <span v-if="a.tag" class="muted small"> · {{ a.tag }}</span>
+              <span v-if="!a.noItem && ammo(a.id)" class="muted small atk-ammo" :class="{ 'warn-text': !ammo(a.id)!.qty }"> · {{ ammo(a.id)!.name }} {{ ammo(a.id)!.qty }}<button v-if="!ro" type="button" class="link-btn small" :disabled="!ammo(a.id)!.qty" :title="`Spend one (${ammo(a.id)!.name} left: ${ammo(a.id)!.qty})`" @click="shoot(a.id)">−</button></span>
             </td>
             <td><b v-flash="a.toHit" :class="{ 'gear-mod tip': a.gear }" :data-tip="a.gear">{{ signed(a.toHit) }}</b></td>
             <td><span v-for="(part, j) in a.damage.split(' / ')" :key="j" v-flash="a.damage" class="atk-dmg" :class="{ tip: !!crit(part) }" :data-tip="crit(part) ? `Critical hit: ${crit(part)}` : undefined">{{ part }}<span v-if="j === a.damage.split(' / ').length - 1 && a.type" class="muted small">{{ ' ' + a.type.toLowerCase() }}</span></span>
@@ -117,8 +127,11 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
         <h3>Spells</h3>
         <template v-if="cast">
           <div class="atk-spell-row"><span>{{ cast.toUpperCase() }}</span><b v-flash="castMod">{{ signed(castMod) }}</b></div>
+          <div v-if="byChecks" class="atk-spell-row tip" data-tip="d20 + this against 10 + the spell's tier"><span>Spellcasting check</span><b v-flash="spellAtk" :class="{ 'gear-mod': gt.spellAttack.length }">{{ signed(spellAtk) }}</b></div>
+          <template v-else>
           <div class="atk-spell-row"><span>Save DC</span><b v-flash="dc" :class="{ 'gear-mod tip': gt.spellDC.length }" :data-tip="breakdown(`${dc - sum(gt.spellDC)} without gear`, gt.spellDC)">{{ dc }}</b></div>
           <div class="atk-spell-row"><span>Attack</span><b v-flash="spellAtk" :class="{ 'gear-mod tip': gt.spellAttack.length }" :data-tip="breakdown(`${signed(spellAtk - sum(gt.spellAttack))} without gear`, gt.spellAttack)">{{ signed(spellAtk) }}</b></div>
+          </template>
         </template>
         <!-- a lineage's or feat's spells cast with their own ability (a Drow's INT) -->
         <template v-for="x in ownAbilities" :key="x.ability">
@@ -134,12 +147,12 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
 
     <h3>Proficiencies &amp; languages</h3>
     <div class="cs-profs">
-      <ProfChips label="Armor" :values="profs.armor" :toggles="armorTypes" disabled />
+      <ProfChips label="Armor" :values="profs.armor" :toggles="armorTypes" :suggest="armorItemOptions()" disabled />
       <ProfChips label="Weapons" :values="profs.weapons" :toggles="listOptions('item.weaponCategory')" :suggest="listOptions('item.baseWeapon')" disabled />
       <ProfChips label="Tools" :values="profs.tools" :suggest="tools" disabled />
       <ProfChips label="Languages" :values="profs.languages" :suggest="listOptions('language')" disabled />
       <p v-if="profs.other" class="cs-other">{{ profs.other }}</p>
-      <p v-if="none('armor') && none('weapons') && none('tools') && none('languages') && !profs.other" class="muted small">Set them on the character's ✎ Edit page.</p>
+      <p v-if="none('armor') && none('weapons') && none('tools') && none('languages') && !profs.other" class="muted small">Set them on the character's <Ico n="edit" /> Edit page.</p>
     </div>
     <ItemModal v-if="shown" :id="shown" @close="shown = null" />
   </div>

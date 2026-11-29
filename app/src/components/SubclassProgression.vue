@@ -8,6 +8,7 @@ import type { Entry, Trait } from '../model/types'
 import { traitsOf } from '../model/traits'
 import { ORD } from '../model/dnd'
 import { THIRD, classSlotsAt } from '../slots'
+import { srdOf } from '../classRules'
 
 const props = defineProps<{ e: Entry }>()
 const cls = computed(() => String(props.e.fields.class ?? ''))
@@ -22,7 +23,7 @@ const growing = computed(() => traits.value.flatMap((t: Trait) => [
   ...(!t.uses?.steps?.length && t.uses?.count === 'level' ? [{ key: t.id + 'u', label: `${t.name} uses`, value: (l: number) => (l >= lv(t) ? l * (t.uses!.times ?? 1) + (t.uses!.plus ?? 0) : '') }] : []),
 ]))
 /** A Fighter or Rogue subclass that casts as a third caster: its slot columns. */
-const third = computed(() => ['Fighter', 'Rogue'].includes(cls.value) && THIRD.test(props.e.name))
+const third = computed(() => ['Fighter', 'Rogue'].includes(srdOf(cls.value) ?? '') && THIRD.test(props.e.name))
 const slotLevels = computed(() => {
   if (!third.value) return []
   const top = Math.max(0, ...classSlotsAt('third', 20).slots.map((n, i) => (n ? i + 1 : 0)))

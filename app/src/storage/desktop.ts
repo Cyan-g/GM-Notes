@@ -6,8 +6,13 @@ import type { Storage } from './storage'
 export interface UpdateInfo { state: 'downloading' | 'ready' | 'failed' | 'available'; version: string; percent?: number; url?: string }
 interface Bridge {
   read(root: string, rel: string): Promise<Uint8Array | null>
+  /** A picture's small preview kept on this computer (main.cjs), if made yet. */
+  previewRead(root: string, rel: string, width: number): Promise<Uint8Array | null>
+  previewWrite(root: string, rel: string, width: number, bytes: Uint8Array): Promise<boolean>
   write(root: string, rel: string, bytes: Uint8Array): Promise<boolean>
   list(root: string, rel: string): Promise<string[]>
+  /** Files' sizes and change times (null: not there). */
+  stats(root: string, rels: string[]): Promise<({ size: number; mtime: number } | null)[]>
   remove(root: string, rel: string): Promise<boolean>
   getFolder(root: string): Promise<string | null>
   pickFolder(root: string): Promise<string | null>
@@ -18,6 +23,8 @@ interface Bridge {
   cardsPdf(pageSize: 'A4' | 'Letter', name: string): Promise<string | null>
   /** Make the cards' PDF (kept for cardsPdf, which asks where to save it). */
   cardsMakePdf(pageSize: 'A4' | 'Letter'): Promise<number>
+  /** The open page as a PDF in its print styles, saved where the user says and opened; null if they cancelled. */
+  pagePdf(pageSize: 'A4' | 'Letter', name: string): Promise<string | null>
   db: {
     load(types: string[], kinds: string[]): Promise<import('./backend').Loaded>
     create(d: unknown, types: string[], kinds: string[]): Promise<number>
@@ -29,7 +36,6 @@ interface Bridge {
   }
   /** Syncing with the user's other devices: this world's changes after a point in its log, and its latest lines. */
   sync: {
-    batch(seq: number, limit?: number): Promise<import('../devicesync/merge').SyncBatch>
     lines(keys: string[]): Promise<Record<string, import('../devicesync/merge').Line>>
   }
   /** The user's other devices with the open world (electron/devices.cjs). */
@@ -91,6 +97,7 @@ interface Bridge {
     copyTo(dir: string, text: string): Promise<boolean>
     /** The copies waiting for the open world (taken out of its folder). */
     takeCopies(): Promise<{ name: string; text: string }[]>
+    copyDone(name: string): Promise<boolean>
     /** Move a world into the app's worlds folder (the old folder is renamed, not deleted). */
     move(dir: string): Promise<string>
   }
@@ -121,23 +128,21 @@ export interface PlayerStatus { state: 'off' | 'searching' | 'connected' | 'wron
 
 export class DesktopStorage implements Storage {
   private urls = new Map<string, string>()
+  /** Previews being made: two at a time, so a page of big maps doesn't hold them all decoded at once. */
+  private making = 0
+  private waiting: (() => void)[] = []
   constructor(private root: DesktopRoot, readonly label: string) {}
 
-  async readText(path: string) {
-    const b = await desktop!.read(this.root, path)
-    return b ? new TextDecoder().decode(b) : null
-  }
   async readBlob(path: string) {
     const b = await desktop!.read(this.root, path)
     return b ? new Blob([b as BlobPart]) : null
   }
-  async writeText(path: string, text: string) { await desktop!.write(this.root, path, new TextEncoder().encode(text)) }
   async writeBlob(path: string, blob: Blob) {
     await desktop!.write(this.root, path, new Uint8Array(await blob.arrayBuffer()))
-    const old = this.urls.get(path)
-    if (old) { URL.revokeObjectURL(old); this.urls.delete(path) }
+    for (const [k, u] of this.urls) if (k === path || k.endsWith(`|${path}`)) { URL.revokeObjectURL(u); this.urls.delete(k) }
   }
   list(dir: string) { return desktop!.list(this.root, dir) }
+  stats(paths: string[]) { return desktop!.stats(this.root, paths) }
   async remove(path: string) { await desktop!.remove(this.root, path) }
   async fileUrl(path: string) {
     const hit = this.urls.get(path)
@@ -147,6 +152,39 @@ export class DesktopStorage implements Storage {
     const url = URL.createObjectURL(b)
     this.urls.set(path, url)
     return url
+  }
+  async previewUrl(path: string, width: number) {
+    const k = `${width}|${path}`, hit = this.urls.get(k)
+    if (hit) return hit
+    const kept = await desktop!.previewRead(this.root, path, width).catch(() => null)
+    const b = kept ? new Blob([kept as BlobPart], { type: 'image/webp' }) : await this.queued(() => this.makePreview(path, width))
+    // a picture that's small already (or can't be read as one): the picture itself
+    if (!b) return this.fileUrl(path)
+    const url = URL.createObjectURL(b)
+    this.urls.set(k, url)
+    return url
+  }
+  private async queued<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.making >= 2) await new Promise<void>(r => this.waiting.push(r))
+    this.making++
+    try { return await fn() } finally { this.making--; this.waiting.shift()?.() }
+  }
+  /** The picture scaled down to `width` (decoded off the page's thread), kept for next time; null if it's no bigger. */
+  private async makePreview(path: string, width: number): Promise<Blob | null> {
+    const b = await this.readBlob(path)
+    if (!b || b.size < 200_000) return null
+    try {
+      const full = await createImageBitmap(b)
+      if (full.width <= width) { full.close(); return null }
+      const small = await createImageBitmap(full, { resizeWidth: width, resizeHeight: Math.max(1, Math.round(full.height * width / full.width)), resizeQuality: 'medium' })
+      full.close()
+      const c = new OffscreenCanvas(small.width, small.height)
+      c.getContext('2d')!.drawImage(small, 0, 0)
+      small.close()
+      const out = await c.convertToBlob({ type: 'image/webp', quality: 0.85 })
+      desktop!.previewWrite(this.root, path, width, new Uint8Array(await out.arrayBuffer())).catch(() => {})
+      return out
+    } catch { return null }
   }
 }
 

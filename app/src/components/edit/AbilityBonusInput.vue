@@ -33,7 +33,7 @@ const text = computed(() => abilityBonusText(model.value))
 <template>
   <div class="ability-bonus-input">
     <div class="ab-fixed">
-      <label v-for="a in ABILITY_KEYS" :key="a" class="ab-score">
+      <label v-for="a in ABILITY_KEYS" :key="a" class="abi-score">
         <span>{{ ABILITY_UPPER[a] }}</span>
         <input type="number" min="-5" max="5" :value="b.fixed?.[a] || ''" placeholder="0" @change="setFixed(a, num($event))" />
       </label>
@@ -45,9 +45,9 @@ const text = computed(() => abilityBonusText(model.value))
           <label class="small">+<input type="number" min="1" max="5" class="effect-value" :value="p.amount" aria-label="Bonus" @change="setPick(side, i, { amount: num($event) || 1 })" /></label>
           <label class="small">to <input type="number" min="1" max="6" class="effect-value" :value="p.count ?? 1" aria-label="How many scores" @change="setPick(side, i, { count: num($event) || 1 })" /> {{ (p.count ?? 1) === 1 ? 'score' : 'scores' }}</label>
           <span class="chip-toggles" :title="p.among?.length ? 'Only from these' : 'From any score (pick some to narrow it)'">
-            <button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: p.among?.includes(a) }" @click="toggleAmong(side, i, a)">{{ ABILITY_UPPER[a] }}</button>
+            <button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: p.among?.includes(a) }" :aria-pressed="!!(p.among?.includes(a))" @click="toggleAmong(side, i, a)">{{ ABILITY_UPPER[a] }}</button>
           </span>
-          <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)">×</button>
+          <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)"><Ico n="close" /></button>
         </div>
         <button type="button" class="chip-btn" @click="addPick(side)">{{ side === 'pick' ? '+ Pick' : '+ Alternative pick' }}</button>
       </div>

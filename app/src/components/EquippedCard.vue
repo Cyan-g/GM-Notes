@@ -5,16 +5,18 @@
 // dragged onto the card goes into a free slot it fits, or exactly where it's dropped (the slots it fits light up while
 // it's dragged); what's there swaps to where it came from, or goes back to the pack. Rings and other accessories are
 // "other gear", unlimited.
+import { ask } from '../ask'
 import { ruleNumber } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { printCards } from '../ui'
 import AppIcon from './AppIcon.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { Entry, InventoryLine } from '../model/types'
-import { get, state } from '../store'
-import { blockedFor, canAttune, canEquip, draggedLine, dragged, endDrag, proficientWith, startDrag } from '../sheet'
+import { get } from '../store'
+import { blockedFor, canAttune, canEquip, proficientWith, untrainedText } from '../sheet'
+import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../drag'
 import { setInUse as rawSetInUse } from '../sheetData'
-import { editSheet, sheetOf } from '../sheetData'
+import { editSheet, lineKey, sheetOf } from '../sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../gear'
 import { GEAR_SLOTS, isTwoHanded, isVersatile, type GearSlot } from '../gearSlots'
 import ItemModal from './ItemModal.vue'
@@ -23,7 +25,7 @@ import { chargesLeft, effectsOf, focusText, itemsInUse, regainText, setCharges, 
 import { describeEffect } from '../effects'
 
 const props = defineProps<{ pc: Entry }>()
-const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots'))
+const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots', props.pc))
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
 const ro = useReadOnly()
 const lines = computed(() => (sheetOf(props.pc)?.inventory ?? []).map((l, i) => ({ l, i, e: get(l.item) })).filter(x => !!x.e))
@@ -59,8 +61,8 @@ const over = ref(false)
 const fits = () => {
   const l = draggedLine(props.pc)
   if (!l) return false
-  if (dragged.from === 'equipped') return slotsOn() && fitsOf(l).length > 0
-  return (dragged.from === 'inventory' || dragged.from === 'treasury') && (canEquip(l) || canAttune(l))
+  if (dragged.from === 'equipped') return slotsOn(props.pc) && fitsOf(l, props.pc).length > 0
+  return (dragged.from === 'inventory' || dragged.from === 'treasury') && (canEquip(l, props.pc) || canAttune(l, props.pc))
 }
 function onDragOver(ev: DragEvent) { if (fits()) { ev.preventDefault(); over.value = true } }
 /** Left the card itself (not just moved onto one of its children). */
@@ -78,11 +80,13 @@ function refuse(why: string) {
   endDrag()
 }
 /** Put the dragged line to use: into `slot` (or the first free one it fits), attuned too if it needs it. */
-function putToUse(slot?: GearSlot) {
-  const i = dragged.i, from = dragged.from
+async function putToUse(slot?: GearSlot) {
+  const i = draggedIndex(props.pc), from = dragged.from
+  if (i < 0) return
   const l = draggedLine(props.pc)
-  const why = l && from !== 'equipped' && ((canEquip(l) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l) && blockedFor(props.pc, l, 'attuned')))
-  if (why) return refuse(why)
+  const why = l && from !== 'equipped' && ((canEquip(l, props.pc) && blockedFor(props.pc, l, 'equipped')) || (canAttune(l, props.pc) && blockedFor(props.pc, l, 'attuned')))
+  // requirements not met: asked, not refused
+  if (why && !(await ask({ title: 'Put it to use anyway?', text: `${why}.`, yes: 'Use it anyway' }))) return
   let msg = ''
   editSheet(props.pc, x => {
     // out of the treasury first: one of it
@@ -90,8 +94,8 @@ function putToUse(slot?: GearSlot) {
     const line = x.inventory[k]
     if (!line) return
     // worn or wielded if it can be (attuned too if it needs it: magic armor, a staff); else only attuned (a ring)
-    if (canEquip(line)) msg = equipInto(x, k, slot)
-    else if (canAttune(line)) rawSetInUse(x, k, 'attuned', true)
+    if (canEquip(line, props.pc)) msg = equipInto(x, k, slot)
+    else if (canAttune(line, props.pc)) rawSetInUse(x, k, 'attuned', true)
   })
   tell(msg)
 }
@@ -104,6 +108,7 @@ function onDrop(ev: DragEvent) {
 }
 
 /** Take an item off, or end its attunement: it stays in the inventory. */
+const equipToo = (i: number) => { let said = ''; editSheet(props.pc, y => { said = setInUse(y, i, 'equipped', true) }); tell(said) }
 const off = (i: number, key: 'equipped' | 'attuned') => { if (!ro.value) editSheet(props.pc, x => { setInUse(x, i, key, false) }) }
 
 // ---- the slot board (gear slots on) ----
@@ -119,7 +124,7 @@ const overflowed = computed(() => place.value.overflow.map(lineAt).filter((x): x
 /** While an item of this character is dragged: the slots it fits (lit), the others dimmed. */
 const dragFits = computed<GearSlot[] | null>(() => {
   const l = draggedLine(props.pc)
-  return l && fits() ? fitsOf(l) : null
+  return l && fits() ? fitsOf(l, props.pc) : null
 })
 const overSlot = ref<GearSlot | null>(null)
 function onSlotOver(ev: DragEvent, slot: GearSlot) {
@@ -136,7 +141,7 @@ function onSlotDrop(ev: DragEvent, slot: GearSlot) {
 }
 const twoHandsOf = (x: { l: InventoryLine; e?: Entry }) => isTwoHanded(x.e?.fields) ? 'two-handed' : x.l.twoHands ? 'in two hands' : ''
 const canHoldTwo = (x: { i: number; e?: Entry }) => isVersatile(x.e?.fields) && !!sheetOf(props.pc) && canTwoHand(sheetOf(props.pc)!, x.i)
-const holdTwo = (x: { i: number; l: InventoryLine }) => { if (!ro.value) editSheet(props.pc, y => setTwoHands(y, x.i, !x.l.twoHands)) }
+const holdTwo = (x: { i: number; l: InventoryLine }) => { if (ro.value) return; let said = ''; editSheet(props.pc, y => { said = setTwoHands(y, x.i, !x.l.twoHands) }); tell(said) }
 /** Equipped, but it needs attunement it doesn't have: its magic doesn't work. Why, for its warning (empty: fine). */
 function notAttuned(x: { l: InventoryLine; e?: Entry }): string {
   if (!x.e?.fields.attunement || x.l.attuned) return ''
@@ -159,7 +164,14 @@ const handsFull = computed(() => {
 /** The name the character gave their copy, else the item's. */
 const nameOf = (x: { l: InventoryLine; e?: Entry }) => x.l.label || x.e!.name
 
-const shown = ref<number | null>(null)
+/** The line whose pop-up is open, held as the line itself: equipping splits and merges lines, so its place in the
+ * list changes; a line merged away closes the pop-up instead of showing (and editing) another one. */
+const shownObj = shallowRef<InventoryLine | null>(null)
+const invLines = () => sheetOf(props.pc)?.inventory ?? []
+const shown = computed<number | null>({
+  get: () => { const i = shownObj.value ? invLines().indexOf(shownObj.value) : -1; return i >= 0 ? i : null },
+  set: i => { shownObj.value = i != null ? invLines()[i] ?? null : null },
+})
 /** The character's own name or note for the item shown (empty: none). */
 function setOwn(key: 'label' | 'note', ev: Event) {
   const v = (ev.target as HTMLInputElement).value.trim(), i = shown.value
@@ -172,7 +184,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
 <template>
   <div class="card equipped-card drop-zone" :class="{ 'drop-over': over }" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <h3>Equipped <button v-if="lines.length" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
-    <template v-if="slotsOn()">
+    <template v-if="slotsOn(pc)">
       <div class="gear-board" :class="{ dragging: !!dragFits }">
         <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x, covered: g.both, lit: dragFits?.includes(g.id), dim: dragFits && !dragFits.includes(g.id), over: overSlot === g.id }]"
              :draggable="!ro && !!g.x" @dragstart="g.x && startDrag($event, pc, g.x.i, 'equipped')" @dragend="endDrag(); overSlot = null"
@@ -186,8 +198,8 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
           <template v-else-if="g.x">
             <span class="gslot-item">
               <button class="link-btn cs-item" @click="shown = g.x.i">{{ nameOf(g.x) }}</button>
-              <span v-if="untrained(g.x)" class="cs-untrained" :title="g.x.e!.fields.kind === 'Weapon' ? 'Not proficient: no proficiency bonus to hit' : 'Not proficient: disadvantage on STR and DEX rolls, no spellcasting'"><AppIcon ui="warning" /></span>
-              <span v-if="unfit(g.x)" class="cs-untrained tip" :data-tip="unfit(g.x)"><AppIcon ui="warning" /></span>
+              <span v-if="untrained(g.x)" class="cs-untrained" :title="untrainedText(g.x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
+              <span v-if="unfit(g.x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(g.x)"><AppIcon ui="warning" /></span>
               <button v-if="notAttuned(g.x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(g.x)" aria-label="Not attuned" @click="attuneNow(g.x)"><AppIcon ui="warning" /></button>
             </span>
             <span class="gslot-foot">
@@ -197,7 +209,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
                 <button type="button" role="radio" :aria-checked="!!g.x.l.twoHands" :class="{ on: !!g.x.l.twoHands }" :disabled="ro" title="Held in both hands: its two-handed damage; what's in the off hand goes back to the pack" @click="!g.x.l.twoHands && holdTwo(g.x)">2 hands</button>
               </span>
               <span v-else-if="twoHandsOf(g.x)" class="muted small">{{ twoHandsOf(g.x) }}</span>
-              <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')">×</button>
+              <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')"><Ico n="close" /></button>
             </span>
           </template>
           <span v-else class="muted small">empty</span>
@@ -207,41 +219,41 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       <template v-if="otherGear.length || overflowed.length">
         <h4>Other gear</h4>
         <ul class="rel">
-          <li v-for="x in [...otherGear, ...overflowed]" :key="x.i" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
+          <li v-for="x in [...otherGear, ...overflowed]" :key="lineKey(x.l)" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
             <button class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
-            <span v-if="unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+            <span v-if="unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
             <button v-if="notAttuned(x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(x)" aria-label="Not attuned" @click="attuneNow(x)"><AppIcon ui="warning" /></button>
             <span class="role">{{ label(x) }}</span>
-            <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Unequip</button>
+            <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
           </li>
         </ul>
       </template>
     </template>
     <ul v-else-if="worn.length || wielded.length || other.length" class="rel">
-      <li v-for="x in [...worn, ...wielded, ...other]" :key="x.i" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
+      <li v-for="x in [...worn, ...wielded, ...other]" :key="lineKey(x.l)" :draggable="!ro" @dragstart="startDrag($event, pc, x.i, 'equipped')" @dragend="endDrag">
         <button class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
-        <span v-if="untrained(x)" class="cs-untrained" :title="x.e!.fields.kind === 'Weapon' ? 'Not proficient: no proficiency bonus to hit' : 'Not proficient: disadvantage on STR and DEX rolls, no spellcasting'"><AppIcon ui="warning" /></span>
-        <span v-if="unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+        <span v-if="untrained(x)" class="cs-untrained" :title="untrainedText(x.e!.fields.kind === 'Weapon' ? 'weapon' : 'armor', pc)"><AppIcon ui="warning" /></span>
+        <span v-if="unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
             <button v-if="notAttuned(x)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(x)" aria-label="Not attuned" @click="attuneNow(x)"><AppIcon ui="warning" /></button>
         <span class="role">{{ label(x) }}</span>
-        <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Unequip</button>
+        <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
       </li>
     </ul>
-    <p v-else-if="!slotsOn()" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
+    <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
 
-    <p v-if="handsFull && !slotsOn()" class="warn-note small">{{ handsFull }}</p>
+    <p v-if="handsFull && !slotsOn(pc)" class="warn-note small">{{ handsFull }}</p>
     <p v-if="refused" class="error small">Can't: {{ refused }}.</p>
     <p v-if="told" class="warn-note small">{{ told }}</p>
-    <h4>Attunement <span v-flash.neutral="attuned.length" class="muted small">{{ attuned.length }} / {{ ATTUNE_SLOTS }}</span></h4>
+    <h4 v-if="ATTUNE_SLOTS || attuned.length">Attunement <span v-flash.neutral="attuned.length" class="muted small">{{ attuned.length }} / {{ ATTUNE_SLOTS }}</span></h4>
     <!-- the empty slots only once something carried needs attunement (they're where it's dragged to) -->
-    <ol v-if="attuned.length || lines.some(x => x.e?.fields.attunement)" class="attune-slots">
+    <ol v-if="attuned.length || (ATTUNE_SLOTS && lines.some(x => x.e?.fields.attunement))" class="attune-slots">
       <li v-for="(x, n) in slots" :key="n" :class="{ empty: !x, over: n >= ATTUNE_SLOTS }" :draggable="!ro && !!x" @dragstart="x && startDrag($event, pc, x.i, 'attuned')" @dragend="endDrag">
         <button v-if="x" class="link-btn cs-item" @click="shown = x.i">{{ nameOf(x) }}</button>
         <span v-else class="muted small">empty</span>
-        <span v-if="x && unfit(x)" class="cs-untrained tip" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
+        <span v-if="x && unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
-        <span v-if="x && canEquip(x.l) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
-        <button v-if="x && !ro && canEquip(x.l) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="editSheet(pc, y => { setInUse(y, x.i, 'equipped', true) })">Equip</button>
+        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
+        <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="equipToo(x.i)">Equip</button>
         <button v-if="x && !ro" class="link-btn eq-off" :title="`End the attunement to ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'attuned')">Unattune</button>
       </li>
     </ol>
@@ -253,7 +265,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
           <span v-if="g.max" class="eq-charges tip" :data-tip="`Charges left${g.recharge ? '; regains ' + g.recharge : ''}`">
             <button class="link-btn" :disabled="ro || !g.left" title="Spend a charge" @click="charge(g.i, (g.left ?? 0) - 1)">−</button>
             <span v-flash="g.left"><AppIcon ui="charges" /> {{ g.left }} / {{ g.max }}</span>
-            <button class="link-btn" :disabled="ro || g.left === g.max" title="Get a charge back" @click="charge(g.i, (g.left ?? 0) + 1)">＋</button>
+            <button class="link-btn" :disabled="ro || g.left === g.max" title="Get a charge back" @click="charge(g.i, (g.left ?? 0) + 1)"><Ico n="plus" /></button>
           </span>
         </li>
       </ul>
@@ -266,7 +278,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       <!-- the character's own copy: a name and a note of theirs -->
       <template #own>
         <div class="item-own small">
-          <label>Their name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="setOwn('label', $event)" /></label>
+          <label>Own name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="setOwn('label', $event)" /></label>
           <label>Note <input :value="shownLine.note ?? ''" placeholder="engraved, a gift from…" :disabled="ro" @change="setOwn('note', $event)" /></label>
         </div>
       </template>

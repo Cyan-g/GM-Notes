@@ -31,7 +31,7 @@ const typeLabel = (it: TItem) => it.kind === 'relation' ? RELATION_KINDS[it.rel!
             <template v-if="it.entry"><EntryLink :id="it.entry" /></template>
             <template v-else>
               <EntryLink :id="it.rel!.a" /> {{ RELATION_KINDS[it.rel!.kind].forward }} <EntryLink :id="it.rel!.b" />
-              <span v-if="it.rel!.role" class="role">· {{ it.rel!.role }}</span>
+              <span v-if="it.rel!.role" class="role">{{ ' · ' + it.rel!.role }}</span>
             </template>
           </td>
           <td><span class="badge">{{ typeLabel(it) }}</span></td>
@@ -40,6 +40,6 @@ const typeLabel = (it: TItem) => it.kind === 'relation' ? RELATION_KINDS[it.rel!
         </tr>
       </tbody>
     </table>
-    <p v-if="!items.length" class="muted pad">Nothing on the timeline matches.</p>
+    <p v-if="!items.length" class="muted pad">Nothing matches the filters above.</p>
   </div>
 </template>

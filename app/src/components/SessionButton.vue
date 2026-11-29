@@ -3,6 +3,7 @@
 // hosting it shows the live session ("● Live · 2", "· auto" when changes go out on their own). A player's world that
 // follows the DM's: how its updates arrive ("● Live", "○ Not connected", "Updated 20:15"), and a panel to connect
 // to the live session and check for updates.
+import { timeText } from '../dates'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import LiveJoin from './LiveJoin.vue'
@@ -13,7 +14,7 @@ import { autoSend, checkShared, connectLive, live, syncStatus } from '../sync'
 
 const follow = computed(() => state.db?.follow)
 const auto = computed(() => !!state.db?.meta.sharing?.autoSend)
-const time = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
+const time = (iso?: string | null) => (iso ? timeText(iso) : '')
 
 // ---- the DM ----
 const hostTitle = computed(() => {

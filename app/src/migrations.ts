@@ -6,9 +6,11 @@ import { SCHEMA, MARTIAL_WEAPONS, SIMPLE_WEAPONS, byKey } from './model/schema'
 import { listKeyOf, optionsIn, type ListOption } from './model/lists'
 import { cleanBonus, parseAbilityBonus } from './abilityBonus'
 import { CLASS_DIE, classFinder, parseClassText } from './model/classes'
+import { slug } from './model/text'
+import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 31
+export const DATA_VERSION = 33
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -33,18 +35,166 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 29) { d.version = 29; changed = true }
   if ((d.version ?? 1) < 30) { upgradeTo30(d); d.version = 30; changed = true }
   if ((d.version ?? 1) < 31) { upgradeTo31(d); d.version = 31; changed = true }
+  if ((d.version ?? 1) < 32) { upgradeTo32(d); d.version = 32; changed = true }
+  if ((d.version ?? 1) < 33) { upgradeTo33(d); d.version = 33; changed = true }
   return changed
+}
+
+/** The class names the SRD's built-in tables know (classRules.ts), as they were at data version 32. */
+const SRD_CLASSES_32 = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard']
+
+/**
+ * 32: classes are linked by their class entry's id, not by a name of the "class" list, so two classes of the same
+ * name (a 5e Wizard and another system's) can't be mixed up and renaming one breaks nothing.
+ * - Every class a character's class lines, a subclass, a spell's class lists, a trait's spell lists and spell
+ *   choices, or a requirement names becomes the id of the class entry for it. A class with no entry gets one, its id
+ *   made from its name alone, so every copy of a world (the DM's, a player's, another device) makes the same one.
+ * - A class entry's list pick becomes "srd": the built-in SRD table it uses (only for the SRD's own classes).
+ * - The "class" list goes.
+ * Rule presets (rules.ts):
+ * - Each character with a sheet plays by the world's active preset, stored on its sheet (`rules`).
+ * - The preset every world starts with, "Standard", is called "5e".
+ * - The currency is the world's: the active preset's (or its "Electrum pieces: off") goes to meta.currency, and the
+ *   presets lose theirs.
+ */
+function upgradeTo32(d: Database) {
+  upgradeRulesTo32(d)
+  // the world's class list, or its starting options (the SRD's names) when never changed
+  const list = d.meta.lists?.class ?? SRD_CLASSES_32.map(id => ({ id, label: id }))
+  const low = (s: string) => s.trim().toLowerCase()
+  // a class entry by every name it goes by: its list pick, that option's label, its own name (first id wins)
+  const byName = new Map<string, Id>()
+  const known = (name: string, id: Id) => { if (name.trim() && !byName.has(low(name))) byName.set(low(name), id) }
+  const classes = Object.values(d.entries).filter(e => e.type === 'class').sort((a, b) => a.id.localeCompare(b.id))
+  for (const e of classes) {
+    const pick = typeof e.fields.class === 'string' ? e.fields.class : ''
+    known(pick, e.id)
+    const o = list.find(x => low(x.id) === low(pick))
+    if (o) known(o.label, e.id)
+  }
+  for (const e of classes) known(e.name, e.id)
+  const idOf = (name: unknown): Id | undefined => {
+    if (typeof name !== 'string' || !name.trim()) return undefined
+    const hit = byName.get(low(name))
+    if (hit) return hit
+    const o = list.find(x => low(x.id) === low(name) || low(x.label) === low(name))
+    const fromOption = o && (byName.get(low(o.id)) ?? byName.get(low(o.label)))
+    if (fromOption) { known(name, fromOption); return fromOption }
+    // no entry for it: one made from the name, the same in every copy of the world
+    const label = o?.label ?? name.trim(), pick = o?.id ?? name.trim()
+    const base = slug(label)
+    let id = d.entries[base] ? `class-${base}` : base
+    for (let n = 2; d.entries[id]; n++) id = `class-${base}-${n}`
+    const now = new Date().toISOString()
+    d.entries[id] = { id, type: 'class', name: label, aliases: [], tags: [], fields: { class: pick }, body: '', visibility: 'known', created: now, updated: now }
+    for (const n of [name, pick, label]) known(n, id)
+    return id
+  }
+  const ids = (v: unknown): string[] | undefined => (Array.isArray(v) ? [...new Set(v.map(x => idOf(x) ?? String(x)))] : undefined)
+  type Walk = { spells?: { swap?: { classes?: string[] } }[]; choice?: WalkChoice; spellLists?: string[]; choices?: WalkChoice[] }
+  type WalkChoice = { spell?: { classes?: string[] }; options?: Walk[] }
+  const choice = (c: WalkChoice | undefined) => {
+    if (!c || typeof c !== 'object') return
+    if (c.spell?.classes) c.spell.classes = ids(c.spell.classes)
+    for (const o of Array.isArray(c.options) ? c.options : []) trait(o)
+  }
+  const trait = (t: Walk | undefined) => {
+    if (!t || typeof t !== 'object') return
+    if (t.spellLists) t.spellLists = ids(t.spellLists)
+    for (const s of Array.isArray(t.spells) ? t.spells : []) if (s?.swap?.classes) s.swap.classes = ids(s.swap.classes)
+    choice(t.choice)
+    for (const c of Array.isArray(t.choices) ? t.choices : []) choice(c)
+  }
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown> & { classLevels?: { class: unknown }[]; requirements?: { classes?: string[] } }
+    if (Array.isArray(f.classLevels)) for (const l of f.classLevels) if (l && typeof l === 'object') l.class = idOf(l.class) ?? l.class
+    if (e.type === 'subclass' && f.class != null) { const id = idOf(f.class); if (id) f.class = id; else delete f.class }
+    if (e.type === 'spell' && Array.isArray(f.classes)) f.classes = ids(f.classes)
+    if (f.requirements && typeof f.requirements === 'object' && Array.isArray(f.requirements.classes)) f.requirements.classes = ids(f.requirements.classes)
+    if (Array.isArray(f.speciesTraits)) for (const t of f.speciesTraits) trait(t as Walk)
+  }
+  // a class entry's list pick → the built-in table it uses (after the walk: idOf reads the picks)
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'class') continue
+    const f = e.fields as Record<string, unknown>
+    const pick = typeof f.class === 'string' ? f.class : ''
+    const srd = SRD_CLASSES_32.find(c => low(c) === low(pick))
+    if (srd) f.srd = srd
+    delete f.class
+  }
+  if (d.meta.lists?.class) { const { class: _gone, ...rest } = d.meta.lists; d.meta.lists = rest }
+}
+
+/**
+ * 33: ids where things were addressed by their place.
+ * - Choices that come with an option, grants and spells of traits get ids: their place's label ("c0", "g1" as `key`,
+ *   "s2"), which is what a player's picks, swaps and spent uses were stored under, so nothing picked moves; parts
+ *   added later get ids of their own, and editing an entry no longer shifts a player's picks onto another part.
+ * - An item's spells get ids the same way ("s0"), and a line's spent uses (their places) become those ids.
+ * - Every inventory and treasury line gets an id (only containers had one).
+ * - The Ruleset's old "Ability increase" switch becomes the background and species switches it stood for.
+ */
+function upgradeTo33(d: Database) {
+  for (const p of d.meta.rules?.presets ?? []) {
+    const old = p.values.abilityIncrease
+    if (old == null) continue
+    if (old === 'species' && p.values.bonusBackground == null) p.values.bonusBackground = 'off'
+    if (old === 'background' && p.values.bonusSpecies == null) p.values.bonusSpecies = 'off'
+    delete p.values.abilityIncrease
+  }
+  type Part = { id?: string; key?: string }
+  type Opt = { grants?: Part[]; spells?: Part[]; choices?: (Part & { options?: Opt[] })[]; choice?: { options?: Opt[] } }
+  const option = (o: Opt | undefined, depth = 0) => {
+    if (!o || typeof o !== 'object' || depth > 6) return
+    if (Array.isArray(o.grants)) o.grants.forEach((g, i) => { if (g && typeof g === 'object') g.key ??= `g${i}` })
+    if (Array.isArray(o.spells)) o.spells.forEach((x, k) => { if (x && typeof x === 'object') x.id ??= `s${k}` })
+    if (Array.isArray(o.choices)) o.choices.forEach((c, n) => { if (c && typeof c === 'object') { c.id ??= `c${n}`; for (const x of c.options ?? []) option(x, depth + 1) } })
+    for (const x of o.choice?.options ?? []) option(x, depth + 1)
+  }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (Array.isArray(f.speciesTraits)) for (const t of f.speciesTraits) option(t as Opt)
+    if (e.type === 'item' && Array.isArray(f.spells)) (f.spells as Part[]).forEach((x, k) => { if (x && typeof x === 'object') x.id ??= `s${k}` })
+    const s = f.sheet as { inventory?: { id?: string; used?: (number | string)[] }[]; treasury?: { id?: string; used?: (number | string)[] }[] } | undefined
+    if (e.type !== 'pc' || !s || typeof s !== 'object') continue
+    for (const l of [...(Array.isArray(s.inventory) ? s.inventory : []), ...(Array.isArray(s.treasury) ? s.treasury : [])]) {
+      if (!l || typeof l !== 'object') continue
+      l.id ??= lineId()
+      if (Array.isArray(l.used)) l.used = l.used.map(k => (typeof k === 'number' ? `s${k}` : k))
+    }
+  }
+}
+
+/** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */
+export function upgradeRulesTo32(d: Database) {
+  const r = d.meta.rules
+  const active = r?.presets.find(p => p.id === r.active) ?? r?.presets[0]
+  for (const e of Object.values(d.entries)) {
+    if (e.type === 'pc' && e.fields.sheet && typeof e.fields.sheet === 'object' && !e.fields.sheet.rules) e.fields.sheet.rules = active?.id ?? 'standard'
+  }
+  if (!r) return
+  for (const p of r.presets) if (p.id === 'standard' && p.name === 'Standard') p.name = '5e'
+  const v = active?.values ?? {}
+  const json = v.currency ?? (v.electrum === 'off' ? JSON.stringify(withoutCoin(STANDARD_CURRENCY, STANDARD_CURRENCY.coins.findIndex(x => x.abbr === 'ep'))) : undefined)
+  if (json && !d.meta.currency) d.meta.currency = json
+  for (const p of r.presets) { delete p.values.currency; delete p.values.electrum }
 }
 
 /**
  * Entries from a file or a publish made at an older data version, upgraded like a world: the steps run on them with
  * the file's lists (some steps add options or entries). Returns the entries (with any the steps made) and the lists.
+ * `world`: the class entries of the world they come into (copies are used), so a class the file names but doesn't
+ * carry is linked to the world's (32) instead of getting an entry of its own.
  */
-export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
+export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>, world: Entry[] = []): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
   if (version >= DATA_VERSION) return { entries, lists }
-  const d = { version, meta: { lists }, entries: Object.fromEntries(entries.map(e => [e.id, e])), relations: [] } as unknown as Database
+  const mine = new Set(entries.map(e => e.id))
+  const context = world.filter(e => e.type === 'class' && !mine.has(e.id)).map(e => JSON.parse(JSON.stringify(e)) as Entry)
+  const d = { version, meta: { lists }, entries: Object.fromEntries([...context, ...entries].map(e => [e.id, e])), relations: [] } as unknown as Database
   upgrade(d)
-  return { entries: Object.values(d.entries), lists: d.meta.lists }
+  const borrowed = new Set(context.map(e => e.id))
+  return { entries: Object.values(d.entries).filter(e => !borrowed.has(e.id)), lists: d.meta.lists }
 }
 
 /**

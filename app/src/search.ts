@@ -53,10 +53,20 @@ export interface TextHit { e: Entry; before: string; hit: string; after: string 
 function plainBody(e: Entry): string {
   // DM-only text: marked 🔒 in the excerpt (left out in player mode)
   const body = playerMode.value ? stripSecrets(e.body) : e.body.replace(SECRET_BLOCK, (_, inner: string) => `🔒 ${inner} 🔒`)
-  return body
+  return plainMarkdown(body)
+}
+
+/** Text as it reads, for an excerpt: links as their labels (or the linked entry's name), no pictures, tags, headings,
+ * quote, list or task marks, emphasis or table bars; a link cut in half by the excerpt loses its brackets. */
+export function plainMarkdown(text: string): string {
+  return text
     .replace(/\[\[([^\]|]+?)\\?\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => get(id.trim())?.name ?? id.replace(/-/g, ' '))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ').replace(/:::\w*/g, ' ').replace(/^[#>\-*+\s]+|[*_`~]|\[[ xX]\]/gm, '').replace(/\s+/g, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/:::\w*/g, ' ').replace(/^[#>\-*+\s]+|[*_`~]|\[[ xX]\]/gm, '')
+    .replace(/^\s*\d+\.\s/gm, '').replace(/#{2,}\s/g, '').replace(/\s*\|\s*/g, ' ')
+    // a link the excerpt cut in half: its id goes, the words around it stay
+    .replace(/\[\[[^\]]*$/, '').replace(/^[^[\]\s]*\]\]/, '').replace(/\[\[|\]\]/g, '')
+    .replace(/\s+/g, ' ')
 }
 
 /** Entries whose text holds every typed word (from 3 letters on), the exact phrase first, with an excerpt around it. */

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Markdown editor: typing [[ suggests entries, pasted or dropped pictures are saved to data/images. Tables in the text are
 // edited as grids (TableGrid): the text around them stays text boxes, the toolbar works in the one the caret was last in.
+import { playerMode } from '../../store'
 import LinkTextarea from './LinkTextarea.vue'
 import AppIcon from '../AppIcon.vue'
 import TypeIcon from '../TypeIcon.vue'
@@ -13,7 +14,7 @@ import TableGrid from './TableGrid.vue'
 import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../textTables'
 
 /** `compact`: start a few lines tall and grow with the text (short descriptions), instead of a tall page. */
-/** `narrow`: it sits in a narrow column (a journal's page): it starts in Write only, not beside its preview. */
+/** `narrow`: it sits in a narrow column (a journal's page). Every editor starts in Write; Split and Preview are a click away. */
 const props = defineProps<{ modelValue: string; hint?: string; compact?: boolean; narrow?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [string] }>()
 
@@ -50,7 +51,8 @@ function insertTable() {
   const post = !after ? '' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
   replaceRange(s, el.selectionEnd, pre + NEW_TABLE + post)
 }
-const mode = ref<'write' | 'split' | 'preview'>(window.innerWidth > 1300 && !props.narrow ? 'split' : 'write')
+// Write to start with (an empty preview half beside a new text said nothing); Split and Preview are a click away
+const mode = ref<'write' | 'split' | 'preview'>('write')
 const busy = ref('')
 
 function fit() {
@@ -193,7 +195,7 @@ async function onPick(ev: Event) {
       <button type="button" title="Heading" @click="linePrefix('## ')">H</button>
       <button type="button" title="List item" @click="linePrefix('- ')">•</button>
       <button type="button" title="Link to an entry (or type [[)" @click="link">[[ ]]</button>
-      <button type="button" title="DM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
+      <button v-if="!playerMode" type="button" title="DM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
       <button type="button" title="Insert picture (or paste / drop one)" @click="fileInput?.click()"><AppIcon ui="picture" /> Picture</button>
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />
@@ -206,7 +208,7 @@ async function onPick(ev: Event) {
     </div>
     <div class="be-panes">
       <div v-show="mode !== 'preview'" ref="writePane" class="be-write" :class="{ 'with-tables': hasTable }">
-        <LinkTextarea v-if="!hasTable" ref="lt" :value="modelValue" spellcheck="true" placeholder="Write here. Type [[ to link to another entry."
+        <LinkTextarea v-if="!hasTable" ref="lt" grow :value="modelValue" spellcheck="true" placeholder="Write here. Type [[ to link to another entry."
           @input="onInput" @keydown="onKey" @blur="ac = null" @paste="onPaste" @drop="onDrop" @dragover.prevent />
         <template v-for="(p, k) in hasTable ? parts : []" v-else :key="k">
           <LinkTextarea v-if="p.kind === 'text'" :ref="b => (partBoxes[k] = b as InstanceType<typeof LinkTextarea> | null)" grow :rows="1" :value="p.text" spellcheck="true"

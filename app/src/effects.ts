@@ -3,22 +3,26 @@
 // The sheet's numbers add them up, with the character's conditions and load, and every total can say where it comes
 // from (shown on hover).
 import type { CharacterSheet, Entry, GearEffect, Id } from './model/types'
+import { computed, isReactive, toRaw, type ComputedRef } from 'vue'
 import { isHeavyStrength, requirementsOf } from './requirements'
 import { speciesEffects, speciesSize } from './species'
 import { ownerOf } from './sheetData'
 import { get } from './store'
-import { rule } from './rules'
+import { profFor, rule } from './rules'
 import { applyConditions } from './conditions'
-import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, profBonus, signed, type Ability } from './model/dnd'
+import { conditionName } from './conditionList'
+import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, signed, type Ability } from './model/dnd'
 import { activeEffectsOf, activeSpells } from './spells'
 import { totalLevel } from './model/classes'
-import { activeGear, itemsInUse, slotsUsed, weightOf } from './items'
+import { activeGear, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
 
 /** One contribution to a number: what it comes from and how much. */
-export interface Part { label: string; n: number; when?: GearEffect['when'] }
+/** Whether what's added comes to less than nothing (a penalty: shown in the danger colour, not as a bonus). */
+export const partsDown = (parts?: readonly { n: number }[]) => !!parts?.length && parts.reduce((s, p) => s + (p.n || 0), 0) < 0
+export interface Part { label: string; n: number; when?: GearEffect['when']; /** Only with these base weapons (Weapon Mastery). */ weapons?: string[]; /** Only while one of these armor items is worn. */ armors?: Id[] }
 
 /** What an effect needs besides a number, in the editor. */
-export type EffectNeed = 'ability' | 'skill' | 'type' | 'text' | 'mode' | 'note' | 'dice' | 'proficient' | 'sense' | 'condition' | 'pb' | 'plusAbility' | 'abilities' | 'noShield' | 'when' | 'speedType' | 'emptyDice' | 'monkWeapons' | 'spell'
+export type EffectNeed = 'ability' | 'skill' | 'type' | 'text' | 'mode' | 'note' | 'dice' | 'proficient' | 'sense' | 'condition' | 'pb' | 'slotLevel' | 'plusAbility' | 'abilities' | 'noShield' | 'when' | 'speedType' | 'emptyDice' | 'monkWeapons' | 'spell'
 /** What an effect can change, for the editor and the item card. */
 export const EFFECT_KINDS: { on: GearEffect['on']; label: string; needs?: EffectNeed[]; canSet?: boolean; noValue?: boolean }[] = [
   { on: 'ac', label: 'Armor class', needs: ['when'] },
@@ -38,13 +42,19 @@ export const EFFECT_KINDS: { on: GearEffect['on']; label: string; needs?: Effect
   { on: 'mediumArmorDex', label: 'Medium armor: Dex up to (with DEX 16+)' },
   { on: 'speedType', label: 'A speed equal to the walking speed', needs: ['speedType'], noValue: true },
   { on: 'deathSaveAdv', label: 'Advantage on death saves', noValue: true },
+  { on: 'hpRollAdv', label: 'Hit points rolled with advantage on a level up', noValue: true },
   { on: 'saveFromIncrease', label: 'Save proficiency in the ability raised', noValue: true },
   { on: 'halfProf', label: 'Half proficiency on skill checks without proficiency', noValue: true },
   { on: 'spellDamage', label: 'Spell damage', needs: ['spell', 'type', 'plusAbility'] },
+  { on: 'spellHealing', label: 'Healing spells (of level 1 and up)', needs: ['slotLevel'] },
   { on: 'initiativeAdv', label: 'Initiative: advantage / disadvantage', needs: ['mode'], noValue: true },
   { on: 'cantrips', label: 'More cantrips known' },
+  { on: 'carrySlots', label: 'Gear slots', needs: ['plusAbility'] },
+  { on: 'spellsKnown', label: 'Spells known of any tier' },
+  { on: 'spellAdv', label: 'Advantage on casting a spell', needs: ['spell'], noValue: true },
   { on: 'restInspiration', label: 'Heroic Inspiration on each long rest', noValue: true },
   { on: 'critRange', label: 'Critical hit on a roll of at least' },
+  { on: 'choicePicks', label: 'More picks of a feature\'s choice (by its name)', needs: ['text'] },
   { on: 'spellAttack', label: 'Spell attack' },
   { on: 'spellDC', label: 'Spell save DC' },
   { on: 'skill', label: 'A skill', needs: ['skill', 'plusAbility'] },
@@ -92,11 +102,12 @@ export function describeEffects(list: GearEffect[]): string[] {
  * Undefined while the rule is off.
  */
 export function loadOf(s: CharacterSheet, t?: GearTotals): { carried: number; capacity: number; state: 'ok' | 'over' | 'encumbered' | 'heavy'; light?: number; heavy?: number; unit: 'lb' | 'slots' } | undefined {
-  const mode = rule('carryingCapacity')
+  const mode = rule('carryingCapacity', s)
   if (mode === 'off') return undefined
   const str = t ? scoreWith(s, 'str', t) : s.abilities.str
   // inventory slots: as many as the Strength score, at least 10
-  if (mode === 'slots') { const carried = slotsUsed(s), capacity = Math.max(10, str); return { carried, capacity, unit: 'slots', state: carried > capacity ? 'over' : 'ok' } }
+  // (and what features add: Hauler)
+  if (mode === 'slots') { const carried = slotsUsed(s), capacity = Math.max(10, str) + (t ? sum(t.carrySlots) : 0); return { carried, capacity, unit: 'slots', state: carried > capacity ? 'over' : 'ok' } }
   const k = sizeLoad(s)
   const carried = weightOf(s), capacity = str * 15 * k
   if (mode === 'capacity') return { carried, capacity, unit: 'lb', state: carried > capacity ? 'over' : 'ok' }
@@ -117,16 +128,22 @@ export function describeEffect(f: GearEffect): string {
     case 'unarmed': return `Unarmed strike${f.monkWeapons ? ' and Monk weapons' : ''}: ${f.dice || (f.fromScale ? 'the scaling die' : '1')}${f.emptyDice ? ` (${f.emptyDice} with no weapon or shield)` : ''}${f.proficient ? ', with STR or DEX' : ''}${f.monkWeapons ? ' (no armor or shield)' : ''}`
     case 'halfProf': return 'Half the proficiency bonus on skill checks without proficiency'
     case 'spellDamage': return `${v ? signed(v) : ''}${f.ability ? `${v ? ' ' : ''}+ ${ABILITY_SHORT[f.ability] ?? f.ability} modifier` : ''} to the damage of ${f.picked ? 'the spell picked with it' : f.spell ? (get(f.spell)?.name ?? f.spell) : f.type ? `${f.type.toLowerCase()} spells` : 'spells'}`.trim()
+    case 'spellHealing': return `${v ? signed(v) : ''}${f.slotLevel ? `${v ? ' ' : ''}+ the spell's level` : ''} to healing spells`.trim()
     case 'initiativeAdv': return `${MODE[f.mode ?? 'adv']} on Initiative`
     case 'cantrips': return `${signed(v)} cantrip${Math.abs(v) === 1 ? '' : 's'} known`
+    case 'carrySlots': return `${v ? signed(v) : ''}${f.ability ? `${v ? ' ' : ''}+ ${ABILITY_SHORT[f.ability] ?? f.ability} modifier (if positive)` : ''} gear slots`.trim()
+    case 'spellsKnown': return `${signed(v)} spell${Math.abs(v) === 1 ? '' : 's'} known of any tier`
+    case 'spellAdv': return `Advantage on casting ${f.picked ? 'the spell picked with it' : f.spell ? (get(f.spell)?.name ?? f.spell) : 'a spell'}`
     case 'restInspiration': return 'Heroic Inspiration after each long rest'
     case 'critRange': return `Critical hit on ${v}–20 with weapons`
+    case 'choicePicks': return `${signed(v)} pick${Math.abs(v) === 1 ? '' : 's'} of ${f.text || 'a feature'}`
     case 'offhandMod': return 'Off-hand attack adds the ability modifier'
     case 'offhandAny': return 'Off-hand attack with any one-handed melee weapon'
     case 'poleStrike': return 'Butt-end attack: d4 bludgeoning, bonus action'
     case 'mediumArmorDex': return `Medium armor: up to +${v || 3} Dex to AC with DEX 16+`
     case 'speedType': return `${(f.speedType ?? 'climb')[0].toUpperCase()}${(f.speedType ?? 'climb').slice(1)} speed equal to the walking speed`
     case 'deathSaveAdv': return 'Advantage on death saves'
+    case 'hpRollAdv': return 'Roll hit points with advantage on a level up'
     case 'saveFromIncrease': return 'Saving throw proficiency in the ability it raises'
     case 'ability': return f.force ? `${ABILITY_SHORT[f.ability ?? ''] ?? '?'} becomes ${v}` : f.set ? `${ABILITY_SHORT[f.ability ?? ''] ?? '?'} ${v}` : `${signed(v)} ${ABILITY_SHORT[f.ability ?? ''] ?? '?'}`
     case 'saves': return `${signed(v)} to saving throws`
@@ -147,7 +164,7 @@ export function describeEffect(f: GearEffect): string {
     case 'saveAdv': return `${MODE[f.mode ?? 'adv']} on ${ABILITY_SHORT[f.ability ?? ''] ?? '?'} saves${f.note ? ' ' + f.note : ''}`
     case 'extraDamage': return `+${f.dice || (f.fromScale ? ' scaling dice' : '?')} ${(f.type ?? '').toLowerCase()} damage${f.proficient ? ' (if proficient)' : ''}${WHEN[f.when ?? ''] ?? ''}${f.note ? ` (${f.note})` : ''}`.replace('  ', ' ')
     case 'sense': return `${f.sense ?? 'Darkvision'} ${v} ft`
-    case 'immunity': return `Immune: ${(f.condition ?? '').toLowerCase()}`
+    case 'immunity': return `Immune: ${conditionName(f.condition ?? '').toLowerCase()}`
     case 'feature': return f.text ?? ''
   }
 }
@@ -172,10 +189,18 @@ export interface GearTotals {
   halfProf?: string
   /** More spell damage: for one spell, or a damage type's spells, or all; a number plus an ability's modifier. */
   spellDamage: { spell?: Id; type?: string; n: number; ability?: Ability; from: string }[]
+  /** More healing from spells of level 1 and up: a number, plus the spell's level (Disciple of Life). */
+  spellHealing: { n: number; slotLevel?: boolean; from: string }[]
   /** Advantage or disadvantage on Initiative. */
   initiativeAdv: { mode: 'adv' | 'dis'; from: string }[]
   /** More cantrips known (Magician), by what gives them. */
   cantrips: Part[]
+  /** More gear slots (Hauler). */
+  carrySlots: Part[]
+  /** More spells known of any tier (a check caster's extra spell). */
+  spellsKnown: Part[]
+  /** Spells cast with advantage (a talent's pick). */
+  spellAdv: { spell: Id; from: string }[]
   /** Heroic Inspiration on each long rest (Resourceful), by what gives it. */
   restInspiration?: string
   /** The lowest roll that's a critical hit with weapons (Improved Critical: 19), with what gives it. */
@@ -185,6 +210,8 @@ export interface GearTotals {
   offhandAny?: string
   poleStrike?: string
   deathSaveAdv?: string
+  /** Hit points rolled with advantage on a level up (Stout), by what gives it. */
+  hpRollAdv?: string
   /** Medium armor's highest Dex bonus with DEX 16+, and speeds equal to the walking one (climb, swim…). */
   mediumArmorDex?: { n: number; from: string }
   speedTypes: { type: string; from: string }[]
@@ -221,10 +248,6 @@ export interface GearTotals {
 }
 
 /**
- * Everything the active gear and the character's species traits (species.ts) add up to. A weapon's attack and damage
- * bonuses count for that weapon only.
- */
-/**
  * Advantage or disadvantage on a Concentration save (War Caster) and on death saves (Durable), in words, from a sheet's
  * totals: "advantage (War Caster)"; undefined when nothing changes the roll.
  */
@@ -234,11 +257,30 @@ export function concentrationAdv(t: GearTotals): string | undefined {
 }
 export const deathSaveAdv = (t: GearTotals): string | undefined => (t.deathSaveAdv ? `advantage (${t.deathSaveAdv})` : undefined)
 
+/** A die's size ("1d10" → 10, "d6" → 6); a flat number as itself. */
+const dieMax = (d: string | undefined) => { const m = /d(\d+)/i.exec(d ?? ''); return m ? Number(m[1]) : Number(d) || 0 }
+/**
+ * Everything the active gear and the character's species traits (species.ts) add up to. A weapon's attack and damage
+ * bonuses count for that weapon only.
+ */
+/**
+ * Everything a sheet's gear, features, spells and conditions add up to, kept per sheet (and its character) and worked
+ * out again only when something it reads changes: one sheet render asked for it about sixty times. A sheet that isn't
+ * the store's (the creator's preview) is worked out each time.
+ */
+const totalsMemo = new WeakMap<object, { owner: Entry | undefined; c: ComputedRef<GearTotals> }>()
 export function gearTotals(s: CharacterSheet | undefined): GearTotals {
+  if (!s || !isReactive(s)) return buildGearTotals(s)
+  const raw = toRaw(s), owner = ownerOf(s)
+  let m = totalsMemo.get(raw)
+  if (!m || m.owner !== owner) { m = { owner, c: computed(() => buildGearTotals(s)) }; totalsMemo.set(raw, m) }
+  return m.c.value
+}
+function buildGearTotals(s: CharacterSheet | undefined): GearTotals {
   const t: GearTotals = {
     setAbility: {}, forceAbility: {}, addAbility: {}, save: {}, saves: [], skill: {}, ac: [], acBase: [], acMin: [], speed: [], initiative: [], hitDice: [], maxHp: [], spellAttack: [], spellDC: [],
     attackAll: [], damageAll: [], attackOf: {}, damageOf: {}, resistances: [], features: [], speedTypes: [],
-    skillAdv: {}, saveAdv: {}, extraOf: {}, extraAll: [], senses: [], immunities: [], damageImmunities: [], spellDamage: [], initiativeAdv: [], cantrips: [],
+    skillAdv: {}, saveAdv: {}, extraOf: {}, extraAll: [], senses: [], immunities: [], damageImmunities: [], spellDamage: [], spellHealing: [], initiativeAdv: [], cantrips: [], carrySlots: [], spellsKnown: [], spellAdv: [],
   }
   const pc = ownerOf(s)
   const level = pc ? totalLevel(pc) : 1
@@ -252,25 +294,41 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   ]
   /** Parts that add an ability's modifier too (Sanguine expert), worked out once every ability effect is counted. */
   const plusMod: { part: Part; ability: Ability }[] = []
+  /** Gear slots that add an ability's modifier, if positive (Hauler: CON). */
+  const slotMod: { part: Part; ability: Ability }[] = []
+  // a weapon's own parts (to hit, damage, extra damage) are keyed by its item: two copies of one magic weapon count once
+  const weaponsDone = new Set<Id>()
   for (const { item, name, isWeapon, effects } of sources) {
+    if (isWeapon) { if (weaponsDone.has(item.id)) continue; weaponsDone.add(item.id) }
     for (const f of effects) {
       const n = Number(f.value) || 0
-      const p: Part = { label: name, n, ...(f.when ? { when: f.when } : {}) }
+      const p: Part = { label: name, n, ...(f.when ? { when: f.when } : {}), ...(f.weapons ? { weapons: f.weapons } : {}), ...(f.armors ? { armors: f.armors } : {}) }
       switch (f.on) {
         case 'ac': t.ac.push(p); break
         case 'acBase': t.acBase.push({ label: name, n, abilities: f.abilities ?? [], ...(f.noShield ? { noShield: true } : {}) }); break
         case 'acMin': t.acMin.push(p); break
-        case 'unarmed': if (!t.unarmed || (f.dice ?? '') > t.unarmed.dice) t.unarmed = { dice: f.dice || '1', dex: !!f.proficient, from: name, ...(f.emptyDice ? { emptyDice: f.emptyDice } : {}), ...(f.monkWeapons ? { monkWeapons: true } : {}) }; break
+        case 'unarmed': {
+          // the biggest die (by its size, not as text: 1d10 beats 1d4); DEX and Monk weapons from any of them
+          const cur = t.unarmed, better = !cur || dieMax(f.dice) > dieMax(cur.dice)
+          t.unarmed = { ...(better ? { dice: f.dice || '1', from: name, ...(f.emptyDice ? { emptyDice: f.emptyDice } : {}) } : { dice: cur!.dice, from: cur!.from, ...(cur!.emptyDice ? { emptyDice: cur!.emptyDice } : {}) }),
+            dex: !!f.proficient || !!cur?.dex, ...(f.monkWeapons || cur?.monkWeapons ? { monkWeapons: true } : {}) }
+          break
+        }
         case 'halfProf': t.halfProf = name; break
         case 'spellDamage': t.spellDamage.push({ ...(f.spell ? { spell: f.spell } : {}), ...(f.type ? { type: f.type } : {}), n, ...(f.ability ? { ability: f.ability } : {}), from: name }); break
+        case 'spellHealing': t.spellHealing.push({ n, ...(f.slotLevel ? { slotLevel: true } : {}), from: name }); break
         case 'initiativeAdv': t.initiativeAdv.push({ mode: f.mode ?? 'adv', from: name }); break
         case 'cantrips': t.cantrips.push(p); break
+        case 'carrySlots': t.carrySlots.push(p); if (f.ability) slotMod.push({ part: p, ability: f.ability }); break
+        case 'spellsKnown': t.spellsKnown.push(p); break
+        case 'spellAdv': if (f.spell) t.spellAdv.push({ spell: f.spell, from: name }); break
         case 'restInspiration': t.restInspiration = name; break
         case 'critRange': if (n && (!t.critRange || n < t.critRange.n)) t.critRange = { n, from: name }; break
         case 'offhandMod': t.offhandMod = name; break
         case 'offhandAny': t.offhandAny = name; break
         case 'poleStrike': t.poleStrike = name; break
         case 'deathSaveAdv': t.deathSaveAdv = name; break
+        case 'hpRollAdv': t.hpRollAdv = name; break
         case 'mediumArmorDex': if (!t.mediumArmorDex || n > t.mediumArmorDex.n) t.mediumArmorDex = { n: n || 3, from: name }; break
         case 'speedType': t.speedTypes.push({ type: f.speedType ?? 'climb', from: name }); break
         case 'ability':
@@ -283,11 +341,11 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
         case 'save': if (f.ability) (t.save[f.ability] ??= []).push(p); break
         case 'skill': if (f.skill) { (t.skill[f.skill] ??= []).push(p); if (f.ability) plusMod.push({ part: p, ability: f.ability }) } break
         case 'attack': if (isWeapon) (t.attackOf[item.id] ??= []).push(p); else t.attackAll.push(p); break
-        case 'damage': { const d = f.pb ? { ...p, n: n + profBonus(level) } : p; if (isWeapon) (t.damageOf[item.id] ??= []).push(d); else t.damageAll.push(d); break }
+        case 'damage': { const d = f.pb ? { ...p, n: n + profFor(level, s) } : p; if (isWeapon) (t.damageOf[item.id] ??= []).push(d); else t.damageAll.push(d); break }
         case 'spellAttack': t.spellAttack.push(p); break
         case 'spellDC': t.spellDC.push(p); break
         case 'speed': if (f.when !== 'unarmored' || !armorOn) t.speed.push(p); break
-        case 'initiative': t.initiative.push(f.pb ? { label: name, n: n + profBonus(level) } : p); break
+        case 'initiative': t.initiative.push(f.pb ? { label: name, n: n + profFor(level, s) } : p); break
         case 'maxHp': t.maxHp.push(p); break
         case 'hitDice': t.hitDice.push({ label: name, n, ...(f.ability ? { ability: f.ability } : {}) }); break
         case 'maxHpLevel': t.maxHp.push({ label: `${name} (${n} × level ${level})`, n: n * level }); break
@@ -314,6 +372,7 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
     }
   }
   for (const { part, ability } of plusMod) part.n += Math.max(1, mod(scoreWith(s!, ability, t)))
+  for (const { part, ability } of slotMod) part.n += Math.max(0, mod(scoreWith(s!, ability, t)))
   // the character's conditions (and exhaustion, as the ruleset says)
   if (s) applyConditions(s, t)
   // the active ruleset: variant encumbrance slows the character and, heavily encumbered, gives disadvantage
@@ -326,9 +385,9 @@ export function gearTotals(s: CharacterSheet | undefined): GearTotals {
   }
   // Heavy armor worn without its Strength: −10 ft speed (5e); armor that's noisy: disadvantage on Stealth.
   for (const { item } of itemsInUse(s)) {
-    if (item.fields.stealthDis) (t.skillAdv.Stealth ??= []).push({ mode: 'dis', from: item.name })
+    if (itemFor(item, s).fields.stealthDis) (t.skillAdv.Stealth ??= []).push({ mode: 'dis', from: item.name })
     for (const x of requirementsOf(item)?.scores ?? []) {
-      if (isHeavyStrength(item, x.ability) && scoreWith(s!, 'str', t) < x.min) t.speed.push({ label: `${item.name} (needs STR ${x.min})`, n: -10 })
+      if (isHeavyStrength(item, x.ability) && rule('armorStrength', s) !== 'off' && scoreWith(s!, 'str', t) < x.min) t.speed.push({ label: `${item.name} (needs STR ${x.min})`, n: -10 })
     }
   }
   return t

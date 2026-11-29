@@ -26,7 +26,7 @@ function act(k: LinkAction) {
     <p class="muted small">Not linked yet. A click links them, and they show on both pages.</p>
     <div v-for="s in list" :key="s.id" class="deity-link-row">
       <EntryLink :id="s.id" icon /> <span class="muted small">{{ s.why }}</span>
-      <span class="deity-link-btns"><button v-for="k in s.kinds" :key="k.label" type="button" class="chip-btn" @click="act(k)">＋ {{ k.label }}</button></span>
+      <span class="deity-link-btns"><button v-for="k in s.kinds" :key="k.label" type="button" class="chip-btn" @click="act(k)"><Ico n="plus" /> {{ k.label }}</button></span>
     </div>
   </div>
 </template>

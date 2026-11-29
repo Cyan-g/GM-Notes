@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // The People menu's front page: the NPCs first (what they do, where they belong), then every organization as a card,
 // grouped by the region its seat is in, with its leader, members and ranks at a glance; and the people tables beside it.
+import { playerMode } from '../store'
 import AppIcon from '../components/AppIcon.vue'
 import TypeIcon from '../components/TypeIcon.vue'
 import { computed, ref } from 'vue'
 import { optionLabel, listOptions } from '../store'
-import type { Entry, Id, RankLine } from '../model/types'
+import type { Entry, Id } from '../model/types'
 import { byType, childrenOf, placePath } from '../store'
-import { hrefDashboard, hrefEntry, hrefList } from '../router'
-import { TYPES } from '../model/schema'
+import { hrefDashboard, hrefEntry } from '../router'
 import { newEntry } from '../ui'
 import EntryLink from '../components/EntryLink.vue'
 import { leadersOf, leads, membersOf } from '../org'
@@ -90,8 +90,8 @@ const people = computed(() => [
       <h1><span class="icon"><AppIcon ui="overview" /></span>People</h1>
       <span class="muted">{{ npcs.length }} NPCs · {{ orgs.length }} organizations · {{ inOrg.size }} NPCs belong to one</span>
       <span class="spacer" />
-      <button @click="newEntry('npc')">＋ NPC</button>
-      <button class="primary" @click="newEntry('organization')">＋ Organization</button>
+      <button @click="newEntry('npc')"><Ico n="plus" /> NPC</button>
+      <button :class="playerMode ? 'chip-btn' : 'primary'" @click="newEntry('organization')"><Ico n="plus" /> Organization</button>
     </header>
 
     <div class="orgs-grid">

@@ -77,13 +77,17 @@ export interface GearEffect {
     // Medium Armor Master (Dex up to `value` in medium armor with DEX 16+), a speed equal to the walking one (Athlete's
     // climb), any one-handed melee weapon for the off-hand attack (Dual Wielder), the butt-end attack (Polearm
     // Master), advantage on death saves (Durable), and save proficiency in the ability the feat raised (Resilient)
-    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'saveFromIncrease'
+    | 'mediumArmorDex' | 'speedType' | 'offhandAny' | 'poleStrike' | 'deathSaveAdv' | 'hpRollAdv' | 'spellHealing' | 'saveFromIncrease'
     // half the proficiency bonus on skill checks without proficiency (Jack of All Trades); spell damage (a spell's, or
     // a damage type's: Agonizing Blast, Elemental Affinity); advantage on Initiative (Remarkable Athlete); more
     // cantrips (Magician); Heroic Inspiration on a long rest (Resourceful)
     | 'halfProf' | 'spellDamage' | 'initiativeAdv' | 'cantrips' | 'restInspiration'
     // weapon attacks score a critical hit on this roll or higher (Champion: 19, then 18)
     | 'critRange'
+    // one more pick of a feature's choice, by the feature's name in `text` (a Human's extra talent); gear slots (a
+    // Fighter's Hauler: the CON modifier, if positive); spells known of any tier (a check caster's extra spell);
+    // advantage on casting a spell (the one picked with it)
+    | 'choicePicks' | 'carrySlots' | 'spellsKnown' | 'spellAdv'
   value?: number
   set?: boolean
   force?: boolean
@@ -97,6 +101,8 @@ export interface GearEffect {
   proficient?: boolean
   /** Initiative: plus the proficiency bonus (Alert). */
   pb?: boolean
+  /** Healing spells: plus the level of the spell slot it's cast with (Disciple of Life). */
+  slotLevel?: boolean
   sense?: string
   /** `speedType`: the kind of speed, equal to the walking speed. */
   speedType?: 'climb' | 'swim' | 'fly' | 'burrow'
@@ -104,6 +110,10 @@ export interface GearEffect {
   emptyDice?: string
   /** `spellDamage`: only this spell's damage (else every spell's of `type`, or every spell's). */
   spell?: Id
+  /** Attack and damage: only with these base weapons; AC: only while one of these armor items is worn (what a weapon
+   * or armor choice picked, for an effect marked `picked`: Weapon Mastery, a talent's armor). */
+  weapons?: string[]
+  armors?: Id[]
   /** `spellDamage` in a choice's option: the spell the player picked with that option (its "one they have" spell
    * choice: Agonizing Blast's cantrip) instead of a set one. */
   picked?: boolean
@@ -145,10 +155,15 @@ export interface Requirements {
  * character's own slots). `level`: cast at that level.
  */
 export interface ItemSpell {
+  /** Its own id ("s0", its place, for spells from before data version 33): a line's spent uses are kept under it. */
+  id?: string
   spell: Id
   how: 'charges' | 'short' | 'long' | 'day' | 'atWill' | 'prepared'
   cost?: number
   level?: number
+  /** The item's own save DC and spell attack bonus for it (Wand of Fireballs: DC 15); else the caster's. */
+  dc?: number
+  attack?: number
 }
 /**
  * A roll a spell makes (spells.ts): damage of a type, healing or temporary hit points; `dice` like "2d10", plus the
@@ -172,6 +187,15 @@ export interface SpellRoll {
   slot?: string
   note?: string
 }
+/** An item's numbers under one rule preset, where they differ from its own (items.ts itemFor). */
+export interface PresetStats {
+  armorClass?: number; armorType?: string; stealthDis?: boolean
+  /** An empty list: no properties under this preset (Shadowdark's longsword), where none means "as the item's". */
+  damage?: string; range?: string; properties?: string[]
+  value?: Copper; weight?: number; slots?: number
+  /** What it does under this preset, in place of the item's short description (Shadowdark's oil: 1d4 fire, 4 rounds). */
+  summary?: string
+}
 /** One of a character's classes: an option of the "class" list, its level, a subclass entry, a hit die for a class without a standard one. */
 export interface ClassLine { class: string; level: number; subclass?: Id; die?: string }
 
@@ -190,8 +214,16 @@ export interface Speeds { walk?: number; swim?: number; fly?: number; climb?: nu
  */
 export interface ClassBasics {
   hitDie?: string
-  /** Its spell slots: full, half or third caster, a warlock's pact magic, an artificer's, or none. */
-  caster?: 'full' | 'half' | 'third' | 'pact' | 'artificer' | 'none'
+  /** Its spell slots: full, half or third caster, a warlock's pact magic, an artificer's, or none; or no slots but a
+   * spellcasting check per spell (Shadowdark: d20 + the casting ability against 10 + the tier; a failed one is lost
+   * until a rest). */
+  caster?: 'full' | 'half' | 'third' | 'pact' | 'artificer' | 'check' | 'none'
+  /** A check caster's spells known, by class level (index 0 is level 1), each a count per tier (index 0 is tier 1). */
+  knownByTier?: number[][]
+  /** A check caster's natural 1: the entry to roll on (a mishap table, a penance), shown in the Spellbook. */
+  mishap?: Id
+  /** Its characters worship a deity (Shadowdark's Priest): picked in the creator, kept as a "worships" relation. */
+  deity?: boolean
   casting?: Ability
   saves?: Ability[]
   skills?: { count: number; from: string[] }
@@ -244,6 +276,14 @@ export interface Feature { name: string; text: string; /** A statblock action th
 
 /** A player character's sheet (a PC entry's `sheet` field). Everything that follows from the rules is worked out, not stored. */
 export interface CharacterSheet {
+  /** The id of the rule preset the character plays by (rules.ts), fixed when it's made; none: the world's default. */
+  rules?: string
+  /** One of the preset's alignments (rules.ts alignmentsFor). */
+  alignment?: string
+  /** Luck tokens, with the preset's "Luck tokens" inspiration (Shadowdark). */
+  luck?: number
+  /** The character's title, typed (Shadowdark's class titles by level and alignment). */
+  title?: string
   abilities: Abilities
   /** Renown with organizations (by id), as the DM hands it out: member or not. */
   renown?: Record<Id, number>
@@ -344,8 +384,8 @@ export interface AbilityBonus {
 
 // ---------- backgrounds (background entries; species.ts applies their proficiencies and features) ----------
 
-/** One thing a background's starting equipment has: an item from the world, or just its name; `amount` defaults to 1. */
-/** `among`: the player picks one of these items for the line (Wayfarer's gaming set of their choice). */
+/** One thing a background's starting equipment has: an item from the world, or just its name; `amount` defaults to 1.
+ * `among`: the player picks one of these items for the line (Wayfarer's gaming set of their choice). */
 export interface EquipmentLine { item?: Id; name?: string; amount?: number; among?: Id[] }
 /** A background's starting equipment: the items and coins, or `instead` coins in their place. Kept for the creation wizard. */
 export interface Equipment { items?: EquipmentLine[]; money?: Copper; instead?: Copper }
@@ -353,9 +393,13 @@ export interface Equipment { items?: EquipmentLine[]; money?: Copper; instead?: 
 // ---------- species traits (race entries' speciesTraits; species.ts) ----------
 
 /** A proficiency or language a trait grants: a skill name, or an option id / Tool item id as in Proficiencies. */
-export interface TraitGrant { kind: 'skill' | 'armor' | 'weapon' | 'tool' | 'language'; id: string }
+/** `key`: the grant's own id ("g0", its place, for grants from before data version 33), so a player's swap stays on
+ * it when the entry's grants change. */
+export interface TraitGrant { kind: 'skill' | 'armor' | 'weapon' | 'tool' | 'language'; id: string; key?: string }
 /** A spell a trait gives: from character level `from` (default 1), at will, once per short or long rest, or always prepared. */
 export interface TraitSpell {
+  /** Its own id ("s0", its place, for spells from before data version 33): spent uses and swaps are kept under it. */
+  id?: string
   spell: Id
   /** `list`: on the spell list of the class it comes from (learnable, Dusk Prince); `book`: in the spellbook for free,
    * prepared as usual (Hemomancer); `known`: only in a spell choice, one the character already has, given nothing (the
@@ -384,6 +428,8 @@ export interface TraitOption {
   needs?: { level?: number; option?: string }
   /** It can be picked more than once (Agonizing Blast: a different cantrip each time); a copy is stored as "id#2". */
   repeatable?: boolean
+  /** A table's row: the roll it's on ("3–6"), shown before its name (a Shadowdark talent). */
+  roll?: string
 }
 /**
  * A choice the player makes on the sheet: `count` skills, languages or tools (only from `among`, if given), or one
@@ -391,7 +437,9 @@ export interface TraitOption {
  * world's spells that match `spell`.
  */
 export interface TraitChoice {
-  kind: 'skill' | 'language' | 'tool' | 'skillTool' | 'option' | 'expertise' | 'feat' | 'mastery' | 'spell'
+  /** Its own id ("c0", its place, for choices from before data version 33): a player's picks are kept under it. */
+  id?: string
+  kind: 'skill' | 'language' | 'tool' | 'skillTool' | 'option' | 'expertise' | 'feat' | 'mastery' | 'spell' | 'weapon' | 'armor'
   /** What it's called when it comes with an option ("Cantrips"); the option's name goes before it. */
   label?: string
   /** For a spell choice: which spells (any class's list, if `classes` is empty), and how the picked ones are cast. */
@@ -408,6 +456,8 @@ export interface TraitChoice {
   category?: string
   /** For a weapon mastery choice: only melee weapons (Barbarian). */
   meleeOnly?: boolean
+  /** An option choice that's a table to roll on: the dice ("2d6"); the player rolls and picks the row. */
+  roll?: string
 }
 /** A value that grows with the level, shown with the trait ("Rage Damage +2", "Sneak Attack 3d6"). */
 export interface TraitScale { label: string; steps: [number, string][] }
@@ -439,6 +489,9 @@ export interface Trait extends TraitOption {
    * counts (proficiencies, spells, numbers) is left out. 'show' or 'hide' decides it instead.
    */
   onSheet?: 'show' | 'hide'
+  /** Shown on the rest screen, to read and spend its uses then (Song of Rest on a short rest): which rests, or
+   * 'never'. Unset: when its text says it's used during or at the end of such a rest. */
+  restUse?: 'short' | 'long' | 'both' | 'never'
   /** Switched on and off in play (Rage): its effects only count while it's on. */
   toggle?: boolean
   choice?: TraitChoice
@@ -462,11 +515,11 @@ export interface Proficiencies {
   languages: string[]
   other?: string
 }
-/** An item carried: an item entry (so weapons and armor count) or just a name. */
 /** Death saving throws at 0 HP: successes and failures; three successes make the character Stable, and the boxes
  * start over (`stable`); damage while stable ends it. Three failures: dead. */
 export interface DeathSaveState { ok: number; fail: number; stable?: boolean }
 
+/** An item carried: an item entry (so weapons and armor count) or just a name. */
 export interface InventoryLine {
   item?: Id; name?: string; qty: number; equipped?: boolean; attuned?: boolean
   /** The gear slot an equipped item sits in, while the Ruleset has gear slots (gearSlots.ts); without one it's placed
@@ -479,8 +532,17 @@ export interface InventoryLine {
   note?: string
   /** The item's charges left (its full Charges while unset). */
   charges?: number
-  /** The item's spells (by their place in its list) already used since the last rest. */
-  used?: number[]
+  /** The item's spells (by their ids) already used since the last rest. */
+  used?: string[]
+  /** The line's own id (every line has one from data version 33; a container's contents point at it). */
+  id?: string
+  /** The container line (by its id) this one is in: it fills the container's slots, not the character's. A container
+   * that's gone leaves it in the pack. */
+  inside?: string
+  /** A typed line's own room (a mule, a floating disk): it holds this many slots and takes none itself. */
+  holds?: number
+  /** Coins in a container (in copper): they fill its slots, 100 to a slot. */
+  money?: Copper
 }
 
 export interface Statblock {
@@ -521,6 +583,19 @@ export interface Statblock {
   legendaryResistanceLair?: number
   /** Lair actions (initiative 20). */
   lair?: Feature[]
+}
+/** A short stat block (Shadowdark's): what it looks like, level, AC, HP, the attacks and movement as written, the six
+ * modifiers, alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset
+ * id); the description is that system's (a 5e creature's page text stays its own). */
+export interface ShortStatblock {
+  description?: string
+  level?: number; ac?: number; acNote?: string; hp?: number
+  attacks?: string; movement?: string
+  mods?: Partial<Abilities>
+  alignment?: string
+  traits?: Feature[]
+  /** Never checks morale (Shadowdark: "Immune to morale checks"). */
+  noMorale?: boolean
 }
 /** An action that's an attack: the line written from it (creatures.ts) with the creature's ability and proficiency. */
 export interface StatAttack {
@@ -577,6 +652,11 @@ export interface Spellbook {
   prepared: Id[]
   /** Prepared without counting against the limit (cantrips, domain spells, …). */
   always: Id[]
+  /** A check caster's spells lost to a failed spellcasting check, back after a long rest. */
+  lost?: Id[]
+  /** A check caster's spells that can't be cast until something is done (a priest's penance), with why ('' for no
+   * reason given). A rest doesn't bring them back. */
+  locked?: Record<Id, string>
 }
 
 // ---------- crafting ----------
@@ -622,15 +702,25 @@ export interface Combatant {
   /** Legendary actions used since the start of its last turn. */
   legendaryUsed?: number
   note?: string
+  /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
+  morale?: boolean
 }
 
 export interface Tracker {
   encounter?: Id
+  /** The rule preset the fight goes by (picked on the tracker); none: the encounter's, the party's, the default. */
+  rules?: string
+  /** Light sources burning in real time (Shadowdark's torches): when each goes out, or what's left while paused. */
+  lights?: LightSource[]
   round: number
   /** Index into the sorted combatants; -1 before combat starts. */
   turn: number
   combatants: Combatant[]
 }
+
+/** A light source with its time (tracker.ts): `endsAt` while burning (ms since 1970), `leftMs` while paused. */
+/** A light burning in real time; `who`: who carries it (a name, optional). */
+export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number; who?: string }
 
 /** What one player sent the DM: their characters and the entries those use, kept here read-only. */
 export interface PlayerShare {
@@ -662,6 +752,10 @@ export interface Database {
     externalBackup?: string
     /** Starred entries, in the order they were starred; shown on the home page. */
     favourites?: Id[]
+    /** The home page's "First steps" card was put away. */
+    firstStepsDone?: boolean
+    /** The Ruleset page was opened (ticks the First steps card's "Look at the rules"). */
+    rulesSeen?: boolean
     /** Web links kept on the home page (a watch-together room, a soundboard …). */
     links?: { label: string; url: string }[]
     /** The character whose spellbook, recipes and inventory the Spellbook and Workbench use. */
@@ -691,8 +785,10 @@ export interface Database {
     theme?: import('../theme').ThemeSettings
     /** How printed cards look (see cards.ts); not part of a publish, so players keep their own. */
     cardStyle?: import('../cards').CardStyle
-    /** The ruleset: presets of how rules work, one active (rules.ts; the Ruleset page). */
+    /** The ruleset: presets of how rules work, one the default (rules.ts; the Ruleset page). */
     rules?: import('../rules').RulesMeta
+    /** The world's coins as JSON (money.ts; none: the standard ones). Before data v32 each preset had its own. */
+    currency?: string
   }
   entries: Record<Id, Entry>
   relations: Relation[]
@@ -716,6 +812,9 @@ export interface Follow {
   relations: string[]
   /** Pictures and files: data path → the file's name in the shared folder (by its content). */
   files: Record<string, string>
+  /** The player's own entries that were the same as a shared one when it came (a spell of the starting world) and
+   * became it: when the DM stops sharing one, it stays the player's own instead of going. */
+  adopted?: Id[]
 }
 
 /** A creature linked to a character (CharacterSheet.companions): its statblock from the creature entry. */

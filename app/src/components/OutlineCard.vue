@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // "On this page": the headings of a long text, each a click away (a dungeon's rooms, a city's districts).
-// Read from the rendered page, so hidden empty sections and DM-only parts in player mode aren't listed.
-import { nextTick, onMounted, ref, watch } from 'vue'
+// Read from the rendered page, so hidden empty sections and DM-only parts in player mode aren't listed. On a wide
+// window it stays in view while the page scrolls (styles: the end of the side column), marks the section being read,
+// and has a way back to the top.
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Entry } from '../model/types'
 import { playerMode } from '../store'
 
@@ -20,13 +22,26 @@ onMounted(collect)
 watch(() => [props.e.id, props.e.body, playerMode.value], collect)
 const top = (h: { level: number }) => Math.min(...heads.value.map(x => x.level)) === h.level
 const go = (el: HTMLElement) => el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+/** The section being read: the last heading above the upper part of the window. */
+const at = ref(-1)
+const scrolled = ref(false)
+function onScroll() {
+  scrolled.value = window.scrollY > 600
+  const line = window.innerHeight * 0.25
+  let k = -1
+  heads.value.forEach((h, i) => { if (h.el.getBoundingClientRect().top < line) k = i })
+  at.value = k
+}
+onMounted(() => { window.addEventListener('scroll', onScroll, { passive: true }); onScroll() })
+onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
   <div v-if="heads.length >= 5" class="card outline-card">
-    <h3>On this page</h3>
+    <h3>On this page <button v-if="scrolled" type="button" class="link-btn outline-top" title="Back to the top of the page" @click="toTop">↑ Top</button></h3>
     <ul class="outline-list">
-      <li v-for="(h, i) in heads" :key="i" :class="{ sub: !top(h) }"><button type="button" class="link-btn" @click="go(h.el)">{{ h.text }}</button></li>
+      <li v-for="(h, i) in heads" :key="i" :class="{ sub: !top(h), at: i === at }"><button type="button" class="link-btn" :aria-current="i === at ? 'location' : undefined" @click="go(h.el)">{{ h.text }}</button></li>
     </ul>
   </div>
 </template>

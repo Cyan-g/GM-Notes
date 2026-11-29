@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import TraitList from './TraitList.vue'
-import { classLabel } from '../classRules'
+import { classLabel, classTagName } from '../classRules'
+import { presetNames, formatMoney } from '../rules'
+import { presetStatsText } from '../items'
+import type { PresetStats } from '../model/types'
 import { abilityBonusText } from '../abilityBonus'
 // Shows one schema field of an entry, read-only.
 import AppIcon from './AppIcon.vue'
 import { computed } from 'vue'
 import type { FieldDef } from '../model/schema'
 import type { AbilityBonus, Equipment, Entry, RecipeLine, StockLine, WorldDate, Trait } from '../model/types'
-import { fieldLabel, formatDate, formatMoney, get, state } from '../store'
+import { fieldLabel, formatDate, get, state } from '../store'
 import { listKeyOf, noteIn } from '../model/lists'
 import EntryLink from './EntryLink.vue'
 import DataImage from './DataImage.vue'
@@ -35,13 +38,6 @@ const recipe = computed(() => {
   return { rows, total: rows.reduce((s, r) => s + (r.total ?? 0), 0), known }
 })
 
-const stock = computed(() => {
-  const markup = (props.entry.fields.markup) ?? 1
-  return ((props.value as StockLine[]) ?? []).map(l => {
-    const base = get(l.item)?.fields.value
-    return { ...l, price: l.price ?? (base != null ? Math.round(base * markup) : undefined) }
-  })
-})
 </script>
 
 <template>
@@ -54,8 +50,11 @@ const stock = computed(() => {
   <template v-else-if="def.kind === 'bool'">{{ value ? 'Yes' : 'No' }}</template>
   <template v-else-if="def.kind === 'date'">{{ formatDate(value as WorldDate) }}</template>
   <template v-else-if="def.kind === 'select'">{{ fieldLabel(def, value) }}</template>
+  <template v-else-if="def.kind === 'srdClass'">{{ value }} (SRD 5.2.1)</template>
+  <template v-else-if="def.kind === 'presets'">{{ presetNames(value as string[]) }}</template>
+  <template v-else-if="def.kind === 'presetStats'">{{ presetStatsText(value as Record<string, PresetStats>) }}</template>
   <template v-else-if="def.kind === 'list' && listed">
-    <span class="chips"><span v-for="(v, i) in (def.key === 'classes' ? [...(value as string[])].sort((a, b) => fieldLabel(def, a).localeCompare(fieldLabel(def, b))) : (value as string[]))" :key="i" class="chip" :class="{ tip: noteIn(state.db?.meta, listKeyOf(def), v) }" :data-tip="noteIn(state.db?.meta, listKeyOf(def), v)">{{ fieldLabel(def, v) }}</span></span>
+    <span class="chips"><span v-for="(v, i) in (def.key === 'classes' ? [...(value as string[])].sort((a, b) => fieldLabel(def, a).localeCompare(fieldLabel(def, b))) : (value as string[]))" :key="i" class="chip" :class="{ tip: noteIn(state.db?.meta, listKeyOf(def), v) }" :data-tip="noteIn(state.db?.meta, listKeyOf(def), v)"><template v-if="def.key === 'classes'">{{ classTagName(String(v)) }}</template><span v-else-if="String(fieldLabel(def, v)).includes('[[')" v-html="renderInline(fieldLabel(def, v))" /><template v-else>{{ fieldLabel(def, v) }}</template></span></span>
   </template>
   <template v-else-if="def.kind === 'list'">
     <span class="chips"><span v-for="(v, i) in (value as string[])" :key="i" class="chip" v-html="renderInline(String(v))" /></span>

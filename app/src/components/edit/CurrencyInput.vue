@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The Ruleset's "Currency": the world's coins from the smallest up, each worth some of the one below it, one of them the
 // main coin (rules.ts, money.ts). Each change is saved when it makes a usable currency; what's wrong is said below.
+import { ask } from '../../ask'
 import { computed, ref, watch } from 'vue'
 import { STANDARD_CURRENCY, formatCoins, mainWorth, worths, type Coin, type Currency } from '../../money'
 import { currency, setCurrency, withoutCoin } from '../../rules'
@@ -31,7 +32,7 @@ function put(i: number, p: Partial<Coin>) {
 /** A new coin on top, saved once it has an abbreviation. */
 const add = () => { draft.value.coins.push({ abbr: '', name: '', per: 10 }) }
 function remove(i: number) { draft.value = withoutCoin(draft.value, i); save() }
-function standard() { if (confirm('Use the standard coins (cp, sp, ep, gp, pp)? Amounts stay as they are counted in the smallest coin.')) { draft.value = copy(STANDARD_CURRENCY); save() } }
+async function standard() { if (await ask({ title: 'Use the standard coins?', text: 'cp, sp, ep, gp and pp. Amounts stay as they are, counted in the smallest coin.', yes: 'Use the standard coins' })) { draft.value = copy(STANDARD_CURRENCY); save() } }
 
 const worth = computed(() => worths(draft.value))
 /** An amount shown both ways, to see the coins at work. */
@@ -59,14 +60,14 @@ const val = (e: Event) => (e.target as HTMLInputElement).value
           </td>
           <td class="cur-check"><input type="radio" name="cur-main" :checked="draft.main === c.abbr" :disabled="disabled || !c.abbr" :aria-label="`${c.abbr} is the main coin`" @change="draft.main = c.abbr; save()" /></td>
           <td class="cur-check"><input type="checkbox" :checked="!i || !c.noSplit" :disabled="disabled || !i" :aria-label="`Show amounts in ${c.abbr}`" @change="put(i, { noSplit: !($event.target as HTMLInputElement).checked })" /></td>
-          <td><button v-if="!disabled && i" class="link-btn small danger" :title="`Remove ${c.abbr || 'this coin'}: the coin above it takes over its worth`" @click="remove(i)">✕</button></td>
+          <td><button v-if="!disabled && i" class="link-btn small danger" :title="`Remove ${c.abbr || 'this coin'}: the coin above it takes over its worth`" @click="remove(i)"><Ico n="close" /></button></td>
         </tr>
       </tbody>
     </table>
     <p v-if="problem" class="cur-problem small">{{ problem }} Not saved yet.</p>
     <p v-else-if="example" class="muted small">Shown as: {{ example }}. Changing a worth keeps every amount as counted in {{ draft.coins[0].abbr }}, so it reads differently in the bigger coins.</p>
     <div v-if="!disabled" class="cur-actions">
-      <button class="chip-btn" title="A larger coin on top" @click="add">＋ Add a coin</button>
+      <button class="chip-btn" title="A larger coin on top" @click="add"><Ico n="plus" /> Add a coin</button>
       <button class="link-btn small" @click="standard">Standard coins</button>
     </div>
   </div>

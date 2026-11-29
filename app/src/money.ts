@@ -76,6 +76,17 @@ export function formatCoins(amount: unknown, c: Currency): string {
 
 /** How many coins an amount is at least (for coin weight). */
 export const coinCount = (amount: number, c: Currency) => splitCoins(amount, c).reduce((s, p) => s + p.n, 0)
+/** What `n` of an amount's coins are worth, the smallest coins first (into a bag; the gold stays on the character). */
+export function coinsWorth(amount: number, n: number, c: Currency): number {
+  const w = worths(c)
+  let left = Math.max(0, n), worth = 0
+  for (const p of [...splitCoins(amount, c)].reverse()) {
+    if (left <= 0) break
+    const k = Math.min(left, p.n)
+    worth += k * w[c.coins.indexOf(p.coin)]; left -= k
+  }
+  return worth
+}
 
 export type MoneyParse = { cp: number } | { error: string }
 
@@ -118,4 +129,15 @@ export function parseMoney(text: string, current = 0, c: Currency = STANDARD_CUR
   const out = current + sign * cp
   if (out < 0) return { error: 'Not enough money for that' }
   return { cp: out }
+}
+
+/** A currency without one of its coins: the coin above it takes over its ratio (no electrum: 1 gp = 10 sp). */
+export function withoutCoin(c: Currency, i: number): Currency {
+  // the base coin stays: every price and purse is stored in it, so removing it would multiply them all
+  if (c.coins.length < 2 || i === 0) return c
+  const coins = c.coins.map(x => ({ ...x }))
+  if (i === 0) coins[1].per = 1
+  else if (coins[i + 1]) coins[i + 1].per *= coins[i].per
+  const gone = coins.splice(i, 1)[0]
+  return cleanCurrency({ coins, main: c.main === gone.abbr ? (coins[Math.min(i, coins.length - 1)]).abbr : c.main })
 }

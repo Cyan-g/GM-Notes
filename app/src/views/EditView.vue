@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { ask } from '../ask'
+import { abilitiesBeside, term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync'
 // Edit mode for one entry. Every change saves itself a moment later.
-import { computed } from 'vue'
-import type { EntryType, Statblock } from '../model/types'
-import { TYPES, byKey, type FieldDef } from '../model/schema'
-import { backlinks, byType, fieldLabel, get, playerMode, relationsOf, state } from '../store'
+import { computed, toRaw } from 'vue'
+import type { EntryType } from '../model/types'
+import { TYPES, byKey, typeWord, type FieldDef } from '../model/schema'
+import { backlinks, byType, fieldLabel, get, playerMode, relationsOf } from '../store'
 import RaceBonusEdit from '../components/edit/RaceBonusEdit.vue'
 import BackgroundEdit from '../components/edit/BackgroundEdit.vue'
 import { changed, deleteEntry, setField } from '../edit'
 import { hasSecrets } from '../model/text'
 import { go, hrefEntry, hrefList } from '../router'
+import { noteUndo } from '../undoNote'
 import FieldInput from '../components/edit/FieldInput.vue'
 import { statsOf } from '../encounter'
 import SubclassInfo from '../components/SubclassInfo.vue'
@@ -18,6 +21,8 @@ import ListInput from '../components/edit/ListInput.vue'
 import BodyEditor from '../components/edit/BodyEditor.vue'
 import CharacterSheet from '../components/CharacterSheet.vue'
 import SpellForm from '../components/edit/SpellForm.vue'
+import PresetTags from '../components/edit/PresetTags.vue'
+import ShortStatsEdit from '../components/edit/ShortStatsEdit.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
@@ -32,6 +37,7 @@ import NpcAppearance from '../components/edit/NpcAppearance.vue'
 import DeityForm from '../components/edit/DeityForm.vue'
 import OrgForm from '../components/edit/OrgForm.vue'
 import SubPlaces from '../components/edit/SubPlaces.vue'
+import AbilityCard from '../components/AbilityCard.vue'
 
 const props = defineProps<{ id: string }>()
 const e = computed(() => get(props.id))
@@ -47,9 +53,13 @@ const abilityDef = computed(() => def.value?.fields.find(f => f.key === 'ability
 /** A background's fields edited in its main column (BackgroundEdit). */
 const BG_MAIN = ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment']
 
+/** A field's label; a character's race and background in its preset's words ("Ancestry"). */
+const labelOf = (f: FieldDef) => (e.value?.type === 'pc' && f.key === 'race' ? term('species', e.value) : e.value?.type === 'pc' && f.key === 'background' ? term('background', e.value) : f.label)
 const shown = (f: FieldDef) => !f.when || f.when.is.includes(String(byKey(e.value!.fields)[f.when.field] ?? ''))
 // A character's sheet is the main column of its Edit page.
 const BIG = ['recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
+/** Rules entries: their rule presets are picked in the header (PresetTags). */
+const RULE_TYPES: EntryType[] = ['class', 'subclass', 'race', 'background', 'feat', 'spell', 'encounter']
 const npc = computed(() => e.value?.type === 'npc')
 const deity = computed(() => e.value?.type === 'deity')
 /** Types whose text gets the "Add a section" buttons (the headings the others of the type use) and grows with it. */
@@ -66,7 +76,7 @@ const groups = computed(() => {
   for (const f of def.value?.fields ?? []) {
     // a subclass's class and tagline are at the top of its main column (SubclassInfo)
     // a race's ability score increase has its own section in the main column
-    if (BIG.includes(f.kind) || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
+    if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'shortStats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
     const g = f.kind === 'statblock' ? 'Stats' : f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue
     if (e.value?.type === 'organization' && ORG_FORM.includes(f.key)) continue
@@ -94,11 +104,20 @@ function setBody(v: string) { e.value!.body = v; changed(e.value!) }
 // ---- an NPC's text: the headings other NPCs' texts use, one click to start a section ----
 const headingsIn = (body: string) => [...body.matchAll(/^#{1,3}\s*(.+?)\s*$/gm)].map(m => m[1])
 const SECTIONS: Record<string, string[]> = { npc: ['History', 'Description', 'Hooks'], deity: ['Dogma', 'Realm', 'Manifestations', 'Orders & Followers', 'Relations'], organization: ['Structure', 'Presence', 'Uniform', 'Feats'], place: ['Geography', 'History'] }
+/** The headings the other entries of this type use, counted when the entry opens (not again on every keystroke). */
+const othersHeadings = computed(() => {
+  const id = e.value?.id, t = e.value?.type
+  const n = new Map<string, number>()
+  if (!sectioned.value || !t) return n
+  // (their bodies read raw: another entry's typing doesn't count them again)
+  for (const x of byType.value.get(t) ?? []) if (x.id !== id) for (const h of new Set(headingsIn(toRaw(x).body))) n.set(h, (n.get(h) ?? 0) + 1)
+  return n
+})
 const sections = computed(() => {
   if (!sectioned.value) return []
   const t = e.value!.type
-  const n = new Map<string, number>()
-  for (const x of byType.value.get(t) ?? []) for (const h of new Set(headingsIn(x.body))) n.set(h, (n.get(h) ?? 0) + 1)
+  const n = new Map(othersHeadings.value)
+  for (const h of new Set(headingsIn(e.value!.body))) n.set(h, (n.get(h) ?? 0) + 1)
   const used = [...n].filter(([, c]) => c > 2).sort((a, b) => b[1] - a[1]).map(([h]) => h)
   const mine = new Set(headingsIn(e.value!.body).map(h => h.toLowerCase()))
   return [...new Set([...used.slice(0, 5), ...(SECTIONS[t] ?? [])])].filter(h => !mine.has(h.toLowerCase()))
@@ -116,30 +135,34 @@ function setImage(p?: string) { if (p) e.value!.image = p; else delete e.value!.
 function setMap(p?: string) { if (p) e.value!.fields.map = p; else delete e.value!.fields.map; changed(e.value!) }
 function toggleSecret() { e.value!.visibility = e.value!.visibility === 'secret' ? 'known' : 'secret'; changed(e.value!) }
 
-function remove() {
+async function remove() {
   const x = e.value!
   const rels = relationsOf.value.get(x.id)?.length ?? 0
   const refs = backlinks.value.get(x.id)?.size ?? 0
-  const msg = `Delete “${x.name}”?\n\n` +
-    (rels ? `${rels} relation(s) will be removed.\n` : '') +
-    (refs ? `${refs} other entr${refs === 1 ? 'y links' : 'ies link'} to it; those links will show as missing.\n` : '') +
-    `\nThe backups in data/backups still have it if you change your mind.`
-  if (!confirm(msg)) return
-  const type = x.type
-  deleteEntry(x.id)
+  const what = [rels ? `${rels} relation${rels === 1 ? '' : 's'} go${rels === 1 ? 'es' : ''} with it.` : '', refs ? `${refs} other entr${refs === 1 ? 'y links' : 'ies link'} to it; those links show as missing.` : ''].filter(Boolean).join(' ')
+  if (!(await ask({ title: `Delete “${x.name}”?`, text: `${what ? what + '\n\n' : ''}Undo brings it back right after; later, the Data page's Deleted entries do.`, yes: `Delete ${typeWord(x.type)}`, no: 'Keep it', danger: true }))) return
+  const type = x.type, name = x.name
+  const undo = deleteEntry(x.id)
   go(hrefList(type))
+  noteUndo(`Deleted “${name}”.`, () => { undo(); go(hrefEntry(x.id)) })
 }
 </script>
 
 <template>
   <article v-if="e && def && isShared(e)" class="entry">
-    <p class="muted">“{{ e.name }}” comes {{ sharedBy(e)?.label }}, so it's updated from there and can't be edited here. <a :href="hrefEntry(e.id)">Back to it</a></p>
+    <!-- an entry that comes from someone else (a player's character, the DM's world): said in a card, with the way back -->
+    <section class="card shared-edit">
+      <h2>{{ e.name }} is kept {{ e.type === 'pc' ? 'by its player' : 'elsewhere' }}</h2>
+      <p>It comes {{ sharedBy(e)?.label }}, so it's changed there and arrives here by itself; this copy can't be edited.</p>
+      <p><a class="button primary" :href="hrefEntry(e.id)">Back to {{ e.name }}</a></p>
+    </section>
   </article>
   <article v-else-if="e && def" class="entry editing">
     <div class="edit-bar">
       <span class="muted small">Editing · changes save automatically</span>
+      <!-- Delete apart from Done, small: not the button next to the one pressed at the end of every edit -->
+      <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
-      <button class="danger" @click="remove">Delete</button>
       <a class="button primary" :href="hrefEntry(e.id)">Done</a>
     </div>
 
@@ -153,6 +176,7 @@ function remove() {
           <input type="checkbox" :checked="e.visibility === 'known'" @change="toggleSecret" />
           <span>Known to players</span>
         </label>
+        <PresetTags v-if="RULE_TYPES.includes(e.type)" :e="e" />
         <label class="grow"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
       </div>
     </header>
@@ -169,7 +193,7 @@ function remove() {
             <FeatForm v-else-if="e.type === 'feat'" :entry="e" />
             <!-- The description closes the card, the way it ends a spell or item card. -->
             <div v-if="showDesc" class="sheet-desc">
-              <span class="sf-label" title="What it says: shown on its card, in pop-ups and printed cards">Card text</span>
+              <h4 class="field-label" title="What it says: shown on its card, in pop-ups and printed cards">Card text</h4>
               <BodyEditor compact :model-value="String(e.fields.summary ?? '')" :hint="e.name" @update:model-value="setSummary" />
             </div>
           </section>
@@ -192,8 +216,8 @@ function remove() {
           <BodyEditor :model-value="e.body" :hint="e.name" :compact="sectioned" @update:model-value="setBody" />
           <div v-if="sectioned" class="npc-add body-sections">
             <span class="muted small">Add a section:</span>
-            <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)">＋ {{ h }}</button>
-            <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock">＋ DM-only part</button>
+            <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)"><Ico n="plus" /> {{ h }}</button>
+            <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> DM-only part</button>
           </div>
         </section>
         <NpcStats v-if="npc" :entry="e" />
@@ -206,8 +230,9 @@ function remove() {
           <h2>{{ f.label }}</h2>
           <FieldInput :def="f" :entry="e" />
         </section>
+        <ShortStatsEdit v-if="e.type === 'npc' || e.type === 'creature'" :e="e" />
         <section v-if="e.type === 'class'" class="edit-text">
-          <h2>Text</h2>
+          <h4 class="field-label">Text</h4>
           <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
         </section>
       </div>
@@ -223,6 +248,8 @@ function remove() {
           <h3>{{ f.label }}</h3>
           <FieldInput :def="f" :entry="e" />
         </div>
+        <!-- no skills and no saves in its preset (Shadowdark): the scores are typed here, where the page shows them -->
+        <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" build />
         <div class="card">
           <h3>Picture</h3>
           <ImageInput :model-value="e.image" :hint="e.name" @update:model-value="setImage" />
@@ -238,7 +265,7 @@ function remove() {
               <template v-if="f.kind === 'statblock'"><div class="full"><FieldInput :def="f" :entry="e" /></div></template>
               <template v-else>
                 <!-- a yes/no field is a chip that carries its own name -->
-                <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ f.label }}</label><span v-else />
+                <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ labelOf(f) }}</label><span v-else />
                 <div><FieldInput :id="`f-${f.key}`" :def="f" :entry="e" />
                   <small v-if="inheritedList(f)" class="muted inherit-hint">{{ inheritedList(f) }}</small></div>
               </template>

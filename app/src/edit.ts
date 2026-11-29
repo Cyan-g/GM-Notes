@@ -44,12 +44,23 @@ export function createEntry(type: EntryType, name: string, fields: Record<string
 }
 
 /** Remove an entry and every relation that involves it. Links to it in other texts stay and show as missing. */
-export function deleteEntry(id: Id) {
+/** Delete an entry with its relations. Returns what puts it back as it was (an undo note's Undo): the entry, its
+ * relations whose other end is still there, and its star. */
+export function deleteEntry(id: Id): () => void {
   const d = db()
+  const was = d.entries[id], rels = d.relations.filter(r => r.a === id || r.b === id), starred = !!d.meta.favourites?.includes(id)
   delete d.entries[id]
   if (d.meta.favourites) d.meta.favourites = d.meta.favourites.filter(f => f !== id)
   d.relations = d.relations.filter(r => r.a !== id && r.b !== id)
   touch()
+  return () => {
+    const d = db()
+    if (!was || d.entries[id]) return
+    d.entries[id] = { ...was, updated: new Date().toISOString() }
+    for (const r of rels) if (d.entries[r.a] && d.entries[r.b] && !d.relations.some(x => x.id === r.id)) d.relations.push(r)
+    if (starred) d.meta.favourites = [...(d.meta.favourites ?? []), id]
+    touch()
+  }
 }
 
 // ---- favourites ----
@@ -67,7 +78,8 @@ export function addRelation(a: Id, b: Id, kind: RelationKind): Relation {
   let id: string
   do id = `r${Date.now().toString(36)}${(seq++).toString(36)}`
   while (d.relations.some(r => r.id === id))
-  const r: Relation = { id, a, b, kind, visibility: 'secret' }
+  // known to players when they know both entries (store.ts relationsOf, transfer.ts); the DM can mark it DM only
+  const r: Relation = { id, a, b, kind, visibility: 'known' }
   d.relations.push(r)
   touch()
   return d.relations[d.relations.length - 1]

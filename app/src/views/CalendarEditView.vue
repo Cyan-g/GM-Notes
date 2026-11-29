@@ -192,17 +192,17 @@ function save() {
           <tbody>
             <tr v-for="(m, i) in cal.months" :key="i">
               <td class="lists-move">
-                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="moveMonth(i, -1); mark()">▲</button>
-                <button type="button" class="link-btn" :disabled="ro || i === cal.months.length - 1" title="Move down" @click="moveMonth(i, 1); mark()">▼</button>
+                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="moveMonth(i, -1); mark()"><Ico n="up" /></button>
+                <button type="button" class="link-btn" :disabled="ro || i === cal.months.length - 1" title="Move down" @click="moveMonth(i, 1); mark()"><Ico n="down" /></button>
               </td>
               <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of month ${i + 1}`" /></td>
               <td><input v-model.number="m.days" class="num" type="number" min="1" :disabled="ro" :aria-label="`Days in ${m.name}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro || cal.months.length < 2" title="Remove this month" @click="removeMonth(i); mark()">✕</button></td>
+              <td><button type="button" class="link-btn x" :disabled="ro || cal.months.length < 2" title="Remove this month" @click="removeMonth(i); mark()"><Ico n="close" /></button></td>
             </tr>
           </tbody>
         </table>
         <p class="cal-edit-row">
-          <button type="button" :disabled="ro" @click="cal.months.push({ name: `Month ${cal.months.length + 1}`, days: 30 }); mark()">＋ Month</button>
+          <button type="button" :disabled="ro" @click="cal.months.push({ name: `Month ${cal.months.length + 1}`, days: 30 }); mark()"><Ico n="plus" /> Month</button>
         </p>
         <label class="cal-edit-row">Leap day (every 4 years, except every 100, except every 400) in
           <Dropdown v-model="cal.leapMonth" :disabled="ro">
@@ -216,17 +216,17 @@ function save() {
         <h3>Weekdays</h3>
         <table class="grid lists-table">
           <tbody>
-            <tr v-for="(w, i) in cal.weekdays" :key="i">
+            <tr v-for="(_w, i) in cal.weekdays" :key="i">
               <td class="lists-move">
-                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(cal.weekdays, i, -1); mark()">▲</button>
-                <button type="button" class="link-btn" :disabled="ro || i === cal.weekdays.length - 1" title="Move down" @click="move(cal.weekdays, i, 1); mark()">▼</button>
+                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(cal.weekdays, i, -1); mark()"><Ico n="up" /></button>
+                <button type="button" class="link-btn" :disabled="ro || i === cal.weekdays.length - 1" title="Move down" @click="move(cal.weekdays, i, 1); mark()"><Ico n="down" /></button>
               </td>
               <td><input v-model="cal.weekdays[i]" :disabled="ro" :aria-label="`Weekday ${i + 1}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro || cal.weekdays.length < 2" title="Remove this weekday" @click="removeWeekday(i); mark()">✕</button></td>
+              <td><button type="button" class="link-btn x" :disabled="ro || cal.weekdays.length < 2" title="Remove this weekday" @click="removeWeekday(i); mark()"><Ico n="close" /></button></td>
             </tr>
           </tbody>
         </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="cal.weekdays.push(`Day ${cal.weekdays.length + 1}`); mark()">＋ Weekday</button></p>
+        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="cal.weekdays.push(`Day ${cal.weekdays.length + 1}`); mark()"><Ico n="plus" /> Weekday</button></p>
         <label class="cal-edit-row">Today, {{ formatDate(today) }}, is a
           <Dropdown v-model="todayWeekday" :disabled="ro">
             <option v-for="(w, i) in cal.weekdays" :key="i" :value="i">{{ w }}</option>
@@ -249,11 +249,11 @@ function save() {
                   <option v-for="(p, k) in PHASES" :key="k" :value="k">{{ p }}</option>
                 </Dropdown>
               </td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this moon" @click="removeMoon(i); mark()">✕</button></td>
+              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this moon" @click="removeMoon(i); mark()"><Ico n="close" /></button></td>
             </tr>
           </tbody>
         </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addMoon(); mark()">＋ Moon</button></p>
+        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addMoon(); mark()"><Ico n="plus" /> Moon</button></p>
       </section>
 
       <section class="card">
@@ -267,11 +267,11 @@ function save() {
               <td><input v-model="e.name" :disabled="ro" :aria-label="`Name of era ${i + 1}`" /></td>
               <td><input v-model="e.short" class="short" :placeholder="eraShort({ name: e.name })" :disabled="ro" :aria-label="`Short name of ${e.name}`" /></td>
               <td><input class="num" type="number" :value="eraFrom(i)" :placeholder="firstEra(i) ? 'the start' : ''" :disabled="ro" :aria-label="`First year of ${e.name}`" @change="setEraFrom(i, ($event.target as HTMLInputElement).value)" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this era" @click="cal.eras.splice(i, 1); mark()">✕</button></td>
+              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this era" @click="cal.eras.splice(i, 1); mark()"><Ico n="close" /></button></td>
             </tr>
           </tbody>
         </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addEra(); mark()">＋ Era</button></p>
+        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addEra(); mark()"><Ico n="plus" /> Era</button></p>
       </section>
 
       <section class="card">
@@ -290,11 +290,11 @@ function save() {
                 </Dropdown>
               </td>
               <td><input v-model="h.note" :disabled="ro" :aria-label="`Note on ${h.name}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this holiday" @click="cal.holidays.splice(i, 1); mark()">✕</button></td>
+              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this holiday" @click="cal.holidays.splice(i, 1); mark()"><Ico n="close" /></button></td>
             </tr>
           </tbody>
         </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addHoliday(); mark()">＋ Holiday</button></p>
+        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addHoliday(); mark()"><Ico n="plus" /> Holiday</button></p>
       </section>
 
       <section class="card">
@@ -314,7 +314,10 @@ function save() {
         </table>
       </section>
 
-      <div class="card cal-edit-save">
+      <!-- the save: once something changed (or something's wrong), a bar stuck to the bottom of the window, so it isn't
+           1,600 px down the page; it still checks the dates that no longer fit before saving -->
+      <div class="card cal-edit-save" :class="{ stuck: dirty || problems.length || (confirmOutside && outside.length) }">
+        <p v-if="dirty && !problems.length && !(confirmOutside && outside.length)" class="small cal-edit-dirty"><b>Unsaved changes</b> to the calendar.</p>
         <ul v-if="problems.length" class="error small"><li v-for="p in problems" :key="p">{{ p }}</li></ul>
         <div v-if="confirmOutside && outside.length" class="cal-edit-outside small">
           <p><b>{{ outside.length }} date(s) don't fit the new calendar.</b> Save anyway?</p>
@@ -325,7 +328,7 @@ function save() {
         </div>
         <p v-if="ro" class="error small">Nothing is being saved right now, so the calendar can't be changed.</p>
         <div class="actions">
-          <button type="button" @click="go('#/calendar')">{{ dirty ? 'Cancel' : 'Back' }}</button>
+          <button type="button" @click="go('#/calendar')">{{ dirty ? 'Cancel changes' : 'Back' }}</button>
           <button type="submit" class="primary" :disabled="ro || !!problems.length">{{ confirmOutside && outside.length ? 'Save anyway' : 'Save the calendar' }}</button>
         </div>
       </div>

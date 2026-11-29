@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // The World menu's dashboard: the whole world as rings, every map, what's coming up in the calendar,
 // and the factions at a glance.
+import TypeIcon from '../components/TypeIcon.vue'
+import { newEntry } from '../ui'
+import { playerMode } from '../store'
 import Dropdown from '../components/Dropdown.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
-import type { Entry, Pin, WorldDate } from '../model/types'
+import type { Entry, WorldDate } from '../model/types'
 import { byType, db, formatDate, placePath } from '../store'
 import { membersOf } from '../org'
-import { hrefEntry, hrefMap } from '../router'
-import { addDays, dayNumber } from '../calendar'
+import { hrefMap } from '../router'
+import { dayNumber } from '../calendar'
 import Sunburst from '../components/Sunburst.vue'
 import DataImage from '../components/DataImage.vue'
 import EntryLink from '../components/EntryLink.vue'
@@ -75,6 +78,12 @@ const seat = (o: Entry) => o.fields.seat
     </nav>
 
     <TimelineView v-if="tab === 'timeline'" embedded />
+    <div v-else-if="!places.length" class="empty-state">
+      <TypeIcon type="place" class="empty-icon" />
+      <p class="empty-title">No places yet.</p>
+      <p class="muted">The atlas shows your world as rings of regions and places, with their maps and what's coming up in the calendar.</p>
+      <button v-if="!playerMode" type="button" class="primary" @click="newEntry('place')"><Ico n="plus" /> New place</button>
+    </div>
     <div v-else class="atlas-grid">
       <div class="atlas-main">
         <section v-if="root" class="card atlas-world">
@@ -104,7 +113,7 @@ const seat = (o: Entry) => o.fields.seat
         </section>
 
         <section v-if="partyPlaces" class="card">
-          <h3>⚑ The party</h3>
+          <h3><Ico n="flag" /> The party</h3>
           <PartyAt />
         </section>
         <section class="card">
@@ -123,11 +132,11 @@ const seat = (o: Entry) => o.fields.seat
         <h3>Maps <span class="muted small">{{ maps.length }}</span></h3>
         <div class="map-gallery">
           <a v-for="m in maps" :key="m.p.id" class="map-tile" :href="hrefMap(m.p.id)" :title="`Open the map of ${m.p.name}`">
-            <DataImage v-if="m.p.fields.map" :path="m.p.fields.map" :alt="m.p.name" />
+            <DataImage v-if="m.p.fields.map" :path="m.p.fields.map" :alt="m.p.name" :preview="480" />
             <span v-else class="map-tile-none muted small">no picture</span>
             <span class="map-tile-text">
               <b>{{ m.p.name }}</b>
-              <span class="muted small">{{ m.path.slice(1).join(' › ') || m.path.join(' › ') }}<template v-if="m.pins"> · {{ m.pins }} pins</template></span>
+              <span class="muted small" :title="m.path.join(' › ')">{{ m.path.slice(1).join(' › ') || m.path.join(' › ') }}<template v-if="m.pins"> · {{ m.pins }} pins</template></span>
             </span>
           </a>
         </div>

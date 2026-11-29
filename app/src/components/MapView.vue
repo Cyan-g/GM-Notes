@@ -3,6 +3,7 @@
 // With `editable`, pins can be added, dragged, linked and removed, and the map's scale set.
 // Measure (travel.ts): click points or pins to lay a route; it shows the distance, the travel time at a pace or in
 // a vehicle and the arrival date, and can be saved by name to show on the map again.
+import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import AppIcon from './AppIcon.vue'
 import EntryIcon from './EntryIcon.vue'
@@ -10,8 +11,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import type { Entry, MapRoute, MapScale, Pin } from '../model/types'
 import { arrival, formatDistance, formatTravel, legs, milesIn, modeOf, setOwnModes, travelHours, travelModes, DEFAULT_MODES, type TravelMode } from '../travel'
 import { isShared } from '../sync'
-import { TYPES } from '../model/schema'
-import { childrenOf, formatDate, get, state } from '../store'
+import { childrenOf, formatDate, get, hiddenFromPlayers, state } from '../store'
 import { changed } from '../edit'
 import { hrefEntry, hrefMap } from '../router'
 import EntryPicker from './edit/EntryPicker.vue'
@@ -32,6 +32,8 @@ function onLoad(ev: Event) {
 }
 
 const pins = computed<Pin[]>(() => (props.place.fields.pins) ?? [])
+/** The pins drawn: in player mode, none for an entry the players don't know (a secret capital). */
+const shownPins = computed(() => pins.value.filter(p => !hiddenFromPlayers(get(p.entry))))
 const pinName = (p: Pin) => get(p.entry)?.name ?? p.label ?? 'Pin'
 const showLabels = ref(true)
 
@@ -206,8 +208,8 @@ function openRoute(r: MapRoute) {
   Object.assign(draft, { points: r.points.map(p => ({ ...p })), difficult: [...(r.difficult ?? [])], mode: r.mode ?? 'normal', id: r.id, name: r.name })
   shownRoutes.value = new Set([...shownRoutes.value].filter(x => x !== r.id))
 }
-function deleteRoute(r: MapRoute) {
-  if (!canSave.value || !confirm(`Delete the route “${r.name}”?`)) return
+async function deleteRoute(r: MapRoute) {
+  if (!canSave.value || !(await ask({ title: `Delete the route “${r.name}”?`, yes: 'Delete route', danger: true }))) return
   const list = routes.value.filter(x => x.id !== r.id)
   if (list.length) props.place.fields.routes = list; else delete props.place.fields.routes
   changed(props.place)
@@ -274,7 +276,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <circle v-for="(p, i) in scalePts" :key="i" :cx="p.x * natural.w" :cy="p.y * natural.h" :r="dot" />
           </g>
         </svg>
-        <template v-for="p in pins" :key="p.id">
+        <template v-for="p in shownPins" :key="p.id">
           <component :is="p.entry && !editable ? 'a' : 'div'" class="pin" :class="{ sel: p.id === selected, linked: !!p.entry }"
             :href="p.entry && !editable ? hrefEntry(p.entry) : undefined"
             :style="{ left: p.x * 100 + '%', top: p.y * 100 + '%', transform: `translate(-50%, -100%) scale(${1 / view.s})` }"
@@ -289,7 +291,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </div>
 
     <div class="map-tools">
-      <button title="Zoom in" @click="zoomButton(1.4)">＋</button>
+      <button title="Zoom in" @click="zoomButton(1.4)"><Ico n="plus" /></button>
       <button title="Zoom out" @click="zoomButton(1 / 1.4)">－</button>
       <button title="Fit" @click="fit">⤢</button>
       <label class="toggle"><input v-model="showLabels" type="checkbox" /> Labels</label>
@@ -355,7 +357,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <label class="toggle"><input type="checkbox" :checked="shownRoutes.has(r.id)" @change="toggleShown(r.id)" /> {{ r.name }}</label>
             <span v-if="trip(r)" class="muted small">{{ trip(r)!.distance }} · {{ trip(r)!.time }} · {{ trip(r)!.mode.label.toLowerCase() }}</span>
             <button class="link-btn" @click="openRoute(r)">Open</button>
-            <button v-if="canSave" class="link-btn x" title="Delete this route" @click="deleteRoute(r)">✕</button>
+            <button v-if="canSave" class="link-btn x" title="Delete this route" @click="deleteRoute(r)"><Ico n="close" /></button>
           </li>
         </ul>
       </template>
@@ -366,15 +368,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <input :value="m.label" class="travel-name" aria-label="Name" @change="setMode(i, { label: ($event.target as HTMLInputElement).value })" />
           <input :value="m.mph" type="number" min="0.1" step="any" class="travel-num" aria-label="Miles per hour" @change="setMode(i, { mph: Number(($event.target as HTMLInputElement).value) || 1 })" /> mph
           <label class="toggle small"><input type="checkbox" :checked="!!m.allDay" @change="setMode(i, { allDay: ($event.target as HTMLInputElement).checked || undefined })" /> all day</label>
-          <button class="link-btn x" title="Remove" @click="putModes(ownModes.filter((_, k) => k !== i))">✕</button>
+          <button class="link-btn x" title="Remove" @click="putModes(ownModes.filter((_, k) => k !== i))"><Ico n="close" /></button>
         </div>
-        <button class="chip-btn" @click="addMode">＋ Pace or vehicle</button>
+        <button class="chip-btn" @click="addMode"><Ico n="plus" /> Pace or vehicle</button>
       </details>
     </div>
 
     <div v-if="editable" class="card pin-editor">
       <div class="row">
-        <button :class="{ primary: placing && !placing.entry }" @click="placing = placing ? false : {}">{{ placing ? 'Click on the map… (Esc)' : '＋ Add pin' }}</button>
+        <button :class="{ primary: placing && !placing.entry }" @click="placing = placing ? false : {}"><Ico v-if="!placing" n="plus" />{{ placing ? 'Click on the map… (Esc)' : 'Add pin' }}</button>
         <span class="muted small">Drag pins to move them.</span>
       </div>
       <div v-if="unpinned.length" class="unpinned">

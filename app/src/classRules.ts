@@ -5,13 +5,15 @@
 // from here too, the spell slots from slots.ts. A class that isn't here (homebrew, or one the SRD doesn't have) is
 // filled in by hand in the wizard, or on its class entry.
 import type { CharacterSheet, ClassBasics, ClassLine, Copper, Entry, Id } from './model/types'
-import { entries, listOptions } from './store'
+import { computed } from 'vue'
+import { entries, get } from './store'
+import { forPreset, presetNames, presets, type RulesFor } from './rules'
 import { CLASS_DIE, classesOf, totalLevel } from './model/classes'
 import { dieSize, type Ability } from './model/dnd'
 import { traitsOf } from './model/traits'
 
-/** A thing a class's or background's equipment holds, by name (matched to the world's items when it has them). */
-/** `among`: the items the player picks one of for the line (until picked, nothing goes into the inventory). */
+/** A thing a class's or background's equipment holds, by name (matched to the world's items when it has them).
+ * `among`: the items the player picks one of for the line (until picked, nothing goes into the inventory). */
 export interface KitLine { name: string; amount?: number; item?: Id; among?: Id[] }
 /** One equipment option: items and coins. */
 export interface Kit { items: KitLine[]; money: Copper }
@@ -128,12 +130,13 @@ export const CLASS_RULES: Record<string, ClassRules> = {
   },
 }
 
-/** The rules of a class by its list id (the standard ones are their own names): the built-in SRD ones with what its
- * class entry changes ("Class basics"), or only the entry's for a class the app doesn't know (homebrew); undefined
- * when neither has any. */
+/** The rules of a class by its class entry's id: the built-in SRD ones its entry starts from ("Built-in rules") with
+ * what the entry changes ("Class basics"), or only the entry's for a class without built-in rules (homebrew, another
+ * system's); undefined when neither has any. */
 export function rulesOf(cls: string | undefined): ClassRules | undefined {
   if (!cls) return undefined
-  const own = ownBasics(cls), base = CLASS_RULES[cls]
+  const key = srdOf(cls)
+  const own = ownBasics(cls), base = key ? CLASS_RULES[key] : undefined
   if (!base && !own) return undefined
   const b = base ?? { saves: [], skills: { count: 2, from: [] }, armor: [], weapons: [], tools: [], featLevels: FEATS, equipment: [] }
   if (!own) return b
@@ -147,13 +150,28 @@ export function rulesOf(cls: string | undefined): ClassRules | undefined {
 }
 
 // ---- the class entry, and its own basics (its Edit page) over the built-in ones ----
-/** The Class entry describing a class of the Classes list, if the world has one. */
-export const classEntry = (cls: string | undefined) => (cls ? entries.value.find(e => e.type === 'class' && e.fields.class === cls) : undefined)
-/** The class a class or subclass entry belongs to, by its list label ("Warlock"). */
-export function classLabel(e: Entry): string {
-  const cls = e.type === 'class' ? String(e.fields.class ?? e.name) : String(e.fields.class ?? '')
-  return listOptions('class').find(o => o.id === cls)?.label ?? cls
+// Classes are their class entries: characters, subclasses, spells and traits store a class entry's id (data v32).
+/** The class entry of a class id, if the world has it. */
+export const classEntry = (cls: string | undefined): Entry | undefined => { const e = get(cls); return e?.type === 'class' ? e : undefined }
+/** The built-in SRD table a class starts from ("Wizard"), by its entry's "Built-in rules"; none for other classes. */
+export const srdOf = (cls: string | undefined): string | undefined => { const k = classEntry(cls)?.fields.srd; return k && CLASS_DIE[k] ? k : undefined }
+/** A class's name, by its id (the id itself when the world has no such class). */
+export const className = (cls: string | undefined): string => (cls ? classEntry(cls)?.name ?? cls : '')
+/** The world's classes, by name: what class pickers offer (the forms: every class). */
+export const classOptions = computed(() => entries.value.filter(e => e.type === 'class').map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
+/** The classes a character of a preset can take (rules.ts fitsPreset). */
+export const classOptionsFor = (who?: RulesFor) => forPreset(classOptions.value, who, o => get(o.id))
+/** A class by name, with its preset where the world has more than one ("Wizard (Shadowdark)"), for lists and filters. */
+export function classTagName(id: string): string {
+  const e = get(id), name = className(id)
+  return e?.fields.presets?.length && presets.value.length > 1 ? `${name} (${presetNames(e.fields.presets)})` : name
 }
+/** The name of the class a class or subclass entry belongs to ("Warlock"). */
+export function classLabel(e: Entry): string {
+  return e.type === 'class' ? e.name : className(String(e.fields.class ?? ''))
+}
+/** The hit die a class's built-in rules give it (none for a class without them: it picks its own). */
+export const builtInDie = (cls: string | undefined): string | undefined => { const k = srdOf(cls); return k ? CLASS_DIE[k] : undefined }
 /** What a class's entry sets in "Class basics" (fields.basics), if anything. */
 export function ownBasics(cls: string): ClassBasics | undefined {
   const e = classEntry(cls)
@@ -177,7 +195,17 @@ const CASTING: Record<string, Ability> = {
   Artificer: 'int', Wizard: 'int', Bard: 'cha', Paladin: 'cha', Sorcerer: 'cha', Warlock: 'cha', Cleric: 'wis', Druid: 'wis', Ranger: 'wis',
 }
 /** The built-in basics of a class (the SRD's), for the editor's placeholders and as the default. */
+const builtInMemo = new Map<string, ClassBasics>()
 export function builtInBasics(cls: string): ClassBasics {
+  const key = srdOf(cls)
+  if (!key) return { hitDie: 'd8', caster: 'none', subclassLevel: SUBCLASS_LEVEL, featLevels: FEATS }
+  // the tables don't change: built once per class (basicsOf copies it before adding the class entry's own)
+  let b = builtInMemo.get(key)
+  if (!b) { b = builtInFor(key); builtInMemo.set(key, b) }
+  return b
+}
+/** The built-in basics of an SRD class by its name in the tables ("Wizard"). */
+export function builtInFor(cls: string): ClassBasics {
   const r = CLASS_RULES[cls]
   return {
     hitDie: CLASS_DIE[cls] ?? 'd8', caster: CASTER[cls] ?? 'none', ...(CASTING[cls] ? { casting: CASTING[cls] } : {}),
@@ -198,11 +226,21 @@ export const hitDieOf = (cls: string) => basicsOf(cls).hitDie ?? 'd8'
 export const subclassLevelOf = (cls: string | undefined) => (cls ? basicsOf(cls).subclassLevel ?? SUBCLASS_LEVEL : SUBCLASS_LEVEL)
 export const multiclassOf = (cls: string): Multiclass | undefined => basicsOf(cls).multiclass
 export const casterOf = (cls: string) => basicsOf(cls).caster ?? 'none'
+/** Whether a class casts by a spellcasting check per spell (Shadowdark), with no slots. */
+export const castsByCheck = (cls: string | undefined) => !!cls && casterOf(cls) === 'check'
+/** A check caster's spells known at a class level, per tier (index 0 is tier 1; empty without a table). */
+export function knownTiersAt(cls: string, level: number): number[] {
+  const t = basicsOf(cls).knownByTier
+  if (!t?.length) return []
+  return [...(t[Math.min(t.length, Math.max(1, level)) - 1] ?? [])].map(n => Number(n) || 0)
+}
+/** The highest tier a check caster knows spells of at a class level (0: none). */
+export const maxTierAt = (cls: string, level: number) => knownTiersAt(cls, level).reduce((m, n, i) => (n > 0 ? i + 1 : m), 0)
 export const castingOf = (cls: string): Ability | undefined => basicsOf(cls).casting
 /** The spellcasting focus a class can use (Wizard: an arcane focus; Bard: a musical instrument). */
 export const focusTypeOf = (cls: string) => basicsOf(cls).focus
 /** Where a class prepares its spells from: as its basics say, else a spellbook if it has one, else its class list. */
-export const spellSourceOf = (cls: string): NonNullable<ClassBasics['spellSource']> => { const b = basicsOf(cls); return b.spellSource ?? (b.spellbook ? 'book' : 'list') }
+export const spellSourceOf = (cls: string): NonNullable<ClassBasics['spellSource']> => { const b = basicsOf(cls); return b.caster === 'check' ? 'book' : b.spellSource ?? (b.spellbook ? 'book' : 'list') }
 /** A class line's hit die: its own, else its class's. */
 export const dieOf = (l: ClassLine) => l.die || hitDieOf(l.class)
 

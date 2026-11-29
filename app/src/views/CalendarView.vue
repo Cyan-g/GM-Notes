@@ -123,7 +123,7 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
             <div v-else class="cal-cell" :class="{ today: same(today, year, month, c.day), sel: selected === c.day }" @click="selected = c.day">
               <div class="cal-day"><span>{{ c.day }}</span><span v-if="c.moon" class="moon" :title="c.moon.name"><MoonPhase :phase="c.moon.phase" /></span></div>
               <div v-for="h in holidays.filter(h => h.day === c.day)" :key="h.name" class="cal-item holiday" :title="godsText(h.name)">{{ h.name }}</div>
-              <a v-for="e in items.byDay.get(c.day) ?? []" :key="e.id" class="cal-item" :href="'#/e/' + e.id" :style="{ '--c': colorOf(e) ?? 'var(--accent-2)' }" @click.stop>{{ e.name }}</a>
+              <a v-for="e in items.byDay.get(c.day) ?? []" :key="e.id" class="cal-item" :title="e.name" :href="'#/e/' + e.id" :style="{ '--c': colorOf(e) ?? 'var(--accent-2)' }" @click.stop>{{ e.name }}</a>
             </div>
           </template>
         </div>
@@ -138,8 +138,8 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
         </ul>
         <p v-if="!(items.byDay.get(selected!)?.length) && !holidays.some(h => h.day === selected)" class="muted small">Nothing on this day.</p>
         <div class="day-actions">
-          <button @click="newEntry('event', { date: selDate, category: 'Historical Events' })">＋ Event</button>
-          <button @click="currentCampaign ? createSession(currentCampaign.id, { date: selDate }) : newEntry('session', { date: selDate })">＋ Session</button>
+          <button @click="newEntry('event', { date: selDate, category: 'Historical Events' })"><Ico n="plus" /> Event</button>
+          <button @click="currentCampaign ? createSession(currentCampaign.id, { date: selDate }) : newEntry('session', { date: selDate })"><Ico n="plus" /> Session</button>
           <button v-if="!same(today, selDate.year, selDate.month!, selDate.day)" @click="setToday(selDate)">Make this today</button>
         </div>
       </aside>

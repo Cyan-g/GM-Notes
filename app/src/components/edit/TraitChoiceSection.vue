@@ -2,6 +2,8 @@
 // The choice a feature asks of the player, on its Edit page: what's picked (skills, a language, feats, spells, one of
 // several options) and how many (ChoiceFields). Options (invocations, maneuvers) fold to one row each, filterable when
 // there are many; each is edited like a feature (TraitOptionFields), with what it needs first and choices of its own.
+import { ask } from '../../ask'
+import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
 import ChoiceFields from './ChoiceFields.vue'
@@ -16,7 +18,7 @@ import { inputValue as val } from '../../dom'
 const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string; /** What it's on, for the questions asked ("Eldritch Invocations"). */ name: string }>()
 const emit = defineEmits<{ update: [TraitChoice | undefined] }>()
 const set = (p: Partial<TraitChoice>) => emit('update', { ...props.choice, ...p })
-function remove() { if (confirm(`Take the player’s choice off “${props.name || 'this'}”?`)) emit('update', undefined) }
+async function remove() { if (await ask({ title: `Take the player’s choice off “${props.name || 'this'}”?`, yes: 'Take it off', danger: true })) emit('update', undefined) }
 
 // ---- options ----
 const options = computed(() => props.choice.options ?? [])
@@ -27,11 +29,12 @@ function addOption() {
   set({ options: [...options.value, { id, name: `Option ${options.value.length + 1}` }] })
   openOption.value = id
 }
-function removeOption(k: number) { if (confirm(`Remove the option “${options.value[k].name}”?`)) set({ options: options.value.filter((_, n) => n !== k) }) }
+async function removeOption(k: number) { if (await ask({ title: `Remove the option “${options.value[k].name}”?`, yes: 'Remove option', danger: true })) set({ options: options.value.filter((_, n) => n !== k) }) }
 /** A choice that comes with an option (Pact of the Tome: cantrips): set, added or (undefined) removed. */
 function setSubChoice(k: number, n: number, c: TraitChoice | undefined) {
   const o = options.value[k], l = [...(o.choices ?? [])]
-  if (c) l[n] = c; else l.splice(n, 1)
+  // a choice changed keeps its id (the player's picks stay on it); a new one gets its own
+  if (c) l[n] = { ...c, id: l[n]?.id ?? c.id ?? newPartId('c', l.map(x => x.id)) }; else l.splice(n, 1)
   const next: TraitOption = { ...o, choices: l }
   if (!l.length) delete next.choices
   setOption(k, next)
@@ -64,7 +67,7 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
           <span v-if="o.choices?.length" class="chip">+ {{ o.choices.length }} choice{{ o.choices.length > 1 ? 's' : '' }}</span></summary>
         <TraitOptionFields :model-value="o" :trait-level="traitLevel" :siblings="siblings" :level-word="optionLevelWord" :by-level="levelWord" @update:model-value="v => setOption(k, v)">
           <template #add>
-            <button type="button" class="chip-btn" title="A choice the player makes once this option is picked (Pact of the Tome: cantrips)" @click="setSubChoice(k, (o.choices ?? []).length, newChoice('spell'))">+ Choice with this option</button>
+            <button type="button" class="chip-btn" title="A choice the player makes once this option is picked (Pact of the Tome: cantrips)" @click="setSubChoice(k, (o.choices ?? []).length, newChoice('spell'))"><Ico n="plus" /> Choice with this option</button>
           </template>
         </TraitOptionFields>
         <div v-for="(c, n) in o.choices ?? []" :key="n" class="trait-row">
@@ -73,12 +76,12 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
             <option v-for="ck in CHOICE_KINDS.filter(x => x.id !== 'option')" :key="ck.id" :value="ck.id">{{ ck.label }}</option>
           </Dropdown>
           <ChoiceFields with-label :model-value="c" @update:model-value="v => setSubChoice(k, n, v)" />
-          <button type="button" class="link-btn" title="Remove this choice" @click="setSubChoice(k, n, undefined)">×</button>
+          <button type="button" class="link-btn" title="Remove this choice" @click="setSubChoice(k, n, undefined)"><Ico n="close" /></button>
         </div>
         <div class="trait-row"><span class="spacer" /><button type="button" class="link-btn small danger" @click="removeOption(k)">Remove this option</button></div>
       </details>
       <p v-if="!shown.length" class="muted small">No option matches.</p>
-      <button type="button" class="chip-btn" @click="addOption">+ Option</button>
+      <button type="button" class="chip-btn" @click="addOption"><Ico n="plus" /> Option</button>
     </div>
   </TraitSection>
 </template>

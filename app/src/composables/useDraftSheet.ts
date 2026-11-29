@@ -1,17 +1,20 @@
 // The character the creator is making, worked out as a sheet (wizard.ts draftSheet): the numbers its steps and the
 // stats panel show, the same way the finished sheet will. Each is worked out only when read.
+import { profFor, rule } from '../rules'
 import { computed } from 'vue'
-import { draftPc, draftSheet, hpOf, ownedSpells, rules, wizard } from '../wizard'
-import { ABILITY_KEYS, SKILLS, mod, profBonus, type Ability } from '../model/dnd'
-import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, spellStats } from '../sheet'
+import { draftPc, draftRules, draftSheet, hpOf, ownedSpells, rules, wizard } from '../wizard'
+import { ABILITY_KEYS, SKILLS, mod, type Ability } from '../model/dnd'
+import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, speedWhy, spellStats } from '../sheet'
 import { castingOf, multiclassOf } from '../classRules'
 import { get } from '../store'
 
 export function useDraftSheet() {
   const d = computed(() => wizard.d)
-  const sheet = computed(() => { const sh = draftSheet(d.value); draftPc(d.value, sh); return sh })
+  const sheet = computed(() => { const sh = draftSheet(d.value, true); draftPc(d.value, sh); return sh })
   const pc = computed(() => draftPc(d.value, sheet.value))
-  const prof = computed(() => profBonus(d.value.level))
+  const prof = computed(() => profFor(d.value.level, draftRules(d.value)))
+  /** What the draft's preset leaves out: the proficiency bonus, skills, saving throws. */
+  const lacks = computed(() => ({ prof: rule('proficiency', draftRules(d.value)) === 'off', skills: rule('skills', draftRules(d.value)) === 'none', saves: rule('saves', draftRules(d.value)) === 'plain' }))
   /** Each ability: score, modifier, saving throw (and whether proficient in it). */
   const abilities = computed(() => ABILITY_KEYS.map(a => {
     const s = score(sheet.value, a)
@@ -23,6 +26,8 @@ export function useDraftSheet() {
   const ac = computed(() => armorClass(sheet.value).ac)
   const init = computed(() => initiative(sheet.value))
   const speed = computed(() => speedOf(sheet.value) ?? '30 ft')
+  /** Why it differs from the species' speed (armor too heavy for the STR, a load). */
+  const speedNote = computed(() => speedWhy(sheet.value).join(', '))
   const passive = computed(() => passivePerception(sheet.value, prof.value))
   /** The class's spellcasting ability, and the attack and DC it gives. */
   const casting = computed<Ability | undefined>(() => (d.value.cls ? castingOf(d.value.cls) : undefined))
@@ -39,5 +44,5 @@ export function useDraftSheet() {
     }
   })
   const r = computed(() => rules(d.value))
-  return { d, r, sheet, pc, prof, abilities, skills, hp, ac, init, speed, passive, casting, spell, primary, spells }
+  return { d, r, sheet, pc, prof, abilities, skills, hp, ac, init, speed, speedNote, passive, casting, spell, primary, spells, lacks }
 }

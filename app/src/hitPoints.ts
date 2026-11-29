@@ -1,13 +1,13 @@
 // What a level's Hit Die adds to the hit point maximum, by the Ruleset: the die's average or a roll (the player's
 // choice), always the average, always rolled, or always the maximum; and level 1's (the maximum, or rolled).
 // HitDieChoice shows it, the creator's Hit points step and the level-up count it.
-import { rule } from './rules'
+import { rule, type RulesFor } from './rules'
 
 export type HpMode = 'choice' | 'average' | 'rolled' | 'max'
 /** How a level after the first is counted (the Ruleset's "Hit points per level"). */
-export const hpMode = (): HpMode => (['choice', 'average', 'rolled', 'max'].includes(rule('hpLevel')) ? rule('hpLevel') : 'choice') as HpMode
+export const hpMode = (who?: RulesFor): HpMode => (['choice', 'average', 'rolled', 'max'].includes(rule('hpLevel', who)) ? rule('hpLevel', who) : 'choice') as HpMode
 /** How level 1 is counted: the die's maximum, or rolled. */
-export const hpFirstMode = (): HpMode => (rule('hpFirst') === 'rolled' ? 'rolled' : 'max')
+export const hpFirstMode = (who?: RulesFor): HpMode => (rule('hpFirst', who) === 'rolled' ? 'rolled' : 'max')
 export const dieAverage = (size: number) => size / 2 + 1
 
 /**

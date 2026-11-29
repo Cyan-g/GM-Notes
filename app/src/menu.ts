@@ -21,6 +21,8 @@ export interface MenuNode {
   action?: () => void
   /** Shown greyed on the right (a count, a shortcut). */
   hint?: string
+  /** What it is, in a line (the row's tooltip): for the names that need it (Workbench, Writings). */
+  note?: string
   children?: () => MenuNode[]
   separator?: boolean
 }
@@ -37,7 +39,9 @@ const TYPE_TABLE: Partial<Record<EntryType, [string, string?]>> = {
 export const hrefTable = (t: EntryType) => { const d = TYPE_TABLE[t]; return d ? hrefDashboard(d[0], d[1]) : hrefList(t) }
 
 /** A type's table, as a menu link. */
-const typeLink = (t: EntryType): MenuNode => ({ label: info(t).plural, typeIcon: t, href: hrefTable(t), hint: count(t) })
+/** A line for the type names that don't say it themselves. */
+const TYPE_NOTE: Partial<Record<EntryType, string>> = { writing: 'Books, letters, songs and other texts of the world', note: 'Your own notes: plans, lists, anything', event: 'Something that happened, on the timeline' }
+const typeLink = (t: EntryType): MenuNode => ({ label: info(t).plural, typeIcon: t, href: hrefTable(t), hint: count(t), note: TYPE_NOTE[t] })
 /** A dashboard view, as a menu link. */
 const viewLink = (dash: string, view: string, uiIcon: UiIcon, hint?: string): MenuNode => ({ label: view, uiIcon, href: hrefDashboard(dash, view), hint })
 const kindCount = (...k: string[]) => count('item', e => k.includes(String(e.fields.kind ?? '')))
@@ -45,7 +49,9 @@ const kindCount = (...k: string[]) => count('item', e => k.includes(String(e.fie
 /** `owns` says whether the open page belongs to this menu, so its title can be marked. */
 /** `home`: the menu's own dashboard, opened by clicking the title (hovering shows the menu). */
 /** `player`: shown in player mode too; `playerOnly`: shown only there. */
-export interface TopMenu { title: string; items: () => MenuNode[]; owns: (r: Route) => boolean; home?: string; player?: boolean; playerOnly?: boolean }
+export interface TopMenu { title: string; items: () => MenuNode[]; owns: (r: Route) => boolean; home?: string; player?: boolean; playerOnly?: boolean
+  /** What the menu holds, in a line (its title's tooltip). */
+  about?: string }
 
 /** The item kinds that belong to crafting (their own menu; the Archive's item tables leave them out). */
 const CRAFT_KINDS = ['Ingredient', 'Potion', 'Poison', 'Scroll']
@@ -78,6 +84,7 @@ function sessionNodes(): MenuNode[] {
 export const MENUS: TopMenu[] = [
   {
     title: 'Campaign',
+    about: 'The campaign being played: its sessions, encounters, characters and the combat tracker',
     // the title opens the current campaign's journal (the campaigns' list while there's none)
     get home() { const c = currentCampaign.value; return c ? hrefEntry(c.id) : hrefList('campaign') },
     player: true,
@@ -95,6 +102,7 @@ export const MENUS: TopMenu[] = [
   },
   {
     title: 'World',
+    about: 'Places and events, with the atlas, the timeline and the calendar',
     home: '#/atlas',
     player: true,
     owns: r => r.name === 'atlas' || r.name === 'calendar' || ['place', 'event'].includes(typeOf(r) ?? ''),
@@ -107,6 +115,7 @@ export const MENUS: TopMenu[] = [
   },
   {
     title: 'People',
+    about: 'NPCs and organizations',
     home: '#/organizations',
     // players keep track of the NPCs and organizations they meet, shared by the DM or their own
     player: true,
@@ -116,6 +125,7 @@ export const MENUS: TopMenu[] = [
   },
   {
     title: 'Spells',
+    about: 'Every spell, and the current character’s spellbook',
     home: '#/spellbook',
     owns: r => typeOf(r) === 'spell' || dashOf(r) === 'spells' || r.name === 'spellbook',
     items: () => [
@@ -126,11 +136,12 @@ export const MENUS: TopMenu[] = [
   },
   {
     title: 'Crafting',
+    about: 'The Workbench: what can be made, from which ingredients and tools',
     // a player's title opens their Workbench; the DM's, the recipes
     get home() { return playerMode.value ? '#/crafting' : hrefDashboard('crafting', 'Recipes') },
     owns: r => dashOf(r) === 'crafting' || r.name === 'crafting' || (r.name === 'entry' && CRAFT_KINDS.includes(String(get(r.id)?.fields.kind ?? ''))),
     items: () => [
-      { label: 'Workbench', uiIcon: 'workbench', href: '#/crafting', hint: benchKnown() != null ? `${benchKnown()} recipes` : undefined },
+      { label: 'Workbench', note: 'Craft for the current character: recipes, ingredients and tools', uiIcon: 'workbench', href: '#/crafting', hint: benchKnown() != null ? `${benchKnown()} recipes` : undefined },
       SEP,
       viewLink('crafting', 'Recipes', 'recipes', count('item', e => !!e.fields.recipe?.length)),
       viewLink('crafting', 'Ingredients', 'ingredients', kindCount('Ingredient')),
@@ -140,6 +151,7 @@ export const MENUS: TopMenu[] = [
   },
   {
     title: 'Archive',
+    about: 'Everything kept for reference: items, creatures, deities, species, backgrounds, classes, feats, writings and notes',
     owns: r => dashOf(r) === 'armory' || (['item', 'creature', 'deity', 'race', 'background', 'class', 'feat', 'subclass', 'writing', 'note'].includes(typeOf(r) ?? '') && !(r.name === 'entry' && CRAFT_KINDS.includes(String(get(r.id)?.fields.kind ?? '')))),
     // The item tables (crafting kinds are in the Crafting menu), every kind of entry kept for reference.
     items: () => [
@@ -154,10 +166,12 @@ export const MENUS: TopMenu[] = [
   {
     // How the game works in this world: the ruleset's presets and optional rules, and the dropdown lists.
     title: 'Ruleset',
+    about: 'How the game works in this world: optional rules, rule presets, conditions and dropdown lists',
     home: '#/rules',
     owns: r => r.name === 'rules' || r.name === 'lists',
     items: () => [
       { label: 'Ruleset', uiIcon: 'scales', href: '#/rules', hint: 'optional rules, presets' },
+      { label: 'Conditions', uiIcon: 'skull', href: '#/rules/conditions', hint: 'what each condition does' },
       { label: 'Lists', uiIcon: 'lists', href: '#/lists', hint: 'dropdown options' },
     ],
   },

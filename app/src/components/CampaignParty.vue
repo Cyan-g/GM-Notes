@@ -5,6 +5,7 @@
 // Taking a player's character out tells their app to take it out too (partySync.ts). In a campaign players know of,
 // each character shows to the other players as an NPC, unless the DM keeps it out; on a player's copy of the
 // campaign those NPCs (partyOf) are its party, as cards with their class and species.
+import { ask } from '../ask'
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { get, playerMode, state } from '../store'
@@ -42,9 +43,9 @@ function add(id: Id) {
     changed(p)
   }
 }
-function drop(p: Entry) {
+async function drop(p: Entry) {
   const c = props.campaign, theirs = !!fromPlayer(p) && (p.fields.campaigns ?? []).includes(c.id)
-  if (!confirm(`Take ${p.name} out of ${c.name}?${theirs ? ' Its player linked it; their app takes it out too (now, or when it next connects), and they can link it again.' : ''}`)) return
+  if (!(await ask({ title: `Take ${p.name} out of ${c.name}?`, text: theirs ? 'Its player linked it: their app takes it out too (now, or when it next connects), and they can link it again.' : undefined, yes: 'Take out' }))) return
   removeFromCampaign(p, c.id)
 }
 
@@ -65,9 +66,9 @@ function toggleHidden(p: Entry) {
     <h2>Party <span class="muted small">{{ party.length }}</span></h2>
     <div class="cp-cards">
       <div v-for="p in party" :key="p.id" class="card cp-card">
-        <div class="cp-head"><EntryLink :id="p.id" icon /><button v-if="canEdit" type="button" class="x" :title="`Take ${p.name} out of this campaign`" @click="drop(p)">×</button></div>
+        <div class="cp-head"><EntryLink :id="p.id" icon /><button v-if="canEdit" type="button" class="x" :title="`Take ${p.name} out of this campaign`" @click="drop(p)"><Ico n="close" /></button></div>
         <div v-if="p.type === 'npc'" class="small muted">{{ p.fields.occupation }}<template v-if="p.fields.race"> · {{ nameOf(p.fields.race) }}</template><template v-if="byKey(p.fields).playedBy"> · played by {{ byKey(p.fields).playedBy }}</template></div>
-        <div v-else class="small muted">{{ classText(p, state.db?.meta) || `Level ${levelOf(p)}` }}<template v-if="p.fields.player"> · {{ p.fields.player }}</template></div>
+        <div v-else class="small muted">{{ classText(p, id => get(id)?.name) || `Level ${levelOf(p)}` }}<template v-if="p.fields.player"> · {{ p.fields.player }}</template></div>
         <dl v-if="p.type === 'pc'" class="cp-stats">
           <div><dt>AC</dt><dd>{{ line(p).ac }}</dd></div>
           <div><dt>HP</dt><dd>{{ hp(p) }}</dd></div>

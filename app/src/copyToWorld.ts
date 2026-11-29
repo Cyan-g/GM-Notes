@@ -3,6 +3,7 @@
 // listed first; they can come along or stay out (the references to them become plain names). The copy waits in that
 // world's folder; the app switches there, and on opening a world its waiting copies go through the import preview
 // one after another, where anything that world has already can keep its own version.
+import { tell } from './ask'
 import { markRaw, watch } from 'vue'
 import type { Entry, Id } from './model/types'
 import { desktop } from './storage/desktop'
@@ -46,9 +47,10 @@ async function showNext() {
   try {
     const plan = await withProgress('Reading the copy', () => readImport(new File([c.text], c.name, { type: 'application/json' })))
     plan.bundle = markRaw(plan.bundle)
+    plan.copyName = c.name
     ui.importPlan = plan
   } catch (e) {
-    alert(`A copy for this world couldn't be read: ${(e as Error).message}`)
+    void tell("A copy for this world couldn't be read", `${(e as Error).message}\n\nIt stays in the world's folder (incoming).`)
     void showNext()
   }
 }

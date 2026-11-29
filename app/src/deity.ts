@@ -1,6 +1,7 @@
 // Deities: the cleric domain subclasses their domains point to, the places their realm and plane name, the holidays
 // that are their holy days and the subclasses they're patrons of. What their text names but doesn't link yet is in
 // textLinks.ts.
+import { srdOf } from './classRules'
 import type { Entry } from './model/types'
 import { byType, db } from './store'
 import { entryNamed } from './lookup'
@@ -10,7 +11,7 @@ export { ALIGNMENTS } from './model/dnd'
 /** The world's subclass for a cleric domain ("Life" → Life Domain), if there is one. */
 export function domainSubclass(domain: string): Entry | undefined {
   const n = domain.trim().toLowerCase()
-  return (byType.value.get('subclass') ?? []).find(s => { const m = s.name.toLowerCase(); return m === `${n} domain` || m === n && String(s.fields.class ?? '').toLowerCase() === 'cleric' })
+  return (byType.value.get('subclass') ?? []).find(s => { const m = s.name.toLowerCase(); return m === `${n} domain` || m === n && srdOf(String(s.fields.class ?? '')) === 'Cleric' })
 }
 /** A place of that name (a realm or a plane written as text). */
 export const placeNamed = (name?: string) => entryNamed('place', name, { aliases: true })

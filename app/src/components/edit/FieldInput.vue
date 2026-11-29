@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { dayText } from '../../dates'
+import { forPreset } from '../../rules'
 import LinkTextarea from './LinkTextarea.vue'
 import { campaignColor } from '../../sessions'
 import Dropdown from '../Dropdown.vue'
@@ -15,7 +17,7 @@ import { SKILLS } from '../../model/dnd'
 // Edits one schema field of an entry in place.
 import ChoiceListInput from './ChoiceListInput.vue'
 import { computed } from 'vue'
-import { byKey, type FieldDef } from '../../model/schema'
+import { byKey, SRD_CLASSES, type FieldDef } from '../../model/schema'
 import { listKeyOf } from '../../model/lists'
 import { byType, fieldOptions, get } from '../../store'
 import ProfChips from '../ProfChips.vue'
@@ -68,6 +70,8 @@ const hasList = computed(() => !!listKeyOf(props.def))
 /** For a ref with `pick`: only the entries that fit (e.g. Tool items for "Crafted with"). */
 const only = computed(() => {
   const p = props.def.pick
+  // a character's race and background: only those of its rule preset
+  if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return forPreset((props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []), props.entry).map(e => e.id)
   if (!p) return undefined
   return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => p.is.includes(String(byKey(e.fields)[p.field] ?? ''))).map(e => e.id)
 })
@@ -83,19 +87,19 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <!-- the session's real-world date: typed, or today's with one click -->
   <span v-if="def.kind === 'text' && def.key === 'playedOn'" class="played-on">
     <input :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
-    <button type="button" class="link-btn small" title="Today's date" @click="value = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })">Today</button>
+    <button type="button" class="link-btn small" title="Today's date" @click="value = dayText(new Date())">Today</button>
   </span>
   <!-- a campaign's colour on the calendar: picked; empty, it's one of the palette's -->
   <span v-else-if="def.kind === 'text' && def.key === 'color' && entry.type === 'campaign'" class="color-field">
     <input type="color" :value="/^#[0-9a-f]{6}$/i.test(String(value ?? '')) ? value : (campaignColor(entry.id) ?? '#888888')" aria-label="Colour on the calendar" @input="value = ($event.target as HTMLInputElement).value" />
-    <button v-if="value" type="button" class="link-btn small" title="Use the palette's colour again" @click="value = undefined">auto</button>
-    <span v-else class="muted small">the palette's</span>
+    <button v-if="value" type="button" class="link-btn small" title="Use a colour from the palette again" @click="value = undefined">from the palette</button>
+    <span v-else class="muted small">from the palette</span>
   </span>
   <input v-else-if="def.kind === 'text'" :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
   <LinkTextarea v-else-if="def.kind === 'longtext'" rows="3" :value="value ?? ''" @input="value = ($event.target as HTMLTextAreaElement).value" />
   <input v-else-if="def.kind === 'number'" type="number" :value="value ?? ''" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
   <input v-else-if="def.kind === 'weight'" type="number" step="0.1" min="0" :value="value ?? ''" placeholder="lb" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
-  <label v-else-if="def.kind === 'bool'" class="check-chip"><input type="checkbox" :checked="!!value" @change="value = ($event.target as HTMLInputElement).checked || undefined" /> {{ def.label }}</label>
+  <label v-else-if="def.kind === 'bool'" class="check-chip"><input type="checkbox" role="switch" :checked="!!value" @change="value = ($event.target as HTMLInputElement).checked || undefined" /> {{ def.label }}</label>
   <Dropdown v-else-if="def.kind === 'select'" :value="value ?? ''" @change="value = ($event.target as HTMLSelectElement).value">
     <option value="">{{ fromParent ? `— (${fromParent})` : '—' }}</option>
     <option v-for="o in selectOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
@@ -118,7 +122,12 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <RanksInput v-else-if="def.kind === 'ranks'" v-model="value" />
   <EffectsInput v-else-if="def.kind === 'effects'" v-model="value" />
   <ItemSpellsInput v-else-if="def.kind === 'itemSpells'" v-model="value" />
-  <ClassBasicsInput v-else-if="def.kind === 'classBasics'" v-model="value" :cls="String(entry.fields.class ?? '')" />
+  <!-- which of the app's built-in SRD class tables a class starts from (none: everything from its own basics) -->
+  <Dropdown v-else-if="def.kind === 'srdClass'" :value="value ?? ''" title="The app's built-in rules this class starts from: hit die, saves, proficiencies, spells, multiclassing" @change="value = ($event.target as HTMLSelectElement).value || undefined">
+    <option value="">None (its own basics only)</option>
+    <option v-for="c in SRD_CLASSES" :key="c" :value="c">{{ c }} (SRD 5.2.1)</option>
+  </Dropdown>
+  <ClassBasicsInput v-else-if="def.kind === 'classBasics'" v-model="value" :cls="entry.id" />
   <TraitsInput v-else-if="def.kind === 'speciesTraits'" v-model="value" :entry-type="entry.type" :class-name="entry.type === 'class' || entry.type === 'subclass' ? classLabel(entry) : undefined" :expected-levels="entry.type === 'subclass' && entry.fields.class ? expectedSubclassLevels(String(entry.fields.class), entry.id) : undefined" :entry-name="entry.name" :parent-traits="entry.type === 'race' ? parentRaces(entry).flatMap(r => traitsOf(r).map(t => ({ id: t.id, name: `${t.name} (${r.name})` }))) : undefined" />
   <FeatBonusInput v-else-if="def.kind === 'abilityBonus' && entry.type === 'feat'" v-model="value" />
   <AbilityBonusInput v-else-if="def.kind === 'abilityBonus'" v-model="value" />

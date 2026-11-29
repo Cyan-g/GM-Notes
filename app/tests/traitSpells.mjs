@@ -1,4 +1,4 @@
-// A feature's spells by level: node --experimental-strip-types tests/traitSpells.mjs
+// A feature's spells by level: npx jiti tests/traitSpells.mjs
 import assert from 'node:assert'
 import { spellsByLevel, spansLevels, sharedOf } from '../src/traitSpells.ts'
 

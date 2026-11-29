@@ -15,15 +15,12 @@ const FILE = 'dndesk.sqlite'
 const HISTORY_EVERY_MS = 10 * 60 * 1000
 /** And at most this many versions per entry. */
 const HISTORY_KEEP = 40
-/** What's kept as plain settings: the world's meta data and the play state. */
-const PLAY_KEYS = ['tracker', 'spellbook', 'crafting', 'follow', 'playerNotes']
-/**
- * Settings that belong to this copy of the world, not to the world, so they're never logged for other devices:
- * `follow` (a player's link to their DM's world), and in meta the look (theme, printed cards), DM or player mode, this
- * computer's sharing set-up, when it last saved, made a backup copy or published, and the character it has open.
- */
-const LOCAL_PLAY = new Set(['follow'])
-const LOCAL_META = new Set(['theme', 'cardStyle', 'mode', 'sharing', 'edited', 'externalBackup', 'lastPublished', 'currentCharacter'])
+/** What's kept as plain settings (the play state), and the settings that belong to this copy of the world, never logged
+ * for other devices: one list for the main process and the app (syncKeys.json). */
+const SYNC_KEYS = require('./syncKeys.json')
+const PLAY_KEYS = SYNC_KEYS.playKeys
+const LOCAL_PLAY = new Set(SYNC_KEYS.localPlay)
+const LOCAL_META = new Set(SYNC_KEYS.localMeta)
 /** Pictures and attached files are logged; backups and anything else in the folder are not. */
 const LOGGED_FILE = /^(images|files)\/[^/\\]+$/
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
@@ -285,6 +282,27 @@ class WorldDb {
   startOwnLog() { if (!this.readOnly) { this.db.prepare('DELETE FROM changes').run(); this.newLog() } }
   /** A new log ID (after the database was replaced by a backup): other devices then sync everything again. */
   newLog() { if (!this.readOnly) this.setSetting('changeLog', crypto.randomUUID()) }
+  /** The ids of every entry and connection (before a restore, to tell what the backup doesn't have). */
+  ids() { return { entries: this.db.prepare('SELECT id FROM entries').all().map(r => r.id), relations: this.db.prepare('SELECT id FROM relations').all().map(r => r.id) } }
+  /**
+   * After a backup was restored: every entry, connection and setting is logged as changed now on this device, and what
+   * was here before but isn't in the backup as deleted, so the restore spreads to the other devices (their newer
+   * versions give way to it; History keeps them there).
+   */
+  logRestored(before) {
+    if (this.readOnly) return
+    const now = new Date().toISOString(), ins = this.db.prepare('INSERT OR REPLACE INTO changes(kind, key, op, at, device) VALUES (?, ?, ?, ?, ?)')
+    const { entries, relations } = this.ids(), es = new Set(entries), rs = new Set(relations)
+    this.tx(() => {
+      for (const id of entries) ins.run('entry', id, 'put', now, this.device)
+      for (const id of before?.entries ?? []) if (!es.has(id)) ins.run('entry', id, 'delete', now, this.device)
+      for (const id of relations) ins.run('relation', id, 'put', now, this.device)
+      for (const id of before?.relations ?? []) if (!rs.has(id)) ins.run('relation', id, 'delete', now, this.device)
+      const meta = this.setting('meta') ?? {}
+      for (const k of Object.keys(meta)) if (!LOCAL_META.has(k)) ins.run('setting', `meta.${k}`, 'put', now, this.device)
+      for (const k of PLAY_KEYS) if (!LOCAL_PLAY.has(k) && this.setting(k) != null) ins.run('setting', k, 'put', now, this.device)
+    })
+  }
 
   /** Earlier versions of an entry (newest first), including the last one if it was deleted. */
   history(id) {

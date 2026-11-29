@@ -21,10 +21,10 @@ function set(kind: 'ok' | 'fail', n: number) {
 <template>
   <div class="death-saves" @click.stop>
     <span class="ds-label">Death saves<i v-if="adv" class="ds-adv" :title="adv">, {{ adv }}</i></span>
-    <span class="ds-row ok" title="Successes">✓
+    <span class="ds-row ok" title="Successes"><Ico n="done" />
       <button v-for="n in 3" :key="n" type="button" class="ds-box" :class="{ on: saves.ok >= n }" :disabled="ro" :aria-label="`${n} successes`" @click="set('ok', n)" />
     </span>
-    <span class="ds-row fail" title="Failures (damage at 0 HP adds one)">✕
+    <span class="ds-row fail" title="Failures (damage at 0 HP adds one)"><Ico n="close" />
       <button v-for="n in 3" :key="n" type="button" class="ds-box" :class="{ on: saves.fail >= n }" :disabled="ro" :aria-label="`${n} failures`" @click="set('fail', n)" />
     </span>
     <b v-if="fate" class="ds-fate" :class="fate.toLowerCase()" :title="fate === 'Stable' ? 'Stable at 0 HP: no more death saves; taking damage starts them again, healing wakes them' : 'Three failed death saves'">{{ fate }}</b>

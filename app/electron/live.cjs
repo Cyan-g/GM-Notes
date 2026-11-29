@@ -22,40 +22,11 @@ const crypto = require('node:crypto')
 const PORT = 47100
 const HELLO = 'gm-notes-live?'
 const FILE = /^files\/[0-9a-f]{32}(\.[a-z0-9]{1,6})?$/
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 /** The most a player's characters may weigh, pictures included. */
 const MAX_CHARACTERS = 30 * 1024 * 1024
 
-/** A new code like K7QM-4XPT (no 0/O, 1/I). */
-function newCode() {
-  const b = crypto.randomBytes(8)
-  let s = ''
-  for (let i = 0; i < 8; i++) s += ALPHABET[b[i] % 32]
-  return `${s.slice(0, 4)}-${s.slice(4)}`
-}
-const plain = c => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
-function sameCode(a, b) {
-  const x = Buffer.from(plain(a)), y = Buffer.from(plain(b))
-  return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y)
-}
-
-/** This computer's addresses on the local networks (IPv4), with each network's broadcast address. */
-function networks() {
-  const out = []
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list ?? []) {
-      if (a.family !== 'IPv4' || a.internal) continue
-      const ip = a.address.split('.').map(Number), mask = a.netmask.split('.').map(Number)
-      out.push({ address: a.address, broadcast: ip.map((n, i) => (n | (~mask[i] & 255))).join('.') })
-    }
-  }
-  return out
-}
-
-function json(res, status, body) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  res.end(JSON.stringify(body))
-}
+// codes, addresses and JSON replies: shared with devices.cjs
+const { newCode, sameCode, networks, json } = require('./net.cjs')
 
 /**
  * @param {{ send: (channel: string, data: unknown) => void, saveLiveHost: (host: string, port: number) => void }} hooks
@@ -82,8 +53,8 @@ function createLive(hooks) {
   function handle(req, res) {
     const h = host
     if (!h) return json(res, 503, { error: 'Not hosting' })
-    const url = new URL(req.url ?? '/', 'http://local')
-    const rel = decodeURIComponent(url.pathname.slice(1))
+    let url, rel
+    try { url = new URL(req.url ?? '/', 'http://local'); rel = decodeURIComponent(url.pathname.slice(1)) } catch { return json(res, 400, { error: 'Bad address' }) }
     if (rel === 'hello') return json(res, 200, { app: 'gm-notes', v: 1, worldId: h.worldId, title: h.title, port: h.port })
     const ip = req.socket.remoteAddress ?? ''
     const f = h.fails.get(ip)
@@ -139,7 +110,11 @@ function createLive(hooks) {
   async function startHost({ worldId, title, dir, code }) {
     stopHost()
     fs.mkdirSync(dir, { recursive: true })
-    const server = http.createServer(handle)
+    // whatever a request does wrong ends in an answer, never in an exception in the main process
+    const server = http.createServer((req, res) => {
+      try { Promise.resolve(handle(req, res)).catch(() => { try { json(res, 500, { error: 'Something went wrong' }) } catch { /* answered already */ } }) }
+      catch { try { json(res, 500, { error: 'Something went wrong' }) } catch { /* answered already */ } }
+    })
     let port = 0
     for (let p = PORT; p < PORT + 10 && !port; p++) {
       port = await new Promise(resolve => {

@@ -3,6 +3,7 @@
 // level, its level editable (the row moves), its spells with a picker to add more, and a last row for a new level.
 // How the whole list is gained (always prepared, on the spell list, in the spellbook…) and cast is set once above it;
 // each spell's own settings (swappable, a different way) stay in the fold below it (TraitOptionFields).
+import { newPartId } from '../../model/traits'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitSpell } from '../../model/types'
@@ -28,7 +29,7 @@ const removeAt = (i: number) => save(spells.value.filter((_, k) => k !== i))
 const how = computed(() => (shared('how') === 'mixed' ? 'prepared' : (shared('how') as TraitSpell['how']) || 'prepared'))
 function addAt(level: number, id: string) {
   const ab = shared('ability')
-  save([...spells.value, at({ spell: id, how: how.value, ...(ab && ab !== 'mixed' ? { ability: ab as TraitSpell['ability'] } : {}) }, level)])
+  save([...spells.value, at({ id: newPartId('s', spells.value.map(x => x.id)), spell: id, how: how.value, ...(ab && ab !== 'mixed' ? { ability: ab as TraitSpell['ability'] } : {}) }, level)])
 }
 const newLevel = ref<number | null>(null)
 /** The level a new row starts at: two after the last (a half caster's spell levels), until changed. */
@@ -56,7 +57,7 @@ const nextLevel = computed(() => newLevel.value ?? Math.min(20, (rows.value.at(-
           <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, Number(val($event)))" /></td>
           <td class="slt-spells">
             <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap" class="muted small"> ({{ HOW_SPECIES[x.how] }}{{ x.swap ? ', swappable' : '' }})</span>
-              <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)">×</button></span>
+              <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
             <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
           </td>
         </tr>

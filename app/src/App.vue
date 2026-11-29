@@ -2,7 +2,7 @@
 import PrintCards from './components/PrintCards.vue'
 import AppIcon from './components/AppIcon.vue'
 import ProgressBar from './components/ProgressBar.vue'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { get, overwrite, save, state } from './store'
 import { ui } from './ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
@@ -37,6 +37,9 @@ import SyncNotice from './components/SyncNotice.vue'
 import LinkPreview from './components/LinkPreview.vue'
 import TipLayer from './components/TipLayer.vue'
 import UndoNote from './components/UndoNote.vue'
+import AskDialog from './components/AskDialog.vue'
+import ImageViewer from './components/ImageViewer.vue'
+import { printPage } from './printPage'
 import StartScreen from './components/StartScreen.vue'
 import PublishDialog from './components/PublishDialog.vue'
 import { checkShared, isShared, syncStatus } from './sync'
@@ -52,16 +55,26 @@ startFlash()
 
 /** A world is open (StartScreen opens it). */
 const ready = ref(false)
+/** What the entry page is made anew for: each entry, except a campaign's journal, kept across its pages (the campaign
+ * and its sessions), so turning them redraws only the pages, and a page still turning goes on. */
+const entryKey = computed(() => {
+  const r = route.current
+  if (r.name !== 'entry') return ''
+  const x = get(r.id)
+  const c = x?.type === 'campaign' ? x : x?.type === 'session' ? get(x.fields.campaign as string | undefined) : undefined
+  return c?.type === 'campaign' ? `journal-${c.id}` : r.id
+})
 /** A new version of the desktop app: downloaded and ready to install (Windows), or out to download (Mac). */
 const update = ref<UpdateInfo | null>(null)
 desktop?.onUpdate(info => { update.value = info })
-async function installUpdate() { if (state.dirty) await save(); desktop!.installUpdate() }
+async function installUpdate() { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() }
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
   const mod = ev.ctrlKey || ev.metaKey
   if (mod && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.switcher = !ui.switcher }
   else if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); void saveAndClose() }
+  else if (mod && ev.key.toLowerCase() === 'p' && !ui.printCards) { ev.preventDefault(); void printPage() }
   // back and forward as in a browser, but not while typing (Alt+arrows move by word there)
   else if (ev.altKey && !mod && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !typing(ev.target)) {
     ev.preventDefault()
@@ -83,9 +96,18 @@ async function saveAndClose() {
   if (r.name === 'entry' && r.edit) go(hrefEntry(r.id))
   else if (r.name === 'calendar' && r.edit) go('#/calendar')
 }
-// Warn before closing the tab while a save is still pending.
-const reload = () => location.reload()
-function beforeUnload(ev: BeforeUnloadEvent) { if (state.dirty || state.saving) { save(); ev.preventDefault() } }
+// Closing with changes not saved yet: save them and stay open (closing again then works). Never when a save can't
+// succeed (read-only, a conflict, a failed save) or for a second try within a few seconds: Electron cancels a
+// prevented close silently, so that would leave a window that can't be closed. Reload (from the banner) and installing
+// an update go without saving.
+let leaving = false, triedToClose = 0
+const reload = () => { leaving = true; location.reload() }
+function beforeUnload(ev: BeforeUnloadEvent) {
+  if (leaving || state.readOnly || state.error || !(state.dirty || state.saving) || Date.now() - triedToClose < 5000) return
+  triedToClose = Date.now()
+  save()
+  ev.preventDefault()
+}
 /** The mouse's side buttons: back (button 3) and forward (button 4). */
 function onMouseUp(ev: MouseEvent) {
   if (ev.button === 3) { ev.preventDefault(); goBack() }
@@ -99,10 +121,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
   <div v-if="ready && state.db" class="shell">
     <TopBar @search="ui.switcher = true" />
     <div v-if="state.readOnly || state.error" class="save-banner" :class="{ err: state.conflict || !!state.error }" role="alert">
-      <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}</span>
+      <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}
+        <details v-if="!state.readOnly && state.errorDetail && state.errorDetail !== state.error" class="err-detail"><summary>Details</summary><code>{{ state.errorDetail }}</code></details></span>
       <button @click="reload">Reload</button>
       <button v-if="state.conflict" class="danger" @click="overwrite">Overwrite with this window's version</button>
       <button v-else-if="state.error" @click="save()">Try again</button>
+      <!-- many entries going at once: the check stops it; saving anyway makes a backup first -->
+      <button v-if="state.massRemoval" class="danger" @click="save(false, true)">Save anyway</button>
     </div>
     <div v-if="state.problems.some(p => p.serious) && !state.readOnly && !state.error" class="save-banner" role="status">
       <span><AppIcon ui="warning" /> The data check found {{ state.problems.filter(p => p.serious).length }} serious problem(s) in the data. Nothing was changed.</span>
@@ -143,13 +168,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <DataView v-else-if="route.current.name === 'data'" />
       <StylesView v-else-if="route.current.name === 'styles'" />
       <ListsView v-else-if="route.current.name === 'lists'" />
-      <RulesetView v-else-if="route.current.name === 'rules'" />
+      <RulesetView v-else-if="route.current.name === 'rules'" :tab="route.current.tab" />
       <CharacterWizard v-else-if="route.current.name === 'wizard'" />
       <MapPage v-else-if="route.current.name === 'map'" :id="route.current.id" :pin="route.current.pin" :key="'map-' + route.current.id" />
       <DashboardView v-else-if="route.current.name === 'dashboard'" :id="route.current.id" :view="route.current.view" />
       <EncounterView v-else-if="route.current.name === 'entry' && get(route.current.id)?.type === 'encounter'" :id="route.current.id" :key="'enc-' + route.current.id" />
       <EditView v-else-if="route.current.name === 'entry' && route.current.edit" :id="route.current.id" :key="'edit-' + route.current.id" />
-      <EntryView v-else-if="route.current.name === 'entry'" :id="route.current.id" :tab="route.current.tab" :key="route.current.id" />
+      <EntryView v-else-if="route.current.name === 'entry'" :id="route.current.id" :tab="route.current.tab" :key="entryKey" />
     </main>
     <QuickSwitcher v-model="ui.switcher" />
     <PrintCards v-if="ui.printCards" />
@@ -162,6 +187,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <LinkPreview />
     <TipLayer />
     <UndoNote />
+    <AskDialog />
+    <ImageViewer />
   </div>
 
   <StartScreen v-model:ready="ready" />

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // Save an entry and everything it points at (or the whole world) as a file someone else can import.
+import { errorText } from '../errors'
 import AppIcon from './AppIcon.vue'
 import { withProgress } from '../progress'
 import TypeIcon from './TypeIcon.vue'
 import { computed, reactive, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { EntryType, Id } from '../model/types'
 import { SCHEMA } from '../model/schema'
 import { buildExport, download, planExport } from '../transfer'
@@ -28,15 +30,18 @@ async function save() {
     const { blob, name } = await withProgress('Exporting', () => buildExport(plan.value!))
     download(blob, name)
     open.value = false
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
   finally { busy.value = false }
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open && plan" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <form class="qs transfer" @submit.prevent="save">
-      <h3>{{ plan.start ? `Export ${plan.start.name}` : 'Export the world' }}</h3>
+  <div v-if="open && plan" class="qs-backdrop" @mousedown.self="requestClose">
+    <form ref="dlg" class="qs transfer" @submit.prevent="save">
+      <header class="modal-head"><h2>{{ plan.start ? `Export ${plan.start.name}` : 'Export the world' }}</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <p class="muted small">
         <template v-if="plan.start">Saves it with everything it points at, and what those point at.</template>
         <template v-else>Saves every entry with their connections, the dropdown lists, the calendar and today's date.</template>

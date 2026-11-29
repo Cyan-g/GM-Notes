@@ -19,6 +19,8 @@ export interface Changes {
   keep?: Id[]
   /** Changes that came from another device: which one made each and when ("entry:<id>" → line), for the change log. */
   origin?: Record<string, { at: string; device: string }>
+  /** The world these changes are for (its permanent ID): a save that arrives after a switch to another world is refused. */
+  world?: string
 }
 export interface Loaded {
   empty?: true; data?: Database; rev?: number; converted?: { entries: number; relations: number }
@@ -56,7 +58,8 @@ export class DesktopBackend implements Backend {
   private get db() { return desktop!.db }
   async load(types: string[], kinds: string[]) { try { return await this.db.load(types, kinds) } catch (e) { throw conflict(e) } }
   async create(d: Database, types: string[], kinds: string[]) { try { return await this.db.create(JSON.parse(JSON.stringify(d)), types, kinds) } catch (e) { throw conflict(e) } }
-  async save(c: Changes) { try { return await this.db.save(JSON.parse(JSON.stringify(c))) } catch (e) { throw conflict(e) } }
+  // (the changes are plain objects made from JSON already: store.ts changesOf)
+  async save(c: Changes) { try { return await this.db.save(c) } catch (e) { throw conflict(e) } }
   history(id: Id) { return this.db.history(id) }
   deleted() { return this.db.deleted() }
   async copyTo(root: 'data' | 'backup', rel: string) { try { await this.db.copyTo(root, rel) } catch (e) { throw conflict(e) } }
@@ -67,16 +70,15 @@ export class DesktopBackend implements Backend {
 export class DevBackend implements Backend {
   readonly readOnly = !new URLSearchParams(location.search).has('write')
   readonly label = this.readOnly ? 'dev server (read-only)' : 'dev server'
-  private rev = 0
   private async call<T>(method: string, ...args: unknown[]): Promise<T> {
     const r = await fetch(`/__db/${method}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(this.readOnly ? {} : { 'x-dndesk-write': '1' }) }, body: JSON.stringify(args) })
     const body = await r.json()
     if (!r.ok) throw conflict(new Error(body.error))
     return body.result as T
   }
-  async load(types: string[], kinds: string[]) { const l = await this.call<Loaded>('load', types, kinds); this.rev = l.rev ?? 0; return l }
+  async load(types: string[], kinds: string[]) { return this.call<Loaded>('load', types, kinds) }
   create(d: Database, types: string[], kinds: string[]) { return this.call<number>('create', d, types, kinds) }
-  async save(c: Changes) { return this.readOnly ? c.rev : (this.rev = await this.call<number>('save', c)) }
+  async save(c: Changes) { return this.readOnly ? c.rev : this.call<number>('save', c) }
   history(id: Id) { return this.call<Version[]>('history', id) }
   deleted() { return this.call<{ saved: string; entry: Entry }[]>('deleted') }
   async copyTo(root: 'data' | 'backup', rel: string) { if (!this.readOnly) await this.call('copyTo', root, rel) }

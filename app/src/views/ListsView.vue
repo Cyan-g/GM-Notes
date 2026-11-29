@@ -29,7 +29,6 @@ function usersOf(l: ListDef): Map<string, Entry[]> {
       const v = byKey(e.fields)[def.key]
       for (const id of Array.isArray(v) ? v : [v]) add(id, e)
     }
-    if (l.key === 'class' && e.type === 'pc') for (const c of e.fields.classLevels ?? []) add(c.class, e)
     // a weapon that names no mastery of its own has its base weapon's (a longsword: Sap)
     if (l.key === 'weaponMastery' && e.type === 'item' && !e.fields.mastery) add(MASTERY_OF[String(e.fields.baseWeapon ?? '')], e)
     const p = l.sheet && e.type === 'pc' ? e.fields.sheet?.proficiencies : undefined
@@ -91,8 +90,14 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
   <div class="lists-page">
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="lists" /></span>Lists</h1>
-      <span class="muted small">The options of every dropdown. Renaming one renames it everywhere; one in use can't be removed.</span>
     </header>
+    <!-- the Ruleset's pages together: rules, conditions, the dropdowns' lists -->
+    <nav class="tabs">
+      <a href="#/rules"><AppIcon ui="scales" /> Rules</a>
+      <a href="#/rules/conditions"><AppIcon ui="skull" /> Conditions</a>
+      <a href="#/lists" class="on"><AppIcon ui="lists" /> Lists</a>
+    </nav>
+    <p class="muted small">The options of every dropdown. Renaming one renames it everywhere; one in use can't be removed.</p>
 
     <div class="lists-grid">
       <aside class="card lists-nav">
@@ -107,16 +112,16 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
       </aside>
 
       <section class="card lists-edit">
-        <h3>{{ list.label }} <button v-if="!ro" class="link-btn small" title="Sort the options A–Z" @click="sortAz">Sort A–Z</button></h3>
-        <p class="muted small">Used by: {{ usedBy(list) }}.</p>
+        <h3>{{ list.label }}</h3>
+        <p class="muted small lists-tools"><span>Used by: {{ usedBy(list) }}.</span><button v-if="!ro" type="button" class="chip-btn" title="Sort the options A–Z" @click="sortAz">Sort A–Z</button></p>
         <p v-if="message" class="error small">{{ message }}</p>
         <table class="grid lists-table">
           <thead><tr><th></th><th>Option</th><th>In use</th><th></th></tr></thead>
           <tbody>
             <tr v-for="(o, i) in options" :key="o.id">
               <td class="lists-move">
-                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)">▲</button>
-                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)">▼</button>
+                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)"><Ico n="up" /></button>
+                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)"><Ico n="down" /></button>
               </td>
               <td>
                 <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
@@ -135,14 +140,14 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
               <td>
                 <button class="link-btn x" :disabled="ro || fixed(o) || !!users.get(o.id)?.length"
                         :title="fixed(o) ? 'The app relies on this option' : users.get(o.id)?.length ? 'In use: change those entries first' : 'Remove this option'"
-                        @click="remove(o)">✕</button>
+                        @click="remove(o)"><Ico n="close" /></button>
               </td>
             </tr>
           </tbody>
         </table>
         <form v-if="!ro" class="lists-add" @submit.prevent="add">
           <input v-model="newLabel" placeholder="New option…" />
-          <button type="submit" :disabled="!newLabel.trim()">＋ Add</button>
+          <button type="submit" :disabled="!newLabel.trim()"><Ico n="plus" /> Add</button>
         </form>
       </section>
     </div>

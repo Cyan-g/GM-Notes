@@ -3,6 +3,7 @@
 // each, a class's grouped under its levels, with a level's "+ Feature here". Folded, a card shows its level, name and
 // what it does in chips; opened, it's a TraitCard. This component keeps the list: adding, ordering (a class's within its
 // level), copying and removing features.
+import { ask } from '../../ask'
 import { computed, ref } from 'vue'
 import type { Trait } from '../../model/types'
 import { newTraitId } from '../../species'
@@ -62,7 +63,7 @@ function duplicate(i: number) {
   save(l)
   opened.value = id
 }
-function remove(i: number) { if (confirm(`Remove the ${word.value} “${list.value[i].name}”? Characters lose its choices and uses.`)) save(list.value.filter((_, k) => k !== i)) }
+async function remove(i: number) { if (await ask({ title: `Remove the ${word.value} “${list.value[i].name}”?`, text: 'Characters lose its choices and uses.', yes: `Remove ${word.value}`, danger: true })) save(list.value.filter((_, k) => k !== i)) }
 /** The other features, for "cast like another feature". */
 const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({ id: x.id, name: x.name }))
 </script>
@@ -71,7 +72,7 @@ const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({
   <div class="traits-input">
     <template v-for="sec in sections" :key="sec.level">
       <h4 v-if="grouped" class="trait-level-head">{{ levelWord }} {{ sec.level }}
-        <button type="button" class="link-btn small" :title="`A new ${word} at ${levelWord.toLowerCase()} ${sec.level}`" @click="add(sec.level)">+ {{ forClass ? 'Feature' : 'Trait' }} here</button></h4>
+        <button type="button" class="link-btn small" :title="`A new ${word} at ${levelWord.toLowerCase()} ${sec.level}`" @click="add(sec.level)"><Ico n="plus" /> {{ forClass ? 'Feature' : 'Trait' }} here</button></h4>
       <p v-if="forClass && !sec.cards.length" class="muted small trait-gap">No feature yet: the other {{ className }} subclasses have one at this level.</p>
       <details v-for="{ i, pos } in sec.cards" :key="list[i].id" class="trait-card" :open="opened === list[i].id">
         <summary>
@@ -89,6 +90,6 @@ const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({
       </details>
     </template>
     <button v-if="entryType === 'feat' && !list.length && entryName" type="button" class="chip-btn primary" title="A feature named like the feat, coming with it: add its effects, choices and spells" @click="startFromCard">Start from the card</button>
-    <button type="button" class="chip-btn" @click="add()">+ {{ word === 'feature' ? 'Feature' : 'Trait' }}</button>
+    <button type="button" class="chip-btn" @click="add()"><Ico n="plus" /> {{ word === 'feature' ? 'Feature' : 'Trait' }}</button>
   </div>
 </template>

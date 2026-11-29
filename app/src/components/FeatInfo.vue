@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Under a feat's card on its page: who has it — the backgrounds it's the Origin feat of, the entry that grants it,
 // the characters who took it — and "Copy as new feat" for a DM to start a homebrew one from it.
+import { stripSource } from '../model/text'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { byType, get, playerMode, state } from '../store'
@@ -17,7 +18,7 @@ const canEdit = computed(() => !state.readOnly && !playerMode.value)
 function copy() {
   const n = createEntry('feat', `${props.e.name} (copy)`, JSON.parse(JSON.stringify(props.e.fields)))
   n.body = String(props.e.body ?? '')
-  if (typeof n.fields.summary === 'string') n.fields.summary = n.fields.summary.replace(/\s*\*Source: System Reference Document[^*]*\*\s*$/i, '').trim()
+  if (typeof n.fields.summary === 'string') n.fields.summary = stripSource(n.fields.summary)
   changed(n)
   go(hrefEntry(n.id) + '/edit')
 }

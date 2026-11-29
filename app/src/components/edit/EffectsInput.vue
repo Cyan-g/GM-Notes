@@ -4,7 +4,8 @@ import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
 import type { GearEffect } from '../../model/types'
 import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../effects'
-import { ABILITIES, ABILITY_KEYS, CONDITIONS, SKILLS, SPEED_TYPES } from '../../model/dnd'
+import { ABILITIES, ABILITY_KEYS, SKILLS, SPEED_TYPES } from '../../model/dnd'
+import { conditionIds, conditionName } from '../../conditionList'
 import { TYPES } from '../../model/schema'
 import { fieldOptions } from '../../store'
 import { inputValue as val } from '../../dom'
@@ -17,20 +18,19 @@ const list = computed(() => model.value ?? [])
 const kindOf = (f: GearEffect) => EFFECT_KINDS.find(k => k.on === f.on)
 const needs = (f: GearEffect, n: EffectNeed) => !!kindOf(f)?.needs?.includes(n)
 const damageTypes = computed(() => fieldOptions(TYPES.item.fields.find(x => x.key === 'damageType')))
-const conditions = CONDITIONS
 
 /** What each kind of input fills in when it first shows. */
 const FIELD_OF: Record<EffectNeed, keyof GearEffect> = {
-  ability: 'ability', skill: 'skill', type: 'type', text: 'text', mode: 'mode', note: 'note', dice: 'dice', proficient: 'proficient', sense: 'sense', condition: 'condition', pb: 'pb', plusAbility: 'ability', abilities: 'abilities', noShield: 'noShield', when: 'when', speedType: 'speedType', emptyDice: 'emptyDice', monkWeapons: 'monkWeapons', spell: 'spell',
+  ability: 'ability', skill: 'skill', type: 'type', text: 'text', mode: 'mode', note: 'note', dice: 'dice', proficient: 'proficient', sense: 'sense', condition: 'condition', pb: 'pb', slotLevel: 'slotLevel', plusAbility: 'ability', abilities: 'abilities', noShield: 'noShield', when: 'when', speedType: 'speedType', emptyDice: 'emptyDice', monkWeapons: 'monkWeapons', spell: 'spell',
 }
 function put(i: number, patch: Partial<GearEffect>) {
   const l = list.value.map(x => ({ ...x }))
   const f: GearEffect = { ...l[i], ...patch }
   // Drop what the new kind doesn't use, and fill in what it needs.
   const k = kindOf(f)
-  for (const [n, key] of Object.entries(FIELD_OF) as [EffectNeed, keyof GearEffect][]) if (!k?.needs?.some(x => FIELD_OF[x] === key)) delete f[key]
+  for (const [, key] of Object.entries(FIELD_OF) as [EffectNeed, keyof GearEffect][]) if (!k?.needs?.some(x => FIELD_OF[x] === key)) delete f[key]
   if (!k?.canSet) { delete f.set; delete f.force }
-  if (f.on !== 'spellDamage') delete f.picked
+  if (!['spellDamage', 'spellAdv', 'attack', 'damage', 'ac'].includes(f.on)) delete f.picked
   if (k?.noValue) delete f.value
   // spell damage often adds only an ability (Agonizing Blast: + CHA), so it starts without a number
   else if (f.value == null && f.on !== 'spellDamage') f.value = f.on === 'sense' ? 60 : f.set ? 19 : 1
@@ -77,7 +77,9 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       </Dropdown>
       <EntryPicker v-if="needs(f, 'spell') && !f.picked" class="effect-spell" :model-value="f.spell ?? null" :types="['spell']" no-create placeholder="any spell" @update:model-value="v => put(i, { spell: v ?? undefined })" />
       <!-- in an option with a "one they have" spell choice: the spell the player picks there (Agonizing Blast's cantrip) -->
-      <label v-if="needs(f, 'spell')" class="check-chip small effect-check" title="The spell the player picks with this option (add a spell choice 'one they have' to the option)"><input type="checkbox" :checked="!!f.picked" @change="put(i, { picked: ($event.target as HTMLInputElement).checked || undefined, spell: undefined })" /> the picked spell</label>
+      <label v-if="needs(f, 'spell')" class="check-chip small effect-check" title="The spell the player picks with this option (add a spell choice 'one they have' to the option)"><input type="checkbox" role="switch" :checked="!!f.picked" @change="put(i, { picked: ($event.target as HTMLInputElement).checked || undefined, spell: undefined })" /> the picked spell</label>
+      <!-- with a weapon or armor choice: only the weapon type or armor picked there (Weapon Mastery, a talent's armor) -->
+      <label v-if="['attack', 'damage', 'ac'].includes(f.on)" class="check-chip small effect-check" :title="f.on === 'ac' ? 'Only while the armor picked with it is worn (add a choice of armor)' : 'Only with the weapon type picked with it (add a choice of weapon types)'"><input type="checkbox" role="switch" :checked="!!f.picked" @change="put(i, { picked: ($event.target as HTMLInputElement).checked || undefined })" /> {{ f.on === 'ac' ? 'the picked armor' : 'the picked weapon' }}</label>
       <input v-if="needs(f, 'dice')" class="effect-value" :value="f.dice ?? ''" placeholder="2 or 1d6" aria-label="Extra damage" @change="put(i, { dice: val($event).trim() })" />
       <Dropdown compact v-if="needs(f, 'type')" :value="f.type ?? ''" aria-label="Damage type" @change="put(i, { type: val($event) || undefined })">
         <option value="">—</option>
@@ -92,7 +94,7 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       </Dropdown>
       <Dropdown compact v-if="needs(f, 'condition')" :value="f.condition ?? ''" aria-label="Condition" @change="put(i, { condition: val($event) || undefined })">
         <option value="">—</option>
-        <option v-for="c in conditions" :key="c" :value="c">{{ c }}</option>
+        <option v-for="c in conditionIds" :key="c" :value="c">{{ conditionName(c) }}</option>
       </Dropdown>
       <Dropdown compact v-if="kindOf(f)?.canSet" :value="f.force ? 'force' : f.set ? 'set' : 'add'" aria-label="Add, raise to, or becomes" title="set to: raises a lower score (Gauntlets of Ogre Power); becomes: even when that's lower (a curse)" @change="setMode(i, val($event))">
         <option value="add">add</option>
@@ -101,9 +103,9 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
       </Dropdown>
       <input v-if="!kindOf(f)?.noValue" type="number" class="effect-value" :value="f.value ?? ''" aria-label="Value" @change="put(i, { value: Number(val($event)) || 0 })" />
       <span v-if="needs(f, 'abilities')" class="chip-toggles" role="group" aria-label="Plus these modifiers">
-        <button class="chip-toggle" v-for="a in ABILITIES" :key="a.key" type="button" :class="{ on: f.abilities?.includes(a.key as Ab) }" @click="toggleAbility(i, a.key as Ab)">{{ a.short }}</button>
+        <button class="chip-toggle" v-for="a in ABILITIES" :key="a.key" type="button" :class="{ on: f.abilities?.includes(a.key as Ab) }" :aria-pressed="!!(f.abilities?.includes(a.key as Ab))" @click="toggleAbility(i, a.key as Ab)">{{ a.short }}</button>
       </span>
-      <label v-if="needs(f, 'noShield')" class="check-chip small effect-check" title="Only without a shield (a monk's Unarmored Defense)"><input type="checkbox" :checked="!!f.noShield" @change="put(i, { noShield: ($event.target as HTMLInputElement).checked || undefined })" /> no shield</label>
+      <label v-if="needs(f, 'noShield')" class="check-chip small effect-check" title="Only without a shield (a monk's Unarmored Defense)"><input type="checkbox" role="switch" :checked="!!f.noShield" @change="put(i, { noShield: ($event.target as HTMLInputElement).checked || undefined })" /> no shield</label>
       <Dropdown compact v-if="needs(f, 'when')" :value="f.when ?? ''" aria-label="Only for" @change="put(i, { when: (val($event) || undefined) as GearEffect['when'] })">
         <option value="">always</option>
         <option v-if="f.on !== 'ac'" value="melee">melee attacks</option>
@@ -115,15 +117,16 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
         <option v-if="f.on === 'ac'" value="armored">while in armor</option>
         <option v-if="f.on === 'ac' || f.on === 'speed'" value="unarmored">without armor or shield</option>
       </Dropdown>
-      <label v-if="needs(f, 'proficient')" class="check-chip small effect-check" :title="f.on === 'unarmed' ? 'May use Dexterity instead of Strength (Martial Arts)' : 'Only counts while the wielder is proficient with the weapon'"><input type="checkbox" :checked="!!f.proficient" @change="put(i, { proficient: ($event.target as HTMLInputElement).checked || undefined })" /> {{ f.on === 'unarmed' ? 'STR or DEX' : 'if proficient' }}</label>
-      <label v-if="needs(f, 'monkWeapons')" class="check-chip small effect-check" title="Monk weapons (Simple melee, Martial melee with Light) use it too, while no armor or shield is worn (Martial Arts)"><input type="checkbox" :checked="!!f.monkWeapons" @change="put(i, { monkWeapons: ($event.target as HTMLInputElement).checked || undefined })" /> Monk weapons too</label>
-      <label v-if="traits && ['damage', 'extraDamage', 'unarmed', 'attack', 'speed'].includes(f.on)" class="check-chip small effect-check" title="The number or dice is the feature's scaling value (Rage Damage, Sneak Attack, Martial Arts)"><input type="checkbox" :checked="!!f.fromScale" @change="put(i, { fromScale: ($event.target as HTMLInputElement).checked || undefined })" /> = scaling value</label>
-      <label v-if="needs(f, 'pb')" class="check-chip small effect-check" title="Adds the proficiency bonus too (Alert)"><input type="checkbox" :checked="!!f.pb" @change="put(i, { pb: ($event.target as HTMLInputElement).checked || undefined })" /> + proficiency bonus</label>
+      <label v-if="needs(f, 'proficient')" class="check-chip small effect-check" :title="f.on === 'unarmed' ? 'May use Dexterity instead of Strength (Martial Arts)' : 'Only counts while the wielder is proficient with the weapon'"><input type="checkbox" role="switch" :checked="!!f.proficient" @change="put(i, { proficient: ($event.target as HTMLInputElement).checked || undefined })" /> {{ f.on === 'unarmed' ? 'STR or DEX' : 'if proficient' }}</label>
+      <label v-if="needs(f, 'monkWeapons')" class="check-chip small effect-check" title="Monk weapons (Simple melee, Martial melee with Light) use it too, while no armor or shield is worn (Martial Arts)"><input type="checkbox" role="switch" :checked="!!f.monkWeapons" @change="put(i, { monkWeapons: ($event.target as HTMLInputElement).checked || undefined })" /> Monk weapons too</label>
+      <label v-if="traits && ['damage', 'extraDamage', 'unarmed', 'attack', 'speed'].includes(f.on)" class="check-chip small effect-check" title="The number or dice is the feature's scaling value (Rage Damage, Sneak Attack, Martial Arts)"><input type="checkbox" role="switch" :checked="!!f.fromScale" @change="put(i, { fromScale: ($event.target as HTMLInputElement).checked || undefined })" /> = scaling value</label>
+      <label v-if="needs(f, 'slotLevel')" class="check-chip small effect-check" title="Adds the level of the slot it's cast with too (Disciple of Life: 2 + the spell's level)"><input type="checkbox" role="switch" :checked="!!f.slotLevel" @change="put(i, { slotLevel: ($event.target as HTMLInputElement).checked || undefined })" /> + the spell's level</label>
+      <label v-if="needs(f, 'pb')" class="check-chip small effect-check" title="Adds the proficiency bonus too (Alert)"><input type="checkbox" role="switch" :checked="!!f.pb" @change="put(i, { pb: ($event.target as HTMLInputElement).checked || undefined })" /> + proficiency bonus</label>
       <input v-if="needs(f, 'note')" class="effect-text" :value="f.note ?? ''" placeholder="when, e.g. against being knocked prone" aria-label="When" @input="put(i, { note: val($event) || undefined })" />
-      <input v-if="needs(f, 'text')" class="effect-text" :value="f.text ?? ''" placeholder="e.g. Darkvision 60 ft" aria-label="Feature" @input="put(i, { text: val($event) })" />
+      <input v-if="needs(f, 'text')" class="effect-text" :value="f.text ?? ''" :placeholder="f.on === 'choicePicks' ? 'the feature, e.g. Talents' : 'e.g. Darkvision 60 ft'" :aria-label="f.on === 'choicePicks' ? 'The feature whose choice gets more picks' : 'Feature'" @input="put(i, { text: val($event) })" />
       <span v-if="!needs(f, 'text') && !needs(f, 'note')" class="muted effect-say">{{ describeEffect(f) }}</span>
-      <button type="button" class="link-btn" title="Remove this effect" @click="remove(i)">×</button>
+      <button type="button" class="link-btn" title="Remove this effect" @click="remove(i)"><Ico n="close" /></button>
     </div>
-    <button type="button" class="chip-btn" @click="add">+ Effect</button>
+    <button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Effect</button>
   </div>
 </template>

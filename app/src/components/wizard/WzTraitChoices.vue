@@ -5,7 +5,8 @@
 // step: the other steps point there.
 import Dropdown from '../Dropdown.vue'
 import { computed } from 'vue'
-import { draftHave, ownedSpells, wizard } from '../../wizard'
+import { draftHave, draftRules, ownedSpells, wizard } from '../../wizard'
+import { term } from '../../rules'
 import { ABILITY_NAME } from '../../model/dnd'
 import { get } from '../../store'
 import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../species'
@@ -45,7 +46,7 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
 <template>
   <div v-for="a in choices" :key="a.key" class="wz-choice" :class="{ open: choiceOpen(a) || subs(a).some(choiceOpen), 'wz-todo': choiceOpen(a) || subs(a).some(choiceOpen) }" :data-left="choiceOpen(a) || subs(a).some(choiceOpen) ? 'to pick' : undefined">
     <b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>
-    <details v-if="(a.trait.text ?? '').length > 220" class="small wz-rules"><summary>Rules</summary><MarkdownView :source="a.trait.text!" /></details>
+    <details v-if="(a.trait.text ?? '').length > 220" class="small wz-rules"><summary>Full text</summary><MarkdownView :source="a.trait.text!" /></details>
     <p v-else-if="a.trait.text" class="small md" v-html="renderInline(a.trait.text)" />
     <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(x: string) => sources.get(x)" :taken="takenByOthers(all, a)" :have="draftHave(d)" :owned="a.trait.choice.kind === 'spell' ? ownedSpells(d, { skip: a.key, withClass: true }) : undefined" @pick="p => setPicks(a, p)" />
     <div v-for="x in subs(a)" :key="x.key" class="sp-sub" :class="{ 'sp-pending': choiceOpen(x) }">
@@ -61,6 +62,6 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
   </div>
   <p v-for="a in featGivers" :key="a.key" class="small wz-feat-pointer" :class="{ 'wz-todo': choiceOpen(a) }">
     <b>{{ a.trait.name }}</b>: {{ a.picks.length ? `gives ${a.picks.map(id => get(id)?.name ?? id).join(', ')}` : 'gives a feat of your choice' }}, chosen and set up in the Feats step.
-    <button type="button" class="link-btn" @click="toFeats(a.key)">Go to Feats →</button>
+    <button type="button" class="link-btn" @click="toFeats(a.key)">Go to {{ term('feat', draftRules(), 'Plural') }} →</button>
   </p>
 </template>

@@ -1,13 +1,13 @@
 // Describes every entry type: its label, fields and dropdown options.
 // Forms and pages are generated from this, so adding a field here is enough.
 import type {
+  PresetStats, ShortStatblock,
   Abilities, AbilityBonus, CharacterSheet, ClassBasics, Equipment, Regain, SpellArea, Speeds, ClassLine, Copper, GearEffect, ItemSpell, SpellRoll, Trait, MapRoute, MapScale, Requirements, EncounterLine, EntryType, Id, Pin, RankLine, RecipeLine, RelationKind, Statblock, StockLine, WorldDate,
 } from './types'
-import { CONDITIONS } from './dnd'
 
 export type FieldKind =
   | 'text' | 'longtext' | 'number' | 'bool' | 'select' | 'list' | 'money' | 'weight'
-  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'statblock' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea'
+  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'statblock' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats' | 'shortStats'
   // A picture in the data folder (its path), copied along when the entry is exported or published.
   | 'image'
 
@@ -46,7 +46,8 @@ const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan']
 const ABILITY = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']
 export const DAMAGE = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning', 'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder']
 const SPELL_LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-const CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard']
+/** The classes the app has built-in SRD tables for (classRules.ts); a class entry's "Built-in rules" picks one. */
+export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'] as const
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
 export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Flask', 'Other']
@@ -57,7 +58,6 @@ const WEAPON_CATEGORIES = ['Simple', 'Martial']
 const ARMOR_TYPES = ['Light', 'Medium', 'Heavy', 'Shield', 'Clothing']
 /** The standard weapons and their category, so a weapon's category can be told from its base weapon. */
 export const SIMPLE_WEAPONS = ['Club', 'Dagger', 'Greatclub', 'Handaxe', 'Javelin', 'Light Hammer', 'Mace', 'Quarterstaff', 'Sickle', 'Spear', 'Dart', 'Light Crossbow', 'Shortbow', 'Sling']
-/** The standard weapon properties (the Weapon properties list starts with them; more can be added there). */
 /** The weapon masteries (2024): what a character who masters a weapon can do with it (notes on the Lists page). */
 export const MASTERIES = ['Cleave', 'Graze', 'Nick', 'Push', 'Sap', 'Slow', 'Topple', 'Vex']
 /** Each base weapon's mastery, as in the SRD; a weapon item can name another. */
@@ -68,6 +68,7 @@ export const MASTERY_OF: Record<string, string> = {
   Maul: 'Topple', Morningstar: 'Sap', Pike: 'Push', Rapier: 'Vex', Scimitar: 'Nick', Shortsword: 'Vex', Trident: 'Topple', 'War Pick': 'Sap',
   Warhammer: 'Push', Whip: 'Slow', Blowgun: 'Vex', 'Hand Crossbow': 'Vex', 'Heavy Crossbow': 'Push', Longbow: 'Slow',
 }
+/** The standard weapon properties (the Weapon properties list starts with them; more can be added there). */
 export const WEAPON_PROPERTIES = ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Loading', 'Reach', 'Special', 'Thrown', 'Two-Handed', 'Versatile']
 export const MARTIAL_WEAPONS = ['Battleaxe', 'Flail', 'Glaive', 'Greataxe', 'Greatsword', 'Halberd', 'Lance', 'Longsword', 'Maul', 'Morningstar', 'Pike', 'Rapier', 'Scimitar', 'Shortsword', 'Trident', 'War Pick', 'Warhammer', 'Whip', 'Blowgun', 'Hand Crossbow', 'Heavy Crossbow', 'Longbow', 'Net']
 
@@ -86,7 +87,7 @@ export const SCHEMA = [
       { key: 'attitude', label: 'Attitude', kind: 'select', options: ['Friendly', 'Indifferent', 'Hostile'], dmOnly: true },
       { key: 'status', label: 'Status', kind: 'text' },
       { key: 'statusSince', label: 'Since', kind: 'date' },
-      { key: 'race', label: 'Race', kind: 'ref', to: ['race'], group: 'Appearance' },
+      { key: 'race', get label() { return speciesWord() }, kind: 'ref', to: ['race'], group: 'Appearance' },
       { key: 'gender', label: 'Gender', kind: 'text', group: 'Appearance' },
       { key: 'age', label: 'Age', kind: 'text', group: 'Appearance' },
       // The age is worked out from it and the world's date.
@@ -104,6 +105,8 @@ export const SCHEMA = [
       { key: 'wants', label: 'Wants', kind: 'longtext', group: 'Roleplay' },
       { key: 'secret', label: 'Secret', kind: 'longtext', group: 'Roleplay', dmOnly: true },
       { key: 'statblock', label: 'Stats', kind: 'statblock', group: 'Stats' },
+      // Short stat blocks (Shadowdark's) by rule preset id, beside the 5e one (creatures.ts shortStatsOf).
+      { key: 'shortStats', label: 'Short stat blocks', kind: 'shortStats', group: 'Stats' },
     ],
   },
   {
@@ -116,7 +119,7 @@ export const SCHEMA = [
       // Its skills, tool and features count on the sheet (species.ts); the player can swap any of them.
       { key: 'background', label: 'Background', kind: 'ref', to: ['background'] },
       // The same appearance as an NPC's (edited with NpcAppearance).
-      { key: 'race', label: 'Race', kind: 'ref', to: ['race'], group: 'Appearance' },
+      { key: 'race', get label() { return speciesWord() }, kind: 'ref', to: ['race'], group: 'Appearance' },
       { key: 'gender', label: 'Gender', kind: 'text', group: 'Appearance' },
       { key: 'age', label: 'Age', kind: 'text', group: 'Appearance' },
       { key: 'born', label: 'Born', kind: 'date', group: 'Appearance' },
@@ -159,7 +162,10 @@ export const SCHEMA = [
     ],
   },
   {
-    type: 'race', label: 'Race', plural: 'Races', icon: '🧬', fields: [
+    // its name is the Ruleset's word for it ("What species is called": Species by default; speciesWord below)
+    type: 'race', get label() { return speciesWord() }, get plural() { return speciesWord(true) }, icon: '🧬', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       // A subrace is a race of its own that names its main race here (Hill Dwarf: Subrace of Dwarf).
       { key: 'parent', label: 'Subrace of', kind: 'ref', to: ['race'] },
       // Left out of the character wizard (a monster race, a lost people); a main race takes its subraces with it.
@@ -183,6 +189,8 @@ export const SCHEMA = [
     // A character's background (2024 rules): what it may add to ability scores and its starting equipment are kept
     // for the character creation wizard; its skills, tool and features count on the sheet (species.ts).
     type: 'background', label: 'Background', plural: 'Backgrounds', icon: '🎒', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'abilityIncrease', label: 'Ability scores', kind: 'abilityBonus' },
       { key: 'originFeat', label: 'Origin feat', kind: 'ref', to: ['feat'] },
       // Which version of the feat, if it has several ("Cleric" for Magic Initiate).
@@ -222,11 +230,14 @@ export const SCHEMA = [
     type: 'creature', label: 'Creature', plural: 'Creatures', icon: '🐉', fields: [
       { key: 'creatureType', label: 'Type', kind: 'select', options: ['Aberration', 'Beast', 'Celestial', 'Construct', 'Dragon', 'Elemental', 'Fey', 'Fiend', 'Giant', 'Humanoid', 'Monstrosity', 'Ooze', 'Plant', 'Undead'] },
       { key: 'statblock', label: 'Stats', kind: 'statblock', group: 'Stats' },
+      // Short stat blocks (Shadowdark's) by rule preset id, beside the 5e one (creatures.ts shortStatsOf).
+      { key: 'shortStats', label: 'Short stat blocks', kind: 'shortStats', group: 'Stats' },
     ],
   },
   {
     type: 'item', label: 'Item', plural: 'Items', icon: '🗡️', fields: [
-      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Other'] },
+      // (Ring and Accessory work while worn, Instrument is a Bard's focus: items.ts and sheet.ts read them)
+      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Other'] },
       { key: 'spell', label: 'Spell', kind: 'ref', to: ['spell'], when: { field: 'kind', is: ['Scroll'] } },
       { key: 'subtype', label: 'Subtype', kind: 'text' },
       // the kind of tool or instrument it is (Elmar's Lyre: Lyre; Lyre itself: Lyre): what proficiency covers it
@@ -241,17 +252,23 @@ export const SCHEMA = [
       { key: 'weight', label: 'Weight', kind: 'weight' },
       // Inventory slots one of it takes, where the Ruleset counts slots (empty: 1, or its weight under a pound; 0.05: twenty share a slot).
       { key: 'slots', label: 'Inventory slots', kind: 'number' },
+      // a container's room with inventory slots (Shadowdark's Bag of Holding: 10): what's in it takes these, not the
+      // character's (items.ts holdsOf, the Inventory's slot grid)
+      { key: 'holds', label: 'Holds (slots)', kind: 'number', when: GEAR },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       { key: 'weaponCategory', label: 'Weapon category', kind: 'select', options: WEAPON_CATEGORIES, fixed: WEAPON_CATEGORIES, when: W, group: 'Weapon' },
       { key: 'baseWeapon', label: 'Base weapon', kind: 'select', options: [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].sort(), when: W, group: 'Weapon' },
       { key: 'damage', label: 'Damage', kind: 'text', when: W, group: 'Weapon' },
       { key: 'damageType', label: 'Damage type', kind: 'list', options: DAMAGE, when: W, group: 'Weapon' },
       { key: 'range', label: 'Range', kind: 'text', when: W, group: 'Weapon' },
-      { key: 'properties', label: 'Properties', kind: 'list', options: WEAPON_PROPERTIES, list: 'weaponProperty', when: W, group: 'Weapon' },
+      // the properties gear slots and attacks read (two hands, finesse, range…) stay in the list
+      { key: 'properties', label: 'Properties', kind: 'list', options: WEAPON_PROPERTIES, list: 'weaponProperty', fixed: ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Reach', 'Thrown', 'Two-Handed', 'Versatile'], when: W, group: 'Weapon' },
       // Its mastery, if not its base weapon's (MASTERY_OF); used by a character who masters it.
       { key: 'mastery', label: 'Mastery', kind: 'select', options: MASTERIES, list: 'weaponMastery', when: W, group: 'Weapon' },
       { key: 'traits', label: 'Properties', kind: 'list', options: [], list: 'ingredientProperty', when: ING, group: 'Ingredient' },
       { key: 'armorType', label: 'Armor type', kind: 'select', options: ARMOR_TYPES, fixed: ARMOR_TYPES, when: A, group: 'Armor' },
+      // a magic armor's plain one (Wraith Chain: Mithral Chainmail): training in that armor covers this one too
+      { key: 'baseArmor', label: 'Base armor', kind: 'ref', to: ['item'], pick: { field: 'kind', is: ['Armor'] }, when: A, group: 'Armor' },
       // A number (data version 31; text before): body armor's base AC, to which the armor type adds Dex (light: all,
       // medium: up to 2, heavy: none), or what a shield adds.
       { key: 'armorClass', label: 'Armor class', kind: 'number', when: A, group: 'Armor' },
@@ -261,6 +278,8 @@ export const SCHEMA = [
       // What it does to whoever wears, wields or attunes it (items.ts, effects.ts); not for consumables and ingredients.
       // Who can use it (requirements.ts): checked when it's equipped, or attuned if it needs attunement.
       { key: 'requirements', label: 'Requirements', kind: 'requires', when: GEAR },
+      // Its numbers under other rule presets, by preset id (items.ts itemFor): only what differs.
+      { key: 'presetStats', label: 'Under other rule presets', kind: 'presetStats' },
       { key: 'effects', label: 'Effects', kind: 'effects', when: GEAR },
       // Spells it lets its user cast, and the charges they cost (items.ts).
       { key: 'charges', label: 'Charges', kind: 'number', when: GEAR },
@@ -283,6 +302,8 @@ export const SCHEMA = [
   },
   {
     type: 'spell', label: 'Spell', plural: 'Spells', icon: '🔮', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'level', label: 'Level', kind: 'select', options: SPELL_LEVELS, fixed: SPELL_LEVELS },
       { key: 'school', label: 'School', kind: 'select', options: ['Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'] },
       { key: 'castingTime', label: 'Casting time', kind: 'text' },
@@ -297,18 +318,21 @@ export const SCHEMA = [
       { key: 'material', label: 'Material', kind: 'text', group: 'Components' },
       { key: 'spellType', label: 'Type', kind: 'select', options: ['Attack', 'Saving throw', 'Healing', 'Buff', 'Debuff', 'Utility', 'Control', 'Summoning'], fixed: ['Attack', 'Saving throw'] },
       { key: 'savingThrow', label: 'Saving throw', kind: 'select', options: ABILITY, list: 'ability', fixed: ABILITY },
-      { key: 'classes', label: 'Classes', kind: 'list', options: CLASSES, list: 'class' },
+      { key: 'classes', label: 'Classes', kind: 'refs', to: ['class'] },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       // What it rolls (spells.ts): damage, healing, temporary hit points, with how it grows; shown in the Spellbook.
       { key: 'rolls', label: 'Damage & healing', kind: 'spellRolls' },
       // Conditions it can cause.
-      { key: 'conditions', label: 'Conditions', kind: 'list', options: CONDITIONS },
+      // (the ruleset's conditions, conditionList.ts: not one of the Lists page's lists)
+      { key: 'conditions', label: 'Conditions', kind: 'list' },
       // What it does to a character while it lasts, counted on their sheet when they switch it on (effects.ts).
       { key: 'active', label: 'While active', kind: 'effects' },
     ],
   },
   {
     type: 'feat', label: 'Feat', plural: 'Feats', icon: '🎖️', fields: [
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'category', label: 'Kind', kind: 'select', options: ['Origin Feat', 'General Feat', 'Fighting Style', 'Epic Boon', 'Other'] },
       { key: 'level', label: 'Level needed', kind: 'number' },
       { key: 'requires', label: 'Needs feats', kind: 'refs', to: ['feat'] },
@@ -325,10 +349,12 @@ export const SCHEMA = [
     ],
   },
   {
-    // A class's features (species.ts applies them by the character's level in that class). `class` is the class it
-    // describes, from the Classes list; one entry per class.
+    // A class's features (species.ts applies them by the character's level in that class). Characters, subclasses and
+    // spells link to it by its id. `srd`: the app's built-in SRD table it starts from (classRules.ts), if any.
     type: 'class', label: 'Class', plural: 'Classes', icon: '⚔️', fields: [
-      { key: 'class', label: 'Class', kind: 'select', options: CLASSES, list: 'class' },
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
+      { key: 'srd', label: 'Built-in rules', kind: 'srdClass' },
       // Hit die, saves, proficiencies, spellcasting and the rest: what it sets wins over the built-in SRD values.
       { key: 'basics', label: 'Class basics', kind: 'classBasics' },
       { key: 'speciesTraits', label: 'Features', kind: 'speciesTraits' },
@@ -336,7 +362,9 @@ export const SCHEMA = [
   },
   {
     type: 'subclass', label: 'Subclass', plural: 'Subclasses', icon: '📜', fields: [
-      { key: 'class', label: 'Class', kind: 'select', options: CLASSES, list: 'class' },
+      // The rule presets it belongs to (preset ids; none: every preset): pickers offer it to characters of those only.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
+      { key: 'class', label: 'Class', kind: 'ref', to: ['class'] },
       // A line under its name (the SRD's "Make a Deal with the Lower Planes"); the wizard shows it with the subclass.
       { key: 'tagline', label: 'Tagline', kind: 'text' },
       // Its features, by the character's level in the class.
@@ -378,6 +406,8 @@ export const SCHEMA = [
   },
   {
     type: 'encounter', label: 'Encounter', plural: 'Encounters', icon: '⚔', fields: [
+      // The rule preset it's fought under (tracker.ts fightPreset): its creatures' stat blocks, morale and dying.
+      { key: 'presets', label: 'Rule presets', kind: 'presets' },
       { key: 'campaign', label: 'Campaign', kind: 'ref', to: ['campaign'] },
       { key: 'session', label: 'Session', kind: 'ref', to: ['session'] },
       { key: 'location', label: 'Where', kind: 'ref', to: ['place'] },
@@ -404,6 +434,10 @@ export const SCHEMA = [
   },
 ] as const satisfies readonly TypeDef[]
 
+/** The word for a race entry: the Ruleset's (rules.ts sets this; the schema can't import the rules). */
+let speciesWordOf: (plural: boolean) => string = plural => (plural ? 'Species' : 'Species')
+export const speciesWord = (plural = false) => speciesWordOf(plural)
+export function setSpeciesWord(f: (plural: boolean) => string) { speciesWordOf = f }
 export const TYPES = Object.fromEntries(SCHEMA.map(t => [t.type, t])) as unknown as Record<EntryType, TypeDef>
 
 // ---------- the fields' types, worked out from the schema above ----------
@@ -414,7 +448,7 @@ export interface KindValue {
   money: Copper; weight: number; ref: Id; refs: Id[]; date: WorldDate
   recipe: RecipeLine[]; stock: StockLine[]; statblock: Statblock; abilities: Abilities
   combatants: EncounterLine[]; pins: Pin[]; ranks: RankLine[]; sheet: CharacterSheet; classes: ClassLine[]; effects: GearEffect[]; itemSpells: ItemSpell[]; requires: Requirements; mapData: MapScale | MapRoute[]
-  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea
+  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea; srdClass: string; presets: string[]; presetStats: Record<string, PresetStats>; shortStats: Record<string, ShortStatblock>
   image: string
 }
 type Defs = (typeof SCHEMA)[number]['fields'][number]
@@ -458,3 +492,27 @@ export const RELATION_KINDS: Record<RelationKind, { forward: string; reverse: st
 
 /** A type's name inside a sentence: lower case, but an abbreviation stays as it is ("New NPC", "New place"). */
 export const typeWord = (t: EntryType) => TYPES[t].label.split(' ').map(w => (/^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase())).join(' ')
+/** The plural in running text, keeping acronyms ("NPCs", "player characters"). */
+export const pluralWord = (t: EntryType) => TYPES[t].plural.split(' ').map(w => (/^[A-Z]{2,}s?$/.test(w) ? w : w.toLowerCase())).join(' ')
+/** What a type is for, in a line: an empty list says it with its "New" button. */
+export const TYPE_PURPOSE: Partial<Record<EntryType, string>> = {
+  npc: 'The people of your world: who they are, how to play them, what they want.',
+  place: 'Regions, cities and dungeons, inside one another, with maps and pins.',
+  organization: 'Guilds, cults, courts and clans: their members, ranks and seats.',
+  event: 'What happened and when: wars, coronations, the party’s deeds. They make the timeline.',
+  deity: 'The gods: their domains, symbols and worshippers.',
+  campaign: 'A campaign holds its sessions, the party and its encounters.',
+  session: 'One evening of play: when it was, what happened, who was there.',
+  encounter: 'A fight prepared ahead: the creatures and how many, loaded into Combat in one click.',
+  pc: 'The players’ characters, with their sheets; the creator walks you through one.',
+  creature: 'Monsters and beasts with statblocks, ready for Combat.',
+  item: 'Weapons, armor, tools and treasure, with what they do on a sheet.',
+  spell: 'Spells with their level, school, classes and what they do.',
+  writing: 'Books, letters, songs and other texts of the world.',
+  race: 'What a character can be born as (Elf, Dwarf, Human…), with its traits.',
+  background: 'What a character did before adventuring: skills, a feat and starting gear.',
+  class: 'A character class with its features, level by level.',
+  subclass: 'A path within a class, chosen at a level, with its own features.',
+  feat: 'An ability a character can take: what it gives and what it needs.',
+  note: 'Your own notes: plans, lists, anything.',
+}

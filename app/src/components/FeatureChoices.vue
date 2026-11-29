@@ -27,7 +27,8 @@ const left = computed(() => list.value.reduce((n, a) => n + leftAll(a), 0))
     <div v-for="a in list" :key="a.key" class="sp-trait" :class="{ 'sp-pending': openAll(a) }">
       <div class="sp-head"><b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>
         <span v-if="leftAll(a)" class="sp-open small">{{ leftAll(a) }} to pick</span></div>
-      <TraitChoiceBlock :pc="pc" :s="s" :a="a" :subs="subs(a)" />
+      <!-- several choices in one dialog: skills as chips, so the six-card skill grid doesn't repeat for each -->
+      <TraitChoiceBlock :pc="pc" :s="s" :a="a" :subs="subs(a)" chips />
     </div>
   </section>
 </template>

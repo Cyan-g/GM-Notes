@@ -54,7 +54,7 @@ function create(i: number, name: string) {
       <!-- one of several, the player's pick -->
       <span v-else-if="l.among" class="kl-among">
         <input class="kl-name" :value="l.name ?? ''" placeholder="One of" aria-label="What it is" @change="setLine(i, { name: ($event.target as HTMLInputElement).value || undefined })" />
-        <span v-for="id in l.among" :key="id" class="chip">{{ get(id)?.name ?? id }} <button type="button" class="link-btn" title="Not one of them" @click="dropFromAmong(i, id)">×</button></span>
+        <span v-for="id in l.among" :key="id" class="chip">{{ get(id)?.name ?? id }} <button type="button" class="link-btn" title="Not one of them" @click="dropFromAmong(i, id)"><Ico n="close" /></button></span>
         <EntryPicker add :types="['item']" :exclude="l.among" no-create placeholder="＋ add a choice…" @pick="id => addToAmong(i, id)" />
       </span>
       <!-- a name: the world's item of that name, or a new one, or another item -->
@@ -64,15 +64,15 @@ function create(i: number, name: string) {
         <span v-else-if="picked(l.name)" class="muted small" title="The creator puts the player's pick here">the player's pick</span>
         <template v-else>
           <span class="warn-text small">not in your world</span>
-          <button type="button" class="chip-btn small" :title="`Make a plain item called ${l.name}, known to players`" @click="create(i, l.name ?? 'Item')">＋ Create</button>
+          <button type="button" class="chip-btn small" :title="`Make a plain item called ${l.name}, known to players`" @click="create(i, l.name ?? 'Item')"><Ico n="plus" /> Create</button>
           <EntryPicker :model-value="null" :types="['item']" no-create placeholder="or pick one…" @update:model-value="v => v && setLine(i, { item: v })" />
         </template>
       </template>
-      <button type="button" class="x" title="Remove" @click="remove(i)">×</button>
+      <button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button>
     </div>
     <div class="kl-add">
       <EntryPicker add :types="['item']" :exclude="lines.flatMap(l => l.item ? [l.item] : [])" free-text="as a name" placeholder="＋ Add an item…" @pick="addItem" @text="addName" />
-      <button v-if="among" type="button" class="link-btn small" title="A line the player fills in the creator: one of the items you list" @click="addAmong">＋ one of several…</button>
+      <button v-if="among" type="button" class="link-btn small" title="A line the player fills in the creator: one of the items you list" @click="addAmong"><Ico n="plus" /> one of several…</button>
     </div>
   </div>
 </template>

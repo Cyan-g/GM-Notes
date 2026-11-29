@@ -1,0 +1,175 @@
+/* Entry types: NPCs, the character editor, deities, organizations, places, items, class kits. Part of style.css, in its order. */
+/* ---- NPCs: who they are, how to play them, stats on demand ---- */
+.npc-form { display: grid; gap: .8rem; }
+.npc-who { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.npc-who .sf-field { display: flex; flex-direction: column; gap: .2rem; }
+.npc-who .npc-occ { flex: 1 1 14rem; }
+.npc-who .npc-status input { width: 9rem; }
+.npc-roleplay { display: grid; gap: .5rem; }
+.npc-part { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: start; }
+.npc-part .sf-label { padding-top: .45rem; display: flex; gap: .4rem; align-items: center; }
+.npc-part textarea { resize: none; overflow: hidden; min-height: 2.2rem; }
+.npc-part.npc-secret textarea { background: var(--secret-bg); border: 1px dashed var(--secret-line); }
+.npc-add { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.npc-add .chip-btn { font-size: var(--fs-small); }
+.body-sections { margin-top: .5rem; }
+/* an NPC's attitude in the theme's own good and bad colours (tinted, so the text stays the ink) */
+.seg button.att-friendly.on, .badge.att-friendly { background: color-mix(in srgb, var(--good) 22%, var(--panel)); border-color: var(--good); color: var(--ink); }
+.seg button.att-hostile.on, .badge.att-hostile { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); border-color: var(--bad); color: var(--ink); }
+.seg button.att-indifferent.on, .badge.att-indifferent { background: var(--ink-2); border-color: var(--ink-2); color: var(--bg); }
+.npc-status-badge { border: 1px solid var(--line); }
+.npc-status-badge.st-dead, .npc-status-badge.st-undead { background: var(--ink); color: var(--bg); border-color: var(--ink-2); }
+.npc-stats { margin-top: 1rem; }
+.npc-stats-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
+.npc-stats-head h3 { margin: 0; }
+.npc-stats-head .spacer { flex: 1; }
+.npc-stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; margin-top: .8rem; align-items: start; }
+.npc-stats-preview { position: sticky; top: calc(var(--bar-h, 52px) + 4rem); }
+@media (max-width: 1100px) { .npc-stats-body { grid-template-columns: 1fr; } .npc-stats-preview { position: static; } }
+.npc-looks .npc-look { display: flex; gap: .3rem; align-items: center; }
+.npc-looks .npc-look input { flex: 1; min-width: 0; }
+.npc-born { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; }
+.npc-play .npc-traits { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
+.npc-play dl { margin: 0; }
+.npc-play dd { white-space: pre-line; }
+.npc-secret-view { margin: .6rem 0 0; font-size: var(--fs-ui); white-space: pre-line; }
+
+.rel-edit > .rel-add { grid-template-columns: minmax(0, 1fr); margin-bottom: .8rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+table.grid tr.group-row td { background: var(--panel-2); font-family: var(--serif); font-weight: 600; color: var(--accent-text); padding-top: .5rem; }
+.npc-form + .field-label { margin-top: 1.2rem; }
+/* ---- character editor: worked-out numbers in a line, what's set by hand in a row ---- */
+.cs-hp-row .cs-hp-now::placeholder { font: 400 var(--fs-ui) var(--sans); }
+.cs-build { display: grid; gap: .6rem; margin-bottom: .8rem; }
+.cs-summary { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0; padding: .5rem .8rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--muted); }
+.cs-summary b { color: var(--ink); }
+.cs-set { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.cs-set label { display: flex; flex-direction: column; gap: .2rem; font-size: var(--fs-small); color: var(--muted); }
+.cs-set input { width: 6.5rem; }
+.cs-set-hp { display: flex; flex-direction: column; gap: .15rem; }
+.cs-set-hp small { font-size: var(--fs-small); }
+.prof-chip.given, .chip-toggle.given { opacity: .72; border-style: dashed; cursor: default; }
+.chip-toggle.given:disabled { opacity: .72; }
+
+.sp-picked-line { margin: .2rem 0 0; color: var(--ink-2); }
+
+.cs-other-add { justify-self: start; }
+/* ---- deities: facts in the form and at a glance, links the text names ---- */
+.deity-form { display: grid; gap: .7rem; }
+.deity-form + .field-label { margin-top: 1.2rem; }
+.deity-symbol { display: grid; gap: .4rem; }
+.deity-glance { margin-bottom: 1.2rem; }
+.deity-glance dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+.deity-glance dt { color: var(--muted); font-size: var(--fs-small); padding-top: .15rem; }
+.deity-glance dd { margin: 0; }
+.deity-glance .chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.deity-symbol-view { display: flex; align-items: center; gap: .6rem; }
+.deity-symbol-img { width: 3rem; height: 3rem; object-fit: contain; border-radius: var(--r-sm); }
+.deity-link-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; padding: .35rem 0; border-top: 1px solid var(--line); }
+.deity-link-btns { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
+.deity-link-btns .chip-btn { font-size: var(--fs-small); }
+.si-patron { margin: .2rem 0 .6rem; }
+/* ---- organizations: members by rank, the party's renown, a character's standing ---- */
+.org-form + .field-label { margin-top: 1.2rem; }
+.members-add { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.members-add > :first-child { flex: 1 1 10rem; min-width: 0; }
+.members-add input.short { width: 7rem; }
+.renown-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.renown-row:last-of-type { border-bottom: 0; }
+.renown-row input.short { width: 4rem; }
+.party-renown > :last-child { margin-top: .5rem; }
+.org-goals { margin: 0; white-space: pre-line; }
+/* ---- places: roll tables, the outline, the party, residents, shops ---- */
+.roll-pick { display: flex; justify-content: flex-end; margin: .4rem 0 -.2rem; }
+.roll-pick label { font-size: var(--fs-small); color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+.roll-pick input { width: 4.5rem; padding: .15rem .4rem; }
+.md tr.rolled td { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); }
+.md table.roll-table td:first-child { white-space: nowrap; }
+.outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; max-height: 22rem; overflow: auto; }
+.outline-list li.sub { padding-left: 1rem; font-size: var(--fs-small); }
+.outline-list .link-btn { text-align: left; }
+.outline-list li.at > .link-btn { color: var(--accent-text); font-weight: 700; }
+.outline-list li.at { box-shadow: inset 2px 0 0 var(--accent); padding-left: .4rem; }
+.outline-list li.sub.at { padding-left: 1rem; }
+.outline-card h3 { display: flex; align-items: baseline; }
+.outline-top { margin-left: auto; font-variant: normal; letter-spacing: 0; }
+/* On a wide window the outline goes to the end of the side column and stays in view while the page scrolls (a long
+   place's side column used to end 17,000 px before its text did) */
+@media (min-width: 1101px) {
+  .entry-grid:has(.outline-card) { align-items: stretch; }
+  .entry-side:has(> .outline-card) { columns: auto; display: flex; flex-direction: column; }
+  .entry-side > .outline-card { order: 99; position: sticky; top: calc(var(--bar-h, 52px) + 1rem); }
+  .entry-side > .outline-card .outline-list { max-height: calc(100vh - var(--bar-h, 52px) - 7rem); }
+}
+.party-here.on { border-color: var(--accent); }
+.party-here select { width: 100%; margin-top: .4rem; }
+.party-at { margin: .3rem 0; }
+.sub-places .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .5rem; }
+.residents-card .badge.small { font-size: var(--fs-small); margin-left: .3rem; }
+.stock-table tr.sold-out td { opacity: .72; }
+.stock-table .chip-btn { font-size: var(--fs-small); white-space: nowrap; }
+/* ---- items: charges on one line, spells as a table, pictures on cards, where it is ---- */
+.if-charges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-bottom: .5rem; }
+.if-charges label { display: flex; align-items: center; gap: .3rem; }
+.if-charges input { width: 4.5rem; padding: .25rem .4rem; }
+.if-charges input.if-amount { width: 7rem; }
+.if-charges select { width: auto; }
+.if-written { margin: 0 0 .5rem; }
+/* an item's spells (ItemSpellsInput.vue): each in two lines, the spell's name across the width, then its numbers */
+.if-spell { padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.if-spell:first-child { padding-top: 0; }
+.if-spell-top { display: flex; align-items: center; gap: .3rem; }
+.if-spell-top > .if-spell-name { flex: 1; min-width: 0; }
+.if-spell-how { display: flex; flex-wrap: wrap; gap: .35rem .7rem; margin-top: .3rem; }
+.if-spell-how label { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--fs-small); color: var(--muted); }
+.if-spell-how input.effect-value { width: 3.4rem; }
+.item-spells > .picker:last-child { margin-top: .4rem; }
+.if-written .link-btn { margin-left: .4rem; }
+.ic-pic { float: right; width: 6.5rem; height: 6.5rem; object-fit: cover; border-radius: var(--r-md); margin: .2rem 0 .6rem .9rem; border: 1px solid var(--line); }
+.pcard header.pc-has-pic { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2mm; }
+.pcard header.pc-has-pic > :not(.pc-pic) { grid-column: 1; }
+.pcard .pc-pic { grid-column: 2; grid-row: 1 / span 2; width: 13mm; height: 13mm; object-fit: cover; border-radius: 1.5mm; }
+.item-where .iw-sub { margin: .4rem 0 .2rem; font-size: var(--fs-small); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.item-where .chip-btn { margin-top: .5rem; }
+/* the entry picker's list floats over the page (EntryPicker): fixed at its input, above dialogs too */
+.picker-caret { position: absolute; right: .6rem; top: 50%; translate: 0 -50%; color: var(--muted); font-size: .8em; pointer-events: none; }
+.picker-dd { padding-right: 1.8rem; cursor: pointer; }
+/* (top or bottom comes from the script: upward lists set only bottom, so the list's own top: 100% mustn't stay) */
+.picker-list.floating { position: fixed; top: auto; right: auto; z-index: 2000; margin: 0; min-width: 0; }
+/* ---- the wizard: the picked class's or species' page under the choices; the subrace as its own choice ---- */
+.wz-page { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.wz-page-head { display: flex; align-items: baseline; gap: .8rem; margin: 0 0 .6rem; }
+.wz-page-head a { font-family: var(--sans); font-weight: 400; }
+
+.wz-page .class-table-wrap > summary h2 { font-size: var(--fs-lead); }
+
+.wz-subraces.open { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+
+.wz-need { color: var(--accent-text); font-family: var(--sans); font-weight: 600; margin-left: .4rem; }
+/* ---- a class's starting equipment (ClassKitsInput) ---- */
+.class-kits { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.ck-option { border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .7rem; display: grid; gap: .35rem; }
+.ck-head { display: flex; align-items: baseline; gap: .6rem; }
+.ck-head .link-btn { margin-left: auto; }
+/* a starting-equipment list (KitLines): a class option's or a background's */
+.kit-lines { display: grid; gap: .35rem; }
+.kl-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .2rem .4rem; border: 1px dashed transparent; border-radius: var(--r-sm); }
+.kl-line > .picker, .kl-add > .picker { flex: 1 1 12rem; }
+.kl-line > .cb-num { width: 4rem; flex: none; }
+.kl-line.missing { border-color: var(--line); }
+.kl-name { flex: 1 1 10rem; }
+.kl-among { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; flex: 1 1 14rem; }
+.kl-among .kl-name { flex: 0 1 9rem; }
+.kl-among > .picker { flex: 1 1 10rem; }
+.kl-add { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ck-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ck-foot > .picker { flex: 1 1 12rem; }
+.ck-foot label { display: flex; align-items: center; gap: .3rem; }
+/* an attack's extra damage (Sneak Attack), a line of its own under the damage */
+/* damage: each hand's on its own line (versatile), never wider than the column */
+.cs-attacks .atk-dmg { display: block; white-space: nowrap; }
+.cs-attacks .atk-extra { display: block; color: var(--muted); }
+.cs-attacks { width: 100%; }
+.atk-cols > div { min-width: 0; }
+.atk-cols.solo { grid-template-columns: 1fr; }
+.atk-notes { margin: -.3rem 0 .6rem; }
+.atk-slot .pip { width: 11px; height: 11px; margin: 2px; border-width: 1.5px; }

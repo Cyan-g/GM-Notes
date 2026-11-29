@@ -9,7 +9,7 @@
 // what the DM shared has the same ID in both. What travels is in the player's IDs; the DM's side translates. A relation
 // to something the player can't see (a DM-only NPC) never travels: it stays with the DM.
 import type { CharacterSheet, Entry, Id, Relation, RelationKind } from './model/types'
-import { stable } from './transfer'
+import { stable } from './model/text'
 
 export interface Stamp { at: string; by: string; hash: string }
 export interface RelStamp extends Stamp { gone?: boolean }

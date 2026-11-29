@@ -51,7 +51,8 @@ export const spellLevel = (e: Entry, none = 0) => (e.fields.level === 'Cantrip' 
 
 // ---- dice ----
 /** A die's size ("d8" → 8); 0 when it names none. */
-export const dieSize = (die: string) => Number(die.replace(/\D/g, '')) || 0
+/** A die's size: "d8" → 8, "1d10" → 10 (not 110), "6" → 6. */
+export const dieSize = (die: string) => Number(/d(\d+)/i.exec(die)?.[1] ?? die.replace(/\D/g, '')) || 0
 /** The average of dice ("3d6" → 10, "2d6 + 3" → 10). */
 export function diceAverage(dice: string): number {
   return dice.replace(/\s/g, '').split('+').reduce((n, part) => {
@@ -93,9 +94,6 @@ export function crProf(cr?: string): number {
 }
 
 // ---- conditions ----
-/** The conditions of the rules, in order. */
-export const CONDITIONS = ['Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious']
-/** What a character sheet and the combat tracker can mark: the conditions, and Concentrating. */
-export const TRACKER_CONDITIONS = [...CONDITIONS, 'Concentrating']
+// (the conditions are the ruleset's: conditionList.ts)
 /** The CON save DC to keep concentrating after taking damage: 10 or half the damage, at most `cap` (2024: 30). */
 export const concentrationDc = (dmg: number, cap = Infinity) => Math.min(cap, Math.max(10, Math.floor(dmg / 2)))

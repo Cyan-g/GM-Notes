@@ -14,10 +14,14 @@ const md = new MarkdownIt({ html: true, linkify: true, breaks: true })
 md.inline.ruler.before('link', 'wikilink', (state, silent) => {
   const src = state.src, pos = state.pos
   if (src.charCodeAt(pos) !== 0x5b || src.charCodeAt(pos + 1) !== 0x5b) return false
-  const end = src.indexOf(']]', pos + 2)
+  let end = src.indexOf(']]', pos + 2)
   if (end < 0) return false
+  // a link inside a link ([[polaris|[[Polaris|the raven queen]]]], once made by linking mentions): one link, with the
+  // inner link's words
+  const nested = (src.slice(pos + 2, end).match(/\[\[/g) ?? []).length
+  for (let i = 0; i < nested; i++) { const next = src.indexOf(']]', end + 2); if (next < 0) break; end = next }
   if (!silent) {
-    const inner = src.slice(pos + 2, end)
+    const inner = src.slice(pos + 2, end).replace(/\[\[[^\]|]*\\?\|/g, '').replace(/\[\[|\]\]/g, '')
     const [id, ...rest] = inner.split(/\\?\|/)
     // an id (as the [[ autocomplete writes it), else a name typed by hand
     const found = get(id.trim()) ?? entryByName(id)
@@ -58,7 +62,8 @@ md.core.ruler.after('inline', 'tasks', st => {
     const n = env.taskN = (env.taskN ?? -1) + 1
     first.content = first.content.slice(m[0].length)
     const box = new st.Token('html_inline', '', 0)
-    box.content = `<input type="checkbox" class="task" data-task="${n}"${m[1] === ' ' ? '' : ' checked'}${env.tasks ? '' : ' disabled'}>`
+    const said = String(first.content ?? '').trim().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+    box.content = `<input type="checkbox" class="task" data-task="${n}" aria-label="${said || 'Done'}"${m[1] === ' ' ? '' : ' checked'}${env.tasks ? '' : ' disabled'}>`
     t.children!.unshift(box)
     toks[i - 2].attrJoin('class', 'task-item')
     if (m[1] !== ' ') toks[i - 2].attrJoin('class', 'done')
@@ -66,6 +71,10 @@ md.core.ruler.after('inline', 'tasks', st => {
 })
 
 // Images and files inside the data folder are resolved after rendering (see MarkdownView).
+// a table in a text: in a frame that scrolls sideways when it's wider than the text, so the table itself can take the
+// text's full width like the app's own tables (on its own, each was as wide as its content: 125 to 800 px)
+md.renderer.rules.table_open = (tokens, idx, opts, _env, self) => `<div class="md-table">${self.renderToken(tokens, idx, opts)}`
+md.renderer.rules.table_close = (tokens, idx, opts, _env, self) => `${self.renderToken(tokens, idx, opts)}</div>`
 const defaultImage = md.renderer.rules.image!
 md.renderer.rules.image = (tokens, idx, opts, env, self) => {
   const t = tokens[idx]

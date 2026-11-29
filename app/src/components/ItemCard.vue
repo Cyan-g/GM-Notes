@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // A magic-item style card: what it is, what it does, what it's worth.
+import { presetStatsText } from '../items'
+import { presets, formatMoney } from '../rules'
+import type { PresetStats } from '../model/types'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { describe } from '../describe'
 import { TYPES, byKey } from '../model/schema'
-import { fieldLabel, formatMoney, get, state } from '../store'
+import { fieldLabel, get, state } from '../store'
 import { optionsIn } from '../model/lists'
 import { renderInline, renderMarkdown } from '../markdown'
 import { hasSecrets } from '../model/text'
@@ -20,6 +23,10 @@ import { itemNamed } from '../lookup'
 
 const props = defineProps<{ e: Entry; /** On its own page, under the kind badge. */ inPage?: boolean }>()
 const f = computed(() => props.e.fields)
+/** What it does under other presets, where their block says (Shadowdark's oil), unless it's the text shown already. */
+const presetTexts = computed(() => Object.entries((f.value.presetStats ?? {}) as Record<string, PresetStats>)
+  .filter(([, b]) => b.summary && b.summary !== f.value.summary)
+  .map(([id, b]) => ({ id, name: presets.value.find(p => p.id === id)?.name ?? id, text: String(b.summary) })))
 /** A choice field's value as its option's label. */
 /** Its damage, or its base weapon's (a +1 Longsword written without its own dice). */
 const damage = computed(() => f.value.damage || (f.value.kind === 'Weapon' && f.value.baseWeapon ? itemNamed(String(f.value.baseWeapon))?.fields.damage : undefined))
@@ -38,6 +45,7 @@ const rows = computed(() => ([
   ['Ingredient type', L('category')],
   ['Weight', f.value.weight != null ? `${f.value.weight} lb` : ''],
   ['Value', formatMoney(f.value.value)],
+  ['Other presets', presetStatsText(f.value.presetStats)],
 ] as [string, string][]).filter(([, v]) => v))
 /** A weapon's (or an ingredient's) properties as their list options, with descriptions. */
 const propList = computed(() => {
@@ -69,6 +77,7 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
         <!-- a DM-only part of the description shows as its own block (players' copies never have it) -->
         <div v-if="f.summary && hasSecrets(String(f.summary))" class="ic-summary field-md" v-html="renderMarkdown(String(f.summary))" />
         <p v-else-if="f.summary" class="ic-summary" v-html="renderInline(f.summary)" />
+        <p v-for="t in presetTexts" :key="t.id" class="ic-summary ic-preset-text"><b>{{ t.name }}.</b> <span v-html="renderInline(t.text)" /></p>
         <p v-if="f.effect" class="ic-effect"><b>Effect.</b> <span v-html="renderInline(f.effect)" /></p>
         <div v-if="propList.length" class="chips"><span v-for="p in propList" :key="p.id" class="chip" :class="{ tip: 'note' in p && p.note }" :data-tip="'note' in p ? p.note : undefined">{{ p.label }}</span></div>
         <!-- What it does while in use: its effects, then the spells it casts, one per line. -->
@@ -89,7 +98,7 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
         </div>
       </div>
       <dl v-if="rows.length" class="ic-stats">
-        <template v-for="[k, v] in rows" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
+        <div v-for="[k, v] in rows" :key="k" class="ic-fact"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
       </dl>
     </div>
   </div>

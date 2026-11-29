@@ -5,8 +5,10 @@
 // and weapons are dropdowns right here. A count says how many are picked. Used on the Edit page and in the wizard.
 // Weapons to master show their mastery in the dropdown, and what it does (the Lists page's note) on hover: over an
 // option in the open list, and over the dropdown for the weapon picked.
+import { stripSource } from '../model/text'
 import Dropdown from './Dropdown.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import type { TraitOption } from '../model/types'
 import { choiceCount, choiceOffer, choiceWords, type ActiveTrait, type HaveNow } from '../species'
 import { categoryOf, skillLevel } from '../sheet'
@@ -33,14 +35,17 @@ const props = defineProps<{
   /** The character's sheet (as it is with the picks made), its proficiency bonus and where its skills come from:
    * skill and expertise choices show the skill grid (SkillGrid) with only this choice's picks changeable. */
   sheet?: CharacterSheet; prof?: number; from?: (name: string) => string | undefined
+  /** Skills as chips, not the six-card skill grid (a dialog listing several choices showed the grid once per choice). */
+  chips?: boolean
 }>()
 const hasIt = (id: string) => (c.value.kind === 'spell' ? props.owned?.get(id)?.join(', ') : undefined)
 const emit = defineEmits<{ pick: [picks: string[]] }>()
+const ORD_WORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
 const c = computed(() => props.a.trait.choice!)
 const n = computed(() => choiceCount(props.a))
 const options = computed(() => choiceOffer(c.value, props.have, props.a.picks, w => categoryOf(w), w => MASTERY_OF[w]))
 /** A skill (or skill or tool) pick the character has already: marked, picking it gives nothing new. */
-const hadSkill = (id: string) => (['skill', 'skillTool'].includes(c.value.kind) && props.have?.skills.includes(id) && !props.a.picks.includes(id) ? ' ✓ has it' : '')
+const hadSkill = (id: string) => (['skill', 'skillTool'].includes(c.value.kind) && props.have?.skills.includes(id) && !props.a.picks.includes(id) ? ' (has it)' : '')
 const words = computed(() => choiceWords(c.value, n.value))
 const picked = computed(() => props.a.picks.filter(Boolean).length)
 const full = computed(() => picked.value >= n.value)
@@ -51,7 +56,7 @@ watch(() => props.a.key, () => { folded.value = full.value })
 
 // ---- skills and expertise: the skill grid, only this choice's picks changeable ----
 const SKILL_NAMES = new Set(SKILLS.map(x => x.name))
-const grid = computed(() => !!props.sheet && ['skill', 'expertise', 'skillTool'].includes(c.value.kind))
+const grid = computed(() => !!props.sheet && !props.chips && ['skill', 'expertise', 'skillTool'].includes(c.value.kind))
 /** Pick or take back one (a choice of one: the new one replaces the old). */
 function toggleId(id: string) {
   if (props.disabled) return
@@ -67,10 +72,11 @@ const frame = computed(() => (grid.value && !props.disabled ? pickFrame({
   toggle: toggleId,
 }) : undefined))
 // ---- tools and languages (and a skill-or-tool's tools): chips to tick ----
-const chipKinds = computed(() => ['tool', 'language'].includes(c.value.kind) || (c.value.kind === 'skillTool' && grid.value))
-const chipOptions = computed(() => options.value.filter(o => c.value.kind !== 'skillTool' || !SKILL_NAMES.has(o.id)))
+const chipKinds = computed(() => ['tool', 'language'].includes(c.value.kind) || (c.value.kind === 'skillTool' && grid.value) || (!!props.chips && ['skill', 'expertise', 'skillTool'].includes(c.value.kind)))
+// a skill-or-tool choice beside the skill grid: the grid has the skills, the chips the tools; as chips alone, both
+const chipOptions = computed(() => options.value.filter(o => c.value.kind !== 'skillTool' || !grid.value || !SKILL_NAMES.has(o.id)))
 /** One the character has already (a language they speak). */
-const hadChip = (id: string) => !props.a.picks.includes(id) && !!(c.value.kind === 'language' ? props.have?.languages.includes(id) : props.sheet?.proficiencies?.tools.includes(id))
+const hadChip = (id: string) => !props.a.picks.includes(id) && !!(c.value.kind === 'language' ? props.have?.languages.includes(id) : SKILL_NAMES.has(id) ? c.value.kind !== 'expertise' && props.have?.skills.includes(id) : props.sheet?.proficiencies?.tools.includes(id))
 
 // ---- dropdowns (spells, weapons, and skills where there's no sheet to show) ----
 function set(slot: number, id: string) {
@@ -97,7 +103,7 @@ const filter = ref('')
 interface Row { id: string; label: string; text: string; needs?: number; needOption?: string; prereq?: string; option?: TraitOption }
 const rows = computed<Row[]>(() => options.value.map(o => {
   const option = c.value.kind === 'option' ? c.value.options?.find(x => x.id === o.id) : undefined
-  let text = String(option ? option.text ?? '' : get(o.id)?.fields.summary ?? '').replace(/\s*\*?Source: System Reference Document[^*]*\*?\s*$/i, '').trim()
+  let text = stripSource(option ? option.text ?? '' : get(o.id)?.fields.summary ?? '')
   const m = text.match(/^\*Prerequisite:\s*([^*]+)\*\s*/i)
   if (m) text = text.slice(m[0].length)
   // what it needs: its fields (Needs on the class's Edit page), else the level its prerequisite line names
@@ -137,9 +143,6 @@ function dropCopy(r: Row) {
 // ---- the dialog with the list ----
 const open = ref(false)
 const close = () => { open.value = false; filter.value = '' }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); close() } }
-watch(open, v => (v ? window.addEventListener('keydown', onKey, true) : window.removeEventListener('keydown', onKey, true)))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 function toggle(id: string) {
   if (props.disabled) return
   // an option whose level or other option isn't there yet can't be taken (one taken already can be given up)
@@ -151,12 +154,15 @@ function toggle(id: string) {
   if (n.value === 1) return emit('pick', [id])
   if (!full.value) emit('pick', [...now, id])
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { close() })
 </script>
 
 <template>
   <div class="sp-choice" :class="{ 'sp-choice-list': listed }">
     <div class="sp-pick-head small">
-      <span class="muted">Choose {{ n }} {{ words }}</span>
+      <span class="muted">{{ c.roll ? (n > 1 ? `Roll ${c.roll} on the table for each of ${n} picks` : `Roll ${c.roll} on the table and pick the row`) : `Choose ${n} ${words}` }}</span>
       <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
       <!-- a "one they have" spell pick with nothing to pick from yet (no damaging Warlock cantrip in the spellbook) -->
       <span v-if="c.kind === 'spell' && c.spell?.how === 'known' && !options.length" class="muted">none yet: add one in the Spellbook first</span>
@@ -170,16 +176,16 @@ function toggle(id: string) {
     </ul>
 
     <Teleport v-if="listed && open" to="body">
-    <div class="modal-back" @mousedown.self="close">
-    <div class="modal sp-choice-modal" role="dialog" :aria-label="`${a.trait.name}: choose ${n} ${words}`">
+    <div class="modal-back" @mousedown.self="requestClose">
+    <div ref="dlg" class="modal sp-choice-modal" role="dialog" :aria-label="`${a.trait.name}: choose ${n} ${words}`">
       <div class="sp-choice-top">
       <header class="modal-head">
         <h2>{{ a.trait.name }}</h2>
         <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="close">×</button>
+        <button class="x" title="Close (Esc)" @click="close"><Ico n="close" /></button>
       </header>
       <div class="sp-pick-head small">
-        <span class="muted">Choose {{ n }} {{ words }}</span>
+        <span class="muted">{{ c.roll ? (n > 1 ? `Roll ${c.roll} on the table for each of ${n} picks` : `Roll ${c.roll} on the table and pick the row`) : `Choose ${n} ${words}` }}</span>
         <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
         <input v-if="rows.length > 6" v-model="filter" class="sp-filter" type="search" placeholder="Filter…" :aria-label="`Filter the ${words}`" />
       </div>
@@ -194,7 +200,7 @@ function toggle(id: string) {
             <!-- taken more than once (a repeatable option): how often, and once more or once less -->
             <span v-if="r.option?.repeatable && a.picks.includes(r.id)" class="sp-again small" @click.stop.prevent>
               <b v-if="copiesOf(r)">× {{ copiesOf(r) + 1 }}</b>
-              <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)">＋ again</button>
+              <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)"><Ico n="plus" /> again</button>
               <button v-if="copiesOf(r) && !disabled" type="button" class="link-btn" title="Take it once less" @click="dropCopy(r)">− one</button>
             </span></span>
           <span v-if="lacking(r) && !a.picks.includes(r.id)" class="small sp-opt-lacks">Not yet: {{ lacking(r) }}</span>
@@ -216,15 +222,15 @@ function toggle(id: string) {
     <!-- tools and languages: chips -->
     <div v-if="chipKinds && !(folded && full)" class="sp-chips">
       <button v-for="o in chipOptions" :key="o.id" type="button" class="chip-btn" :class="{ on: a.picks.includes(o.id) }" :aria-pressed="a.picks.includes(o.id)"
-              :disabled="disabled || (!a.picks.includes(o.id) && (hadChip(o.id) || (full && n > 1)))" :title="hadChip(o.id) ? 'Known already' : ''" @click="toggleId(o.id)">{{ o.label }}<small v-if="hadChip(o.id)" class="muted"> ✓</small></button>
+              :disabled="disabled || (!a.picks.includes(o.id) && (hadChip(o.id) || (full && n > 1)))" :title="hadChip(o.id) ? 'Known already' : ''" @click="toggleId(o.id)">{{ o.label }}<small v-if="hadChip(o.id)" class="muted"> <Ico n="done" /></small></button>
     </div>
     <!-- everything else: one dropdown per pick -->
     <div v-if="!listed && !grid && !chipKinds" class="sp-pick-selects">
       <Dropdown v-for="k in n" :key="k" :value="a.picks[k - 1] ?? ''" :disabled="disabled" :aria-label="`${a.trait.name}: pick ${k}`" :data-tip="masteryTip(a.picks[k - 1])" @change="set(k - 1, ($event.target as HTMLSelectElement).value)">
-        <option value="">—</option>
-        <option v-for="o in options" :key="o.id" :value="o.id" :disabled="a.picks.includes(o.id) && a.picks[k - 1] !== o.id" :data-tip="masteryTip(o.id)">{{ weaponLabel(o) }}{{ hasIt(o.id) ? ` ✓ has it: ${hasIt(o.id)}` : '' }}{{ hadSkill(o.id) }}</option>
+        <option value="">Pick {{ n > 1 ? `the ${ORD_WORD[k - 1] ?? k}` : 'one' }}…</option>
+        <option v-for="o in options" :key="o.id" :value="o.id" :disabled="a.picks.includes(o.id) && a.picks[k - 1] !== o.id" :data-tip="masteryTip(o.id)">{{ weaponLabel(o) }}<template v-if="hasIt(o.id)"> (has it: {{ hasIt(o.id) }})</template>{{ hadSkill(o.id) }}</option>
       </Dropdown>
-      <template v-if="c.kind === 'spell'"><span v-for="id in a.picks" :key="id"><EntryLink :id="id" /><span v-if="hasIt(id)" class="wz-had small" :title="`Already has it: ${hasIt(id)}`">✓ also from {{ hasIt(id) }}</span></span></template>
+      <template v-if="c.kind === 'spell'"><span v-for="id in a.picks" :key="id"><EntryLink :id="id" /><span v-if="hasIt(id)" class="wz-had small" :title="`Already has it: ${hasIt(id)}`"><Ico n="done" /> also from {{ hasIt(id) }}</span></span></template>
     </div>
   </div>
 </template>

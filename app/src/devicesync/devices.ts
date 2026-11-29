@@ -19,16 +19,11 @@ export const devices = reactive({
   busy: false,
 })
 
-/** This world's changes after `seq` in its log, as another device would get them. */
-export async function batchSince(seq: number, limit?: number): Promise<SyncBatch> {
-  return desktop!.sync.batch(seq, limit)
-}
-
 /** Take `batch` (another device's changes) into the open world and save. `since`: when the two last talked. */
 export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
   // anything waiting to be saved here goes first, so its time is in the log before comparing
-  if (state.dirty) await save()
+  if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')
   const keys = [...new Set(batch.items.map(x => `${x.kind}:${x.key}`))]
   const local: Record<string, Line> = await desktop.sync.lines(keys)
   const plan = planMerge(db(), batch, local, since)
@@ -38,7 +33,8 @@ export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeRes
     syncSave.origin = { ...syncSave.origin, ...plan.origin }
     syncSave.removals += plan.delEntries.length
     touch()
-    await save()
+    // not saved: not marked as received either (pullFrom stops before `pulled`), so it's pulled again next time
+    if (!await save()) throw new Error(state.error || state.readOnly || 'The changes from the other device couldn\'t be saved.')
   }
   return { changed, conflicts: plan.conflicts, skipped: plan.skipped, files: plan.files, origin: plan.origin }
 }
@@ -58,8 +54,28 @@ async function pullAll() {
     }
   } finally { running = false; devices.busy = false }
 }
-/** Everything a device changed since this one last got its changes, batch by batch. */
+// ---- pictures that didn't come (a network hiccup): kept per device and tried again at its next sync ----
+type Later = { p: string; origin?: Line }
+const LATER_KEY = 'gm-notes-device-files-later'
+const readLater = (): Record<string, Later[]> => { try { return JSON.parse(localStorage.getItem(LATER_KEY) ?? '{}') } catch { return {} } }
+const writeLater = (m: Record<string, Later[]>) => { try { localStorage.setItem(LATER_KEY, JSON.stringify(m)) } catch { /* private storage off: tried again only this time */ } }
+function laterFiles(id: string, p: string, origin?: Later['origin']) {
+  const m = readLater(), l = (m[id] ??= [])
+  if (!l.some(x => x.p === p)) l.push({ p, ...(origin ? { origin } : {}) })
+  writeLater(m)
+}
+async function retryFiles(id: string) {
+  const m = readLater(), l = m[id] ?? []
+  if (!l.length) return
+  const left: Later[] = []
+  for (const x of l) { try { await desktop!.devices.file(id, x.p, x.origin) } catch { left.push(x) } }
+  if (left.length) m[id] = left; else delete m[id]
+  writeLater(m)
+}
+/** Everything a device changed since this one last got its changes, batch by batch (pictures that didn't come last time
+ * first). */
 async function pullFrom(id: string) {
+  await retryFiles(id)
   for (let round = 0; round < 50; round++) {
     if (!state.db || state.readOnly) return
     const { batch, since } = await desktop!.devices.pull(id)
@@ -67,7 +83,7 @@ async function pullFrom(id: string) {
     const name = devices.status?.devices.find(d => d.id === id)?.name ?? 'another device'
     devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
     for (const p of r.files.need) {
-      try { await desktop!.devices.file(id, p, r.origin[`file:${p}`]) } catch { /* fetched next time it changes; the entry shows no picture until then */ }
+      try { await desktop!.devices.file(id, p, r.origin[`file:${p}`]) } catch { laterFiles(id, p, r.origin[`file:${p}`]) }
     }
     await desktop!.devices.pulled(id, batch.upTo, batch.log)
     if (!batch.more) return

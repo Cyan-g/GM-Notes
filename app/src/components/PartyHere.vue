@@ -24,11 +24,11 @@ const pick = (ev: Event) => { const id = (ev.target as HTMLSelectElement).value;
 
 <template>
   <div v-if="here.length || (canEdit && campaigns.length)" class="card party-here" :class="{ on: here.length }">
-    <h3>⚑ {{ here.length ? 'The party is here' : 'The party' }}</h3>
+    <h3><Ico n="flag" /> {{ here.length ? 'The party is here' : 'The party' }}</h3>
     <div v-for="c in here" :key="c.id" class="renown-row"><EntryLink :id="c.id" icon /><button v-if="canEdit" type="button" class="link-btn small" title="They've moved on" @click="move(c, false)">left</button></div>
     <template v-if="canEdit && elsewhere.length">
-      <button v-if="campaigns.length === 1" type="button" class="chip-btn" @click="move(campaigns[0], true)">⚑ The party is here now</button>
-      <Dropdown v-else class="small" @change="pick"><option value="">⚑ A party is here now…</option><option v-for="c in elsewhere" :key="c.id" :value="c.id">{{ c.name }}</option></Dropdown>
+      <button v-if="campaigns.length === 1" type="button" class="chip-btn" @click="move(campaigns[0], true)"><Ico n="flag" /> The party is here now</button>
+      <Dropdown v-else class="small" @change="pick"><option value="">A party is here now…</option><option v-for="c in elsewhere" :key="c.id" :value="c.id">{{ c.name }}</option></Dropdown>
     </template>
   </div>
 </template>

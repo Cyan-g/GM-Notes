@@ -7,20 +7,20 @@
 // pips (or − / ＋ for a pool), scaling values stay on the line. Choices are made on the Edit page (`edit`): there every
 // feature with something to pick or swap is listed, its picker in its line (TraitChoiceBlock), and an option's own
 // choice (Agonizing Blast's cantrip) in that option's line.
+import { stripSource } from '../model/text'
+import { oneRest, profFor, term } from '../rules'
 import { useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import ChoicesModal from './ChoicesModal.vue'
 import type { CharacterSheet, Entry, Feature, TraitOption } from '../model/types'
 import { editSheet } from '../sheetData'
-import { mod, profBonus } from '../model/dnd'
+import { mod } from '../model/dnd'
 import { totalLevel } from '../model/classes'
 import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { score } from '../sheet'
 import { get, state } from '../store'
-import { hrefEntry } from '../router'
 import { MASTERY_OF } from '../model/schema'
 import { optionsIn } from '../model/lists'
-import { ui } from '../ui'
 import {
   backgroundOf, choiceCandidates, choiceOpen, featOfFeature, hasChoices, isOn, levelTag, picksLeft, sourceTag, toggleOn, isClassOrigin, scaleAt, shownInPlay,
   speciesTraits, spendUse, subLabel, subsOf, pickLabels, usesLeft, usesMax, useReminder, isPool, type ActiveTrait,
@@ -86,13 +86,13 @@ function use(a: ActiveTrait, n: number) {
 }
 const max = (a: ActiveTrait) => usesMax(props.pc, a, props.s, score)
 /** The save DC a feature shows (Monk's Focus, Cunning Strike): 8 + proficiency bonus + the ability's modifier. */
-const dcOf = (a: ActiveTrait) => 8 + profBonus(totalLevel(props.pc)) + mod(score(props.s, a.trait.dc!))
+const dcOf = (a: ActiveTrait) => 8 + profFor(totalLevel(props.pc), props.pc) + mod(score(props.s, a.trait.dc!))
 const left = (a: ActiveTrait) => usesLeft(props.pc, props.s, a, score)
 /** The source tag: the class (with its level) or subclass, the race, the background. */
 const tag = sourceTag
 /** Weapons to master and other plain picks, by name. */
-const pickNames = (a: ActiveTrait) => (a.trait.choice && a.trait.choice.kind === 'mastery'
-  ? a.picks.map(id => `${choiceCandidates(a.trait.choice!).find(o => o.id === id)?.label ?? id}${MASTERY_OF[id] ? ` (${MASTERY_OF[id]})` : ''}`) : [])
+const pickNames = (a: ActiveTrait) => (a.trait.choice && (a.trait.choice.kind === 'mastery' || a.trait.choice.kind === 'weapon' || a.trait.choice.kind === 'armor')
+  ? a.picks.map(id => `${choiceCandidates(a.trait.choice!).find(o => o.id === id)?.label ?? id}${a.trait.choice!.kind === 'mastery' && MASTERY_OF[id] ? ` (${MASTERY_OF[id]})` : ''}`) : [])
 /** The masteries of the weapons picked to master, with their rules (the Lists page's notes). */
 const masteries = (a: ActiveTrait) => (a.trait.choice?.kind === 'mastery'
   ? [...new Set(a.picks.map(id => MASTERY_OF[id]).filter(Boolean))].map(m => ({ name: m, rule: optionsIn(state.db?.meta, 'weaponMastery').find(o => o.id === m)?.note }))
@@ -101,7 +101,7 @@ const masteries = (a: ActiveTrait) => (a.trait.choice?.kind === 'mastery'
 const optionPicks = (a: ActiveTrait, o: TraitOption) => subsOf(all.value, a, o.id).map(x => ({ x, text: x.picks.length ? `${subLabel(x)}: ${pickLabels(x).join(', ')}` : '' }))
 const own = (f: Feature) => f.text?.trim()
 /** A text without the SRD's source line (it's for the entry's page, not the sheet). */
-const clean = (t: unknown) => String(t ?? '').replace(/\s*\*?Source: System Reference Document[^*]*\*?\s*$/i, '').trim()
+const clean = stripSource
 const empty = computed(() => !lines.value.length && !originFeat.value && !ownFeatures.value.length && !props.gear.senses.length
   && !props.gear.resistances.length && !props.gear.immunities.length && !props.gear.damageImmunities.length && !props.gear.features.length)
 </script>
@@ -114,28 +114,28 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
       <div v-if="l.kind === 'trait'" class="sp-trait" :class="{ 'sp-pending': choiceOpen(l.a) }">
         <details class="sp-fold">
           <summary class="sp-head">
-            <b>{{ l.a.trait.name }}</b>
-            <span class="feat-tag" :class="'tag-' + l.a.race.type" :title="`From ${l.a.race.name}`">{{ tag(l.a) }}</span>
+            <b>{{ l.a.race.type === 'item' ? `${l.a.race.name}: ${l.a.trait.name}` : l.a.trait.name }}</b>
+            <span class="feat-tag" :class="'tag-' + l.a.race.type" :title="`From ${l.a.race.name}`">{{ l.a.race.type === 'item' ? 'item' : tag(l.a) }}</span>
             <span v-if="scaleAt(l.a)" class="chip sp-scale">{{ l.a.trait.scale!.label }} {{ scaleAt(l.a) }}</span>
             <span v-if="l.a.trait.dc" class="chip sp-scale" :title="`8 + proficiency bonus + ${l.a.trait.dc.toUpperCase()} modifier`">DC {{ dcOf(l.a) }}</span>
             <button v-if="l.a.trait.toggle" class="chip-btn sbk-on" :class="{ on: isOn(l.a, s) }" :aria-pressed="isOn(l.a, s)" :disabled="ro" :title="isOn(l.a, s) ? 'On: its effects count on the sheet. Click to end it' : 'Switch it on: its effects count on the sheet until you end it or take a long rest'" @click.stop.prevent="flip(l.a)">{{ isOn(l.a, s) ? 'On' : 'Off' }}</button>
             <span v-if="pickNames(l.a).length" class="muted small">{{ pickNames(l.a).join(', ') }}</span>
-            <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick ✎</button>
+            <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick <Ico n="edit" /></button>
             <span v-else-if="choiceOpen(l.a) && edit" class="sp-open small">{{ picksLeft(l.a) }} to pick</span>
-            <span v-if="max(l.a)" class="sp-uses" :title="`Uses; back on a ${l.a.trait.uses!.recharge} rest${l.a.trait.uses!.shortBack ? `, ${l.a.trait.uses!.shortBack} on a short rest` : ''}`" @click.stop.prevent>
+            <span v-if="max(l.a)" class="sp-uses" :title="oneRest(pc) ? 'Uses; back on a rest' : `Uses; back on a ${l.a.trait.uses!.recharge} rest${l.a.trait.uses!.shortBack ? `, ${l.a.trait.uses!.shortBack} on a short rest` : ''}`" @click.stop.prevent>
               <template v-if="max(l.a) <= 10 && !isPool(l.a)">
                 <button v-for="p in max(l.a)" :key="p" class="pip" :class="{ on: p <= left(l.a) }" :disabled="ro"
                         :title="p <= left(l.a) ? 'Use it' : 'Get it back'" @click="use(l.a, p <= left(l.a) ? 1 : -1)" />
               </template>
               <template v-else>
                 <button class="chip-btn" :disabled="ro || !left(l.a)" title="Use one" @click="use(l.a, 1)">−</button>
-                <button class="chip-btn" :disabled="ro || left(l.a) >= max(l.a)" title="Get one back" @click="use(l.a, -1)">＋</button>
+                <button class="chip-btn" :disabled="ro || left(l.a) >= max(l.a)" title="Get one back" @click="use(l.a, -1)"><Ico n="plus" /></button>
               </template>
-              <span v-flash="left(l.a)" class="muted small">{{ left(l.a) }}/{{ max(l.a) }} · {{ l.a.trait.uses!.recharge === 'short' || (l.a.trait.uses!.shortFrom && l.a.level >= l.a.trait.uses!.shortFrom) ? 'short' : 'long' }} rest</span>
+              <span v-flash="left(l.a)" class="muted small">{{ left(l.a) }}/{{ max(l.a) }} · {{ oneRest(pc) ? '' : l.a.trait.uses!.recharge === 'short' || (l.a.trait.uses!.shortFrom && l.a.level >= l.a.trait.uses!.shortFrom) ? 'short ' : 'long ' }}rest</span>
             </span>
           </summary>
           <MarkdownView v-if="l.a.trait.text" class="small sp-text" :source="l.a.trait.text" />
-          <TraitChips :t="l.a.trait" no-uses :reached="l.a.level" />
+          <TraitChips :t="l.a.trait" no-uses :reached="l.a.level" :who="pc" />
           <ul v-if="masteries(l.a).length" class="small sp-masteries"><li v-for="m in masteries(l.a)" :key="m.name"><b>{{ m.name }}.</b> {{ m.rule }}</li></ul>
         </details>
         <!-- on the Edit page: what it asks for, made right here -->
@@ -150,11 +150,11 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
             <!-- what the option asks for in turn (Agonizing Blast's cantrip): picked, or a link to pick it -->
             <template v-for="p in optionPicks(l.a, l.o)" :key="p.x.key">
               <span v-if="p.text" class="muted small">{{ p.text }}</span>
-              <button v-else-if="!ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ subLabel(p.x) }} to pick ✎</button>
+              <button v-else-if="!ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ subLabel(p.x) }} to pick <Ico n="edit" /></button>
               <span v-else-if="edit" class="sp-open small">{{ subLabel(p.x) }} to pick</span>
             </template></summary>
           <MarkdownView v-if="l.o.text" class="small sp-text" :source="l.o.text" />
-          <TraitChips :t="l.o" :reached="l.a.level" />
+          <TraitChips :t="l.o" :reached="l.a.level" :who="pc" />
         </details>
         <!-- on the Edit page: the option's own choice (Agonizing Blast's cantrip), made in its line -->
         <template v-if="edit">
@@ -198,7 +198,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
     <div v-for="(r, i) in gear.immunities" :key="'i' + i" class="sp-trait sp-head"><b><ConditionIcon :name="r.condition" /> Immune: {{ r.condition.toLowerCase() }}</b> <span class="feat-tag tag-gear">{{ r.from }}</span></div>
     <div v-for="(f, i) in gear.features" :key="'f' + i" class="sp-trait sp-head"><b>{{ f.text }}</b> <span class="feat-tag tag-gear">{{ f.from }}</span></div>
 
-    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, species and background; feats and anything else are added with ✎ Edit.</p>
+    <p v-if="empty" class="muted small">Nothing yet: features come from the character's classes, {{ term('species', pc, 'lower') }} and {{ term('background', pc, 'lower') }}; {{ term('feat', pc, 'plural') }} and anything else are added with <Ico n="edit" /> Edit.</p>
 
     <!-- still to come -->
     <details v-if="later.length" class="sp-later small">

@@ -28,11 +28,17 @@ function carryOverSettings() {
 }
 carryOverSettings()
 function readConfig() {
-  try { return JSON.parse(fs.readFileSync(configFile(), 'utf8')) } catch { return {} }
+  // the last good copy when the file is missing or broken (a crash while writing)
+  for (const f of [configFile(), configFile() + '.bak']) { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { /* next */ } }
+  return {}
 }
+/** Written to a temporary file and swapped in, with the previous one kept as config.json.bak. */
 function writeConfig(c) {
-  fs.mkdirSync(path.dirname(configFile()), { recursive: true })
-  fs.writeFileSync(configFile(), JSON.stringify(c, null, 1))
+  const f = configFile(), tmp = f + '.tmp'
+  fs.mkdirSync(path.dirname(f), { recursive: true })
+  fs.writeFileSync(tmp, JSON.stringify(c, null, 1))
+  try { if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak') } catch { /* the backup is a nicety */ }
+  fs.renameSync(tmp, f)
 }
 let config = {}
 /** This computer's ID and name, for syncing a world with the user's other devices (made once, kept in config). */
@@ -79,7 +85,30 @@ ipcMain.handle('fs:read', async (_e, root, rel) => {
   // A followed world comes from the DM's live session while it can be reached, else from the shared folder.
   if (root === 'shared') { const b = await live.read(String(rel)); if (b !== undefined) return b }
   const f = inside(root, rel)
-  try { return fs.readFileSync(f) } catch (err) { if (err.code === 'ENOENT') return null; throw err }
+  // read without blocking: a big picture on a slow drive (a USB stick) would otherwise freeze the whole app meanwhile
+  try { return await fs.promises.readFile(f) } catch (err) { if (err.code === 'ENOENT') return null; throw err }
+})
+// Small previews of big pictures (the Atlas's map tiles), made by the page and kept on this computer, in the app's own
+// folder: never in the world, so nothing is written to its drive or synced. Named by the picture's path, size and
+// date, so a changed picture gets a new one. Only for the world's own data folder.
+async function previewFile(root, rel, width) {
+  if (root !== 'data') return null
+  const f = inside(root, rel)
+  const st = await fs.promises.stat(f).catch(() => null)
+  if (!st) return null
+  const key = crypto.createHash('sha1').update(`${f}|${st.size}|${st.mtimeMs}|${Number(width)}`).digest('hex')
+  return path.join(app.getPath('userData'), 'previews', `${key}.webp`)
+}
+ipcMain.handle('fs:preview-read', async (_e, root, rel, width) => {
+  const p = await previewFile(root, rel, width)
+  return p ? fs.promises.readFile(p).catch(() => null) : null
+})
+ipcMain.handle('fs:preview-write', async (_e, root, rel, width, bytes) => {
+  const p = await previewFile(root, rel, width)
+  if (!p) return false
+  await fs.promises.mkdir(path.dirname(p), { recursive: true })
+  await fs.promises.writeFile(p, Buffer.from(bytes))
+  return true
 })
 ipcMain.handle('fs:write', async (_e, root, rel, bytes) => {
   const f = inside(root, rel)
@@ -98,6 +127,10 @@ ipcMain.handle('fs:write', async (_e, root, rel, bytes) => {
 ipcMain.handle('fs:list', (_e, root, rel) => {
   try { return fs.readdirSync(inside(root, rel)) } catch { return [] }
 })
+// files' sizes and change times, in one call: null for one that isn't there
+ipcMain.handle('fs:stats', (_e, root, rels) => (Array.isArray(rels) ? rels : []).map(rel => {
+  try { const st = fs.statSync(inside(root, rel)); return { size: st.size, mtime: st.mtimeMs } } catch { return null }
+}))
 ipcMain.handle('fs:remove', (_e, root, rel) => {
   try { fs.unlinkSync(inside(root, rel)); if (root === 'data') openWorld().logFile(String(rel), 'delete') } catch {}
   return true
@@ -168,6 +201,8 @@ handleTimed('db:load', (_e, types, kinds) => {
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
 handleTimed('db:save', (_e, changes) => {
+  // changes made in a world that's no longer open (a save under way while switching) never go into this one
+  if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
   const rev = openWorld().save(changes)
   devices.changed()
   // A renamed world is renamed in the list of worlds too.
@@ -218,6 +253,19 @@ ipcMain.handle('cards:pdf', async (e, pageSize, name) => {
   cardsPdf = null
   const safe = String(name || 'Cards').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Cards'
   const r = await dialog.showSaveDialog(win, { title: 'Save the cards', defaultPath: path.join(app.getPath('documents'), `${safe}.pdf`), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+  if (r.canceled || !r.filePath) return null
+  fs.writeFileSync(r.filePath, pdf)
+  shell.openPath(r.filePath)
+  return r.filePath
+})
+
+// ---------- a page as a PDF (⚙ → Print this page, Ctrl+P): the page in its print styles, saved where the user says
+// and opened ----------
+ipcMain.handle('page:pdf', async (e, pageSize, name) => {
+  const win = BrowserWindow.fromWebContents(e.sender)
+  const pdf = await e.sender.printToPDF({ pageSize: pageSize === 'Letter' ? 'Letter' : 'A4', printBackground: true, margins: { marginType: 'custom', top: 0.55, bottom: 0.55, left: 0.55, right: 0.55 } })
+  const safe = String(name || 'Page').replace(/[\/:*?"<>|]+/g, '').trim() || 'Page'
+  const r = await dialog.showSaveDialog(win, { title: 'Save the page as a PDF', defaultPath: path.join(app.getPath('documents'), `${safe}.pdf`), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
   if (r.canceled || !r.filePath) return null
   fs.writeFileSync(r.filePath, pdf)
   shell.openPath(r.filePath)
@@ -309,7 +357,11 @@ handleTimed('devices:join', async (e, target, code) => {
   const dir = freeWorldDir(got.title || 'World')
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, 'dndesk.sqlite'), got.db)
-  for (const f of got.files) { const to = path.join(dir, ...f.path.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data) }
+  for (const f of got.files) {
+    const to = path.resolve(dir, ...f.path.split('/'))
+    if (!to.startsWith(path.resolve(dir) + path.sep)) continue   // never outside the new world's folder
+    fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data)
+  }
   const copy = new WorldDb(dir, { device: device() })
   try { copy.startOwnLog() } finally { copy.close() }
   config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { [got.device]: { name: got.name, host: got.host, port: got.port, got: got.seq, log: got.log, since: new Date().toISOString() } } } }
@@ -416,16 +468,19 @@ ipcMain.handle('worlds:copy-to', (_e, dir, text) => {
   fs.writeFileSync(path.join(inbox, name), String(text ?? ''), 'utf8')
   return true
 })
-/** The copies waiting for the open world, taken out of its folder (oldest first). */
+/** The copies waiting for the open world (oldest first). They stay in its folder until imported (worlds:copy-done):
+ * a preview closed, a copy that can't be read or a crash loses none. */
 ipcMain.handle('worlds:take-copies', () => {
   const inbox = config.dataDir && path.join(config.dataDir, 'incoming')
   if (!inbox || !fs.existsSync(inbox)) return []
-  return fs.readdirSync(inbox).filter(f => f.endsWith('.dndesk.json')).sort().map(f => {
-    const p = path.join(inbox, f)
-    const text = fs.readFileSync(p, 'utf8')
-    fs.rmSync(p)
-    return { name: f, text }
-  })
+  return fs.readdirSync(inbox).filter(f => f.endsWith('.dndesk.json')).sort().map(f => ({ name: f, text: fs.readFileSync(path.join(inbox, f), 'utf8') }))
+})
+/** A waiting copy was imported: out of the folder. */
+ipcMain.handle('worlds:copy-done', (_e, name) => {
+  const inbox = config.dataDir && path.join(config.dataDir, 'incoming')
+  if (!inbox || typeof name !== 'string' || !/^[^/\\]+\.dndesk\.json$/.test(name)) return false
+  try { fs.rmSync(path.join(inbox, name)) } catch { return false }
+  return true
 })
 /** Open another world (the pages reload afterwards). */
 ipcMain.handle('worlds:switch', (_e, dir) => {
@@ -479,7 +534,6 @@ ipcMain.handle('worlds:moved', (_e, title) => {
   return true
 })
 // syncing with the user's other devices (src/sync): this world's changes after a point, and its own latest lines
-handleTimed('sync:batch', (_e, seq, limit) => openWorld().changeBatch(Number(seq) || 0, Number(limit) || 2000))
 handleTimed('sync:lines', (_e, keys) => openWorld().linesOf(Array.isArray(keys) ? keys.map(String) : []))
 handleTimed('db:history', (_e, id) => openWorld().history(id))
 handleTimed('db:deleted', () => openWorld().deleted())
@@ -495,10 +549,14 @@ handleTimed('db:restore', (_e, name) => {
   const test = new DatabaseSync(src, { readOnly: true })
   try { if (test.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok') throw new Error(`${name} is damaged`) } finally { test.close() }
   openWorld().copyTo(inside('data', `backups/before-restore-${stamp()}.sqlite`))
+  const before = openWorld().ids()
   closeWorld()
   fs.copyFileSync(src, path.join(dir, 'dndesk.sqlite'))
-  // the restored database's change log is an old one: a new ID, so other devices sync everything again
-  openWorld().newLog()
+  // the restored database's change log is an old one: a new ID, so other devices sync everything again, and the
+  // restored world logged as changed now, so it spreads to them (their newer versions give way)
+  const w = openWorld()
+  w.newLog()
+  w.logRestored(before)
   return true
 })
 
@@ -539,41 +597,10 @@ ipcMain.handle('app:open', (_e, url) => {
 })
 ipcMain.handle('app:show-folder', (_e, root) => { try { shell.openPath(rootDir(root)) } catch {} return true })
 
-// ---------- updates ----------
+// ---------- updates (updates.cjs) ----------
 
-/** "1.2.10" > "1.2.9" */
-const newer = (a, b) => {
-  const pa = String(a).replace(/^v/, '').split('.').map(Number), pb = String(b).replace(/^v/, '').split('.').map(Number)
-  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
-  return false
-}
-let updater = null
-function checkForUpdates(win) {
-  if (!app.isPackaged) return
-  const tell = info => win.webContents.send('update', info)
-  if (process.platform === 'win32') {
-    // Windows: download in the background (the window shows how far it got), then offer a restart.
-    updater = require('electron-updater').autoUpdater
-    updater.autoDownload = true
-    let version = '', percent = -1
-    updater.on('update-available', i => { version = i.version; percent = 0; tell({ state: 'downloading', version, percent }) })
-    updater.on('download-progress', p => {
-      const n = Math.floor(p.percent)
-      if (version && n !== percent) { percent = n; tell({ state: 'downloading', version, percent }) }
-    })
-    updater.on('update-downloaded', i => { version = ''; tell({ state: 'ready', version: i.version }) })
-    // Offline, or the releases aren't public yet: only said when a download had started (it's tried again next time).
-    updater.on('error', () => { if (version) tell({ state: 'failed', version }); version = '' })
-    updater.checkForUpdates().catch(() => {})
-  } else {
-    // Mac (unsigned, so it can't install updates itself): look at the latest release and point to it.
-    fetch(`https://api.github.com/repos/${REPO.owner}/${REPO.repo}/releases/latest`, { headers: { 'User-Agent': 'GM Notes' } })
-      .then(r => (r.ok ? r.json() : null))
-      .then(rel => { if (rel?.tag_name && newer(rel.tag_name, app.getVersion())) tell({ state: 'available', version: rel.tag_name.replace(/^v/, ''), url: rel.html_url || RELEASES }) })
-      .catch(() => {})
-  }
-}
-ipcMain.handle('update:install', () => { updater?.quitAndInstall(); return true })
+const updates = require('./updates.cjs')({ repo: REPO, releases: RELEASES })
+ipcMain.handle('update:install', () => { updates.install(); return true })
 
 // ---------- the window ----------
 
@@ -586,9 +613,10 @@ function createWindow() {
   })
   // Links to web pages open in the normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' } })
-  win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file:')) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
+  const page = require('node:url').pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href
+  win.webContents.on('will-navigate', (ev, url) => { if (url.split('#')[0] !== page) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
-  win.webContents.once('did-finish-load', () => checkForUpdates(win))
+  win.webContents.once('did-finish-load', () => updates.check(win))
   return win
 }
 

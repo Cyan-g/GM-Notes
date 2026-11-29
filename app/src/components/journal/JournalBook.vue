@@ -8,18 +8,21 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import { sessionsOf, setCurrentCampaign } from '../../sessions'
 import AppIcon from '../AppIcon.vue'
-import { hrefEntry, hrefList, replaceTo, route } from '../../router'
-import { get, state } from '../../store'
+import { hrefEntry, hrefList, replaceTo } from '../../router'
+import { state } from '../../store'
 import { isShared } from '../../sync'
 import JournalPage, { type Leaf } from './JournalPage.vue'
-import { endTurn, startTurn, turnSettling, turnStarted, turning as turnState, writeOnOpen } from '../../journal'
+import { writeOnOpen } from '../../journal'
 import LeafStrip from './LeafStrip.vue'
 import { SEAM_HALF, STACK, bookShape, sheetClip, type ShapeInput } from './bookShape'
 import { bookShapeKey } from '../../journal'
 import { settings } from '../../theme'
 
-/** How many strips a turning page bends in. */
-const STRIPS = 8
+/** How many strips a turning page bends in: fewer for one turned while others are still in the air (flipping through,
+ * where the finer bend can't be seen and every strip is two more pages to draw). */
+const STRIPS = 8, STRIPS_QUICK = 4
+/** Flipping through: at most this many pages in the air at once, a new one at most every this many ms. */
+const MAX_TURNS = 4, TURN_GAP = 120
 // ---- the stacks under the open spread: the pages read so far (left) and still to come (right) ----
 /** How many bands the book's pages are bound in across the seam: a sheet for each band's binding point. */
 const BINDS = 24
@@ -101,26 +104,73 @@ const leaf = computed(() => leaves.value[Math.min(page.value, leaves.value.lengt
 const writeNow = writeOnOpen
 
 // ---- turning the pages ----
-/** The page turning over now, in this campaign's book (journal.ts). */
-const turning = computed(() => (turnState.value?.campaign === props.campaign.id ? turnState.value : null))
-/** The spread the book's shape is for: while a page turns, still the one it turns from (where the spine sits, the paper
- * under each side, how the pages are bound into the spine), until it's halfway over (journal.ts turnSettling),
- * so it comes down onto the new shape. */
-const shapedAt = computed(() => (turning.value && !turnSettling.value ? turning.value.from : page.value))
-const isTurn = (e: AnimationEvent) => e.animationName === 'leaf-fwd' || e.animationName === 'leaf-back'
-// a turn cut short by leaving the book (another entry, its Edit page) ends there; turning to another page of the same
-// book makes the book anew too, and the turn goes on in it
-onBeforeUnmount(() => {
-  const r = route.current, x = r.name === 'entry' && !r.edit ? get(r.id) : undefined
-  const sameBook = !!x && (x.id === props.campaign.id || (x.type === 'session' && x.fields.campaign === props.campaign.id))
-  if (turning.value && !sameBook) endTurn()
+/** The pages turning over now, oldest first (the book stays as it is across its pages, App.vue, so they go on as the
+ * address changes): from which page to which, which way, in how many strips, and when its animation started and how
+ * long it lasts (once its pages are drawn). */
+interface Turn { id: number; from: number; to: number; dir: 'fwd' | 'back'; strips: number; start: number | null; dur: number }
+const turns = ref<Turn[]>([])
+let turnIds = 0, lastTurn = 0
+const timers = new Map<number, number[]>()
+/** A turn back while pages are still going forward (or the other way round) waits until they've landed. */
+let queued: number | null = null
+function endTurn(id: number) {
+  for (const t of timers.get(id) ?? []) clearTimeout(t)
+  timers.delete(id)
+  turns.value = turns.value.filter(t => t.id !== id)
+  if (!turns.value.length && queued !== null) { const q = queued; queued = null; turnTo(q) }
+}
+onBeforeUnmount(() => { for (const ts of timers.values()) ts.forEach(clearTimeout); cancelAnimationFrame(raf) })
+/** The oldest page still in the air: the side it lands on still shows the page there until it's covered. */
+const oldest = computed(() => turns.value[0] ?? null)
+// While pages turn, the side they uncover has its new shape from the start (it lies there, under them); the side they
+// land on, and the spine, move into theirs as each comes down, from halfway over to landed, smoothly (a clock ticks
+// every frame meanwhile).
+const clock = ref(0)
+let raf = 0
+function tick() { clock.value = performance.now(); raf = turns.value.length ? requestAnimationFrame(tick) : 0 }
+/** How far a turning page has come down: 0 until it's halfway over, 1 once it has landed (eased). */
+function landed(t: Turn, now: number) {
+  if (t.start === null) return 0
+  const x = Math.min(1, Math.max(0, ((now - t.start) / t.dur - 0.5) * 2))
+  return x * x * (3 - 2 * x)
+}
+/** Where the book's shape is, in pages (between two while a page comes down): each side's, and the spine's. */
+const shapedAt = computed(() => {
+  const ts = turns.value, now = clock.value
+  if (!ts.length) return { l: page.value, r: page.value, spine: page.value }
+  const at = ts[0].from + ts.reduce((sum, t) => sum + (t.to - t.from) * landed(t, now), 0)
+  return ts[0].dir === 'fwd' ? { l: at, r: page.value, spine: at } : { l: page.value, r: at, spine: at }
 })
-const onTurnStart = (e: AnimationEvent) => { if (isTurn(e)) turnStarted(parseFloat(getComputedStyle(e.target as Element).animationDuration) * 1000) }
+/** `f` at a place between two pages: between its values at the pages either side. */
+function between(p: number, f: (page: number) => number) {
+  const a = Math.floor(p), b = Math.ceil(p)
+  return a === b ? f(a) : f(a) + (f(b) - f(a)) * (p - a)
+}
+const isTurn = (e: AnimationEvent) => e.animationName === 'leaf-fwd' || e.animationName === 'leaf-back'
+/** A turn's animation has started (once its pages are drawn): it's halfway over half its time later. */
+function onTurnStart(t: Turn, e: AnimationEvent) {
+  if (!isTurn(e) || e.target !== (e.currentTarget as Element).firstElementChild) return
+  t.dur = parseFloat(getComputedStyle(e.target as Element).animationDuration) * 1000
+  t.start = performance.now() - e.elapsedTime * 1000
+  if (!raf) raf = requestAnimationFrame(tick)
+}
+function onTurnEnd(t: Turn, e: AnimationEvent) { if (isTurn(e) && e.target === (e.currentTarget as Element).firstElementChild) endTurn(t.id) }
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 function turnTo(i: number) {
   const l = leaves.value
   if (i < 0 || i >= l.length || i === page.value) return
-  if (!reduced() && !narrow.value) startTurn(props.campaign.id, page.value, i > page.value ? 'fwd' : 'back')
+  if (!reduced() && !narrow.value) {
+    const dir = i > page.value ? 'fwd' : 'back', now = performance.now()
+    // flipping through: not faster than one every TURN_GAP ms, nor more than MAX_TURNS in the air; turning the other
+    // way waits until the pages in the air have landed
+    if (turns.value.length && turns.value[0].dir !== dir) { queued = i; return }
+    if (turns.value.length >= MAX_TURNS || now - lastTurn < TURN_GAP) return
+    lastTurn = now
+    const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200 }
+    turns.value.push(t)
+    // (it ends when it has landed; this only in case its animation never ends)
+    timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
+  }
   page.value = i
   writeNow.value = null
   const x = l[i]
@@ -151,13 +201,16 @@ const where = computed(() => (leaf.value.kind === 'cover' ? 'The party' : leaf.v
 /** Where the spine sits across the seam's binding points (BINDS of them, 0 at its left end): at its ends on the first
  * page and the last; between, from just past the first point to just short of the last, so the first page turned
  * either way already shows a sheet of its own. */
-const spineSlot = computed(() => {
-  const n = leaves.value.length - 1, p = shapedAt.value
+function slotAt(p: number) {
+  const n = leaves.value.length - 1
   if (n < 1) return BINDS / 2
   if (p <= 0) return 0
   if (p >= n) return BINDS
   return 1.4 + ((p - 1) * (BINDS - 2.8)) / Math.max(1, n - 2)
-})
+}
+const spineSlot = computed(() => between(shapedAt.value.spine, slotAt))
+/** How far the spine sits from the seam's middle, px: whole pixels at every page (style.css --spine-shift). */
+const spineShift = computed(() => between(shapedAt.value.spine, p => Math.round(bindX(slotAt(p)))))
 /** The same as a share of the seam's width: 0 its left end, 1 its right. */
 const spineAt = computed(() => ((bindX(spineSlot.value) / SEAM_HALF + 1) / 2).toFixed(4))
 
@@ -175,16 +228,21 @@ onMounted(() => {
 })
 onBeforeUnmount(() => sizeWatch?.disconnect())
 /** How much lower a page sits than one on a full stack (px): as much as its stack is thinner (style.css --d-l, --d-r). */
-const dropFor = (pages: number) => STACK - stackThickness(Math.max(1, pages))
-const pagesL = computed(() => shapedAt.value)
-const pagesR = computed(() => Math.max(0, leaves.value.length - 1 - shapedAt.value))
-const dropL = computed(() => `${dropFor(pagesL.value).toFixed(2)}px`)
-const dropR = computed(() => `${dropFor(pagesR.value).toFixed(2)}px`)
+// (whole pixels: a page moved by a part of a pixel blurs its text, style.css --spine-shift)
+const dropFor = (pages: number) => Math.round(STACK - stackThickness(Math.max(1, pages)))
+/** The pages under each side (between two while a page comes down on it). */
+const pagesL = computed(() => shapedAt.value.l)
+const pagesR = computed(() => Math.max(0, leaves.value.length - 1 - shapedAt.value.r))
+const n1 = () => leaves.value.length - 1
+const dL = computed(() => between(shapedAt.value.l, dropFor))
+const dR = computed(() => between(shapedAt.value.r, p => dropFor(Math.max(0, n1() - p))))
+const dropL = computed(() => `${dL.value.toFixed(2)}px`)
+const dropR = computed(() => `${dR.value.toFixed(2)}px`)
 const shapeIn = computed<ShapeInput>(() => {
   const { w, h } = spreadSize.value
   return {
-    w, h, shift: (Number(spineAt.value) * 2 - 1) * SEAM_HALF,
-    dL: dropFor(pagesL.value), dR: dropFor(pagesR.value),
+    w, h, shift: spineShift.value,
+    dL: dL.value, dR: dR.value,
     bL: stackThickness(Math.max(1, pagesL.value)) / STACK, bR: stackThickness(Math.max(1, pagesR.value)) / STACK,
     // how strongly each page curves: as much as the paper under it lets it, flat on the cover with none
     aL: stackThickness(pagesL.value) / STACK, aR: stackThickness(pagesR.value) / STACK,
@@ -209,7 +267,7 @@ const sheetsR = computed(() => sheetsOf('r', pagesR.value))
 provide(bookShapeKey, shape)
 /** The binding's variables: where the spine is, each page's drop, and the shape's outlines, corners and shadows. */
 const bindingVars = computed(() => {
-  const v: Record<string, string> = { '--spine-f': spineAt.value, '--d-l': dropL.value, '--d-r': dropR.value }
+  const v: Record<string, string> = { '--spine-f': spineAt.value, '--spine-shift': `${spineShift.value.toFixed(2)}px`, '--d-l': dropL.value, '--d-r': dropR.value }
   const sh = shape.value
   if (sh) {
     for (const [k, p] of [['l', sh.l], ['r', sh.r]] as const) {
@@ -247,11 +305,11 @@ function remembered() { return lastOpenByCampaign }
       <span class="muted small journal-where">{{ where }}</span>
       <div class="journal-nav">
         <button type="button" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
-        <button type="button" title="The page before (←)" :disabled="page <= 0" @click="turnTo(page - 1)">◀</button>
-        <button type="button" title="The page after (→)" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)">▶</button>
+        <button type="button" title="The page before (←)" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
+        <button type="button" title="The page after (→)" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
         <button type="button" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
       </div>
-      <a v-if="editable" class="button" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour">✎ Campaign</a>
+      <a v-if="editable" class="button" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour"><Ico n="edit" /> Campaign</a>
     </header>
 
     <div class="book" :class="{ single: narrow }">
@@ -269,21 +327,25 @@ function remembered() { return lastOpenByCampaign }
         </template>
         <template v-else>
           <!-- while a page turns, the side it lands on still shows the page there until it's covered -->
-          <JournalPage :campaign="campaign" :leaf="turning?.dir === 'fwd' && leaves[turning.from] ? leaves[turning.from] : leaf" side="left"
-                       :num="(turning?.dir === 'fwd' ? turning.from : page) * 2 + 1" />
-          <JournalPage :campaign="campaign" :leaf="turning?.dir === 'back' && leaves[turning.from] ? leaves[turning.from] : leaf" side="right"
-                       :num="(turning?.dir === 'back' ? turning.from : page) * 2 + 1" :write-now="leaf.kind === 'session' && leaf.s.id === writeNow" />
+          <JournalPage :campaign="campaign" :leaf="oldest?.dir === 'fwd' && leaves[oldest.from] ? leaves[oldest.from] : leaf" side="left"
+                       :num="(oldest?.dir === 'fwd' ? oldest.from : page) * 2 + 1" />
+          <JournalPage :campaign="campaign" :leaf="oldest?.dir === 'back' && leaves[oldest.from] ? leaves[oldest.from] : leaf" side="right"
+                       :num="(oldest?.dir === 'back' ? oldest.from : page) * 2 + 1" :write-now="leaf.kind === 'session' && leaf.s.id === writeNow" />
           <!-- the page turning over: the one that was open, curling around the spine (in hinged strips), and the
                shadow it casts on the page it uncovers, then on the one it lands on -->
-          <template v-if="turning && leaves[turning.from]">
-            <div class="leaf-cast under" :class="turning.dir" aria-hidden="true" />
-            <div class="leaf-cast land" :class="turning.dir" aria-hidden="true" />
-            <div class="leaf" :class="turning.dir" :style="{ '--n': STRIPS }"
-                 @animationstart="onTurnStart" @animationend="e => isTurn(e) && endTurn()">
-              <LeafStrip :campaign="campaign" :leaf="leaves[turning.from]" :num="turning.from * 2 + 1" :back-leaf="leaf" :back-num="page * 2 + 1"
-                         :dir="turning.dir" :i="0" :n="STRIPS" />
-            </div>
-          </template>
+          <!-- (several at once when flipping through: in one 3D space, so the one further over lies above) -->
+          <div v-if="turns.length" class="leaves">
+            <template v-for="t in turns" :key="t.id">
+              <template v-if="leaves[t.from] && leaves[t.to]">
+                <div class="leaf-cast under" :class="t.dir" aria-hidden="true" />
+                <div class="leaf-cast land" :class="t.dir" aria-hidden="true" />
+                <div class="leaf" :class="t.dir" :style="{ '--n': t.strips }" @animationstart="onTurnStart(t, $event)" @animationend="onTurnEnd(t, $event)">
+                  <LeafStrip :campaign="campaign" :leaf="leaves[t.from]" :num="t.from * 2 + 1" :back-leaf="leaves[t.to]" :back-num="t.to * 2 + 1"
+                             :dir="t.dir" :i="0" :n="t.strips" />
+                </div>
+              </template>
+            </template>
+          </div>
         </template>
       </div>
       </div>

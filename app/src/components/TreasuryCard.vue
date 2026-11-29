@@ -2,13 +2,15 @@
 // A character's treasury, below their inventory: what they keep elsewhere (at home, in a bank, on a ship) and coins
 // of its own. Nothing in it is carried, weighed or worn (gear.ts). Items drag in from the inventory or the Equipped
 // card and back out to the inventory (or straight onto an Equipped slot); the pop-up has "Take out" too.
+import { formatMoney } from '../rules'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
 import { computed, ref } from 'vue'
-import type { CharacterSheet, Entry } from '../model/types'
-import { formatMoney, get, optionLabel, playerMode } from '../store'
-import { dragged, draggedLine, endDrag, startDrag } from '../sheet'
+import type { CharacterSheet, Entry, InventoryLine } from '../model/types'
+import { get, optionLabel, playerMode } from '../store'
+import { dragged, draggedLine, endDrag, startDrag, draggedIndex } from '../drag'
 import { editSheet, sheetOrBlank } from '../sheetData'
 import { fromTreasury, toTreasury } from '../gear'
+import { noteUndo } from '../undoNote'
 import EntryPicker from './edit/EntryPicker.vue'
 import MoneyInput from './edit/MoneyInput.vue'
 import ItemModal from './ItemModal.vue'
@@ -18,9 +20,19 @@ const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
 const lines = computed(() => (s.value.treasury ?? []).map((l, i) => ({ l, i, e: get(l.item) })))
+/** The container a treasury line is in (kept there with it), by name. */
+const inOf = (l: InventoryLine) => { const c = l.inside ? s.value.treasury?.find(x => x.id === l.inside && x !== l) : undefined; return c ? c.label || get(c.item)?.name || c.name || 'a container' : '' }
 const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
+/** Store an item: the character's carried one moves (a crowbar they have), else a new one is put in. */
 function add(id: string) {
+  const carried = s.value.inventory.findIndex(l => l.item === id && l.qty > 0 && !l.equipped && !l.attuned)
+  if (carried >= 0) {
+    const name = get(id)?.name ?? 'It'
+    edit(x => toTreasury(x, carried))
+    noteUndo(`${name}: the carried one went to the treasury.`)
+    return
+  }
   edit(x => {
     const t = (x.treasury ??= []), same = t.find(l => l.item === id && !l.label && !l.note)
     if (same) same.qty += 1; else t.push({ item: id, qty: 1 })
@@ -40,7 +52,8 @@ function onDrop(ev: DragEvent) {
   over.value = false
   if (!droppable.value) return
   ev.preventDefault()
-  const i = dragged.i
+  const i = draggedIndex(props.pc)
+  if (i < 0) return
   edit(x => toTreasury(x, i))
   endDrag()
 }
@@ -59,14 +72,16 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
           <button v-if="e" class="link-btn cs-item" :title="l.note || undefined" @click="shown = i">{{ l.label || e.name }}<span v-if="l.label" class="muted small"> ({{ e.name }})</span></button>
           <span v-else>{{ l.name }}</span>
           <span v-if="e?.fields.kind" class="muted small cs-kind">{{ optionLabel('item.kind', e.fields.kind) }}</span>
+          <span v-if="inOf(l)" class="muted small cs-in">in {{ inOf(l) }}</span>
+          <span v-if="l.money" class="muted small cs-in">{{ formatMoney(l.money) }} in it</span>
         </td>
         <td class="cs-toggles"><button v-if="!ro" class="chip-toggle" title="Into the inventory (carried)" @click="takeOut(i)">Take out</button></td>
-        <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)">✕</button></td>
+        <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
     </table>
     <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped to store them; they're not carried or weighed.</p>
     <div v-if="!ro" class="cs-inv-add">
-      <EntryPicker add :types="['item']" :no-create="playerMode" free-text="as a line of its own" placeholder="Store an item…" @pick="add" @text="addText" />
+      <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Store an item (a carried one moves)…" @pick="add" @text="addText" />
     </div>
     <label class="cs-money"><span>Coins</span><MoneyInput :model-value="s.treasuryMoney" :disabled="ro" @update:model-value="v => edit(x => { if (v) x.treasuryMoney = v; else delete x.treasuryMoney })" /><span class="muted small">{{ formatMoney(s.treasuryMoney) }}</span></label>
 

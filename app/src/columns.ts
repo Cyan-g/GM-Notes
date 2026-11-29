@@ -1,16 +1,18 @@
 // Table columns and filters by key, shared by type lists and dashboards.
 // A key is a schema field ("level", "value") or a computed value starting with "@".
-import type { AbilityBonus, Entry, EntryType, RecipeLine, RelationKind, Statblock, WorldDate } from './model/types'
+import { dateTimeText } from './dates'
+import type { AbilityBonus, Entry, EntryType, RelationKind, WorldDate } from './model/types'
 import { craftingMinutes, craftingTime, recipeCost } from './crafting'
 import { SCHEMA, TYPES, byKey, type FieldDef } from './model/schema'
-import { dateKey, entries, fieldLabel, fieldOptions, formatDate, get, relatedIds, state } from './store'
+import { dateKey, entries, fieldLabel, fieldOptions, formatDate, get, relatedIds } from './store'
 import { classText, totalLevel } from './model/classes'
 import { listKeyOf } from './model/lists'
 import { membersOf, sessionNo, sessionsOf } from './sessions'
 import { abilityBonusText } from './abilityBonus'
 import { describeRequirements } from './requirements'
+import { presets } from './rules'
 import { lineInfo, statsOf } from './encounter'
-import { basicsOf } from './classRules'
+import { basicsOf, classTagName } from './classRules'
 import { ABILITY_SHORT } from './model/dnd'
 import { statusText } from './npc'
 import { partyLine } from './sheet'
@@ -52,7 +54,7 @@ const concRitual = (e: Entry) => [e.fields.concentration && 'C', e.fields.ritual
 const encCount = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (l.count || 1), 0) : 0)
 const encXp = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (lineInfo(l).xp ?? 0) * (l.count || 1), 0) : 0)
 const CASTER: Record<string, string> = { full: 'Full', half: 'Half', third: 'Third', pact: 'Pact magic', artificer: 'Half (Artificer)', none: '' }
-const clsOf = (e: Entry) => (e.type === 'class' && e.fields.class ? basicsOf(String(e.fields.class)) : undefined)
+const clsOf = (e: Entry) => (e.type === 'class' ? basicsOf(e.id) : undefined)
 
 const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   // an encounter: how many creatures, and the XP they're worth
@@ -75,7 +77,7 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@leader': { label: 'Led by', value: e => (e.type === 'organization' ? leadersOf(e) : []), sort: e => nameOf(e.type === 'organization' ? leadersOf(e)[0] : undefined), kind: 'ids' },
   '@worships': { label: 'Worships', value: e => current(e, 'worships', true), sort: e => nameOf(current(e, 'worships', true)[0]), kind: 'ids' },
   '@members': { label: 'Members', value: e => current(e, 'member', false).length, sort: e => -current(e, 'member', false).length, kind: 'text' },
-  '@classes': { label: 'Classes', value: e => classText(e, state.db?.meta, id => get(id)?.name), sort: e => classText(e, state.db?.meta).toLowerCase() || '~', kind: 'text' },
+  '@classes': { label: 'Classes', value: e => classText(e, id => get(id)?.name), sort: e => classText(e, id => get(id)?.name).toLowerCase() || '~', kind: 'text' },
   // a campaign at a glance: how many sessions, the last one's date in the world, its characters
   '@sessions': { label: 'Sessions', value: e => (e.type === 'campaign' ? sessionsOf(e.id).length : ''), sort: e => (e.type === 'campaign' ? -sessionsOf(e.id).length : 0), kind: 'text' },
   '@lastPlayed': { label: 'Last session', value: e => (e.type === 'campaign' ? formatDate(sessionsOf(e.id).at(-1)?.fields.date) : ''), sort: e => (e.type === 'campaign' ? -(sessionsOf(e.id).length) : 0), kind: 'text' },
@@ -113,14 +115,14 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@maxHp': { label: 'Max HP', value: e => (e.type === 'pc' ? partyLine(e).maxHp ?? '' : ''), sort: e => (e.type === 'pc' ? -(partyLine(e).maxHp ?? 0) : 0), kind: 'text' },
   '@passives': {
     label: 'Passive Perc. / Ins. / Inv.', kind: 'text',
-    value: e => { if (e.type !== 'pc') return ''; const p = partyLine(e); return `${p.perception} / ${p.insight} / ${p.investigation}` },
-    sort: e => (e.type === 'pc' ? -partyLine(e).perception : 0),
+    value: e => { if (e.type !== 'pc') return ''; const p = partyLine(e); return p.perception == null ? '' : `${p.perception} / ${p.insight} / ${p.investigation}` },
+    sort: e => (e.type === 'pc' ? -(partyLine(e).perception ?? 0) : 0),
   },
   '@spellDc': { label: 'Spell DC', value: e => (e.type === 'pc' ? partyLine(e).spellDc ?? '' : ''), sort: e => (e.type === 'pc' ? -(partyLine(e).spellDc ?? 0) : 0), kind: 'text' },
   '@languages': { label: 'Languages', value: e => (e.type === 'pc' ? partyLine(e).languages.join(', ') : ''), sort: e => (e.type === 'pc' ? partyLine(e).languages.length : 0), kind: 'text' },
   // an NPC's status with its date ("Dead since 86 AC"); the living show nothing
   '@status': { label: 'Status', value: e => statusText(e), sort: e => statusText(e).toLowerCase() || '~', kind: 'text' },
-  '@updated': { label: 'Last edited', value: e => new Date(e.updated).toLocaleString(), sort: e => -Date.parse(e.updated), kind: 'text' },
+  '@updated': { label: 'Last edited', value: e => dateTimeText(e.updated), sort: e => -Date.parse(e.updated), kind: 'text' },
 }
 
 export function column(key: string, type?: EntryType): Col {
@@ -175,8 +177,18 @@ export function facet(key: string, type?: EntryType): Facet {
   if (key === '@attackSave') return { key, label: 'Attack / save', values: rows => [...new Set(rows.map(attackOrSave).filter(Boolean))].sort(), match: (e, v) => attackOrSave(e) === v }
   // feats a character of a level can take: those needing that level or less (or none)
   if (key === '@takeable') return { key, label: 'Takeable at level', values: () => Array.from({ length: 20 }, (_, i) => String(i + 1)), match: (e, v) => !e.fields.level || Number(e.fields.level) <= Number(v) }
+  // the rules an entry is for (its rule presets; untagged: every preset), to tell 5e and Shadowdark apart
+  if (key === '@presets') {
+    const tags = (e: Entry) => ((e.fields as { presets?: string[] }).presets ?? [])
+    const name = (id: string) => presets.value.find(p => p.id === id)?.name ?? id
+    return {
+      key, label: 'Rules',
+      values: rows => [...new Set(rows.flatMap(e => tags(e).map(name)))].sort(),
+      match: (e, v) => !tags(e).length || tags(e).some(id => name(id) === v),
+    }
+  }
   // the DM's "not shared yet" view: what players know of, and what's still DM only
-  if (key === '@shared') return { key, label: 'Players see', values: () => ['Yes', 'No'], match: (e, v) => (e.visibility === 'known') === (v === 'Yes') }
+  if (key === '@shared') return { key, label: 'Players', values: () => ['Known to players', 'DM only'], match: (e, v) => (e.visibility === 'known') === (v === 'Known to players') }
   if (key === '@type') return { key, label: 'Type', values: rows => [...new Set(rows.map(e => TYPES[e.type].label))].sort(), match: (e, v) => TYPES[e.type].label === v }
   const field = (type && TYPES[type].fields.find(f => f.key === key)) || FIELD_BY_KEY.get(key)
   const label = field?.label ?? key
@@ -186,6 +198,8 @@ export function facet(key: string, type?: EntryType): Facet {
     if (field?.kind === 'bool') return [v ? 'Yes' : 'No']
     if (v == null || v === '') return []
     if (field?.kind === 'ref') return [nameOf(v as string)]
+    // a spell's classes by name ("Wizard (Shadowdark)"), not their ids
+    if (key === 'classes') return (Array.isArray(v) ? v : [v]).map(x => classTagName(String(x)))
     // Choices filter by their label (see model/lists.ts).
     if (listKeyOf(field)) return (Array.isArray(v) ? v : [v]).map(x => fieldLabel(field, x))
     if (Array.isArray(v)) return v.map(String)

@@ -2,7 +2,9 @@
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
 // a new world in a folder without one (5e, empty, or from a world's file; as the DM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
-import { computed, onMounted, ref, watch } from 'vue'
+import { errorText } from '../errors'
+import { dayText } from '../dates'
+import { onMounted, ref, watch } from 'vue'
 import { createWorld, open, save, state, type WorldStart } from '../store'
 import { stage, withProgress } from '../progress'
 import { FORMAT as EXPORT_FORMAT, applyImport, readImport } from '../transfer'
@@ -12,6 +14,7 @@ import { DesktopBackend, DevBackend } from '../storage/backend'
 import { startSharing, syncStatus } from '../sync'
 import { takeCopies } from '../copyToWorld'
 import { PENDING_JOIN, PENDING_NEW_WORLD } from '../worlds'
+import { takeWorldFile } from '../pendingFile'
 import WorldList from './WorldList.vue'
 
 const ready = defineModel<boolean>('ready', { default: false })
@@ -21,11 +24,10 @@ const startError = ref('')
 /** The chosen data folder has no world in it yet: offered to start a new one there (a player's own copy). */
 const emptyName = ref('')
 const worldName = ref('')
-/** The new world's starting content and mode: 5e starts as a player's copy, an empty world as the DM's, unless picked. */
+/** The new world's starting content, and whether this is the DM's world or a player's: nothing is picked for them (a
+ * DM who clicked Start without looking used to land in player mode). */
 const worldStart = ref<WorldStart | 'file'>('srd')
-const modePicked = ref<'dm' | 'player' | null>(null)
-const worldMode = computed(() => modePicked.value
-  ?? (worldStart.value === 'srd' ? 'player' : worldStart.value === 'file' ? (worldFile.value?.dmText === false ? 'player' : 'dm') : 'dm'))
+const worldMode = ref<'dm' | 'player' | null>(null)
 
 // ---- a new world from a world's file (⚙ → Export the world): only what's in the file ----
 const worldFile = ref<{ file: File; from: string; exported: string; entries: number; dmText?: boolean } | null>(null)
@@ -35,7 +37,9 @@ async function readWorldFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (file) await useWorldFile(file)
+}
+async function useWorldFile(file: File) {
   startError.value = ''
   try {
     const b = JSON.parse(await file.text())
@@ -46,7 +50,7 @@ async function readWorldFile(ev: Event) {
     if (!worldName.value.trim() && b.from) worldName.value = String(b.from)
   } catch (e) {
     worldFile.value = null
-    startError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : (e as Error).message
+    startError.value = e instanceof SyntaxError ? `${file.name} isn't a file this app can read.` : errorText(e)
   }
 }
 
@@ -60,7 +64,7 @@ async function start(dir?: string) {
     if (found) phase.value = 'ready'
     else { emptyName.value = desktop ? folderName(dir!) : 'data'; phase.value = 'new-world' }
   } catch (e) {
-    startError.value = (e as Error).message
+    startError.value = errorText(e)
     phase.value = 'need-folder'
   }
 }
@@ -77,7 +81,13 @@ onMounted(async () => {
     sessionStorage.removeItem(PENDING_NEW_WORLD); sessionStorage.removeItem(PENDING_JOIN)
   } catch { /* asked on the start screen */ }
   // a joined world takes the 5e start in player mode; a new one asks for its start on the start screen
-  if (pending && phase.value === 'new-world') { worldName.value = pending; if (joining) await startWorld() }
+  if (pending && phase.value === 'new-world') {
+    worldName.value = pending
+    // (a world from a file: the file picked in the world list, read here; its name and who you are are still asked)
+    const file = await takeWorldFile()
+    if (file) await useWorldFile(file)
+    if (joining) await startWorld()
+  }
   // A world that follows a shared one: up to date on start, then every few minutes; a DM's: hosting, if they asked.
   else if (phase.value === 'ready') { await startSharing(); await takeCopies() }
   if (joining && syncStatus.note) syncStatus.note = `Joined. ${syncStatus.note}`
@@ -85,24 +95,26 @@ onMounted(async () => {
 
 async function startWorld() {
   startError.value = ''
+  const mode = worldMode.value
+  if (!mode) { startError.value = 'Pick whether you run this world or play in it.'; return }
   try {
     if (worldStart.value === 'file') {
       const f = worldFile.value
       if (!f) { pickWorldFile(); return }
       // an empty world, then everything in the file, with its calendar and today's date
       await withProgress('Starting the world', async () => {
-        await createWorld(state.backend!, state.storage!, worldName.value, 'empty', worldMode.value)
+        await createWorld(state.backend!, state.storage!, worldName.value, 'empty', mode)
         const plan = await readImport(f.file)
         if (plan.world) plan.world.take = true
         await applyImport(plan)
         await stage('Starting the world', 'Saving')
         await save()
       })
-    } else await createWorld(state.backend!, state.storage!, worldName.value, worldStart.value, worldMode.value)
+    } else await createWorld(state.backend!, state.storage!, worldName.value, worldStart.value, mode)
     phase.value = 'ready'
     // A joined world gets its shared world right away.
     await startSharing()
-  } catch (e) { startError.value = (e as Error).message }
+  } catch (e) { startError.value = errorText(e) }
 }
 
 async function choose() {
@@ -117,7 +129,7 @@ async function choose() {
       <h1>GM Notes</h1>
       <template v-if="phase === 'starting'"><p class="muted">Opening…</p></template>
       <template v-else-if="phase === 'new-world'">
-        <p>“{{ emptyName }}” has no world in it yet. Start a new one here.</p>
+        <p>Set up <b>“{{ worldName.trim() || emptyName }}”</b>: what it starts with, and whether you run it or play in it.</p>
         <input v-model="worldName" class="start-name" placeholder="Name, e.g. your campaign or your character's name" aria-label="Name of the new world" @keydown.enter="startWorld" />
         <h4 class="start-sub">Start with</h4>
         <div class="start-choices" role="radiogroup" aria-label="Start with">
@@ -133,18 +145,27 @@ async function choose() {
           </label>
           <button type="button" class="start-choice" :class="{ on: worldStart === 'file' }" role="radio" :aria-checked="worldStart === 'file'" @click="pickWorldFile">
             <b>From a file…</b>
-            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${new Date(worldFile.exported).toLocaleDateString()}` : '' }}{{ worldFile.dmText === false ? ', without DM-only text' : '' }}. Click to pick another.</span>
+            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${dayText(worldFile.exported)}` : '' }}{{ worldFile.dmText === false ? ', without DM-only text' : '' }}. Click to pick another.</span>
             <span v-else class="muted small">A world's file, made with Settings → Export the world: its entries, lists, calendar and pictures, nothing else.</span>
           </button>
           <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readWorldFile" />
         </div>
-        <div class="start-mode" role="radiogroup" aria-label="Who are you">
-          <label><input type="radio" :checked="worldMode === 'dm'" @change="modePicked = 'dm'" /> I'm the DM</label>
-          <label><input type="radio" :checked="worldMode === 'player'" @change="modePicked = 'player'" /> I'm a player</label>
-          <span class="muted small">Settings → DM mode switches later.</span>
+        <h4 class="start-sub">You are</h4>
+        <div class="start-choices two" role="radiogroup" aria-label="You are">
+          <label class="start-choice" :class="{ on: worldMode === 'dm' }">
+            <input v-model="worldMode" type="radio" value="dm" />
+            <b>The DM</b>
+            <span class="muted small">You run the game: every entry, the secrets, encounters and the combat tracker.</span>
+          </label>
+          <label class="start-choice" :class="{ on: worldMode === 'player' }">
+            <input v-model="worldMode" type="radio" value="player" />
+            <b>A player</b>
+            <span class="muted small">Your character, your notes, and what your DM shares with you.</span>
+          </label>
         </div>
-        <button class="primary" @click="startWorld">Start the new world</button>
-        <button v-if="desktop" @click="choose">Choose another folder…</button>
+        <p class="muted small"><Ico n="settings" /> → DM mode switches it later.</p>
+        <button class="primary" :disabled="!worldMode" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
+        <button v-if="desktop" class="link-btn small" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
       <template v-else>

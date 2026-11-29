@@ -3,7 +3,11 @@
 // device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
 // device…), which then gets a copy of the world.
+import { errorText } from '../errors'
+import { agoText } from '../dates'
+import { ask } from '../ask'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../devicesync/devices'
 import { state } from '../store'
 import AppIcon from './AppIcon.vue'
@@ -18,10 +22,11 @@ onMounted(async () => {
   await refreshDevices()
   name.value = s.value?.me.name ?? ''
   timer = window.setInterval(() => { now.value = Date.now() }, 1000)
-  window.addEventListener('keydown', onKey, true)
 })
-onUnmounted(() => { clearInterval(timer); window.removeEventListener('keydown', onKey, true) })
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); emit('close') } }
+onUnmounted(() => { clearInterval(timer) })
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => emit('close'))
 
 const left = computed(() => {
   const u = s.value?.pairing?.until
@@ -31,27 +36,26 @@ const left = computed(() => {
 })
 function ago(iso: string | null) {
   if (!iso) return 'not yet'
-  const m = Math.round((now.value - Date.parse(iso)) / 60000)
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString()
+  return agoText(iso, now.value)
 }
 const STATE = { connected: 'connected', connecting: 'looking…', away: 'not reachable' } as const
 async function run(job: () => Promise<unknown>) {
   error.value = ''
-  try { await job() } catch (e) { error.value = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') }
+  try { await job() } catch (e) { error.value = errorText(e) }
 }
 const rename = () => run(() => setDeviceName(name.value))
 const pair = () => run(startPairing)
-const forget = (id: string, n: string) => { if (confirm(`Forget ${n}?\n\nIt stops syncing with this world until it's paired again. Its own copy of the world stays as it is.`)) void run(() => forgetDevice(id)) }
+const forget = async (id: string, n: string) => { if (await ask({ title: `Forget ${n}?`, text: "It stops syncing with this world until it's paired again. Its own copy of the world stays as it is.", yes: 'Forget it', danger: true })) void run(() => forgetDevice(id)) }
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div class="modal devices-dialog" role="dialog" aria-label="My devices">
+    <div class="modal-back" @mousedown.self="requestClose">
+      <div ref="dlg" class="modal devices-dialog" role="dialog" aria-label="My devices">
         <header class="modal-head">
           <h2>My devices</h2>
           <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')">×</button>
+          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
         </header>
         <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins, and the other one is kept in the entry's History.</p>
 

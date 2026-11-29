@@ -60,9 +60,9 @@ function add() {
   <div class="prof-row" :class="{ bare: !label }">
     <span v-if="label" class="prof-label">{{ label }}</span>
     <div class="prof-chips">
-      <button v-for="t in shownToggles" :key="t.id" type="button" class="chip-toggle" :class="{ on: has(t.id), given: !has(t.id) && !!givenBy(t.id) }" :disabled="disabled || (!has(t.id) && !!givenBy(t.id))" :title="!has(t.id) && givenBy(t.id) ? `From ${givenBy(t.id)}` : undefined" @click="toggle(t.id)">{{ t.label }}</button>
+      <button v-for="t in shownToggles" :key="t.id" type="button" class="chip-toggle" :class="{ on: has(t.id), given: !has(t.id) && !!givenBy(t.id) }" :aria-pressed="!!(has(t.id))" :disabled="disabled || (!has(t.id) && !!givenBy(t.id))" :title="!has(t.id) && givenBy(t.id) ? `From ${givenBy(t.id)}` : undefined" @click="toggle(t.id)">{{ t.label }}</button>
       <span v-for="v in givenExtras" :key="'g-' + v" class="chip prof-chip given" :title="`From ${givenBy(v)}`">{{ labelOf(v) }}</span>
-      <span v-for="v in extras" :key="v" class="chip prof-chip">{{ labelOf(v) }}<button v-if="!disabled" type="button" class="link-btn" :title="`Remove ${labelOf(v)}`" @click="remove(v)">×</button></span>
+      <span v-for="v in extras" :key="v" class="chip prof-chip">{{ labelOf(v) }}<button v-if="!disabled" type="button" class="link-btn" :title="`Remove ${labelOf(v)}`" @click="remove(v)"><Ico n="close" /></button></span>
       <template v-if="!disabled && (create || offered.length)">
         <SuggestInput v-model="typed" class="prof-add" :options="offered.map(o => o.label)" :placeholder="placeholder ?? 'Add…'" @keydown.enter.prevent="add" @change="add" />
       </template>

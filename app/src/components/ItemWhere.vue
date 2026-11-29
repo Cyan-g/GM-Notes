@@ -7,9 +7,10 @@ let lastGiven = ''
 // Where an item is: the characters carrying it (how many, worn or attuned) and the shops selling it (at what price,
 // how many left). "Give to …" hands one to a character for free (loot handed out at the table): the one last given to,
 // else the current one, then the current campaign's party, then the rest.
+import { formatMoney } from '../rules'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
-import { byType, formatMoney, get, playerMode, state } from '../store'
+import { byType, get, playerMode, state } from '../store'
 import { currentPc } from '../sheet'
 import { currentCampaign, membersOf } from '../sessions'
 import Dropdown from './Dropdown.vue'
@@ -53,7 +54,7 @@ function give() {
     </template>
     <p v-if="!carriers.length && !shops.length" class="muted small">Nobody carries it and no shop sells it.</p>
     <div v-if="giver" class="iw-give">
-      <button type="button" class="chip-btn" :title="`Put one in ${giver.name}'s inventory, free (loot)`" @click="give">＋ Give to</button>
+      <button type="button" class="chip-btn" :title="`Put one in ${giver.name}'s inventory, free (loot)`" @click="give"><Ico n="plus" /> Give to</button>
       <Dropdown compact :value="giver.id" aria-label="The character to give it to" @change="to = ($event.target as HTMLSelectElement).value">
         <option v-for="p in pcs" :key="p.id" :value="p.id">{{ p.name }}{{ p.id === currentPc?.id ? ' (current)' : '' }}</option>
       </Dropdown>

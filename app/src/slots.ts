@@ -5,12 +5,12 @@
 import type { Entry, Spellbook } from './model/types'
 import { classesOf } from './model/classes'
 import { get } from './store'
-import { casterOf } from './classRules'
-import { rule } from './rules'
+import { casterOf, srdOf } from './classRules'
+import { rule, type RulesFor } from './rules'
 
 /** A half caster's levels toward the slot table: 2024 from level 1, halved and rounded up; 2014 (the Ruleset) from
  * level 2, rounded up alone and down in a multiclass. */
-const halfLevels = (n: number, single: boolean) => (rule('halfCasterStart') === '2014' ? (single ? (n >= 2 ? Math.ceil(n / 2) : 0) : Math.floor(n / 2)) : Math.ceil(n / 2))
+const halfLevels = (n: number, single: boolean, who?: RulesFor) => (rule('halfCasterStart', who) === '2014' ? (single ? (n >= 2 ? Math.ceil(n / 2) : 0) : Math.floor(n / 2)) : Math.ceil(n / 2))
 
 /** Slots by level (1st…9th) for a caster level of 1…20. */
 const TABLE: number[][] = [
@@ -43,7 +43,7 @@ export function ruleSlots(pc: Entry): RuleSlots | undefined {
     if (c === 'full') return { kind: 'full' as const, n }
     if (c === 'artificer') return { kind: 'artificer' as const, n }
     if (c === 'half') return { kind: 'half' as const, n }
-    if (c === 'third' || ((l.class === 'Fighter' || l.class === 'Rogue') && THIRD.test(sub))) return { kind: 'third' as const, n }
+    if (c === 'third' || (['Fighter', 'Rogue'].includes(srdOf(l.class) ?? '') && THIRD.test(sub))) return { kind: 'third' as const, n }
     if (c === 'pact') return { kind: 'warlock' as const, n }
     return { kind: 'none' as const, n }
   })
@@ -54,7 +54,7 @@ export function ruleSlots(pc: Entry): RuleSlots | undefined {
   const single = casters.length === 1
   const level = casters.reduce((sum, k) => sum + (
     k.kind === 'full' ? k.n
-      : k.kind === 'artificer' ? Math.ceil(k.n / 2) : k.kind === 'half' ? halfLevels(k.n, single)
+      : k.kind === 'artificer' ? Math.ceil(k.n / 2) : k.kind === 'half' ? halfLevels(k.n, single, pc)
         : (single ? (k.n >= 3 ? Math.ceil(k.n / 3) : 0) : Math.floor(k.n / 3))
   ), 0)
   const slots = Array.from({ length: 9 }, (_, i) => TABLE[Math.min(20, level)]?.[i] ?? 0)
@@ -66,9 +66,9 @@ export function ruleSlots(pc: Entry): RuleSlots | undefined {
 
 /** The slots one class gives at a class level on its own (for its progression table): slots of 1st…9th level, or pact
  * slots with their level. */
-export function classSlotsAt(caster: string, n: number): { slots: number[]; pact?: { count: number; level: number } } {
+export function classSlotsAt(caster: string, n: number, who?: RulesFor): { slots: number[]; pact?: { count: number; level: number } } {
   // as the sheet counts them (above): a half caster from level 1 (2024) or 2 (2014, the Ruleset), a third caster from 3
-  const lvl = caster === 'full' ? n : caster === 'artificer' ? Math.ceil(n / 2) : caster === 'half' ? halfLevels(n, true) : caster === 'third' ? (n >= 3 ? Math.ceil(n / 3) : 0) : 0
+  const lvl = caster === 'full' ? n : caster === 'artificer' ? Math.ceil(n / 2) : caster === 'half' ? halfLevels(n, true, who) : caster === 'third' ? (n >= 3 ? Math.ceil(n / 3) : 0) : 0
   const slots = Array.from({ length: 9 }, (_, i) => TABLE[Math.min(20, lvl)]?.[i] ?? 0)
   return caster === 'pact' ? { slots, pact: { count: n >= 17 ? 4 : n >= 11 ? 3 : n >= 2 ? 2 : 1, level: Math.min(5, Math.ceil(n / 2)) } } : { slots }
 }
@@ -140,4 +140,6 @@ export function restSlots(book: Spellbook | undefined, kind: 'short' | 'long') {
   if (kind === 'short') return
   for (const s of book.slots) s.used = 0
   delete book.arcanaUsed
+  // spells lost to a failed spellcasting check come back
+  delete book.lost
 }

@@ -1,9 +1,9 @@
 // A character's classes: each with its level, subclass and hit die. The total level is their sum; a character
-// without classes keeps a plain level. Class ids are the "class" list's options (Archive → Lists); the standard
-// ones are their own names, so the tables below find them even after a rename.
+// without classes keeps a plain level. A class line's class is a class entry's id (data v32; before it, an option of
+// the old "class" list, which the old upgrade steps here still read). CLASS_DIE is by the SRD's class names, which a
+// class entry's "Built-in rules" picks.
 import type { ClassLine, Database, Entry } from './types'
-import { labelIn, optionsIn, type ListOption } from './lists'
-import { TYPES } from './schema'
+import { optionsIn, type ListOption } from './lists'
 import { CLASS_SVG } from '../icons/classes'
 
 /** The hit die each standard class brings. Another class picks its own (d8 until it does). */
@@ -12,7 +12,7 @@ export const CLASS_DIE: Record<string, string> = {
   Artificer: 'd8', Bard: 'd8', Cleric: 'd8', Druid: 'd8', Monk: 'd8', Rogue: 'd8', Warlock: 'd8',
   Sorcerer: 'd6', Wizard: 'd6',
 }
-export const DICE = ['d12', 'd10', 'd8', 'd6']
+export const DICE = ['d12', 'd10', 'd8', 'd6', 'd4']
 
 /** A character's class lines (only well-formed ones). */
 export function classesOf(pc: Entry): ClassLine[] {
@@ -37,24 +37,23 @@ export function withoutClass(name: string | undefined, cls: string): string | un
   return rest && rest !== name.slice(cls.length) ? rest : name
 }
 
-/** "Warlock 3 (The Dusk Prince) / Fighter 1"; without classes, "". */
-export function classText(pc: Entry, meta: Database['meta'] | undefined, subclassName?: (id: string) => string | undefined): string {
+/** "Warlock 3 (The Dusk Prince) / Fighter 1"; without classes, "". `nameOf`: an entry's name by its id. */
+export function classText(pc: Entry, nameOf: (id: string) => string | undefined): string {
   return classesOf(pc).map(l => {
-    const cls = labelIn(meta, 'class', l.class)
+    const cls = nameOf(l.class) ?? l.class
     // "Warlock - The Dusk Prince" shows as "The Dusk Prince" after "Warlock 3".
-    const sub = l.subclass ? withoutClass(subclassName?.(l.subclass), cls) : undefined
+    const sub = l.subclass ? withoutClass(nameOf(l.subclass), cls) : undefined
     return `${cls} ${l.level}${sub ? ` (${sub})` : ''}`
   }).join(' / ')
 }
 
-/** A character's class icon (game-icons.net SVG), by their main class; none for other entries or other classes. */
-export function classIcon(e: Entry): { body: string; label: string } | undefined {
+/** A character's class icon (game-icons.net SVG), by their main class's built-in rules; none for other entries or classes. */
+export function classIcon(e: Entry, classOf: (id: string) => Entry | undefined): { body: string; label: string } | undefined {
   if (e.type !== 'pc') return undefined
-  const m = mainClass(e)
-  const svg = m && CLASS_SVG[m.class]
-  return svg ? { body: svg.body, label: m!.class } : undefined
+  const m = mainClass(e), c = m && classOf(m.class)
+  const svg = c && typeof c.fields.srd === 'string' ? CLASS_SVG[c.fields.srd] : undefined
+  return svg ? { body: svg.body, label: c!.name } : undefined
 }
-
 
 /**
  * Class lines from the old free text ("Warlock/Fighter", "Druid and Cleric"): each name as the class list's option

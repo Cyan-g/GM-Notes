@@ -40,10 +40,10 @@ const add = () => emit('update:modelValue', [...ranks.value, { title: '', renown
         <td class="ranks-actions">
           <button type="button" class="link-btn" title="Higher" :disabled="i === 0" @click="move(i, -1)">↑</button>
           <button type="button" class="link-btn" title="Lower" :disabled="i === ranks.length - 1" @click="move(i, 1)">↓</button>
-          <button type="button" class="x" title="Remove" @click="remove(i)">×</button>
+          <button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button>
         </td>
       </tr>
-      <tr><td colspan="5"><button type="button" class="chip-btn" @click="add">＋ Add a rank</button> <span class="muted small">Highest first. Members whose role is a rank's title show up next to it.</span></td></tr>
+      <tr><td colspan="5"><button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Add a rank</button> <span class="muted small">Highest first. Members whose role is a rank's title show up next to it.</span></td></tr>
     </tbody>
   </table>
 </template>

@@ -2,8 +2,12 @@
 // Share with players: host a live session on the local network and/or publish to a shared folder (Google Drive),
 // after showing what would change. "Send now" writes to both and tells the players connected live. The DM can also
 // host whenever the world opens and have changes sent to the session as they're made (sync.ts).
+import { errorText } from '../errors'
+import { dateTimeText, timeText } from '../dates'
+import { ask } from '../ask'
 import TypeIcon from './TypeIcon.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialog } from '../composables/useDialog'
 import { route } from '../router'
 import { SCHEMA } from '../model/schema'
 import { desktop } from '../storage/desktop'
@@ -25,14 +29,11 @@ async function prepare() {
   if (!folder.value && !hosting.value) return
   busy.value = 'Looking at what would be shared…'
   await stage('Share with players', 'Looking at what would be shared')
-  try { plan.value = await planPublish(folder.value ? 'publish' : 'live') } catch (e) { error.value = (e as Error).message } finally { busy.value = ''; finish() }
+  try { plan.value = await planPublish(folder.value ? 'publish' : 'live') } catch (e) { error.value = errorText(e) } finally { busy.value = ''; finish() }
 }
 watch(open, v => { if (v) { done.value = ''; prepare() } }, { immediate: true })
 // it closes when the page changes, and on Escape wherever the focus is
 watch(() => route.current, () => { open.value = false })
-const onKey = (ev: KeyboardEvent) => { if (open.value && ev.key === 'Escape') open.value = false }
-window.addEventListener('keydown', onKey)
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 async function choose() { if (await desktop!.publish.pick()) await prepare() }
 
 async function startHosting() {
@@ -42,7 +43,7 @@ async function startHosting() {
 }
 async function stopHosting() { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() }
 async function newCode() {
-  if (!confirm('Make a new code? Everyone connected is dropped and needs the new code to connect again.')) return
+  if (!(await ask({ title: 'Make a new code?', text: 'Everyone connected is dropped and needs the new code to connect again.', yes: 'Make a new code', danger: true }))) return
   await desktop!.live.newCode()
   live.host = await desktop!.live.hostStatus()
 }
@@ -52,7 +53,7 @@ const byType = computed(() => {
   for (const e of plan.value?.pub.entries ?? []) m.set(e.type, (m.get(e.type) ?? 0) + 1)
   return SCHEMA.filter(s => m.has(s.type)).map(s => ({ s, n: m.get(s.type)! }))
 })
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : 'never')
+const when = (iso?: string | null) => (iso ? dateTimeText(iso) : 'never')
 const nothingNew = computed(() => !!plan.value?.previous && !hasChanges(plan.value))
 const sharing = computed(() => db().meta.sharing ?? {})
 /** A session that hasn't had anything sent yet still needs a first send, even when the folder is up to date. */
@@ -67,21 +68,24 @@ async function go() {
     const title = hosting.value ? 'Sending to the players' : 'Publishing'
     await stage(title, 'Writing the world')
     await publish(plan.value, (n, total) => { busy.value = `Copying pictures and files… ${n} / ${total}`; if (n === 1) void stage(title, 'Pictures and files', total); void tick(n) }, targets.value).finally(finish)
-    const t = new Date().toLocaleTimeString()
+    const t = timeText(new Date())
     const players = host.value?.players.length ?? 0
     done.value = [
       hosting.value && `Sent at ${t} to ${players === 1 ? '1 player' : `${players} players`} connected (others get it when they connect).`,
       folder.value && `${hosting.value ? 'The shared folder too' : `Published at ${t}`}: players' apps pick it up once Google Drive has synced it.`,
     ].filter(Boolean).join(' ')
     await prepare()
-  } catch (e) { error.value = (e as Error).message } finally { busy.value = '' }
+  } catch (e) { error.value = errorText(e) } finally { busy.value = '' }
 }
+// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
+const dlg = ref<HTMLElement>()
+const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="open = false" @keydown.esc="open = false">
-    <div class="qs transfer publish">
-      <h3>Share with players</h3>
+  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
+    <div ref="dlg" class="qs transfer publish">
+      <header class="modal-head"><h2>Share with players</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <p class="muted small">Sends what players may know to their GM Notes: live to the players at your table (same network), and/or into a shared folder (e.g. a Google Drive folder shared with them as <i>Viewer</i>). Nothing ever comes back.</p>
 
       <section class="live-box" :class="{ on: hosting }">
@@ -112,7 +116,7 @@ async function go() {
       <p v-if="busy" class="muted">{{ busy }}</p>
       <template v-else-if="plan">
         <p class="muted small">Shared: every entry marked <b>Known to players</b>, without DM-only text, with the dropdown lists, the calendar, today's date, the ruleset and the travel paces. Campaigns go when known to players, so players can put their characters in them; those characters come back to you, read-only, while the players are connected live. Never: characters, sessions, encounters, or anything <b>DM only</b> (creatures go when known to players, e.g. companions).</p>
-        <p class="small">{{ plan.pub.entries.length }} entries · {{ plan.pub.relations.length }} connections · {{ plan.blobs.size }} pictures and files</p>
+        <p class="small">{{ plan.pub.entries.length }} entries · {{ plan.pub.relations.length }} connections · {{ plan.sources.size }} pictures and files</p>
         <p class="publish-types small"><span v-for="t in byType" :key="t.s.type"><TypeIcon :type="t.s.type" /> {{ t.n }} {{ t.n === 1 ? t.s.label : t.s.plural }}</span></p>
         <template v-if="plan.previous">
           <p v-if="nothingNew" class="muted">Nothing changed since the last {{ folder ? 'publish' : 'send' }}.</p>

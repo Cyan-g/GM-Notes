@@ -2,15 +2,17 @@
 // An encounter is something you prepare and then run, so it has one page that is both view and editor:
 // where and when, who fights on the party's side, the creatures (with how hard they are for the party), and notes
 // (tactics, terrain, treasure). No picture or relations.
+import { ask } from '../ask'
+import { presets } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, ref } from 'vue'
-import type { EncounterLine, Id } from '../model/types'
 import { TYPES } from '../model/schema'
 import { get } from '../store'
 import { changed, deleteEntry, isFavourite, toggleFavourite } from '../edit'
 import HistoryDialog from '../components/HistoryDialog.vue'
-import { go, hrefList } from '../router'
+import { go, hrefEntry, hrefList } from '../router'
+import { noteUndo } from '../undoNote'
 import { difficulty, lineInfo } from '../encounter'
 import { levelOf } from '../sheet'
 import { loadEncounter, partyOf } from '../tracker'
@@ -33,18 +35,22 @@ function useCampaignParty() {
 // ---- totals ----
 const lines = computed(() => (e.value?.fields.creatures) ?? [])
 const count = computed(() => lines.value.reduce((s, l) => s + l.count, 0))
-const xp = computed(() => lines.value.reduce((s, l) => s + (lineInfo(l).xp ?? 0) * l.count, 0))
-const unknownXp = computed(() => lines.value.some(l => lineInfo(l).xp == null))
+/** The preset it's fought under: tagged, else the world's default. */
+const encRules = computed(() => presets.value.find(p => p.id === e.value?.fields.presets?.[0]))
+const xp = computed(() => lines.value.reduce((s, l) => s + (lineInfo(l, encRules.value).xp ?? 0) * l.count, 0))
+const unknownXp = computed(() => lines.value.some(l => lineInfo(l, encRules.value).xp == null))
 /** How hard it is for the party: its own, else the campaign's (2024 XP budgets). */
 const partyPcs = computed(() => (party.value.length ? party.value.map(id => get(id)).filter((p): p is NonNullable<typeof p> => !!p) : campaignParty.value))
 const hard = computed(() => difficulty(xp.value, partyPcs.value.map(p => levelOf(p))))
 
 function setName(v: string) { if (v.trim()) { e.value!.name = v.trim(); changed(e.value!) } }
 function run() { loadEncounter(props.id); go('#/tracker') }
-function remove() {
-  if (!confirm(`Delete “${e.value!.name}”?\n\nThe backups in data/backups still have it if you change your mind.`)) return
-  deleteEntry(props.id)
+async function remove() {
+  if (!(await ask({ title: `Delete “${e.value!.name}”?`, text: "Undo brings it back right after; later, the Data page's Deleted entries do.", yes: 'Delete encounter', no: 'Keep it', danger: true }))) return
+  const name = e.value!.name, id = props.id
+  const undo = deleteEntry(id)
   go(hrefList('encounter'))
+  noteUndo(`Deleted “${name}”.`, () => { undo(); go(hrefEntry(id)) })
 }
 </script>
 
@@ -54,12 +60,13 @@ function remove() {
       <span class="icon"><TypeIcon type="encounter" /></span>
       <input class="name-input" :value="e.name" aria-label="Name" @change="setName(($event.target as HTMLInputElement).value)" />
       <span class="muted small">changes save automatically</span>
+      <!-- Delete small and apart: Run is what this page is for -->
+      <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites' : 'Add to favourites'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
       <button class="export-btn" title="Earlier versions of this encounter" @click="showHistory = true"><AppIcon ui="history" /> History</button>
       <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
-      <button class="danger" @click="remove">Delete</button>
-      <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run">▶ Run</button>
+      <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run"><Ico n="play" /> Run</button>
     </header>
 
     <div class="enc-grid">

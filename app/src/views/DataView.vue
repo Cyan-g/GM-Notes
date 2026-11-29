@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { errorText } from '../errors'
+import { dateTimeText } from '../dates'
+import { ask, tell } from '../ask'
 import AppIcon from '../components/AppIcon.vue'
 import { TYPES } from '../model/schema'
 import { hrefEntry } from '../router'
@@ -51,9 +54,9 @@ const here = computed(() => worlds.list.find(w => w.current))
 const moving = ref('')
 async function moveHere() {
   const w = here.value
-  if (!w || !confirm(`Move “${w.title}” into GM Notes' own folder?\n\nIt's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.`)) return
+  if (!w || !(await ask({ title: `Move “${w.title}” into GM Notes' own folder?`, text: "It's copied there with its pictures, files and backups, then the app uses the copy. The old folder is renamed “… (moved to GM Notes)” and kept, so you can delete it yourself once all is well.", yes: 'Move it' }))) return
   moving.value = 'Moving… (a big world takes a moment)'
-  try { await moveWorld(w) } catch (e) { moving.value = ''; alert((e as Error).message) }
+  try { await moveWorld(w) } catch (e) { moving.value = ''; void tell(`“${w.title}” couldn't be moved`, errorText(e)) }
 }
 /** Desktop: open another data folder (the app starts over with it). */
 async function changeDataFolder() {
@@ -78,20 +81,20 @@ async function run(choose: boolean) {
     const folder = await backupTo(new DesktopStorage('backup', folderName(destPath.value)), (done, total) => { progress.value = { done, total } })
     message.value = `Copied to “${folderName(destPath.value)}”, into the folder ${folder}.`
   } catch (e) {
-    error.value = (e as Error).message
+    error.value = errorText(e)
   } finally {
     progress.value = null
   }
 }
 
 async function restore(name: string) {
-  if (!confirm(`Go back to ${name}?\n\nEverything changed since then is replaced. The current state is kept as a backup first, so this can be undone.`)) return
+  if (!(await ask({ title: `Go back to ${name}?`, text: 'Everything changed since then is replaced. The current state is kept as a backup first, so this can be undone.', yes: 'Go back to it', danger: true }))) return
   error.value = ''
   try {
     await restoreBackup(name)
     message.value = `Restored ${name}.`
     backups.value = await listBackups()
-  } catch (e) { error.value = (e as Error).message }
+  } catch (e) { error.value = errorText(e) }
 }
 const pretty = (n: string) => {
   const m = n.match(/(\d{4})-(\d\d)-(\d\d)-(\d\d)-?(\d\d)-?(\d\d)?/)
@@ -101,7 +104,7 @@ const pretty = (n: string) => {
 /** Links open in the browser (desktop app) or a new tab. */
 const open = (url: string) => (desktop ? desktop.open(url) : window.open(url, '_blank'))
 /** One way to write a moment on this page: "22 Nov 2026, 14:03". */
-const when = (t: string | number | Date) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const when = (t: string | number | Date) => dateTimeText(t)
 </script>
 
 <template>
@@ -113,7 +116,7 @@ const when = (t: string | number | Date) => new Date(t).toLocaleString(undefined
         <h3>Your data</h3>
         <dl>
           <dt>Folder</dt>
-          <dd v-if="desktop">{{ dataPath }} <button class="link-btn" @click="desktop.showFolder('data')">Show in Explorer</button> <button class="link-btn" @click="changeDataFolder">Open another…</button>
+          <dd v-if="desktop"><code class="data-path" :title="dataPath ?? undefined">{{ dataPath }}</code><span class="data-path-actions"><button class="chip-btn" @click="desktop.showFolder('data')">Show in Explorer</button><button class="chip-btn" @click="changeDataFolder">Open another…</button></span>
             <template v-if="here && !here.inApp"><br /><button class="link-btn" title="Copy it into GM Notes' own folder, where new worlds go; the old folder is renamed, not deleted" @click="moveHere">Move into GM Notes' folder</button>
               <span class="muted small">{{ moving }}</span></template></dd>
           <dd v-else>{{ state.storage?.label }}</dd>
@@ -157,7 +160,7 @@ const when = (t: string | number | Date) => new Date(t).toLocaleString(undefined
     <section v-if="deleted.length" class="card">
       <h3>Deleted entries <span class="muted small">{{ deleted.length }}</span></h3>
       <p class="small muted">The last version of every deleted entry is kept. Bringing one back restores the entry; its relations have to be added again.</p>
-      <p v-if="broughtBack" class="ok small">✓ <a :href="hrefEntry(broughtBack.id)">{{ broughtBack.name }}</a> is back. Add its relations again on its page.</p>
+      <p v-if="broughtBack" class="ok small"><Ico n="done" /> <a :href="hrefEntry(broughtBack.id)">{{ broughtBack.name }}</a> is back. Add its relations again on its page.</p>
       <ul class="rel deleted-list">
         <li v-for="d in deleted" :key="d.entry.id + d.saved">
           <span>{{ d.entry.name }}</span><span class="role">{{ TYPES[d.entry.type]?.label ?? d.entry.type }}, deleted {{ when(d.saved) }}</span>

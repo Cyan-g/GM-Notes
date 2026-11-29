@@ -1,5 +1,6 @@
 // Printable cards (poker size, 63 x 88 mm, nine to a page): what a spell's or an item's card says. The layout, the
 // fitting of long texts and the PDF are in PrintCards.vue. DM-only text never goes on a card: cards go to the table.
+import { className } from './classRules'
 import type { Entry, Id } from './model/types'
 import { TYPES, byKey } from './model/schema'
 import { db, fieldLabel, get, optionLabel, state, touch } from './store'
@@ -108,7 +109,7 @@ function spellCard(e: Entry): Card {
       ['Duration', String(f.duration ?? '')],
     ] as [string, string][]).concat(check.endsWith('save') ? [['Save', check]] : check === 'Attack' ? [['Attack', 'Spell attack']] : []),
     paras: [...(material ? [`*\\* ${cap(material)}*`] : []), ...paras],
-    foot: [...(f.classes ?? [])].map(c => optionLabel('class', c)).sort().join(' · '),
+    foot: [...(f.classes ?? [])].map(c => className(c)).sort().join(' · '),
     credit,
   }
 }

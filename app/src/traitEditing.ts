@@ -63,6 +63,6 @@ export const hasSpells = (t: Trait) => !!(t.spells?.length || t.choice?.kind ===
 export function cleanTrait(t: Trait): Trait {
   const n = { ...t }
   if (!n.level || n.level <= 1) delete n.level
-  for (const k of ['uses', 'choice', 'scale', 'onSheet', 'spellLists', 'castWith', 'toggle', 'replaces'] as const) if (n[k] == null) delete n[k]
+  for (const k of ['uses', 'choice', 'scale', 'onSheet', 'spellLists', 'castWith', 'toggle', 'replaces', 'freeCast'] as const) if (n[k] == null) delete n[k]
   return n
 }

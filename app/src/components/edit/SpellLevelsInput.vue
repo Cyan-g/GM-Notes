@@ -7,7 +7,7 @@ import { newPartId } from '../../model/traits'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitSpell } from '../../model/types'
-import { HOW_SPECIES } from '../../species'
+import { HOW_SPECIES, howText } from '../../species'
 import { ABILITY_NAME } from '../../model/dnd'
 import { sharedOf, spellLevelOf, spellsByLevel } from '../../traitSpells'
 import EntryPicker from './EntryPicker.vue'
@@ -22,7 +22,13 @@ const shared = (k: 'how' | 'ability') => sharedOf(spells.value, k)
 const save = (l: TraitSpell[]) => { model.value = l.length ? l : undefined }
 /** A spell at a level: no level stored when it comes with the feature. */
 const at = (x: TraitSpell, level: number): TraitSpell => { const n = { ...x }; if (level > props.traitLevel) n.from = level; else delete n.from; return n }
-const setAll = (p: Partial<TraitSpell>) => save(spells.value.map(x => { const n = { ...x, ...p }; if (!n.ability) delete n.ability; return n }))
+const setAll = (p: Partial<TraitSpell>) => save(spells.value.map(x => {
+  const n = { ...x, ...p }
+  if (!n.ability) delete n.ability
+  // "also" (prepared, on the list) goes with a once-per-rest spell only
+  if (n.how !== 'short' && n.how !== 'long') { delete n.list; delete n.prepared }
+  return n
+}))
 const moveRow = (from: number, to: number) => save(spells.value.map(x => (spellLevelOf(x, props.traitLevel) === from ? at(x, Math.min(20, Math.max(1, to || 1))) : x)))
 const removeAt = (i: number) => save(spells.value.filter((_, k) => k !== i))
 /** How a new spell is gained: as the others are (always prepared while there are none, or they differ). */
@@ -56,7 +62,7 @@ const nextLevel = computed(() => newLevel.value ?? Math.min(20, (rows.value.at(-
         <tr v-for="[level, list] in rows" :key="level">
           <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, Number(val($event)))" /></td>
           <td class="slt-spells">
-            <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap" class="muted small"> ({{ HOW_SPECIES[x.how] }}{{ x.swap ? ', swappable' : '' }})</span>
+            <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap || x.list || x.prepared" class="muted small"> ({{ howText(x) }}{{ x.swap ? ', swappable' : '' }})</span>
               <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
             <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
           </td>

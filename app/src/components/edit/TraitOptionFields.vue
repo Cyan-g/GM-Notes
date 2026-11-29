@@ -65,6 +65,9 @@ function setSpell(i: number, patch: Partial<TraitSpell>) {
   if (!l[i].from || l[i].from! <= Math.max(1, props.traitLevel ?? 1)) delete l[i].from
   if (!l[i].ability) delete l[i].ability
   if (!l[i].swap) delete l[i].swap
+  // "also" goes with a once-per-rest spell only
+  if (!l[i].list || (l[i].how !== 'short' && l[i].how !== 'long')) delete l[i].list
+  if (!l[i].prepared || (l[i].how !== 'short' && l[i].how !== 'long')) delete l[i].prepared
   put({ spells: l })
 }
 const addSpell = (spell: string) => put({ spells: [...spells.value, { id: newPartId('s', spells.value.map(x => x.id)), spell, how: 'long' }] })
@@ -129,6 +132,12 @@ async function drop(part: 'effects' | 'grants' | 'spells', label: string) {
           <Dropdown :value="x.how" aria-label="How it's cast" @change="setSpell(i, { how: val($event) as TraitSpell['how'] })">
             <option v-for="(label, id) in HOW_SPECIES" :key="id" :value="id">{{ label }}</option>
           </Dropdown>
+          <!-- a once-per-rest spell can be more besides: always prepared (Magic Initiate), on the spell list (Dusk Prince) -->
+          <label v-if="x.how === 'short' || x.how === 'long'" class="small ab-with" title="Besides the free cast: always prepared (cast with slots too), or on the class's spell list (learnable)">also <Dropdown :value="x.list ? 'list' : x.prepared ? 'prepared' : ''" aria-label="Besides the free cast" @change="setSpell(i, { list: val($event) === 'list' || undefined, prepared: val($event) === 'prepared' || undefined })">
+            <option value="">nothing more</option>
+            <option value="prepared">always prepared</option>
+            <option value="list">on the spell list</option>
+          </Dropdown></label>
           <label class="small ab-with" title="The ability it's cast with (its attack and save DC are shown with it)">cast with <Dropdown :value="x.ability ?? ''" aria-label="Cast with" @change="setSpell(i, { ability: (val($event) || undefined) as TraitSpell['ability'] })">
             <option value="">—</option>
             <option v-for="(label, id) in ABILITY_NAME" :key="id" :value="id">{{ label }}</option>

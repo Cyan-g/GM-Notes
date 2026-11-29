@@ -9,9 +9,19 @@ import TraitSection from './TraitSection.vue'
 import { cleanUses, countKind, countKinds, usesPreview, type Uses } from '../../traitEditing'
 import { usesLabel } from '../../species'
 import { inputValue as val } from '../../dom'
+import type { Id } from '../../model/types'
+import { get } from '../../store'
 
-const props = defineProps<{ uses: Uses; /** The level the feature comes at (the preview starts there). */ traitLevel: number; /** What "level" counts ("Warlock level"). */ levelLabel: string }>()
-const emit = defineEmits<{ update: [Uses | undefined] }>()
+const props = defineProps<{ uses: Uses; /** The level the feature comes at (the preview starts there). */ traitLevel: number; /** What "level" counts ("Warlock level"). */ levelLabel: string
+  /** The feature's spells, and which of them a use casts without a slot (Faithful Steed's Find Steed). */ spells?: Id[]; freeCast?: Id[] }>()
+const emit = defineEmits<{ update: [Uses | undefined]; free: [Id[] | undefined] }>()
+/** The spells a use can cast for free: the feature's own, and any already set that it no longer lists. */
+const castable = computed(() => [...new Set([...(props.spells ?? []), ...(props.freeCast ?? [])])])
+function toggleFree(id: Id, on: boolean) {
+  const l = (props.freeCast ?? []).filter(x => x !== id)
+  if (on) l.push(id)
+  emit('free', l.length ? l : undefined)
+}
 const set = (p: Partial<Uses>) => emit('update', cleanUses({ ...props.uses, ...p }))
 const poolOpen = ref(false), stepsOpen = ref(false)
 const pool = computed(() => !!props.uses.times || poolOpen.value)
@@ -43,6 +53,11 @@ const preview = computed(() => (!props.uses.steps?.length || props.uses.times ||
     <div v-if="!pool || !steps" class="trait-row">
       <button v-if="!pool" type="button" class="chip-btn" title="A pool of points spent a few at a time (Lay on Hands: 5 × level)" @click="openPool">Pool ×…</button>
       <button v-if="!steps" type="button" class="chip-btn" title="A different number at some levels (Rage: 2, 3 at level 3, 4 at level 6…)" @click="stepsOpen = true">Changes by level…</button>
+    </div>
+    <!-- a use casts one of its spells without a slot (the Spellbook offers "Free" beside Cast while one is left) -->
+    <div v-if="castable.length" class="trait-row small">
+      <span title="A use casts the spell without a spell slot: the Spellbook shows Free beside Cast while a use is left">A use casts free:</span>
+      <label v-for="id in castable" :key="id" class="check-chip small"><input type="checkbox" :checked="!!freeCast?.includes(id)" @change="toggleFree(id, ($event.target as HTMLInputElement).checked)" /> {{ get(id)?.name ?? id }}</label>
     </div>
     <StepsInput v-if="steps" numeric label="Uses" :model-value="uses.steps" @update:model-value="v => set({ steps: v as [number, number][] | undefined })" />
     <p v-if="preview" class="fpreview">On the sheet: {{ preview }}</p>

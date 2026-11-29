@@ -81,7 +81,7 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
   <TraitOptionFields no-name :model-value="t" :trait-level="lv" :by-level="levelWord" @update:model-value="v => emit('update', v as Trait)">
     <template #sections>
       <TraitChoiceSection v-if="t.choice" :choice="t.choice" :trait-level="lv" :level-word="levelWord" :option-level-word="forClass ? levelWord : 'level'" :name="t.name" @update="c => patch({ choice: c })" />
-      <TraitUsesSection v-if="t.uses" :uses="t.uses" :trait-level="lv" :level-label="forClass ? levelWord : 'character level'" @update="u => patch({ uses: u })" />
+      <TraitUsesSection v-if="t.uses" :uses="t.uses" :trait-level="lv" :level-label="forClass ? levelWord : 'character level'" :spells="[...(t.spells ?? []), ...(t.choice?.options ?? []).flatMap(o => o.spells ?? [])].map(x => x.spell)" :free-cast="t.freeCast" @update="u => patch({ uses: u })" @free="l => patch({ freeCast: l })" />
 
       <!-- a value that grows with the level -->
       <TraitSection v-if="t.scale" title="Scaling value" :summary="scaleSummary(t.scale)" @remove="dropScale">

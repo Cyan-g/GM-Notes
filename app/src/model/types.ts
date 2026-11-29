@@ -410,6 +410,9 @@ export interface TraitSpell {
   ability?: Ability
   /** Once per rest (`short` / `long`) and also always prepared, cast with slots too (Magic Initiate's level 1 spell). */
   prepared?: boolean
+  /** Once per rest (`short` / `long`) and also on the spell list of the class it comes from, learnable and cast with slots
+   * as usual (the Dusk Prince's Silence). */
+  list?: boolean
   /** The player may swap it for another spell of these classes' lists (any) and this level (the spell's own). */
   swap?: { classes?: string[]; level?: string }
 }
@@ -443,7 +446,7 @@ export interface TraitChoice {
   /** What it's called when it comes with an option ("Cantrips"); the option's name goes before it. */
   label?: string
   /** For a spell choice: which spells (any class's list, if `classes` is empty), and how the picked ones are cast. */
-  spell?: { classes?: string[]; level?: string; ritual?: boolean; /** Only spells of these schools (Fey Touched: Divination or Enchantment). */ schools?: string[]; how: TraitSpell['how']; ability?: TraitSpell['ability']; prepared?: boolean
+  spell?: { classes?: string[]; level?: string; ritual?: boolean; /** Only spells of these schools (Fey Touched: Divination or Enchantment). */ schools?: string[]; how: TraitSpell['how']; ability?: TraitSpell['ability']; prepared?: boolean; list?: boolean
     /** Only spells that deal damage (have a damage roll): "a Warlock cantrip that deals damage". */ damaging?: boolean }
   count?: number
   /** A skill choice: a picked skill the character is already proficient in becomes Expertise (Keen Mind, Observant). */

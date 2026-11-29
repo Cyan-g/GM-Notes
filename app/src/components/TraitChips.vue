@@ -5,13 +5,13 @@ import { className } from '../classRules'
 import { computed } from 'vue'
 import type { Trait, TraitOption, TraitSpell } from '../model/types'
 import { describeEffects } from '../effects'
-import { grantLabel, spellLabel, usesLabel, GRANT_KINDS, HOW_SPECIES } from '../species'
+import { grantLabel, howText, spellLabel, usesLabel, GRANT_KINDS } from '../species'
 import { restText, type RulesFor } from '../rules'
 import EntryLink from './EntryLink.vue'
 
 const props = defineProps<{ t: Trait | TraitOption; noGrants?: boolean; noUses?: boolean; /** Its spells are shown elsewhere (a table by level). */ noSpells?: boolean; /** On a sheet: the level that counts, so a spell already reached doesn't say "from level N". */ reached?: number; /** On a sheet: whose rules word the rests ("1/rest" with one kind of rest). */ who?: RulesFor }>()
 /** How a spell is cast, in brackets; its level only while it's still ahead. */
-const how = (x: TraitSpell) => restText((x.from ?? 1) <= (props.reached ?? 0) ? `(${HOW_SPECIES[x.how]})` : spellLabel(x).replace(/^[^(]*\(/, '('), props.who)
+const how = (x: TraitSpell) => restText((x.from ?? 1) <= (props.reached ?? 0) ? `(${howText(x)})` : spellLabel(x).replace(/^[^(]*\(/, '('), props.who)
 const trait = computed(() => props.t as Trait)
 const kindLabel = (k: string) => GRANT_KINDS.find(g => g.id === k)?.label ?? k
 </script>

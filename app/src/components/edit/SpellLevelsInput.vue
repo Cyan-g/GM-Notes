@@ -7,7 +7,7 @@ import { newPartId } from '../../model/traits'
 import Dropdown from '../Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitSpell } from '../../model/types'
-import { HOW_SPECIES } from '../../species'
+import { HOW_SPECIES, howText } from '../../species'
 import { ABILITY_NAME } from '../../model/dnd'
 import { sharedOf, spellLevelOf, spellsByLevel } from '../../traitSpells'
 import EntryPicker from './EntryPicker.vue'
@@ -56,7 +56,7 @@ const nextLevel = computed(() => newLevel.value ?? Math.min(20, (rows.value.at(-
         <tr v-for="[level, list] in rows" :key="level">
           <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, Number(val($event)))" /></td>
           <td class="slt-spells">
-            <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap" class="muted small"> ({{ HOW_SPECIES[x.how] }}{{ x.swap ? ', swappable' : '' }})</span>
+            <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap || x.list || x.prepared" class="muted small"> ({{ howText(x) }}{{ x.swap ? ', swappable' : '' }})</span>
               <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
             <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
           </td>

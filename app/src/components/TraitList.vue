@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import type { Trait, TraitChoice } from '../model/types'
 import { renderInline } from '../markdown'
-import { choiceCandidates, choiceWords, subraceOption, HOW_SPECIES } from '../species'
+import { choiceCandidates, choiceWords, howText, subraceOption } from '../species'
 import { wantsSpellTable } from '../traitSpells'
 import TraitSpellTable from './TraitSpellTable.vue'
 import { ABILITY_NAME } from '../model/dnd'
@@ -33,7 +33,7 @@ const words = (c: TraitChoice) => choiceWords(c, (c.count ?? 1) === 1 && !c.step
 /** Text with paragraphs or lists (class features) is rendered as Markdown blocks. */
 const multi = (t?: string) => !!t && /\n/.test(t)
 /** How a spell choice's spells are cast: "at will, with Intelligence". */
-const spellHow = (c: TraitChoice) => `${HOW_SPECIES[c.spell!.how]}${c.spell!.ability ? `, with ${ABILITY_NAME[c.spell!.ability]}` : ''}`
+const spellHow = (c: TraitChoice) => `${howText(c.spell!)}${c.spell!.ability ? `, with ${ABILITY_NAME[c.spell!.ability]}` : ''}`
 /** The features by the level they come at, in order (one group without levels). */
 const groups = computed(() => {
   if (props.byLevel == null) return [{ level: 0, list: props.traits }]

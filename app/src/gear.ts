@@ -107,6 +107,8 @@ export function moveLine(s: CharacterSheet, i: number, before?: number): number 
 export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attuned', on: boolean): string {
   if (key === 'equipped' && on) return equipInto(s, i, undefined, false)
   if (key === 'equipped' && !on) { unequip(s, i); return '' }
+  // attuning something worn in a gear slot (gloves, a cloak, armor) wears it there too
+  if (key === 'attuned' && on && !s.inventory[i]?.equipped && fitsOf(s.inventory[i], s).length) return equipInto(s, i, undefined, true)
   // attuned: the one attuned leaves its container (equipInto does the same for equipping)
   const j = rawSetInUse(s, i, key, on)
   if (on) delete s.inventory[j]?.inside

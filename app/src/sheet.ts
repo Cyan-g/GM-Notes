@@ -9,6 +9,7 @@ import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from './model/schema'
 import { db, get, listOptions, state, touch } from './store'
 import { advOf, gearTotals, scoreWith, sum, type Part } from './effects'
 import { dexCap, isShield, isWearable, isWeaponOrArmor, itemFor, needsAttunement } from './items'
+import { slotsFor } from './gearSlots'
 import { overflowOf } from './gear'
 import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from './rules'
@@ -366,11 +367,12 @@ export function trackerStats(pc: Entry) {
 
 // ---------- inventory: what can be done with a line, and dragging lines around ----------
 
-/** Weapons, armor and spellcasting focuses (held) can be equipped, and anything else used for its effects, spells or
- * charges (a ring, boots, a horn) unless it needs attunement (it's attuned instead). */
+/** Weapons, armor, spellcasting focuses (held) and whatever is worn in a gear slot (gloves, a cloak) can be equipped,
+ * and anything else used for its effects, spells or charges (a ring, a horn) unless it needs attunement (it's attuned
+ * instead). */
 export const canEquip = (l: InventoryLine, who?: RulesFor) => {
   const e = get(l.item)
-  return !!e && isWearable(e) && (isWeaponOrArmor(e) || e.fields.kind === 'Spellcasting focus' || !needsAttunement(e, who))
+  return !!e && isWearable(e) && (isWeaponOrArmor(e) || e.fields.kind === 'Spellcasting focus' || slotsFor(itemFor(e, who)?.fields).length > 0 || !needsAttunement(e, who))
 }
 /** Attunement: only items marked "Requires attunement" (and anything already attuned, so it can be taken off); none
  * where the character's preset has no attunement. */

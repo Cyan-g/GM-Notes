@@ -21,9 +21,9 @@ import { endConcentration, startConcentration } from '../conditions'
 import { addRolledCharges, castFromItem, focusesCarried, grantedSpells, materialCosts, unuse, type FocusType, type GrantedSpell, type RegainRoll } from '../items'
 import { classSpellList, classSpellsFrom, speciesSpells, speciesTraits, spendUse, usesLeft, usesMax, useSpeciesSpell, type SpeciesSpell } from '../species'
 import { classesOf } from '../model/classes'
-import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, knownTiersAt, maxTierAt, spellSourceOf } from '../classRules'
+import { basicsOf, casterOf, castsByCheck, className, focusTypeOf, maxTierAt, spellSourceOf } from '../classRules'
 import { oneRest, restLengths, restText, usesTiers } from '../rules'
-import { gearTotals, sum } from '../effects'
+import { gearTotals } from '../effects'
 import { restSlots, setSlotCount, slotFor, slotRows, useSlot, type SlotRow } from '../slots'
 import type { Entry as PcEntry } from '../model/types'
 import EntryLink from '../components/EntryLink.vue'
@@ -402,11 +402,7 @@ function material(e: Entry): { tip: string; cls: string } | undefined {
 const checkLines = computed(() => lines.value.filter(l => castsByCheck(l.class)))
 /** Every casting class of the character casts by checks: the Spellbook shows checks, not slots or preparing. */
 const byChecks = computed(() => checkLines.value.length > 0 && checkLines.value.length === lines.value.length)
-/** Spells known per tier now, by the classes' tables (index 0 is tier 1). */
-const tierMax = computed(() => [0, 1, 2, 3, 4].map(i => checkLines.value.reduce((n, l) => n + (knownTiersAt(l.class, l.level)[i] ?? 0), 0)))
-const tierHave = (t: number) => book.value.known.filter(id => { const e = get(id); return e?.type === 'spell' && spellLevel(e) === t }).length
-/** More spells known of any tier (a talent's), and the spells cast with advantage (a talent's pick). */
-const extraKnown = computed(() => (owner.value ? sum(gearTotals(sheetOf(owner.value)).spellsKnown) : 0))
+/** The spells cast with advantage (a talent's pick). */
 const advSpells = computed(() => new Set(owner.value ? gearTotals(sheetOf(owner.value)).spellAdv.map(x => x.spell) : []))
 /** What each natural 1 rolls on: the classes' mishap or penance entries. */
 const mishaps = computed(() => [...new Set(checkLines.value.map(l => basicsOf(l.class).mishap).filter((x): x is Id => !!x))])
@@ -460,15 +456,6 @@ const bookOffer = computed(() => {
   if (!pc || !b) return undefined
   const l = classSpellList(pc, b.class, maxLevel.value, sheetOf(pc))
   return [...l.cantrips, ...l.spells].map(e => e.id)
-})
-/** Cantrips known now, and how many the classes (and features: Magician) give. */
-const cantripsKnown = computed(() => book.value.known.filter(id => get(id)?.fields.level === 'Cantrip').length)
-const cantripsMax = computed(() => {
-  const pc = owner.value
-  if (!pc) return undefined
-  const n = lines.value.reduce((t, l) => t + (basicsOf(l.class).cantrips?.[Math.min(20, l.level) - 1] ?? 0), 0)
-  const more = sum(gearTotals(sheetOf(pc)).cantrips)
-  return n + more || undefined
 })
 const isKnownCantrip = (id: Id) => book.value.known.includes(id)
 function learnCantrip(id: Id) {
@@ -534,32 +521,6 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       <!-- the side column: the numbers, the slots and the book (prepared spells take the wide column beside it) -->
       <div v-if="!noCasting || showBook" class="sbk-side">
       <template v-if="!noCasting">
-      <section class="card sbk-stats">
-        <h3>Spellcasting
-          <span v-if="fromSheet" class="muted small" title="From the character sheet">{{ fromSheet.ability.toUpperCase() }}</span>
-          <span v-else-if="caster" class="muted small" title="The character sheet has no casting ability yet: the numbers are typed here">no casting ability</span>
-          <span v-else class="muted small" title="No current character: make one current on their sheet to use their spellbook and numbers">world's book</span>
-        </h3>
-        <template v-if="fromSheet && byChecks">
-          <label title="A spellcasting check: d20 + this against 10 + the spell's tier"><span>Spellcasting check</span><b v-flash="fromSheet.attack">{{ fromSheet.attack >= 0 ? '+' : '' }}{{ fromSheet.attack }}</b></label>
-          <label><span>DC</span><b>10 + tier</b></label>
-          <label v-if="mishaps.length" class="sbk-focus"><span>Natural 1</span><span><template v-for="(id, i) in mishaps" :key="id"><template v-if="i"> · </template><EntryLink :id="id" /></template></span></label>
-        </template>
-        <template v-else-if="fromSheet">
-          <label><span>Spell attack</span><b v-flash="fromSheet.attack">{{ fromSheet.attack >= 0 ? '+' : '' }}{{ fromSheet.attack }}</b></label>
-          <label><span>Save DC</span><b v-flash="fromSheet.dc">{{ fromSheet.dc }}</b></label>
-        </template>
-        <template v-else>
-          <label><span>Spell attack</span><input type="number" :value="book.attackBonus" @change="setNum('attackBonus', ($event.target as HTMLInputElement).value)" /></label>
-          <label><span>Save DC</span><input type="number" :value="book.saveDC" @change="setNum('saveDC', ($event.target as HTMLInputElement).value)" /></label>
-        </template>
-        <label v-if="!byChecks"><span>Prepared</span><b v-flash.neutral="preparedCount" :class="{ over: full }">{{ preparedCount }}</b> / <input type="number" min="0" :value="book.preparedMax" :placeholder="preparedLimit != null ? String(preparedLimit) : ''" @change="setNum('preparedMax', ($event.target as HTMLInputElement).value)" /></label>
-        <label v-if="byChecks" class="sbk-focus" title="Spells known by tier, as the class's table has them at this level"><span>Known</span><span><template v-for="t in [1, 2, 3, 4, 5]" :key="t"><template v-if="tierMax[t - 1] || tierHave(t)"><b :class="{ over: tierHave(t) > tierMax[t - 1] && [1, 2, 3, 4, 5].reduce((n, x) => n + Math.max(0, tierHave(x) - tierMax[x - 1]), 0) > extraKnown }">Tier {{ t }}: {{ tierHave(t) }}/{{ tierMax[t - 1] }}</b>{{ ' ' }}</template></template><b v-if="extraKnown" title="Spells known of any tier the character knows, from talents">+ {{ extraKnown }} of any tier</b></span></label>
-        <label v-if="cantripsMax && !byChecks"><span>Cantrips</span><b :class="{ over: cantripsKnown > cantripsMax }">{{ cantripsKnown }}</b> / {{ cantripsMax }}</label>
-        <!-- the focus the classes can use instead of materials without a cost, and the ones carried -->
-        <label v-if="focusTypes.length" class="sbk-focus"><span>Focus</span><b class="tip" :class="{ muted: !focuses.length }" :data-tip="`${focusTypes.map(focusWords).join(' or ')} (or a component pouch): held instead of a spell's materials that have no cost`">{{ focuses.length ? focuses.map(x => x.name).join(', ') : `no ${focusTypes.map(focusWords).join(' or ')}` }}</b></label>
-      </section>
-
       <section v-if="!byChecks" class="card sbk-slots">
         <h3>Spell slots <button class="link-btn" @click="editSlots = !editSlots">{{ editSlots ? 'Done' : 'Edit' }}</button></h3>
         <div class="slot-cols">
@@ -584,6 +545,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
         </div>
         <p v-if="!shownSlots.length && !arcana.length" class="muted small">{{ classesKnown ? 'Their classes give no spell slots.' : 'No slots yet: click Edit to set them.' }}</p>
         <p v-else-if="classesKnown && !editSlots" class="muted small slot-src">From the class levels{{ rows.some(r => r.rule != null) ? ', with typed changes (marked with a pencil)' : '' }}.</p>
+        <p v-if="focusTypes.length" class="small sbk-focus-line"><span class="muted">Focus</span> <b class="tip" :class="{ muted: !focuses.length }" :data-tip="`${focusTypes.map(focusWords).join(' or ')} (or a component pouch): held instead of a spell's materials that have no cost`">{{ focuses.length ? focuses.map(x => x.name).join(', ') : `no ${focusTypes.map(focusWords).join(' or ')}` }}</b></p>
         <SlotHelpers v-if="owner && !editSlots" :pc="owner" />
       </section>
       </template>
@@ -592,6 +554,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
         <h3>Known spells <span class="muted small">{{ knownList.length }}</span>
           <input v-if="knownList.length > 1" v-model="knownQ" class="sbk-search" type="search" placeholder="Find…" aria-label="Find a known spell" />
         </h3>
+        <p v-if="byChecks && fromSheet" class="sbk-head-stats sbk-check-line"><span class="muted" title="Cast with">{{ fromSheet.ability.toUpperCase() }}</span><span title="A spellcasting check: d20 + this against 10 + the spell's tier">Check <b v-flash="fromSheet.attack">{{ signed(fromSheet.attack) }}</b></span><span>DC <b>10 + tier</b></span><span v-if="mishaps.length">Natural 1: <template v-for="(id, i) in mishaps" :key="id"><template v-if="i"> · </template><EntryLink :id="id" /></template></span></p>
+        <p v-if="byChecks && focusTypes.length" class="small sbk-focus-line"><span class="muted">Focus</span> <b class="tip" :class="{ muted: !focuses.length }" :data-tip="`${focusTypes.map(focusWords).join(' or ')} (or a component pouch): held instead of a spell's materials that have no cost`">{{ focuses.length ? focuses.map(x => x.name).join(', ') : `no ${focusTypes.map(focusWords).join(' or ')}` }}</b></p>
         <div v-if="knownList.length" class="sbk-scroll">
         <table class="grid sbk-t-short">
           <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th></th></tr></thead>
@@ -631,6 +595,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       <section v-if="!byChecks && (!noCasting || preparedList.length)" class="card sbk-list drop-zone" :class="{ over: over === 'prepared' }"
                @dragover="dragOver($event, 'prepared')" @dragleave.self="over = null" @drop.prevent="drop('prepared')">
         <h3>Prepared spells <span class="muted small" :class="{ over: full }" title="Cantrips and always-prepared spells don't count">{{ preparedCount }}<template v-if="preparedLimit != null"> / {{ preparedLimit }}</template><template v-if="alwaysCount"> + {{ alwaysCount }} always</template></span>
+          <span v-if="fromSheet && !noCasting" class="sbk-head-stats"><span class="muted" title="Cast with (from the character sheet)">{{ fromSheet.ability.toUpperCase() }}</span><span>Attack <b v-flash="fromSheet.attack">{{ signed(fromSheet.attack) }}</b></span><span>Save DC <b v-flash="fromSheet.dc">{{ fromSheet.dc }}</b></span></span>
+          <span v-else-if="!noCasting" class="sbk-head-stats" :title="caster ? 'The character sheet has no casting ability yet: the numbers are typed here' : 'No current character: the world’s book, with numbers typed here'"><label>Attack <input type="number" :value="book.attackBonus" aria-label="Spell attack" @change="setNum('attackBonus', ($event.target as HTMLInputElement).value)" /></label><label>Save DC <input type="number" :value="book.saveDC" aria-label="Save DC" @change="setNum('saveDC', ($event.target as HTMLInputElement).value)" /></label></span>
           <!-- the class list, to learn and prepare from (also in the More menu) -->
           <button v-if="listClasses.length && !ro" type="button" class="link-btn" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button></h3>
         <table v-if="preparedList.length" class="grid sbk-t-prep">

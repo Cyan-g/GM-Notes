@@ -174,7 +174,6 @@
 .sbk-m.covered { color: var(--muted); }
 .sbk-m.needed { color: var(--accent-text); border-color: var(--accent); }
 .sbk-m.cost { color: var(--ink); border-color: var(--ink-2); }
-.sbk-focus b { font-size: var(--fs-small); font-weight: 500; }
 /* LinkTextarea: the text drawn behind a see-through textarea, with its links and secret blocks marked (no padding or
    weight on the marks: the letters have to line up with the textarea's) */
 .lt-wrap { position: relative; display: block; min-width: 0; }

@@ -170,10 +170,15 @@ input.init { width: 4em; }
 .sbk-top > .card { margin: 0; }
 @media (max-width: 1000px) { .sbk-top { grid-template-columns: 1fr; } }
 @media (max-width: 800px) { .sbk-top { grid-template-columns: 1fr; } }
-.sbk-stats label { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
-.sbk-stats label span { flex: 1; color: var(--ink-2); }
-.sbk-stats input { width: 5em; text-align: center; }
-.sbk-stats .over { color: var(--accent-text); }
+/* the casting numbers in the Prepared (or a check caster's Known) spells header */
+.sbk-head-stats { margin-left: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; color: var(--ink-2); }
+.sbk-head-stats b { color: var(--ink); font-size: var(--fs-body, 1rem); }
+.sbk-head-stats label { display: flex; align-items: baseline; gap: .35rem; }
+.sbk-head-stats input { width: 4em; text-align: center; padding: .1rem .3rem; }
+.sbk-head-stats + .sbk-search { margin-left: 0; }
+.sbk-check-line { margin: 0 0 .6rem; }
+.sbk-focus-line { margin: .5rem 0 0; }
+.sbk-focus-line b { font-weight: 500; }
 .sbk-slots h3 { display: flex; justify-content: space-between; align-items: baseline; }
 .sbk-slots h3 .link-btn { font: var(--fs-small) var(--sans); font-variant: normal; letter-spacing: 0; }
 .slot-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: .5rem; }

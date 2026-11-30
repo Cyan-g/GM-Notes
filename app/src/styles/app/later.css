@@ -221,10 +221,14 @@
 /* ---- gear slots on the Equipped card (gear.ts), and the treasury under the inventory ---- */
 .inv-col { display: grid; gap: 1rem; align-content: start; }
 .gear-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .3rem 0 .5rem;
-  grid-template-areas: "clothes head ." "cloak body hands" "main feet off"; }
+  grid-template-areas: ". head ." "cloak body hands" "main feet off"; }
 .gslot-main { grid-area: main; } .gslot-off { grid-area: off; } .gslot-body { grid-area: body; } .gslot-head { grid-area: head; }
-.gslot-cloak { grid-area: cloak; } .gslot-hands { grid-area: hands; } .gslot-feet { grid-area: feet; } .gslot-clothes { grid-area: clothes; }
+.gslot-cloak { grid-area: cloak; } .gslot-hands { grid-area: hands; } .gslot-feet { grid-area: feet; }
 .gslot-body { min-height: 5rem; }
+/* the clothes under the armor: the Body box's second row */
+.gslot-under { margin-top: .3rem; padding-top: .3rem; border-top: 1px dashed var(--line); font-size: var(--fs-small); }
+.gslot-under .eq-off { margin-left: auto; }
+.gslot-under[draggable="true"] { cursor: grab; }
 .gslot { display: flex; flex-direction: column; gap: .15rem; min-height: 3.6rem; padding: .35rem .5rem; border: 1px dashed var(--line); border-radius: var(--r-md); background: var(--panel-2); transition: opacity .15s, border-color .15s, background .15s; }
 .gslot.filled { border-style: solid; }
 .gslot.covered .gslot-item { opacity: .45; filter: grayscale(1); }

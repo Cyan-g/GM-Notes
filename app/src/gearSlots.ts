@@ -20,7 +20,8 @@ const props = (f: SlotFields) => (Array.isArray(f.properties) ? f.properties.map
 /** The slots an item fits, best first (a weapon: the main hand, then the off hand); none for other gear. */
 export function slotsFor(f: SlotFields | undefined): GearSlot[] {
   if (!f) return []
-  if (f.kind === 'Weapon') return ['main', 'off']
+  // a weapon, and a spellcasting focus (an orb, a holy symbol): held in either hand
+  if (f.kind === 'Weapon' || f.kind === 'Spellcasting focus') return ['main', 'off']
   if (f.kind !== 'Armor') return []
   // a shield is held: in either hand, the off hand first
   if (f.armorType === 'Shield' || f.slot === 'Shield') return ['off', 'main']

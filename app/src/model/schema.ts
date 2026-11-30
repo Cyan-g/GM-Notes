@@ -50,7 +50,7 @@ const SPELL_LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'] as const
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
-export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Flask', 'Other']
+export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
 
 // What a character can be proficient with. An item says which of these it is (a weapon's category and base
 // weapon, an armor's type; a Tool item is the tool), and the sheet's proficiencies pick from the same lists.
@@ -74,7 +74,9 @@ export const MARTIAL_WEAPONS = ['Battleaxe', 'Flail', 'Glaive', 'Greataxe', 'Gre
 
 const W = { field: 'kind', is: ['Weapon'] }
 /** Kinds of item worn, wielded or carried for what they do (not consumables and ingredients). */
-const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Flask', 'Other'] }
+const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other'] }
+/** The kinds that can be a spellcasting focus: held or worn (armor: only a shield, ItemForm), and the focus kind itself. */
+export const FOCUS_KINDS = ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus']
 /** A container (a backpack, a Bag of Holding): only it has room of its own (itemBasics holdsOf). */
 const CONTAINER = { field: 'kind', is: ['Container'] }
 const A = { field: 'kind', is: ['Armor'] }
@@ -240,14 +242,15 @@ export const SCHEMA = [
   {
     type: 'item', label: 'Item', plural: 'Items', icon: '🗡️', fields: [
       // (Ring and Accessory work while worn, Instrument is a Bard's focus: items.ts and sheet.ts read them)
-      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Container', 'Other'] },
+      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Container', 'Spellcasting focus', 'Other'] },
       { key: 'spell', label: 'Spell', kind: 'ref', to: ['spell'], when: { field: 'kind', is: ['Scroll'] } },
       { key: 'subtype', label: 'Subtype', kind: 'text' },
       // the kind of tool or instrument it is (Elmar's Lyre: Lyre; Lyre itself: Lyre): what proficiency covers it
       { key: 'toolType', label: 'Type', kind: 'ref', to: ['item'], pick: { field: 'kind', is: ['Tool', 'Instrument'] }, when: { field: 'kind', is: ['Tool', 'Instrument'] } },
-      // A spellcasting focus it is, whatever its kind (a quarterstaff that's an arcane focus, a shield with an emblem).
-      // One or several (a quarterstaff: arcane and druidic); a single one from before is read the same (items.ts focusesOf).
-      { key: 'focus', label: 'Spellcasting focus', kind: 'list', options: ['Arcane focus', 'Druidic focus', 'Holy symbol'], fixed: ['Arcane focus', 'Druidic focus', 'Holy symbol'], when: { field: 'kind', is: ['Weapon', 'Armor', 'Tome', 'Ring', 'Accessory', 'Adventuring Gear', 'Other'] } },
+      // A spellcasting focus it is: the focus kind (an orb, a holy symbol, a wand), or something held or worn that's one
+      // too (a quarterstaff that's an arcane focus, a shield with an emblem, an amulet). One or several (a quarterstaff:
+      // arcane and druidic); a single one from before is read the same (items.ts focusesOf). In "what it gives" (ItemForm).
+      { key: 'focus', label: 'Spellcasting focus', kind: 'list', options: ['Arcane focus', 'Druidic focus', 'Holy symbol'], fixed: ['Arcane focus', 'Druidic focus', 'Holy symbol'], when: { field: 'kind', is: FOCUS_KINDS } },
       { key: 'rarity', label: 'Rarity', kind: 'select', options: ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary', 'Artifact'] },
       { key: 'magical', label: 'Magical', kind: 'bool' },
       { key: 'attunement', label: 'Requires attunement', kind: 'bool' },
@@ -529,4 +532,35 @@ export const TYPE_PURPOSE: Partial<Record<EntryType, string>> = {
   subclass: 'A path within a class, chosen at a level, with its own features.',
   feat: 'An ability a character can take: what it gives and what it needs.',
   note: 'Your own notes: plans, lists, anything.',
+}
+
+/**
+ * The fields an item holds that its kind doesn't use (a crafting Effect on a Spellcasting focus, damage on a ring; a
+ * focus on armor that isn't a shield), and the same in its presets' own values. Only for the app's own kinds: an item
+ * with no kind, or one of a world's own (the Lists page), keeps everything. Changing an item's kind removes them
+ * (FieldInput); data step 36 removed those from before.
+ */
+export function staleItemFields(fields: EntryFields): { key: string; label: string }[] {
+  const f = byKey(fields), kind = String(f.kind ?? '')
+  if (!ITEM_KINDS.includes(kind)) return []
+  const filled = (v: unknown) => v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)
+  const unused = (d: FieldDef) => (!!d.when && d.when.field === 'kind' && !d.when.is.includes(kind)) || (d.key === 'focus' && kind === 'Armor' && f.armorType !== 'Shield')
+  const out = TYPES.item.fields.filter(d => unused(d) && filled(f[d.key])).map(d => ({ key: d.key, label: d.label }))
+  const blocks = (f.presetStats ?? {}) as Record<string, Record<string, unknown>>
+  for (const b of Object.values(blocks)) for (const k of Object.keys(b ?? {})) {
+    const d = TYPES.item.fields.find(x => x.key === k)
+    if (d && unused(d) && !out.some(x => x.key === `presetStats.${k}`)) out.push({ key: `presetStats.${k}`, label: `${d.label} (a preset's own)` })
+  }
+  return out
+}
+/** Remove what staleItemFields finds: the labels of what went. */
+export function dropStaleItemFields(fields: EntryFields): string[] {
+  const gone = staleItemFields(fields), f = byKey(fields)
+  for (const g of gone) {
+    if (!g.key.startsWith('presetStats.')) { delete f[g.key]; continue }
+    const k = g.key.slice('presetStats.'.length), blocks = f.presetStats as Record<string, Record<string, unknown>>
+    for (const [id, b] of Object.entries(blocks)) { delete b[k]; if (!Object.keys(b).length) delete blocks[id] }
+    if (!Object.keys(blocks).length) delete f.presetStats
+  }
+  return gone.map(g => g.label)
 }

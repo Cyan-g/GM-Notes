@@ -6,7 +6,7 @@
 import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, unused, viewOf } from '../../composables/itemPresetView'
 import { presets } from '../../rules'
 import Dropdown from '../Dropdown.vue'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { Entry, Regain } from '../../model/types'
 import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
 import { changed, setField, toggleField } from '../../edit'
@@ -47,7 +47,11 @@ function baseHint(key: string): string {
   const shownV = d?.kind === 'money' ? formatMoney(v) : d?.kind === 'weight' ? `${v} lb` : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? 'yes' : String(v)
   return `as the item: ${shownV}`
 }
-const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
+/** A focus kind of its own (an orb, a holy symbol): its focus types are what it is, always shown. */
+const isFocus = computed(() => f.value.kind === 'Spellcasting focus')
+// armor is a focus only as a shield (an emblem on it)
+const focusFits = (d: FieldDef) => d.key !== 'focus' || f.value.kind !== 'Armor' || f.value.armorType === 'Shield'
+const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && focusFits(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
 const fieldOf = (k: string) => fields.value.find(d => d.key === k)
 
 /** What it gives, each with what it's for. */
@@ -55,6 +59,7 @@ const GIVES = [
   { id: 'effects', label: 'Effects', keys: ['effects'], hint: 'Always on while it works: +2 to saves, resistance, a speed' },
   { id: 'spells', label: 'Spells & charges', keys: ['charges', 'regain', 'recharge', 'spells'], hint: 'Spells cast from it, for charges or once per rest' },
   { id: 'features', label: 'Features', keys: ['speciesTraits'], hint: 'Named abilities with their own text, uses or choices (Sentience, Treantkin)' },
+  { id: 'focus', label: 'Spellcasting focus', keys: ['focus'], hint: 'Cast with it instead of materials without a cost: which casters can' },
 ]
 const GIVE_KEYS = GIVES.flatMap(x => x.keys)
 /** The fields each "needs"/"gives" part takes, and the basics that move to the right (attunement). */
@@ -70,20 +75,19 @@ const { shown: shownIds, addable, open, close } = useParts(() => GIVES.filter(x 
     changed(props.entry)
   },
 })
-const visible = computed(() => shownIds.value.map(give))
+const visible = computed(() => [...shownIds.value, ...(isFocus.value && !shownIds.value.includes('focus') ? ['focus'] : [])].map(give).sort((a, b) => GIVES.indexOf(a) - GIVES.indexOf(b)))
+const addableParts = computed(() => addable.value.filter(id => !(id === 'focus' && isFocus.value)))
 const isGear = computed(() => !!fieldOf('effects'))
 
 // ---- the basics and the kind's own stats ----
 // (presetStats: edited through the Rules dropdown in the header, composables/itemPresetView)
-const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats']
+const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats', 'focus']
 const basics = computed(() => fields.value.filter(d => !d.group && !GIVE_KEYS.includes(d.key) && !NEED_KEYS.includes(d.key) && !SPECIAL.includes(d.key)))
 const groups = computed(() => {
   const out = new Map<string, FieldDef[]>()
   for (const d of fields.value) if (d.group && !SPECIAL.includes(d.key)) out.set(d.group, [...(out.get(d.group) ?? []), d])
   return [...out]
 })
-const focusOpen = ref(false)
-const focusShown = computed(() => focusOpen.value || !!(f.value.focus as unknown[] | undefined)?.length)
 const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits']
 const short = (l: FieldDef[]) => l.filter(d => !WIDE.includes(d.kind) && d.kind !== 'bool')
 const wide = (l: FieldDef[]) => l.filter(d => WIDE.includes(d.kind))
@@ -167,9 +171,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
       </div>
       <!-- a basic that's a list of options: the spellcasting focus types it is -->
       <template v-for="d in wide(basics)" :key="d.key">
-        <!-- a spellcasting focus is rare: a button until it's one (or the button's pressed) -->
-        <button v-if="d.key === 'focus' && !focusShown" type="button" class="chip-btn if-focus-add" title="Make it an arcane focus, a druidic focus or a holy symbol" @click="focusOpen = true"><Ico n="plus" /> Spellcasting focus</button>
-        <label v-else class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
+        <label class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
       </template>
       <div v-if="bools(basics).length" class="if-bools">
         <label v-for="d in bools(basics)" :key="d.key" class="check-chip"><input type="checkbox" role="switch" :checked="!!(isOwnKey(d.key) ? t : f)[d.key]" @change="toggleBool(d.key)" />{{ d.label }}</label>
@@ -224,7 +226,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
             <option v-for="w in WHEN" :key="w.id" :value="w.id">{{ w.label }}</option>
           </Dropdown></label>
         <section v-for="x in visible" :key="x.id" class="if-part">
-          <h5>{{ x.label }} <span class="muted small">{{ x.hint }}</span> <button type="button" class="link-btn if-close" :title="has(x.id) ? `Remove the ${x.label.toLowerCase()}` : 'Hide this part'" @click="close(x.id)"><Ico n="close" /></button></h5>
+          <h5>{{ x.label }} <span class="muted small">{{ x.hint }}</span> <button v-if="!(x.id === 'focus' && isFocus)" type="button" class="link-btn if-close" :title="has(x.id) ? `Remove the ${x.label.toLowerCase()}` : 'Hide this part'" @click="close(x.id)"><Ico n="close" /></button></h5>
           <template v-if="x.id === 'spells'">
             <!-- one line: how many charges, how many come back and when -->
             <div class="if-charges small">
@@ -248,7 +250,7 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
             <div v-for="d in wide(partFields(x.id))" :key="d.key" class="if-wide"><FieldInput :def="d" :entry="entry" /></div>
           </template>
         </section>
-        <AddPartsBar class="if-add" :parts="addable" :label="id => give(id).label" :title="id => give(id).hint" @add="open" />
+        <AddPartsBar class="if-add" :parts="addableParts" :label="id => give(id).label" :title="id => give(id).hint" @add="open" />
       </div>
       <div class="ff-col ff-needs">
         <h4>What it needs</h4>

@@ -69,7 +69,7 @@ export const isWeaponOrArmor = (item: Entry) => ['Weapon', 'Armor'].includes(Str
  * Whether an item can be equipped or attuned at all: a weapon or armor, an item that needs attunement, or one with
  * effects, spells or charges (a ring, boots, a horn). Anything else (a flask, a pearl) counts while carried.
  */
-export const isWearable = (item: Entry) => isWeaponOrArmor(item) || !!item.fields.attunement
+export const isWearable = (item: Entry) => isWeaponOrArmor(item) || item.fields.kind === 'Spellcasting focus' || !!item.fields.attunement
   || !!(effectsOf(item).length || spellsOf(item).length || item.fields.charges)
 
 // ---- armor training by the armor itself (a Shadowdark thief: leather armor and mithral chainmail) ----

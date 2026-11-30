@@ -366,11 +366,11 @@ export function trackerStats(pc: Entry) {
 
 // ---------- inventory: what can be done with a line, and dragging lines around ----------
 
-/** Weapons and armor can be equipped, and anything else used for its effects, spells or charges (a ring, boots, a horn)
- * unless it needs attunement (it's attuned instead). */
+/** Weapons, armor and spellcasting focuses (held) can be equipped, and anything else used for its effects, spells or
+ * charges (a ring, boots, a horn) unless it needs attunement (it's attuned instead). */
 export const canEquip = (l: InventoryLine, who?: RulesFor) => {
   const e = get(l.item)
-  return !!e && isWearable(e) && (isWeaponOrArmor(e) || !needsAttunement(e, who))
+  return !!e && isWearable(e) && (isWeaponOrArmor(e) || e.fields.kind === 'Spellcasting focus' || !needsAttunement(e, who))
 }
 /** Attunement: only items marked "Requires attunement" (and anything already attuned, so it can be taken off); none
  * where the character's preset has no attunement. */

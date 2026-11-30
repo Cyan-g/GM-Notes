@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 34
+export const DATA_VERSION = 36
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -38,6 +38,8 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 32) { upgradeTo32(d); d.version = 32; changed = true }
   if ((d.version ?? 1) < 33) { upgradeTo33(d); d.version = 33; changed = true }
   if ((d.version ?? 1) < 34) { upgradeTo34(d); d.version = 34; changed = true }
+  if ((d.version ?? 1) < 35) { upgradeTo35(d); d.version = 35; changed = true }
+  if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
   return changed
 }
 
@@ -175,6 +177,55 @@ function upgradeTo34(d: Database) {
   for (const e of Object.values(d.entries)) {
     const f = e.fields as Record<string, unknown>
     if (e.type === 'item' && (Number(f.holds) > 0 || Number(f.holdsLb) > 0)) f.kind = 'Container'
+  }
+}
+
+/**
+ * 35: a spellcasting focus is an item kind of its own ("Spellcasting focus", held in a hand), and only what can be held
+ * or worn (a weapon, armor, a ring, an accessory, a tome) can be a focus besides it. An item of another kind with a
+ * focus (an orb or a wand as Other or Adventuring Gear) becomes a Spellcasting focus.
+ */
+function upgradeTo35(d: Database) {
+  const keep = ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus']
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    const focus = Array.isArray(f.focus) ? f.focus.length > 0 : typeof f.focus === 'string' && f.focus !== ''
+    if (e.type === 'item' && focus && !keep.includes(String(f.kind ?? ''))) f.kind = 'Spellcasting focus'
+  }
+}
+
+/**
+ * 36: values an item's kind doesn't use are removed (a crafting Effect left on an item that became a Spellcasting
+ * focus in 35, damage on a ring), also from its presets' own values, as changing the kind in the editor now does. Only
+ * for the app's own kinds: an item with no kind or a world's own kind keeps everything. The fields each kind uses, as at
+ * this data version.
+ */
+const GEAR_36 = ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
+const KINDS_36: Record<string, string[]> = {
+  spell: ['Scroll'], toolType: ['Tool', 'Instrument'], focus: ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus'],
+  holds: ['Container'], holdsLb: ['Container'],
+  ...Object.fromEntries(['weaponCategory', 'baseWeapon', 'damage', 'damageType', 'range', 'properties', 'mastery'].map(k => [k, ['Weapon']])),
+  traits: ['Ingredient'], category: ['Ingredient'],
+  ...Object.fromEntries(['armorType', 'baseArmor', 'armorClass', 'slot', 'stealthDis'].map(k => [k, ['Armor']])),
+  ...Object.fromEntries(['requirements', 'effects', 'charges', 'recharge', 'regain', 'worksWhile', 'spells', 'speciesTraits'].map(k => [k, GEAR_36])),
+  craftingType: ['Potion', 'Poison', 'Scroll', 'Other'], recipe: ['Potion', 'Poison', 'Scroll', 'Other'], effect: ['Potion', 'Poison', 'Other'],
+}
+const ITEM_KINDS_36 = [...new Set([...GEAR_36, 'Potion', 'Poison', 'Ingredient', 'Scroll'])]
+function upgradeTo36(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>, kind = String(f.kind ?? '')
+    if (!ITEM_KINDS_36.includes(kind)) continue
+    const unused = (k: string) => (!!KINDS_36[k] && !KINDS_36[k].includes(kind)) || (k === 'focus' && kind === 'Armor' && f.armorType !== 'Shield')
+    for (const k of Object.keys(f)) if (unused(k)) delete f[k]
+    const blocks = f.presetStats as Record<string, Record<string, unknown>> | undefined
+    if (!blocks || typeof blocks !== 'object') continue
+    for (const [id, b] of Object.entries(blocks)) {
+      if (!b || typeof b !== 'object') continue
+      for (const k of Object.keys(b)) if (unused(k)) delete b[k]
+      if (!Object.keys(b).length) delete blocks[id]
+    }
+    if (!Object.keys(blocks).length) delete f.presetStats
   }
 }
 

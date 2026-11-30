@@ -17,7 +17,9 @@ import { SKILLS } from '../../model/dnd'
 // Edits one schema field of an entry in place.
 import ChoiceListInput from './ChoiceListInput.vue'
 import { computed } from 'vue'
-import { byKey, SRD_CLASSES, type FieldDef } from '../../model/schema'
+import { byKey, dropStaleItemFields, SRD_CLASSES, type FieldDef } from '../../model/schema'
+import { noteUndo } from '../../undoNote'
+import { changed } from '../../edit'
 import { listKeyOf } from '../../model/lists'
 import { byType, fieldOptions, get } from '../../store'
 import ProfChips from '../ProfChips.vue'
@@ -56,7 +58,17 @@ const value = computed({
       const writtenOnly = !!f.prerequisite && f.level == null && !(f.requires as string[] | undefined)?.length && !f.requirements
       if (!writtenOnly && (f.level == null || f.level === was)) { if (now) f.level = now; else delete f.level }
     }
+    // an item's new kind: what it doesn't use goes (a crafting Effect, a weapon's damage), with an undo for a slip
+    const before = props.entry.type === 'item' && props.def.key === 'kind' ? JSON.parse(JSON.stringify(props.entry.fields)) : undefined
     setField(props.entry, props.def.key, v)
+    if (before) {
+      const gone = dropStaleItemFields(props.entry.fields)
+      if (gone.length) {
+        changed(props.entry)
+        const e = props.entry
+        noteUndo(`Removed what ${v ? `a ${String(v).toLowerCase()}` : 'it'} doesn't use: ${gone.join(', ')}`, () => { e.fields = before; changed(e) })
+      }
+    }
   },
 })
 /** The field's list (Archive → Lists): ids stored, labels shown. A value no longer in the list stays pickable. */

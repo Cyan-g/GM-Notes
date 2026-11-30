@@ -14,7 +14,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 34)
+assert.ok(d.version >= 34)
 assert.equal(d.entries.boh.fields.kind, 'Container')
 assert.equal(d.entries.pack.fields.kind, 'Container')
 assert.equal(d.entries.hole.fields.kind, 'Container')

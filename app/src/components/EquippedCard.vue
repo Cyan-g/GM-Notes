@@ -252,7 +252,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <span v-else class="muted small">empty</span>
         <span v-if="x && unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
-        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
+        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ ['Weapon', 'Spellcasting focus'].includes(String(x.e!.fields.kind)) ? 'held' : 'worn' }}</span>
         <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="equipToo(x.i)">Equip</button>
         <button v-if="x && !ro" class="link-btn eq-off" :title="`End the attunement to ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'attuned')">Unattune</button>
       </li>

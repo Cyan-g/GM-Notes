@@ -66,11 +66,25 @@ const value = computed({
       if (gone.length) {
         changed(props.entry)
         const e = props.entry
-        noteUndo(`Removed what ${v ? `a ${String(v).toLowerCase()}` : 'it'} doesn't use: ${gone.join(', ')}`, () => { e.fields = before; changed(e) })
+        // the undo puts back the kind and only what was removed: what's been typed since stays
+        const after = JSON.parse(JSON.stringify(e.fields)) as Record<string, unknown>
+        noteUndo(`Removed what ${v ? `a ${String(v).toLowerCase()}` : 'it'} doesn't use: ${gone.join(', ')}`, () => { restoreRemoved(e, before, after); changed(e) })
       }
     }
   },
 })
+/** Back to the kind before, with the fields its change removed (in `before`, gone from `after`), its presets' own too. */
+function restoreRemoved(e: Entry, before: Record<string, unknown>, after: Record<string, unknown>) {
+  const f = e.fields as Record<string, unknown>
+  if (before.kind == null) delete f.kind; else f.kind = before.kind
+  for (const k of Object.keys(before)) if (k !== 'presetStats' && !(k in after)) f[k] = before[k]
+  const was = (before.presetStats ?? {}) as Record<string, Record<string, unknown>>, now = (after.presetStats ?? {}) as Record<string, Record<string, unknown>>
+  for (const [id, b] of Object.entries(was)) for (const [k, v] of Object.entries(b)) {
+    if (now[id] && k in now[id]) continue
+    const all = ((f.presetStats ??= {}) as Record<string, Record<string, unknown>>)
+    ;(all[id] ??= {})[k] = v
+  }
+}
 /** The field's list (Archive → Lists): ids stored, labels shown. A value no longer in the list stays pickable. */
 const options = computed(() => fieldOptions(props.def))
 const selectOptions = computed(() => {

@@ -11,7 +11,8 @@ function mark() {
   const main = document.querySelector('main.main') ?? document.body
   // the first few in the page's order: the top-left one is among them (rows of cards further down can't be)
   let first: Element | undefined, best = [Infinity, Infinity]
-  for (const el of [...main.querySelectorAll(CARDS)].slice(0, 12)) {
+  // (not a card in a pop-up: the page's own)
+  for (const el of [...main.querySelectorAll(CARDS)].filter(x => !x.closest('.modal-back')).slice(0, 12)) {
     const r = el.getBoundingClientRect()
     if (!r.width) continue
     const at = [Math.round(r.top), r.left]

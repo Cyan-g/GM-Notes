@@ -11,7 +11,11 @@ export function itemFor<E extends Entry | undefined>(e: E, who?: RulesFor): E {
   if (!e || !e.fields.presetStats) return e
   const b = e.fields.presetStats[presetFor(who).id]
   if (!b || !Object.keys(b).length) return e
-  return { ...e, fields: { ...e.fields, ...b } } as E
+  const fields = { ...e.fields, ...b }
+  // the slots are one way or the other: a preset's own "slots each" or "per slot" replaces the item's either way
+  if (b.slots != null && b.perSlot == null) delete fields.perSlot
+  if (b.perSlot != null && b.slots == null) delete fields.slots
+  return { ...e, fields } as E
 }
 /** Whether an item needs attunement for a character: it says so, and the character's preset has attunement slots
  * (0: no attunement, such items work while worn). */

@@ -148,6 +148,8 @@ const containers = computed(() => s.value.inventory.map((l, i) => ({ l, i })).fi
 // ---- a weight inventory's containers: a row takes what's dropped on it; Open shows what's in it ----
 /** The container whose contents are open (ContainerModal). */
 const bagOpen = shallowRef<InventoryLine | null>(null)
+/** That container's line now: found again by its id after an undo puts the sheet back. */
+const bagLine = computed(() => { const b = bagOpen.value; return b ? s.value.inventory.find(x => x === b || (!!b.id && x.id === b.id)) : undefined })
 const round1 = (n: number) => Math.round(n * 10) / 10
 /** A container row's fill: "23 / 500 lb", or how many lines are in one without a pound limit. */
 function bagFill(l: InventoryLine) {
@@ -155,10 +157,11 @@ function bagFill(l: InventoryLine) {
   return { text: lb ? `${round1(load)} / ${lb} lb` : `${n} in it`, over: !!lb && load > lb }
 }
 const bagOver = shallowRef<InventoryLine | null>(null)
-/** What's dragged, when it can go in container `c`: from the list, off Equipped, or out of the treasury. */
+/** What's dragged, when it can go in container `c`: from the list, off Equipped, or out of the treasury (checked before
+ * it leaves the treasury, so a refused one stays there). */
 function canPutIn(c: InventoryLine) {
   const l = draggedLine(props.pc)
-  return !!l && l !== c && (dragged.from === 'treasury' || !holdRefusal(s.value, c, l))
+  return !!l && l !== c && !holdRefusal(s.value, c, l)
 }
 function overBag(ev: DragEvent, c: InventoryLine) { if (canPutIn(c)) { ev.preventDefault(); ev.stopPropagation(); bagOver.value = c } }
 function dropInBag(ev: DragEvent, c: InventoryLine) {
@@ -267,7 +270,7 @@ function onDrop(ev: DragEvent) {
     <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>
 
     <!-- a container's contents (weight inventory), under an item opened from it -->
-    <ContainerModal v-if="bagOpen && !slotMode && s.inventory.includes(bagOpen)" :pc="pc" :s="s" :line="bagOpen" :ro="ro" @close="bagOpen = null" @open="i => shown = i" />
+    <ContainerModal v-if="bagOpen && !slotMode && bagLine" :pc="pc" :s="s" :line="bagLine" :ro="ro" @close="bagOpen = null" @open="i => shown = i" />
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
       <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
            pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->

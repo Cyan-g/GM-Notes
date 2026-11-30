@@ -89,7 +89,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
         <section class="card">
           <h3>Known recipes <span class="muted small">{{ known.length }}</span></h3>
           <table v-if="known.length" class="grid wb-recipes">
-            <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num">Currently in inventory</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num" title="How many are in the inventory now">Owned</th><th></th></tr></thead>
             <tbody>
               <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) && proficient(e) }">
                 <td><EntryLink :id="e.id" icon /></td>

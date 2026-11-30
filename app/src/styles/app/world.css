@@ -277,6 +277,11 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
 .sbk-columns > .sbk-side { order: 2; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
+/* the side column (the numbers, the slots, the book) stays in view while the prepared spells scroll, under the menu bar
+   and a sticky header (--stick-h); taller than the window, it scrolls on its own */
+@media (min-width: 1001px) {
+  .sbk-columns > .sbk-side { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 2rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
 .sbk-list tr.dim td:not(.sbk-actions) { opacity: .72; }
 .sbk-list .over { color: var(--accent-text); font-weight: 600; }
 .spell-link { font-weight: 500; }

@@ -216,6 +216,12 @@ input.init { width: 4em; }
 .sbk-actions .chip-btn.locked { border-style: dashed; }
 .sbk-actions .chip-btn:disabled { opacity: .4; cursor: default; }
 .sbk-actions .link-btn { margin-left: .5rem; }
+/* what sits side by side in a row's actions (a source, a state, buttons): a gap between each (the template's line
+   breaks between them don't leave a space) */
+.sbk-actions > :not(:first-child) { margin-left: .4rem; }
+/* a row's remove button: a narrow column of its own, so the actions before it line up */
+table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; padding-right: .4rem; text-align: center; }
+:is(.sbk-x, .wb-x) .link-btn { margin-left: 0; }
 
 /* ---------- sheet-style editing (spells) ---------- */
 .sheet-form { margin-bottom: 1.5rem; }

@@ -78,7 +78,7 @@ export function proficientWith(s: CharacterSheet | undefined, e: Entry): boolean
     const base = e.fields.baseArmor as string | undefined
     if (p.armor.includes(e.id) || (base && p.armor.includes(base))) return true
     const t = e.fields.armorType
-    return !t || t === 'Clothing' ? undefined : p.armor.includes(t)
+    return !t ? undefined : p.armor.includes(t)
   }
   if (e.fields.kind === 'Tool' || e.fields.kind === 'Instrument') {
     if (p.tools.includes(e.id)) return true

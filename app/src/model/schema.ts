@@ -50,12 +50,13 @@ const SPELL_LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'] as const
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
-export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
+export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Clothing', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
 
 // What a character can be proficient with. An item says which of these it is (a weapon's category and base
 // weapon, an armor's type; a Tool item is the tool), and the sheet's proficiencies pick from the same lists.
 const WEAPON_CATEGORIES = ['Simple', 'Martial']
-const ARMOR_TYPES = ['Light', 'Medium', 'Heavy', 'Shield', 'Clothing']
+// the training an armor needs (clothing is an item kind of its own: no training, never armor)
+const ARMOR_TYPES = ['Light', 'Medium', 'Heavy', 'Shield']
 /** The standard weapons and their category, so a weapon's category can be told from its base weapon. */
 export const SIMPLE_WEAPONS = ['Club', 'Dagger', 'Greatclub', 'Handaxe', 'Javelin', 'Light Hammer', 'Mace', 'Quarterstaff', 'Sickle', 'Spear', 'Dart', 'Light Crossbow', 'Shortbow', 'Sling']
 /** The weapon masteries (2024): what a character who masters a weapon can do with it (notes on the Lists page). */
@@ -74,7 +75,7 @@ export const MARTIAL_WEAPONS = ['Battleaxe', 'Flail', 'Glaive', 'Greataxe', 'Gre
 
 const W = { field: 'kind', is: ['Weapon'] }
 /** Kinds of item worn, wielded or carried for what they do (not consumables and ingredients). */
-const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other'] }
+const GEAR = { field: 'kind', is: ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Clothing', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other'] }
 /** The kinds that can be a spellcasting focus: held or worn (armor: only a shield, ItemForm), and the focus kind itself. */
 export const FOCUS_KINDS = ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus']
 /** A container (a backpack, a Bag of Holding): only it has room of its own (itemBasics holdsOf). */
@@ -242,7 +243,7 @@ export const SCHEMA = [
   {
     type: 'item', label: 'Item', plural: 'Items', icon: '🗡️', fields: [
       // (Ring and Accessory work while worn, Instrument is a Bard's focus: items.ts and sheet.ts read them)
-      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Instrument', 'Container', 'Spellcasting focus', 'Other'] },
+      { key: 'kind', label: 'Kind', kind: 'select', options: ITEM_KINDS, fixed: ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Ring', 'Accessory', 'Clothing', 'Instrument', 'Container', 'Spellcasting focus', 'Other'] },
       { key: 'spell', label: 'Spell', kind: 'ref', to: ['spell'], when: { field: 'kind', is: ['Scroll'] } },
       { key: 'subtype', label: 'Subtype', kind: 'text' },
       // the kind of tool or instrument it is (Elmar's Lyre: Lyre; Lyre itself: Lyre): what proficiency covers it
@@ -281,7 +282,9 @@ export const SCHEMA = [
       // A number (data version 31; text before): body armor's base AC, to which the armor type adds Dex (light: all,
       // medium: up to 2, heavy: none), or what a shield adds.
       { key: 'armorClass', label: 'Armor class', kind: 'number', when: A, group: 'Armor' },
-      { key: 'slot', label: 'Slot', kind: 'select', options: ['Head', 'Chest', 'Cloak', 'Gloves', 'Boots', 'Shield'], when: A, group: 'Armor' },
+      // where it's worn: armor's gear slot; clothing's too (Chest: under the armor, in the clothes slot; none: as much as
+      // one likes) (gearSlots.ts slotsFor)
+      { key: 'slot', label: 'Worn on', kind: 'select', options: ['Head', 'Chest', 'Cloak', 'Gloves', 'Boots', 'Shield'], when: { field: 'kind', is: ['Armor', 'Clothing'] } },
       // Heavy armor's (and some medium armor's) disadvantage on Stealth while worn.
       { key: 'stealthDis', label: 'Stealth disadvantage', kind: 'bool', when: A, group: 'Armor' },
       // What it does to whoever wears, wields or attunes it (items.ts, effects.ts); not for consumables and ingredients.

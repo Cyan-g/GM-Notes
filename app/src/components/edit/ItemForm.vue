@@ -159,7 +159,9 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
     <section class="if-section">
       <h4>Basics</h4>
       <div class="if-grid">
-        <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small></label>
+        <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small>
+          <!-- clothing: where it's worn decides its gear slot -->
+          <small v-if="d.key === 'slot' && f.kind === 'Clothing'" class="muted">{{ f.slot === 'Chest' ? 'under the armor, in the clothes slot' : f.slot ? 'fills that gear slot' : 'none: worn over the rest, as many as one likes' }}</small></label>
         <label class="sheet-field"><span>Rarity</span>
           <Dropdown :value="String(f.rarity ?? '')" @change="setRarity(val($event))">
             <option value="">—</option>

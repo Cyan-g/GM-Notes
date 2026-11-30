@@ -5,7 +5,7 @@ import { MASTERY_OF } from './model/schema'
 import { optionsIn } from './model/lists'
 import { state } from './store'
 import { breakdown, gearTotals, scoreWith, sum, type Part } from './effects'
-import { isShield, isRangedWeapon } from './items'
+import { countsAsArmor, isShield, isRangedWeapon } from './items'
 import { slotsOn } from './gear'
 import { rule } from './rules'
 import { speciesSize, speciesTraits } from './species'
@@ -57,7 +57,7 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
     const cat = e.fields.weaponCategory ?? categoryOf(String(e.fields.baseWeapon ?? e.name))
     return !isRanged(e) && (cat === 'Simple' || (cat === 'Martial' && propsOf(e).includes('light')))
   }
-  const ma = t.unarmed?.monkWeapons && /d/.test(t.unarmed.dice) && !equipped(s).some(e => e.fields.kind === 'Armor') && weapons.every(isMonkWeapon) ? t.unarmed : undefined
+  const ma = t.unarmed?.monkWeapons && /d/.test(t.unarmed.dice) && !equipped(s).some(countsAsArmor) && weapons.every(isMonkWeapon) ? t.unarmed : undefined
   function line(e: Entry, offhand = false): Attack {
     const props = propsOf(e), ranged = isRanged(e), finesse = props.includes('finesse')
     const monk = !!ma && isMonkWeapon(e)

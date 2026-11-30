@@ -38,7 +38,7 @@ const tipOf = (total: number, parts: Part[], fmt = signed) => breakdown(`${fmt(t
 // (only the typed ones here; the species' and the others' are shown greyed)
 const profs = computed(() => profsOf(s.value, true))
 // Clothing needs no proficiency, so it isn't offered.
-const armorTypes = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
+const armorTypes = computed(() => listOptions('item.armorType'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
 /** A language typed on the sheet that isn't in the list yet is added to it. */
 function newLanguage(label: string) {

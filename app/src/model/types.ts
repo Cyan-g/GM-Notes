@@ -533,7 +533,7 @@ export interface InventoryLine {
   item?: Id; name?: string; qty: number; equipped?: boolean; attuned?: boolean
   /** The gear slot an equipped item sits in, while the Ruleset has gear slots (gearSlots.ts); without one it's placed
    * in the first free slot it fits. A weapon in both hands says the main hand. */
-  slot?: 'main' | 'off' | 'body' | 'head' | 'cloak' | 'hands' | 'feet'
+  slot?: 'main' | 'off' | 'body' | 'clothes' | 'head' | 'cloak' | 'hands' | 'feet'
   /** A Versatile weapon held in two hands (gear slots): it fills both hands and deals its two-handed damage. */
   twoHands?: boolean
   /** The character's own name for their copy of an item ("Grandfather's Blade") and a note on it ("engraved"). */

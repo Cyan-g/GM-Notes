@@ -43,7 +43,7 @@ const CASTERS: { id: NonNullable<ClassBasics['caster']>; label: string }[] = [
 ]
 // the world's armor types, weapon categories and weapons (the Lists page)
 const ARMOR = computed(() => listOptions('item.armorType').map(o => o.id))
-const ARMOR_TOGGLES = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
+const ARMOR_TOGGLES = computed(() => listOptions('item.armorType'))
 const WEAPONS = computed(() => listOptions('item.weaponCategory').map(o => o.id))
 const WEAPON_TOGGLES = computed(() => listOptions('item.weaponCategory').map(o => ({ id: o.id, label: `${o.label} weapons` })))
 /** Single weapons a class can be proficient with (a Rogue's Rapier), besides Simple and Martial ones. */

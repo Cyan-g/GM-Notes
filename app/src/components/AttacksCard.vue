@@ -66,7 +66,7 @@ const cantrips = computed(() => {
     return [{ id, name: e.name, check, tip, rolls: rollsLine(e, { level: levelOf(props.pc), mod: m, add: spellDamageAdd(s.value, e) }) }]
   })
 })
-const armorTypes = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
+const armorTypes = computed(() => listOptions('item.armorType'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })))
 /** A damage line's critical hit, as the Ruleset counts it (dice doubled, or the maximum plus a roll). */
 const crit = (dmg: string) => critDamage(dmg, rule('crits', props.pc) === 'max' ? 'max' : 'double')

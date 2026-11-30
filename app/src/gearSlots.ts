@@ -1,20 +1,24 @@
 // Gear slots (the Ruleset's "Gear slots"): what a character can wear and wield at once, by slot — two hands, body
-// armor, head, cloak, hands, feet. Which slots an item fits comes from its own fields (a weapon or a shield: either
-// hand, a shield the off hand first; other armor: its Slot, else its armor type); anything else (rings, amulets, accessories) is "other gear", unlimited. An equipped
+// armor, the clothes under it, head, cloak, hands, feet. Which slots an item fits comes from its own fields (a weapon,
+// a spellcasting focus or a shield: either hand, a shield the off hand first; other armor: its Slot, else its armor
+// type; clothing: what it's worn on, a body piece in the clothes under the armor, none: unlimited); anything else
+// (rings, amulets, accessories) is "other gear", unlimited. An equipped
 // line may say its slot; one that doesn't (equipped before the rule, or by a button) is placed in the first free slot
 // it fits. A Two-Handed weapon, or a Versatile one held in two hands, fills both hands.
 // No vue or store here: tests import it directly.
 
-export type GearSlot = 'main' | 'off' | 'body' | 'head' | 'cloak' | 'hands' | 'feet'
+export type GearSlot = 'main' | 'off' | 'body' | 'clothes' | 'head' | 'cloak' | 'hands' | 'feet'
 export const GEAR_SLOTS: { id: GearSlot; label: string }[] = [
   { id: 'main', label: 'Main hand' }, { id: 'off', label: 'Off hand' }, { id: 'body', label: 'Body' }, { id: 'head', label: 'Head' },
-  { id: 'cloak', label: 'Cloak' }, { id: 'hands', label: 'Hands' }, { id: 'feet', label: 'Feet' },
+  { id: 'cloak', label: 'Cloak' }, { id: 'hands', label: 'Hands' }, { id: 'feet', label: 'Feet' }, { id: 'clothes', label: 'Clothes' },
 ]
 export const slotLabel = (id: GearSlot) => GEAR_SLOTS.find(x => x.id === id)?.label ?? id
 
 /** The item fields slots are read from. */
 export interface SlotFields { kind?: unknown; slot?: unknown; armorType?: unknown; properties?: unknown }
 const ARMOR_SLOT: Record<string, GearSlot> = { Chest: 'body', Head: 'head', Cloak: 'cloak', Gloves: 'hands', Boots: 'feet' }
+/** Clothing's: a body piece (a robe, traveler's clothes) is worn under the armor, in the clothes slot. */
+const CLOTHING_SLOT: Record<string, GearSlot> = { Chest: 'clothes', Head: 'head', Cloak: 'cloak', Gloves: 'hands', Boots: 'feet' }
 const props = (f: SlotFields) => (Array.isArray(f.properties) ? f.properties.map(p => String(p).toLowerCase()) : [])
 
 /** The slots an item fits, best first (a weapon: the main hand, then the off hand); none for other gear. */
@@ -22,6 +26,7 @@ export function slotsFor(f: SlotFields | undefined): GearSlot[] {
   if (!f) return []
   // a weapon, and a spellcasting focus (an orb, a holy symbol): held in either hand
   if (f.kind === 'Weapon' || f.kind === 'Spellcasting focus') return ['main', 'off']
+  if (f.kind === 'Clothing') { const c = CLOTHING_SLOT[String(f.slot ?? '')]; return c ? [c] : [] }
   if (f.kind !== 'Armor') return []
   // a shield is held: in either hand, the off hand first
   if (f.armorType === 'Shield' || f.slot === 'Shield') return ['off', 'main']

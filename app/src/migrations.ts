@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 36
+export const DATA_VERSION = 37
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -40,6 +40,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 34) { upgradeTo34(d); d.version = 34; changed = true }
   if ((d.version ?? 1) < 35) { upgradeTo35(d); d.version = 35; changed = true }
   if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
+  if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
   return changed
 }
 
@@ -227,6 +228,31 @@ function upgradeTo36(d: Database) {
     }
     if (!Object.keys(blocks).length) delete f.presetStats
   }
+}
+
+/**
+ * 37: clothing is an item kind ("Clothing": worn, no training, never armor) and no longer an armor type. Armor of the
+ * type Clothing (a hat, boots, a cloak, traveler's clothes) becomes Clothing, keeping where it's worn (a body piece is
+ * then worn under the armor). An AC number it had (10 + all of DEX, as clothing's AC counted) becomes the same AC
+ * formula as an effect, which armor worn over it replaces. Its armor-only fields go, also from its presets' own; the
+ * world's armor type list loses Clothing.
+ */
+function upgradeTo37(d: Database) {
+  const ARMOR_ONLY = ['armorType', 'baseArmor', 'armorClass', 'stealthDis', 'focus']
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type !== 'item' || f.kind !== 'Armor' || f.armorType !== 'Clothing') continue
+    f.kind = 'Clothing'
+    if (typeof f.armorClass === 'number') f.effects = [...(Array.isArray(f.effects) ? f.effects : []), { on: 'acBase', value: f.armorClass, abilities: ['dex'] }]
+    for (const k of ARMOR_ONLY) delete f[k]
+    const blocks = f.presetStats as Record<string, Record<string, unknown>> | undefined
+    if (blocks && typeof blocks === 'object') {
+      for (const [id, b] of Object.entries(blocks)) { if (!b || typeof b !== 'object') continue; for (const k of ARMOR_ONLY) delete b[k]; if (!Object.keys(b).length) delete blocks[id] }
+      if (!Object.keys(blocks).length) delete f.presetStats
+    }
+  }
+  const lists = d.meta.lists as Record<string, { id: string }[]> | undefined
+  if (Array.isArray(lists?.['item.armorType'])) lists!['item.armorType'] = lists!['item.armorType'].filter(o => o.id !== 'Clothing')
 }
 
 /** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */

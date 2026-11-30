@@ -17,7 +17,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 36)
+assert.ok(d.version >= 36)
 const F = id => d.entries[id].fields
 assert.deepEqual(F('orb'), { kind: 'Spellcasting focus', focus: ['Arcane focus'], magical: true })
 assert.deepEqual(F('ring'), { kind: 'Ring', effects: [{ on: 'ac', value: 1 }], presetStats: { sd: { value: 5 } } })

@@ -139,7 +139,7 @@ async function removeLine(i: number) {
   const l = s.value.inventory[i], inside = l ? contentsOf(s.value, l) : []
   // a container's contents go back to the pack
   if (inside.length && !(await ask({ title: `Remove ${l!.label || get(l!.item)?.name || l!.name || 'this container'}?`, text: `The ${inside.length} item${inside.length === 1 ? '' : 's'} in it go back to the pack.`, yes: 'Remove it' }))) return
-  edit(x => { for (const c of contentsOf(x, x.inventory[i])) delete c.inside; if (x.inventory[i].money) changeMoney(x, x.inventory[i].money!); x.inventory.splice(i, 1) })
+  edit(x => { if (!x.inventory[i]) return; for (const c of contentsOf(x, x.inventory[i])) delete c.inside; if (x.inventory[i].money) changeMoney(x, x.inventory[i].money!); x.inventory.splice(i, 1) })
   shown.value = null; typed.value = null
 }
 /** Containers in the pack (a Bag of Holding, a mule): each with its own grid under the character's. */

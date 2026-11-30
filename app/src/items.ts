@@ -69,7 +69,8 @@ export const isWeaponOrArmor = (item: Entry) => ['Weapon', 'Armor'].includes(Str
  * Whether an item can be equipped or attuned at all: a weapon or armor, an item that needs attunement, or one with
  * effects, spells or charges (a ring, boots, a horn). Anything else (a flask, a pearl) counts while carried.
  */
-export const isWearable = (item: Entry) => isWeaponOrArmor(item) || item.fields.kind === 'Spellcasting focus' || !!item.fields.attunement
+// clothing is worn, as many as one likes, in no gear slot (other gear, like rings: gearSlots slotsFor)
+export const isWearable = (item: Entry) => isWeaponOrArmor(item) || ['Spellcasting focus', 'Clothing'].includes(String(item.fields.kind ?? '')) || !!item.fields.attunement
   || !!(effectsOf(item).length || spellsOf(item).length || item.fields.charges)
 
 // ---- armor training by the armor itself (a Shadowdark thief: leather armor and mithral chainmail) ----
@@ -97,8 +98,8 @@ export function worksWhileOf(item: Entry, who?: RulesFor): 'carried' | 'equipped
   if (w === 'attuned' && !needsAttunement({ ...item, fields: { ...item.fields, attunement: true } } as Entry, who)) return 'equipped'
   if (w === 'carried' || w === 'equipped' || w === 'attuned') return w
   if (needsAttunement(item, who)) return 'attuned'
-  // a ring, an amulet or a cloak works while worn
-  if (['Ring', 'Accessory'].includes(String(item.fields.kind ?? ''))) return 'equipped'
+  // a ring, an amulet or a cloak works while worn, and so does clothing (a robe)
+  if (['Ring', 'Accessory', 'Clothing'].includes(String(item.fields.kind ?? ''))) return 'equipped'
   return isWearable(item) ? 'equipped' : 'carried'
 }
 /** Whether an inventory line's item is in use, by when it works (worksWhileOf): carried while there's any left,
@@ -178,6 +179,9 @@ export function dexCap(item: Entry): number | null | undefined {
   return t === 'Light' ? null : t === 'Medium' ? 2 : t === 'Heavy' ? undefined : null
 }
 /** Whether an armor item is a shield (its AC is what it adds). */
+/** Wearing it is wearing armor (or holding a shield): what works only without (Unarmored Movement, Martial Arts,
+ * Unarmored Defense's AC) doesn't. Clothing, rings and the rest never are, whatever slot they fill. */
+export const countsAsArmor = (item: Entry | undefined) => item?.fields.kind === 'Armor'
 export const isShield = (item: Entry) => item.fields.kind === 'Armor' && item.fields.armorType === 'Shield'
 /** An armor item's AC in words: "14 + Dex (max 2)", "16", "+2" (a shield); empty without one. */
 export function armorClassText(item: Entry): string {

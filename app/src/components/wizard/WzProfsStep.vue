@@ -57,7 +57,7 @@ function setLanguages(v: string[]) {
   const given = new Set(langRule.value.given.map(g => g.id))
   wizard.d.languages = ['Common', ...v.filter(l => l !== 'Common' && !given.has(l)).slice(0, langRule.value.picks)]
 }
-const armorTypes = computed(() => listOptions('item.armorType').filter(o => o.id !== 'Clothing'))
+const armorTypes = computed(() => listOptions('item.armorType'))
 const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
   const l = wizard.d[key] as string[]
   ;(wizard.d[key] as string[]) = l.includes(v) ? l.filter(x => x !== v) : [...l, v]

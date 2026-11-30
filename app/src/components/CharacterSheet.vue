@@ -31,7 +31,6 @@ import LevelUpModal from './LevelUpModal.vue'
 import ChoicesModal from './ChoicesModal.vue'
 import AddFeatDialog from './AddFeatDialog.vue'
 import HpCard from './sheet/HpCard.vue'
-import BuildSide from './sheet/BuildSide.vue'
 import SheetStrip from './sheet/SheetStrip.vue'
 import HitDiceRests from './sheet/HitDiceRests.vue'
 import SkillGrid from './SkillGrid.vue'
@@ -230,8 +229,9 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="levelOver" class="error small">The class levels add up to more than 20; the sheet counts 20.</p>
     </section>
-    <div class="cs-top" :class="{ 'with-portrait': !build, 'no-portrait': !build && !pc.image }">
-    <PcPortrait v-if="!build" :pc="pc" />
+    <!-- the portrait top left, on the Edit page too (it takes a picture dropped, pasted or chosen there) -->
+    <div class="cs-top with-portrait" :class="{ 'no-portrait': !pc.image }">
+    <PcPortrait :pc="pc" />
     <div class="cs-top-right">
     <LevelUpModal v-if="leveling" :pc="pc" :s="s" @close="leveling = false" />
     <ChoicesModal v-if="choosing" :pc="pc" :s="s" @close="choosing = false" />
@@ -292,8 +292,6 @@ onBeforeUnmount(() => {
         </template>
       </SkillGrid>
 
-      <!-- attacks, spellcasting, proficiencies -->
-      <BuildSide v-if="build" :pc="pc" />
     </div>
     </div>
     </div>

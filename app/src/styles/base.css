@@ -39,6 +39,9 @@
   content: var(--fx-mark, none); position: absolute; top: -1px; right: 18px; width: 12px; height: 26px; pointer-events: none;
   background: var(--fx-mark-paint, none); clip-path: var(--fx-mark-clip, none); opacity: .9;
 }
+/* the marked card's heading keeps clear of the mark (what sits at its right end: buttons, numbers): a style with a
+   mark gives --fx-mark-room */
+:where(.fx[data-fx]) :where(.card, .item-card, .spell-card, .start-card):is(.fx-marked, .sg-card) > :is(h2, h3):first-child { padding-right: var(--fx-mark-room, 0); }
 
 /* ---------- small: stat and ability boxes, tiles, spell slot rows, feat and option cards ---------- */
 :where(.fx[data-fx]) :where(.cs-stat, .cs-ability, .tool, .slot-row, .feat-card, .trait-option-card) {

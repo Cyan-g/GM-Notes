@@ -17,7 +17,9 @@ import { SKILLS } from '../../model/dnd'
 // Edits one schema field of an entry in place.
 import ChoiceListInput from './ChoiceListInput.vue'
 import { computed } from 'vue'
-import { byKey, SRD_CLASSES, type FieldDef } from '../../model/schema'
+import { byKey, dropStaleItemFields, SRD_CLASSES, type FieldDef } from '../../model/schema'
+import { noteUndo } from '../../undoNote'
+import { changed } from '../../edit'
 import { listKeyOf } from '../../model/lists'
 import { byType, fieldOptions, get } from '../../store'
 import ProfChips from '../ProfChips.vue'
@@ -56,9 +58,33 @@ const value = computed({
       const writtenOnly = !!f.prerequisite && f.level == null && !(f.requires as string[] | undefined)?.length && !f.requirements
       if (!writtenOnly && (f.level == null || f.level === was)) { if (now) f.level = now; else delete f.level }
     }
+    // an item's new kind: what it doesn't use goes (a crafting Effect, a weapon's damage), with an undo for a slip
+    const before = props.entry.type === 'item' && props.def.key === 'kind' ? JSON.parse(JSON.stringify(props.entry.fields)) : undefined
     setField(props.entry, props.def.key, v)
+    if (before) {
+      const gone = dropStaleItemFields(props.entry.fields)
+      if (gone.length) {
+        changed(props.entry)
+        const e = props.entry
+        // the undo puts back the kind and only what was removed: what's been typed since stays
+        const after = JSON.parse(JSON.stringify(e.fields)) as Record<string, unknown>
+        noteUndo(`Removed what ${v ? `a ${String(v).toLowerCase()}` : 'it'} doesn't use: ${gone.join(', ')}`, () => { restoreRemoved(e, before, after); changed(e) })
+      }
+    }
   },
 })
+/** Back to the kind before, with the fields its change removed (in `before`, gone from `after`), its presets' own too. */
+function restoreRemoved(e: Entry, before: Record<string, unknown>, after: Record<string, unknown>) {
+  const f = e.fields as Record<string, unknown>
+  if (before.kind == null) delete f.kind; else f.kind = before.kind
+  for (const k of Object.keys(before)) if (k !== 'presetStats' && !(k in after)) f[k] = before[k]
+  const was = (before.presetStats ?? {}) as Record<string, Record<string, unknown>>, now = (after.presetStats ?? {}) as Record<string, Record<string, unknown>>
+  for (const [id, b] of Object.entries(was)) for (const [k, v] of Object.entries(b)) {
+    if (now[id] && k in now[id]) continue
+    const all = ((f.presetStats ??= {}) as Record<string, Record<string, unknown>>)
+    ;(all[id] ??= {})[k] = v
+  }
+}
 /** The field's list (Archive → Lists): ids stored, labels shown. A value no longer in the list stays pickable. */
 const options = computed(() => fieldOptions(props.def))
 const selectOptions = computed(() => {
@@ -72,9 +98,13 @@ const only = computed(() => {
   const p = props.def.pick
   // a character's race and background: only those of its rule preset
   if (!p && props.entry.type === 'pc' && props.def.kind === 'ref' && props.def.to?.some(t => t === 'race' || t === 'background')) return forPreset((props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []), props.entry).map(e => e.id)
+  // a subrace's main race: only main races (a strict two-step hierarchy, no subraces of subraces)
+  if (props.entry.type === 'race' && props.def.key === 'parent') return (byType.value.get('race') ?? []).filter(e => !e.fields.parent && e.id !== props.entry.id).map(e => e.id)
   if (!p) return undefined
   return (props.def.to ?? []).flatMap(t => byType.value.get(t) ?? []).filter(e => p.is.includes(String(byKey(e.fields)[p.field] ?? ''))).map(e => e.id)
 })
+/** A race's subraces: a race that has some is a main race, so it can't be a subrace itself. */
+const subraceCount = computed(() => props.entry.type === 'race' && props.def.key === 'parent' ? (byType.value.get('race') ?? []).filter(e => e.fields.parent === props.entry.id).length : 0)
 const refs = computed(() => (value.value as string[] | undefined) ?? [])
 /** The world's campaigns, for a character's Campaigns. */
 const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(c => ({ id: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label)))
@@ -111,6 +141,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <ListInput v-else-if="def.kind === 'list'" v-model="value" />
   <MoneyInput v-else-if="def.kind === 'money'" v-model="value" />
   <DateInput v-else-if="def.kind === 'date'" v-model="value" />
+  <span v-else-if="def.kind === 'ref' && subraceCount && !value" class="muted small">A main race: it has {{ subraceCount }} subrace{{ subraceCount === 1 ? '' : 's' }} of its own, so it can't be a subrace too.</span>
   <EntryPicker v-else-if="def.kind === 'ref'" v-model="value" :types="def.to" :exclude="[entry.id]" :only="only" />
   <!-- a character's campaigns: few to pick from, so as the forms' several-picks rule (as in the character wizard) -->
   <ProfChips v-else-if="def.kind === 'refs' && entry.type === 'pc' && def.key === 'campaigns' && campaignOptions.length <= 6" :values="refs" :toggles="campaignOptions" @change="value = $event.length ? $event : undefined" />

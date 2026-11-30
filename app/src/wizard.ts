@@ -509,7 +509,7 @@ export const mainRace = (id: Id | undefined): Entry | undefined => raceChain(id,
  */
 export function equipStarting(lines: InventoryLine[], who?: RulesFor) {
   const of = (l: InventoryLine) => get(l.item)
-  const armor = lines.find(l => { const e = of(l); return e?.fields.kind === 'Armor' && !isShield(e) && e.fields.armorType !== 'Clothing' })
+  const armor = lines.find(l => { const e = of(l); return e?.fields.kind === 'Armor' && !isShield(e) })
   const shield = lines.find(l => { const e = of(l); return !!e && isShield(e) })
   if (armor) armor.equipped = true
   if (shield) shield.equipped = true

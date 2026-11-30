@@ -50,7 +50,7 @@ const cfg = computed(() => {
 
 <template>
   <div class="list-view">
-    <header class="list-head">
+    <header v-stick class="list-head">
       <h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1>
       <button class="primary" @click="newEntry(type)"><Ico n="plus" /> New {{ typeWord(type) }}</button>
     </header>

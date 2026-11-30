@@ -39,12 +39,16 @@ export function carryOutRemovals(removals: Record<Id, Removals> | undefined) {
   if (said.length) syncStatus.note = `Your DM took ${said.join(', ')}. You can link it again on its Edit page.`
 }
 
-/** The DM's world: the entries players sent (playerCharacters.ts), with whose they are and whether still shared. */
+/**
+ * The DM's world: the characters players sent (playerCharacters.ts), with whose they are and whether still shared.
+ * Only a character is a player's: what came with it (its items, a spell) is the DM's once it's here, to edit as any
+ * other (the player's later edits to it don't replace the DM's; `entries` still maps their ids to the DM's).
+ */
 export const playerIndex = computed(() => {
   const m = new Map<Id, { player: string; who: string; gone: boolean }>()
   for (const [player, p] of Object.entries(state.db?.meta.fromPlayers ?? {})) {
     const gone = new Set(Object.values(p.characters).filter(c => c.gone).map(c => c.id))
-    for (const id of Object.values(p.entries)) m.set(id, { player, who: p.who, gone: gone.has(id) })
+    for (const id of Object.values(p.entries)) if (state.db?.entries[id]?.type === 'pc') m.set(id, { player, who: p.who, gone: gone.has(id) })
   }
   return m
 })

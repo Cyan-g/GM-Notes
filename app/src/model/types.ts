@@ -193,6 +193,10 @@ export interface PresetStats {
   /** An empty list: no properties under this preset (Shadowdark's longsword), where none means "as the item's". */
   damage?: string; range?: string; properties?: string[]
   value?: Copper; weight?: number; slots?: number
+  /** How many share one inventory slot (arrows: 20), instead of `slots`. */
+  perSlot?: number
+  /** A container's room under this preset, in slots or pounds (a Bag of Holding: 10 slots, 500 lb). */
+  holds?: number; holdsLb?: number
   /** What it does under this preset, in place of the item's short description (Shadowdark's oil: 1d4 fire, 4 rounds). */
   summary?: string
 }
@@ -305,6 +309,8 @@ export interface CharacterSheet {
   speed?: number
   /** Armor class typed by hand, instead of the one worked out from what's worn. */
   acOverride?: number
+  /** Attacks typed by hand on the Edit page (a bite, a homebrew strike): shown as written on the Attacks card. */
+  customAttacks?: CustomAttack[]
   /** Extra AC from anything else (a ring, a feature). */
   acBonus?: number
   initBonus?: number
@@ -312,7 +318,11 @@ export interface CharacterSheet {
   /** The casting ability, if not the one the class uses. */
   spellAbility?: Ability
   inventory: InventoryLine[]
+  /** What the purse is worth. With `coins`, always what they're worth (kept in step by items.ts's changeMoney). */
   money?: Copper
+  /** The purse's coins counted one by one ("Count coins" on the Inventory card), by abbreviation: { gp: 12, sp: 30 }.
+   * None: only `money` counts, shown as the fewest coins. */
+  coins?: Record<string, number>
   /** What the character keeps elsewhere (at home, in a bank, on a ship): not carried, weighed or worn (gear.ts). */
   treasury?: InventoryLine[]
   /** Coins kept with the treasury, apart from the purse. */
@@ -527,7 +537,7 @@ export interface InventoryLine {
   item?: Id; name?: string; qty: number; equipped?: boolean; attuned?: boolean
   /** The gear slot an equipped item sits in, while the Ruleset has gear slots (gearSlots.ts); without one it's placed
    * in the first free slot it fits. A weapon in both hands says the main hand. */
-  slot?: 'main' | 'off' | 'body' | 'head' | 'cloak' | 'hands' | 'feet'
+  slot?: 'main' | 'off' | 'body' | 'clothes' | 'head' | 'cloak' | 'hands' | 'feet'
   /** A Versatile weapon held in two hands (gear slots): it fills both hands and deals its two-handed damage. */
   twoHands?: boolean
   /** The character's own name for their copy of an item ("Grandfather's Blade") and a note on it ("engraved"). */
@@ -544,6 +554,8 @@ export interface InventoryLine {
   inside?: string
   /** A typed line's own room (a mule, a floating disk): it holds this many slots and takes none itself. */
   holds?: number
+  /** A typed line's own room in a weight inventory (a mule's saddlebags), in lb. */
+  holdsLb?: number
   /** Coins in a container (in copper): they fill its slots, 100 to a slot. */
   money?: Copper
 }
@@ -615,6 +627,8 @@ export interface ShortStatblock {
   /** Never checks morale (Shadowdark: "Immune to morale checks"). */
   noMorale?: boolean
 }
+/** An attack typed on a character's Edit page: its name, its to-hit and what it does, as written ("+5", "1d6+3 piercing"). */
+export interface CustomAttack { name: string; hit?: string; text?: string }
 /** An action that's an attack: the line written from it (creatures.ts) with the creature's ability and proficiency. */
 export interface StatAttack {
   kind: 'melee' | 'ranged' | 'both'

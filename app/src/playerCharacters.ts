@@ -192,14 +192,16 @@ if (desktop?.live?.onShared) desktop.live.onShared(raw => { try { receiveShared(
 
 // ---------- the DM's side ----------
 
-/** Every player's entries here, to tell them from the DM's own. */
-const allPlayers = () => new Set(Object.values(db().meta.fromPlayers ?? {}).flatMap(p => Object.values(p.entries)))
+/** A player's own entries here: their characters (what came with them is the DM's: sync/follow playerIndex). */
+const ownOf = (p: PlayerShare) => new Set(Object.values(p.entries).filter(id => db().entries[id]?.type === 'pc'))
+/** Every player's characters here, to tell them from the DM's own. */
+const allPlayers = () => new Set(Object.values(db().meta.fromPlayers ?? {}).flatMap(p => [...ownOf(p)]))
 /**
  * The DM's side of a player's character relations: the player's entries, and what the DM shares with players
  * (known to them). A relation to anything else (a DM-only NPC, another player's character) stays here.
  */
 function dmScope(p: PlayerShare): RelationScope {
-  const d = db(), own = new Set(Object.values(p.entries)), others = allPlayers()
+  const d = db(), own = ownOf(p), others = allPlayers()
   return {
     relations: d.relations, own,
     visible: id => own.has(id) || (!others.has(id) && !!d.entries[id] && d.entries[id].type !== 'pc' && d.entries[id].visibility === 'known' && canExport(d.entries[id])),
@@ -241,7 +243,8 @@ async function receive(raw: unknown) {
     const synced = !!(was?.fields.sheet as CharacterSheet | undefined)?.sync && isObj(c.shared)
     if (was && synced) stampPc(was, dmScope(p), mapOf(p))
     const before = was && synced ? clone(was.fields.sheet as CharacterSheet) : undefined
-    const mine = new Set(Object.values(p.entries))
+    // only the character is replaced by what they send; what came with it before is the DM's now (matched, kept)
+    const mine = ownOf(p)
     const file = new File([JSON.stringify(c.bundle)], 'character.json', { type: 'application/json' })
     let plan
     try {
@@ -255,7 +258,7 @@ async function receive(raw: unknown) {
     // relations come as shared parts
     plan.relations = { add: [], change: [] }
     await silently(() => applyImport(plan))
-    for (const i of plan.items) if (!i.here || mine.has(i.here.id)) p.entries[i.entry.id] = i.ready.id
+    for (const i of plan.items) if (!i.here || mine.has(i.here.id) || p.entries[i.entry.id] === i.here.id) p.entries[i.entry.id] = i.ready.id
     const id = p.entries[c.id], pc = id ? db().entries[id] : undefined
     if (!pc) continue
     // the shared parts: the DM's side back in place, then whatever of the player's is newer

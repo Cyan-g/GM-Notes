@@ -31,6 +31,9 @@ function myDevices() { open.value = null; ui.devices = true }
 const paired = computed(() => devices.status?.devices.length ?? 0)
 function data() { open.value = null; go('#/data') }
 const root = ref<HTMLElement | null>(null)
+/** The app's version, at the foot of the menu (the desktop app's; none in a browser). */
+const version = ref('')
+onMounted(() => { if (desktop) void desktop.info().then(i => { version.value = i.version }).catch(() => {}) })
 
 function outside(ev: PointerEvent) { if (open.value && !root.value?.contains(ev.target as Node)) open.value = null }
 const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && open.value) { ev.stopPropagation(); open.value = null } }
@@ -55,6 +58,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
       <button role="menuitem" @click="importFile"><span><AppIcon ui="importFile" /></span>Import from a file…<span class="hint">entry or world</span></button>
       <button role="menuitem" :class="{ warn: overdue }" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups
         <span class="hint">{{ backupAge == null ? 'no backup copy yet' : backupAge === 0 ? 'backup copy today' : `backup copy ${backupAge} d ago` }}</span></button>
+      <p v-if="version" class="settings-version">GM Notes {{ version }}</p>
     </div>
     <ThemeDialog v-if="themeOpen" @close="themeOpen = false" />
   </div>

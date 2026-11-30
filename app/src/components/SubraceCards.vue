@@ -26,10 +26,12 @@ const lineages = computed(() => traitsOf(props.race).filter((t: Trait) => t.choi
 /** The lineage option a subrace stands for, if any ("High Elf" picks the High Elf lineage). */
 const picks = (s: Entry) => lineages.value.map(t => ({ t, o: subraceOption(t.choice!, s.name, props.race.name) })).find(x => x.o)
 const canAdd = computed(() => !state.readOnly && !playerMode.value)
+/** A subrace has no subraces of its own (a strict two-step hierarchy): its page shows only its lineage choices. */
+const main = computed(() => !props.race.fields.parent)
 </script>
 
 <template>
-  <div v-if="subs.length || lineages.length || canAdd" class="card subrace-cards">
+  <div v-if="subs.length || lineages.length || (canAdd && main)" class="card subrace-cards">
     <template v-for="t in lineages" :key="t.id">
       <h3>{{ t.name }} <span class="muted small">choose one · {{ t.choice!.options?.length ?? 0 }} options</span></h3>
       <div v-for="o in t.choice!.options ?? []" :key="o.id" class="subrace-card">
@@ -37,6 +39,7 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
         <TraitChips :t="o" />
       </div>
     </template>
+    <template v-if="main || subs.length">
     <h3>Subraces <span class="muted small">{{ subs.length }}<template v-if="subs.length"> · each also has the {{ race.name }}'s traits</template></span></h3>
     <div v-for="s in subs" :key="s.id" class="subrace-card">
       <div class="sr-head"><EntryLink :id="s.id" />
@@ -50,6 +53,7 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
       <span v-else-if="!picks(s)" class="muted small">Only the {{ race.name }}'s traits.</span>
     </div>
     <p v-if="!subs.length" class="muted small">No subraces of {{ race.name }}.</p>
-    <button v-if="canAdd" type="button" class="chip-btn" @click="newBlankEntry('race', { parent: race.id })"><Ico n="plus" /> Subrace</button>
+    <button v-if="canAdd && main" type="button" class="chip-btn" @click="newBlankEntry('race', { parent: race.id })"><Ico n="plus" /> Subrace</button>
+    </template>
   </div>
 </template>

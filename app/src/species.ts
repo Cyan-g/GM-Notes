@@ -645,7 +645,7 @@ export function skillSources(pc: Entry | undefined, s: CharacterSheet | undefine
 export function grantOptions(kind: TraitGrant['kind']): { id: string; label: string }[] {
   switch (kind) {
     case 'skill': return SKILLS.map(x => ({ id: x.name, label: x.name }))
-    case 'armor': return listOptions('item.armorType').filter(o => o.id !== 'Clothing')
+    case 'armor': return listOptions('item.armorType')
     case 'weapon': return [...listOptions('item.weaponCategory'), ...listOptions('item.baseWeapon')]
     case 'language': return listOptions('language')
     // tools, and musical instruments (tools a character can be proficient with too: a Bard's, Musician's)

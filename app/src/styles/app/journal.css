@@ -71,25 +71,37 @@
 @keyframes leaf-back { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 @keyframes curl-fwd { 0% { transform: rotateY(0); } 40% { transform: rotateY(-6deg); } 80% { transform: rotateY(2deg); } 100% { transform: rotateY(0); } }
 @keyframes curl-back { 0% { transform: rotateY(0); } 40% { transform: rotateY(6deg); } 80% { transform: rotateY(-2deg); } 100% { transform: rotateY(0); } }
-/* shading: the sheet darkens as it stands up and lightens as it lands (on the page itself, so nothing shows past its
-   edge; evenly, so its strips don't show) */
-.lpage { animation: leaf-shade 1.2s ease-in-out forwards; }
-@keyframes leaf-shade { 0% { filter: brightness(1); } 50% { filter: brightness(.86); } 100% { filter: brightness(1); } }
+/* shading: the sheet darkens as it stands up and lightens as it lands (over the strip's slice, so nothing shows past
+   its edge; evenly, so its strips don't show). A dark layer fading in and out, not an animated filter: a filter
+   repainted every strip's whole page on every frame, and the turn stuttered */
+.lclip::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; animation: leaf-shade 1.2s ease-in-out forwards; }
+@keyframes leaf-shade { 0% { opacity: 0; } 50% { opacity: .14; } 100% { opacity: 0; } }
 /* its back: plain paper in the shape of the page it lands as (LeafStrip places that page's slice) */
 .lback { position: absolute; top: 0; bottom: 0; left: 0; right: -1px; overflow: hidden; backface-visibility: hidden; transform: rotateY(180deg); pointer-events: none; }
-/* (in shade as it comes over the spine, in full light as it lands) */
-.lback-page { position: absolute; top: 0; bottom: 0; animation: leaf-back-shade 1.2s ease-in-out forwards; }
+/* (in shade as it comes over the spine, in full light as it lands: a dark layer over it, as on the front) */
+.lback-page { position: absolute; top: 0; bottom: 0; }
 .lback-page > .jpage { height: 100%; overflow: hidden; }
-@keyframes leaf-back-shade { 0%, 45% { filter: brightness(.72); } 100% { filter: brightness(1); } }
+.lback::after { content: ''; position: absolute; inset: 0; background: #000; opacity: .28; pointer-events: none; animation: leaf-back-shade 1.2s ease-in-out forwards; }
+@keyframes leaf-back-shade { 0%, 45% { opacity: .28; } 100% { opacity: 0; } }
 /* the shadow it casts: on the page it uncovers while it lifts, then on the page it lands on, from the spine out */
 .leaf-cast { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 2; pointer-events: none; opacity: 0; }
 /* (cut to the page it falls on; it widens and narrows from the spine) */
-.leaf-cast.under.fwd, .leaf-cast.land.back { left: 50%; clip-path: var(--clip-r); background: linear-gradient(90deg, rgb(0 0 0 / .32), rgb(0 0 0 / .1) 35%, transparent 75%) left / 100% 100% no-repeat; }
-.leaf-cast.under.back, .leaf-cast.land.fwd { left: 0; clip-path: var(--clip-l); background: linear-gradient(270deg, rgb(0 0 0 / .32), rgb(0 0 0 / .1) 35%, transparent 75%) right / 100% 100% no-repeat; }
-.leaf-cast.under { animation: cast-under 1.2s ease-in-out forwards; }
-.leaf-cast.land { animation: cast-land 1.2s ease-in-out forwards; }
-@keyframes cast-under { 0% { opacity: 0; background-size: 100% 100%; } 22% { opacity: 1; background-size: 75% 100%; } 50% { opacity: 0; background-size: 15% 100%; } 100% { opacity: 0; } }
-@keyframes cast-land { 0%, 50% { opacity: 0; background-size: 15% 100%; } 78% { opacity: 1; background-size: 75% 100%; } 100% { opacity: 0; background-size: 100% 100%; } }
+.leaf-cast.under.fwd, .leaf-cast.land.back { left: 50%; clip-path: var(--clip-r); }
+.leaf-cast.under.back, .leaf-cast.land.fwd { left: 0; clip-path: var(--clip-l); }
+/* (the shadow itself: a layer scaled from the spine, not a background resized, which repainted on every frame) */
+.leaf-cast::before { content: ''; position: absolute; inset: 0; }
+.leaf-cast.under.fwd::before, .leaf-cast.land.back::before { transform-origin: left center; background: linear-gradient(90deg, rgb(0 0 0 / .32), rgb(0 0 0 / .1) 35%, transparent 75%); }
+.leaf-cast.under.back::before, .leaf-cast.land.fwd::before { transform-origin: right center; background: linear-gradient(270deg, rgb(0 0 0 / .32), rgb(0 0 0 / .1) 35%, transparent 75%); }
+.leaf-cast.under { animation: cast-fade-under 1.2s ease-in-out forwards; }
+.leaf-cast.land { animation: cast-fade-land 1.2s ease-in-out forwards; }
+.leaf-cast.under::before { animation: cast-under 1.2s ease-in-out forwards; }
+.leaf-cast.land::before { animation: cast-land 1.2s ease-in-out forwards; }
+@keyframes cast-fade-under { 0% { opacity: 0; } 22% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cast-fade-land { 0%, 50% { opacity: 0; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cast-under { 0% { transform: scaleX(1); } 22% { transform: scaleX(.75); } 50%, 100% { transform: scaleX(.15); } }
+@keyframes cast-land { 0%, 50% { transform: scaleX(.15); } 78% { transform: scaleX(.75); } 100% { transform: scaleX(1); } }
+/* (still until it has been drawn, JournalBook's Turn.go: as it stands, it looks just like the open page) */
+.leaf:not(.go), .leaf:not(.go) *, .leaf:not(.go) *::before, .leaf:not(.go) *::after, .leaf-cast:not(.go), .leaf-cast:not(.go)::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .leaf, .leaf-cast { display: none; } }
 /* the journal fills the window: the book's pages scroll, the window doesn't */
 .journal { height: calc(100vh - var(--bar-h, 52px) - 5.6rem); display: flex; flex-direction: column; }
@@ -351,3 +363,33 @@
   background: radial-gradient(circle at 50% 60%, var(--accent), color-mix(in srgb, var(--accent) 80%, #000));
   box-shadow: inset 0 2px 2px rgb(0 0 0 / .45), inset 0 -1px 1px rgb(255 255 255 / .28), 0 1px 0 rgb(255 255 255 / .22); }
 .jcover-first { margin-top: .6rem; }
+
+/* The book's shape (JournalBook's bindingVars, and what's worked out from them on .binding) changes on every frame
+   while a page lands. Inherited, every change made the browser restyle everything in the book, both pages' text and
+   the turning page's copies of it, about 30 ms a frame: the turn stuttered. Registered not to inherit, they're handed
+   down only along the way to what uses them (the stacks, the spread and its spine line, the pages and their corner
+   scrolls, the cast shadow, the turning page's strips and its copies of the pages), so only those are restyled. */
+@property --spine-f { syntax: '*'; inherits: false; }
+@property --sn { syntax: '*'; inherits: false; }
+@property --spine-shift { syntax: '*'; inherits: false; }
+@property --sq { syntax: '*'; inherits: false; }
+@property --d-spine { syntax: '*'; inherits: false; }
+@property --d-l { syntax: '*'; inherits: false; }
+@property --d-r { syntax: '*'; inherits: false; }
+@property --clip-l { syntax: '*'; inherits: false; }
+@property --clip-r { syntax: '*'; inherits: false; }
+@property --cn-top-l { syntax: '*'; inherits: false; }
+@property --cn-top-r { syntax: '*'; inherits: false; }
+@property --cn-bottom-l { syntax: '*'; inherits: false; }
+@property --cn-bottom-r { syntax: '*'; inherits: false; }
+@property --gut-l { syntax: '*'; inherits: false; }
+@property --gut-r { syntax: '*'; inherits: false; }
+@property --gut-a-l { syntax: '*'; inherits: false; }
+@property --gut-a-r { syntax: '*'; inherits: false; }
+@property --spine-top { syntax: '*'; inherits: false; }
+.journal .book:not(.single) :is(.stack, .spread, .leaves, .leaf-cast, .lstrip, .lclip, .lpage, .lback, .lback-page),
+.journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage,
+.journal .book:not(.single) .spread::after,
+.journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage::before,
+.journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage::after {
+  --spine-f: inherit; --sn: inherit; --spine-shift: inherit; --sq: inherit; --d-spine: inherit; --d-l: inherit; --d-r: inherit; --clip-l: inherit; --clip-r: inherit; --cn-top-l: inherit; --cn-top-r: inherit; --cn-bottom-l: inherit; --cn-bottom-r: inherit; --gut-l: inherit; --gut-r: inherit; --gut-a-l: inherit; --gut-a-r: inherit; --spine-top: inherit; }

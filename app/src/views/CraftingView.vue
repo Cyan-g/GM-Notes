@@ -89,7 +89,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
         <section class="card">
           <h3>Known recipes <span class="muted small">{{ known.length }}</span></h3>
           <table v-if="known.length" class="grid wb-recipes">
-            <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num">Currently in inventory</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Crafted with</th><th>Ingredients</th><th class="num">Cost</th><th class="num">Value</th><th class="num" :title="craftingRule()">Time</th><th class="num" title="How many are in the inventory now">Owned</th><th></th><th class="wb-x" aria-label="Forget"></th></tr></thead>
             <tbody>
               <tr v-for="e in known" :key="e.id" :class="{ ready: canCraft(e) && proficient(e) }">
                 <td><EntryLink :id="e.id" icon /></td>
@@ -108,8 +108,8 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
                 <td class="num wb-owned"><input type="number" min="0" :value="owned(e.id)" :aria-label="`${e.name} in the inventory`" @change="setOwned(e.id, ($event.target as HTMLInputElement).value)" /></td>
                 <td class="wb-actions">
                   <button class="chip-btn" :disabled="!canCraft(e)" :title="!canCraft(e) ? 'Not enough ingredients' : proficient(e) ? 'Use the ingredients from the pouch' : 'Not proficient with the tool: asks before crafting anyway'" @click="craft(e)">Craft</button>
-                  <button class="link-btn x" title="Forget this recipe" @click="forget(e.id)"><Ico n="close" /></button>
                 </td>
+                <td class="wb-x"><button class="link-btn x" title="Forget this recipe" @click="forget(e.id)"><Ico n="close" /></button></td>
               </tr>
             </tbody>
           </table>

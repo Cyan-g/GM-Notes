@@ -19,6 +19,7 @@ import ConditionIcon from '../ConditionIcon.vue'
 import SuggestInput from '../SuggestInput.vue'
 import ProfChips from '../ProfChips.vue'
 import { inputValue as val } from '../../dom'
+import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
 /** A spell of presets that count tiers (Shadowdark): its Level is called Tier, 1 to 5. */
@@ -38,6 +39,10 @@ const LEVELS = computed(() => opts('level'))
 const SCHOOLS = computed(() => opts('school'))
 const KINDS = computed(() => opts('spellType'))
 const ABILITIES = computed(() => opts('savingThrow'))
+/** A Summoning spell's creatures (summons.ts), and how many come: the schema's Summoning fields. */
+const summoning = computed(() => f.value.spellType === 'Summoning' || !!(f.value.summons as unknown[] | undefined)?.length)
+const summonsDef = TYPES.spell.fields.find(x => x.key === 'summons')!
+const count = (key: 'summonCount' | 'summonCountUp', ev: Event) => { const n = Math.round(Number(val(ev))); set(key, val(ev).trim() === '' || !(n > 0) ? undefined : n) }
 const CLASSES = classOptions
 /** The usual wordings, one click away. */
 const QUICK = {
@@ -48,8 +53,8 @@ const QUICK = {
 type Quick = keyof typeof QUICK
 const LABELS: Record<Quick, string> = { castingTime: 'Casting time', range: 'Range', duration: 'Duration' }
 const PLACEHOLDER: Record<Quick, string> = { castingTime: 'Action', range: '60 feet', duration: 'Instantaneous' }
-/** A reaction says when it's taken. */
-const isReaction = computed(() => /^reaction/i.test(String(f.value.castingTime ?? '')))
+/** A casting time with its trigger in it ("Reaction, which you take when …"): that goes in the Description. */
+const hasTrigger = computed(() => /,|which you take/i.test(String(f.value.castingTime ?? '')))
 // "up to" only once: a duration typed as "up to 1 minute" keeps its own
 const durationText = computed(() => [f.value.concentration && (/^\s*up to/i.test(String(f.value.duration ?? '')) ? 'Concentration,' : 'Concentration, up to'), f.value.duration].filter(Boolean).join(' '))
 
@@ -121,9 +126,10 @@ function addCondition(ev: Event) {
         <!-- free text, with the usual wordings as one-click picks -->
         <div v-for="key in (Object.keys(QUICK) as Quick[])" :key="key" class="sf-cell">
           <span class="sf-label">{{ LABELS[key] }}</span>
-          <!-- typed, or one of the usual wordings from the box's list (a reaction starts its "which you take when …") -->
-          <SuggestInput :value="f[key] ?? ''" :options="QUICK[key].map(q => ({ value: q === 'Reaction' ? 'Reaction, which you take when ' : q, label: q }))" :placeholder="PLACEHOLDER[key]" @change="set(key, ($event.target as HTMLInputElement).value.trim())" />
-          <small v-if="key === 'castingTime' && isReaction" class="muted">A reaction says when it's taken: "Reaction, which you take when …".</small>
+          <!-- typed, or one of the usual wordings from the box's list; only the time (a reaction's trigger goes in the
+               Description) -->
+          <SuggestInput :value="f[key] ?? ''" :options="QUICK[key].map(q => ({ value: q, label: q }))" :placeholder="PLACEHOLDER[key]" @change="set(key, ($event.target as HTMLInputElement).value.trim())" />
+          <small v-if="key === 'castingTime' && hasTrigger" class="muted">Only the time here ("Reaction"): when it's taken goes at the start of the Description ("Cast as a reaction when …").</small>
           <small v-if="key === 'duration' && f.concentration && f.duration" class="muted">Reads: {{ durationText }}</small>
         </div>
         <div class="sf-cell">
@@ -167,6 +173,17 @@ function addCondition(ev: Event) {
             </Dropdown>
             <span v-if="f.savingThrow" class="muted small">save</span>
           </div>
+        </div>
+        <!-- a Summoning spell: the creatures it calls (a choice of them asks when cast), how many, and their turn -->
+        <div v-if="summoning" class="sf-cell full sf-summons">
+          <span class="sf-label" title="Casting it adds them to the caster's Companions and, in a fight, to their side; with several, the player picks one">Summons</span>
+          <FieldInput :def="summonsDef" :entry="entry" />
+          <div class="sf-inline small">
+            <label>How many <input type="number" min="1" :value="f.summonCount ?? ''" placeholder="1" @change="count('summonCount', $event)" /></label>
+            <label title="More creatures for each slot level above the spell's own (Animate Dead)">more per level above <input type="number" min="0" :value="f.summonCountUp ?? ''" placeholder="0" @change="count('summonCountUp', $event)" /></label>
+            <label class="check-chip" title="A familiar rolls its own initiative; other summons act right after their caster"><input type="checkbox" role="switch" :checked="!!f.summonOwnTurn" @change="toggle('summonOwnTurn')" />Rolls its own initiative</label>
+          </div>
+          <span class="muted small">A creature's AC and HP that grow with the slot are set on its own page (Summoned by a spell).</span>
         </div>
         <div class="sf-cell full">
           <span class="sf-label">Damage &amp; healing</span>

@@ -25,7 +25,7 @@ export interface SharedPayload {
 
 const KEYS: Record<PartName, readonly (keyof CharacterSheet)[]> = {
   vitals: ['hp', 'tempHp', 'deathSaves', 'conditions', 'exhaustion', 'concentrating'],
-  inventory: ['inventory', 'money', 'treasury', 'treasuryMoney'],
+  inventory: ['inventory', 'money', 'coins', 'treasury', 'treasuryMoney'],
 }
 export const PARTS = Object.keys(KEYS) as PartName[]
 

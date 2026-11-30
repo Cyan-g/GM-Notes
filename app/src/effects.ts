@@ -14,7 +14,7 @@ import { conditionName } from './conditionList'
 import { ABILITY_UPPER, SENSE_TYPES, SKILLS, mod, signed, type Ability } from './model/dnd'
 import { activeEffectsOf, activeSpells } from './spells'
 import { totalLevel } from './model/classes'
-import { activeGear, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
+import { activeGear, countsAsArmor, itemFor, itemsInUse, slotsUsed, weightOf } from './items'
 
 /** One contribution to a number: what it comes from and how much. */
 /** Whether what's added comes to less than nothing (a penalty: shown in the danger colour, not as a bonus). */
@@ -285,7 +285,7 @@ function buildGearTotals(s: CharacterSheet | undefined): GearTotals {
   const pc = ownerOf(s)
   const level = pc ? totalLevel(pc) : 1
   // wearing armor or holding a shield: what only counts without them (Unarmored Movement) doesn't
-  const armorOn = itemsInUse(s).some(x => x.l.equipped && x.item.fields.kind === 'Armor')
+  const armorOn = itemsInUse(s).some(x => x.l.equipped && countsAsArmor(x.item))
   const sources = [
     ...activeGear(s).map(({ item, effects }) => ({ item, name: item.name, isWeapon: item.fields.kind === 'Weapon', effects })),
     ...speciesEffects(pc, s).map(x => ({ item: { id: '' } as Entry, name: x.name, isWeapon: false, effects: x.effects })),

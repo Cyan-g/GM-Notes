@@ -87,7 +87,7 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
 
 <template>
   <div class="calendar-view">
-    <header class="list-head">
+    <header v-stick class="list-head">
       <h1><span class="icon"><AppIcon ui="calendar" /></span>{{ cal.months[month - 1]?.name }} <input class="year-input" type="number" :value="year" :style="{ width: `${String(year).length + 0.4}ch` }" title="Type a year to jump to it" @change="yearInput(($event.target as HTMLInputElement).value)" /> <span class="muted era">{{ era }}</span></h1>
       <div class="cal-nav">
         <button title="Previous month" @click="shift(-1)">‹</button>

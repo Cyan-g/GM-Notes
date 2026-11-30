@@ -2,7 +2,10 @@
 // A shop's stock on its page: price (the item's value × the markup, or the shop's own) and how many are left.
 // "Sell to …" hands the current character the item and takes the price from their purse: bookkeeping for the
 // table, a sale the players agreed to.
-import { formatMoney } from '../rules'
+import { currency, formatMoney } from '../rules'
+import { changeMoney } from '../items'
+import { formatPurse, type Purse } from '../money'
+import { noteUndo, restoreSheet, snapSheet } from '../undoNote'
 import { computed } from 'vue'
 import type { Entry, StockLine } from '../model/types'
 import { changed } from '../edit'
@@ -20,11 +23,23 @@ const canSell = (r: { price?: number; stock?: number }) => !!buyer.value && r.pr
 function sell(r: { item: string; price?: number; i: number; stock?: number }) {
   const pc = buyer.value
   if (!pc || r.price == null) return
-  editSheet(pc, s => { s.money = (s.money ?? 0) - r.price! })
+  const before = snapSheet(pc)
+  let paid = true
+  editSheet(pc, s => { paid = changeMoney(s, -r.price!) })
+  if (!paid) return
   addToInventory(pc, r.item)
   const stock = props.shop.fields.stock as StockLine[] | undefined
   const l = stock?.[r.i]
+  const was = l?.stock
   if (l && l.stock != null) { l.stock = Math.max(0, l.stock - 1); changed(props.shop) }
+  // counted coins: which went and what came back as change
+  const now = sheetOf(pc), c = currency(), gave: Purse = {}, back: Purse = {}
+  for (const x of c.coins) { const d = (before?.coins?.[x.abbr] ?? 0) - (now?.coins?.[x.abbr] ?? 0); if (d > 0) gave[x.abbr] = d; else if (d < 0) back[x.abbr] = -d }
+  const how = before?.coins ? `: ${formatPurse(gave, c)}${Object.keys(back).length ? `, ${formatPurse(back, c)} back` : ''}` : ''
+  noteUndo(`${pc.name} paid ${formatMoney(r.price)}${how}`, () => {
+    restoreSheet(pc, before)()
+    if (l && was != null) { l.stock = was; changed(props.shop) }
+  })
 }
 </script>
 

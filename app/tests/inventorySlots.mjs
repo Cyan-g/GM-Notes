@@ -57,6 +57,16 @@ import { layoutSlots } from '../src/inventorySlots.ts'
   assert.equal(layoutSlots([], 10, 4).rows, 3)
 }
 {
+  // by column, two columns of 5 (10 slots): down the left, then the right; a box at a column's foot goes on at the top
+  // of the next
+  const g = layoutSlots([{ key: 'a', size: 1 }, { key: 'b', size: 2 }, { key: 'c', size: 3 }, { key: 'd', size: 1 }], 10, 2, true)
+  assert.deepEqual(g.pieces.map(x => [x.key, x.row, x.col, x.span, x.first, x.last, x.down]), [
+    ['a', 0, 0, 1, true, true, true], ['b', 1, 0, 2, true, true, true], ['c', 3, 0, 2, true, false, true], ['c', 0, 1, 1, false, true, true], ['d', 1, 1, 1, true, true, true]])
+  assert.deepEqual(g.free[0], { row: 2, col: 1 })
+  assert.equal(g.free.length, 3)
+  assert.equal(g.rows, 5)
+}
+{
   // the coins split: what fits fills the free cells, only the rest is over
   const g = layoutSlots([{ key: 'a', size: 7 }, { key: 'coins', size: 5, split: true }], 10, 8)
   assert.deepEqual(g.pieces.filter(x => x.key === 'coins').map(x => [x.row, x.col, x.span, x.first, x.last]), [[0, 7, 1, true, false], [1, 0, 2, false, true]])

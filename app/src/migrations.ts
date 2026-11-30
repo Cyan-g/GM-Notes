@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 33
+export const DATA_VERSION = 38
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -37,6 +37,11 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 31) { upgradeTo31(d); d.version = 31; changed = true }
   if ((d.version ?? 1) < 32) { upgradeTo32(d); d.version = 32; changed = true }
   if ((d.version ?? 1) < 33) { upgradeTo33(d); d.version = 33; changed = true }
+  if ((d.version ?? 1) < 34) { upgradeTo34(d); d.version = 34; changed = true }
+  if ((d.version ?? 1) < 35) { upgradeTo35(d); d.version = 35; changed = true }
+  if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
+  if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
+  if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
   return changed
 }
 
@@ -163,6 +168,110 @@ function upgradeTo33(d: Database) {
       l.id ??= lineId()
       if (Array.isArray(l.used)) l.used = l.used.map(k => (typeof k === 'number' ? `s${k}` : k))
     }
+  }
+}
+
+/**
+ * 34: containers are an item kind of their own ("Container"), and only it has room (Holds in slots or pounds). Every
+ * item with a Holds of either kind (a Bag of Holding, a backpack) becomes a Container.
+ */
+function upgradeTo34(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'item' && (Number(f.holds) > 0 || Number(f.holdsLb) > 0)) f.kind = 'Container'
+  }
+}
+
+/**
+ * 35: a spellcasting focus is an item kind of its own ("Spellcasting focus", held in a hand), and only what can be held
+ * or worn (a weapon, armor, a ring, an accessory, a tome) can be a focus besides it. An item of another kind with a
+ * focus (an orb or a wand as Other or Adventuring Gear) becomes a Spellcasting focus.
+ */
+function upgradeTo35(d: Database) {
+  const keep = ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus']
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    const focus = Array.isArray(f.focus) ? f.focus.length > 0 : typeof f.focus === 'string' && f.focus !== ''
+    if (e.type === 'item' && focus && !keep.includes(String(f.kind ?? ''))) f.kind = 'Spellcasting focus'
+  }
+}
+
+/**
+ * 36: values an item's kind doesn't use are removed (a crafting Effect left on an item that became a Spellcasting
+ * focus in 35, damage on a ring), also from its presets' own values, as changing the kind in the editor now does. Only
+ * for the app's own kinds: an item with no kind or a world's own kind keeps everything. The fields each kind uses, as at
+ * this data version.
+ */
+const GEAR_36 = ['Weapon', 'Armor', 'Tool', 'Tome', 'Ring', 'Accessory', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
+const KINDS_36: Record<string, string[]> = {
+  spell: ['Scroll'], toolType: ['Tool', 'Instrument'], focus: ['Weapon', 'Armor', 'Ring', 'Accessory', 'Tome', 'Spellcasting focus'],
+  holds: ['Container'], holdsLb: ['Container'],
+  ...Object.fromEntries(['weaponCategory', 'baseWeapon', 'damage', 'damageType', 'range', 'properties', 'mastery'].map(k => [k, ['Weapon']])),
+  traits: ['Ingredient'], category: ['Ingredient'],
+  ...Object.fromEntries(['armorType', 'baseArmor', 'armorClass', 'slot', 'stealthDis'].map(k => [k, ['Armor']])),
+  ...Object.fromEntries(['requirements', 'effects', 'charges', 'recharge', 'regain', 'worksWhile', 'spells', 'speciesTraits'].map(k => [k, GEAR_36])),
+  craftingType: ['Potion', 'Poison', 'Scroll', 'Other'], recipe: ['Potion', 'Poison', 'Scroll', 'Other'], effect: ['Potion', 'Poison', 'Other'],
+}
+const ITEM_KINDS_36 = [...new Set([...GEAR_36, 'Potion', 'Poison', 'Ingredient', 'Scroll'])]
+function upgradeTo36(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>, kind = String(f.kind ?? '')
+    if (!ITEM_KINDS_36.includes(kind)) continue
+    const unused = (k: string) => (!!KINDS_36[k] && !KINDS_36[k].includes(kind)) || (k === 'focus' && kind === 'Armor' && f.armorType !== 'Shield')
+    for (const k of Object.keys(f)) if (unused(k)) delete f[k]
+    const blocks = f.presetStats as Record<string, Record<string, unknown>> | undefined
+    if (!blocks || typeof blocks !== 'object') continue
+    for (const [id, b] of Object.entries(blocks)) {
+      if (!b || typeof b !== 'object') continue
+      for (const k of Object.keys(b)) if (unused(k)) delete b[k]
+      if (!Object.keys(b).length) delete blocks[id]
+    }
+    if (!Object.keys(blocks).length) delete f.presetStats
+  }
+}
+
+/**
+ * 37: clothing is an item kind ("Clothing": worn, no training, never armor) and no longer an armor type. Armor of the
+ * type Clothing (a hat, boots, a cloak, traveler's clothes) becomes Clothing, keeping where it's worn (a body piece is
+ * then worn under the armor). An AC number it had (10 + all of DEX, as clothing's AC counted) becomes the same AC
+ * formula as an effect, which armor worn over it replaces. Its armor-only fields go, also from its presets' own; the
+ * world's armor type list loses Clothing.
+ */
+function upgradeTo37(d: Database) {
+  const ARMOR_ONLY = ['armorType', 'baseArmor', 'armorClass', 'stealthDis', 'focus']
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type !== 'item' || f.kind !== 'Armor' || f.armorType !== 'Clothing') continue
+    f.kind = 'Clothing'
+    if (typeof f.armorClass === 'number') f.effects = [...(Array.isArray(f.effects) ? f.effects : []), { on: 'acBase', value: f.armorClass, abilities: ['dex'] }]
+    for (const k of ARMOR_ONLY) delete f[k]
+    const blocks = f.presetStats as Record<string, Record<string, unknown>> | undefined
+    if (blocks && typeof blocks === 'object') {
+      for (const [id, b] of Object.entries(blocks)) { if (!b || typeof b !== 'object') continue; for (const k of ARMOR_ONLY) delete b[k]; if (!Object.keys(b).length) delete blocks[id] }
+      if (!Object.keys(blocks).length) delete f.presetStats
+    }
+  }
+  const lists = d.meta.lists as Record<string, { id: string }[]> | undefined
+  if (Array.isArray(lists?.['item.armorType'])) lists!['item.armorType'] = lists!['item.armorType'].filter(o => o.id !== 'Clothing')
+}
+
+/**
+ * 38: an item's inventory slots are whole numbers: the slots one takes, or how many share one (`perSlot`). A share of a
+ * slot (0.05: twenty arrows to one) becomes how many share it (20); a part over one (1.5) rounds up. Also in its
+ * presets' own values.
+ */
+function upgradeTo38(d: Database) {
+  const fix = (o: Record<string, unknown>) => {
+    const n = Number(o.slots)
+    if (o.slots == null || !Number.isFinite(n) || Number.isInteger(n)) return
+    if (n > 0 && n < 1) { o.perSlot = Math.max(2, Math.round(1 / n)); delete o.slots } else o.slots = Math.max(0, Math.ceil(n))
+  }
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>
+    fix(f)
+    for (const b of Object.values((f.presetStats ?? {}) as Record<string, Record<string, unknown>>)) if (b && typeof b === 'object') fix(b)
   }
 }
 

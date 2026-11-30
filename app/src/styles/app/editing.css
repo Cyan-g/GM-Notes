@@ -29,17 +29,19 @@ input.short { width: 5em; }
 input.bad { border-color: var(--accent); background: var(--secret-bg); }
 textarea { width: 100%; resize: vertical; }
 .entry-head { position: relative; }
-/* a character's header and tab bar: sticky under the menu bar on every tab (EntryView), on the page's own background */
+/* a page's header (v-stick, stick.ts): sticky under the menu bar, on the page's own background. A character's header and
+   tab bar on every tab (EntryView); a list's, the spellbook's, a dashboard's title, buttons and tabs, and the like */
 /* (the body's own fixed background layers, base.css, so the block doesn't show as a band; not on a narrow window, where the
    menu bar wraps and the two would take a third of the screen) */
-.entry-stick { position: sticky; top: var(--bar-h); z-index: 20; margin: 0 -.5rem; padding: .4rem .5rem 0;
+.page-stick { position: sticky; top: var(--bar-h); z-index: 20; margin: 0 -.5rem; padding: .4rem .5rem 0;
   background: var(--texture, linear-gradient(transparent, transparent)) fixed,
     radial-gradient(ellipse 120% 90% at 50% 0%, color-mix(in srgb, var(--panel) 55%, transparent), transparent 70%) fixed,
     radial-gradient(ellipse 140% 120% at 50% 40%, transparent 55%, color-mix(in srgb, var(--ink) 7%, transparent)) fixed,
     var(--bg); }
-@media (max-width: 640px) { .entry-stick { position: static; } }
-.entry-stick .tabs { margin-bottom: 0; }
-.entry-stick + * { margin-top: 1rem; }
+@media (max-width: 640px) { .page-stick { position: static; } }
+.page-stick .tabs { margin-bottom: 0; }
+.page-stick:not(.list-head) + * { margin-top: 1rem; }
+.list-head.page-stick { margin: 0 -.5rem 1rem; padding-bottom: .1rem; }
 .head-actions { position: absolute; right: 0; top: 0; display: flex; gap: .4rem; }
 @media (max-width: 1200px) {
   .head-actions { position: static; justify-content: flex-end; flex-wrap: wrap; margin-bottom: .4rem; }

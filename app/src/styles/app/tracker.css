@@ -175,7 +175,7 @@
 .cf-feat-head { display: flex; gap: .3rem; align-items: center; }
 .cf-feat-name { flex: 1; font-weight: 600; font-style: italic; }
 .cf-feat textarea { width: 100%; resize: vertical; min-height: 2.6em; overflow: hidden; font: inherit; }
-.cf-preview { position: sticky; top: calc(var(--bar-h) + 1rem); max-height: calc(100vh - var(--bar-h) - 2rem); overflow-y: auto; columns: auto !important; display: block; }
+.cf-preview { position: sticky; top: calc(var(--bar-h) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h) - var(--stick-h, 0px) - 2rem); overflow-y: auto; columns: auto !important; display: block; }
 
 /* chip toggles (damage types, conditions, skills) */
 .token-field { display: flex; flex-direction: column; gap: .35rem; }
@@ -261,15 +261,10 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .orgs-page .list-head .spacer { flex: 1; }
 .orgs-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; align-items: start; }
 @media (max-width: 1000px) { .orgs-grid { grid-template-columns: 1fr; } }
-.orgs-side { position: sticky; top: calc(var(--bar-h) + 1rem); }
+.orgs-side { position: sticky; top: calc(var(--bar-h) + var(--stick-h, 0px) + 1rem); }
 .orgs-filter { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: .5rem; }
 .orgs-filter > input { flex: 0 1 16rem; }
 .org-group h2 { font-size: var(--fs-lead); margin: 1.2rem 0 .5rem; display: flex; align-items: baseline; gap: .4rem; }
-/* the People page's NPCs: a dense grid, each with what they do and where they belong */
-.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .3rem .9rem; }
-.person { display: flex; flex-direction: column; min-width: 0; padding: .25rem 0; border-bottom: 1px solid var(--line); }
-.person > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.person.gone > a { opacity: .6; }
 .people-orgs-head { font-size: var(--fs-h3); margin: 1.6rem 0 .4rem; display: flex; align-items: baseline; gap: .4rem; }
 .org-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .8rem; }
 .org-card { display: flex; flex-direction: column; gap: .3rem; margin: 0; border-top: 3px solid var(--accent); }
@@ -308,7 +303,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 /* the tracker's statblock panel: a third column beside the sides on a wide screen */
 .sides.with-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(320px, .9fr); }
 @media (max-width: 1199px) { .sides.with-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stat-panel { display: none; } }
-.stat-panel { position: sticky; top: calc(var(--bar-h, 52px) + .5rem); align-self: start; max-height: calc(100vh - var(--bar-h, 52px) - 1.5rem); overflow: auto; padding: .7rem .9rem; }
+.stat-panel { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + .5rem); align-self: start; max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 1.5rem); overflow: auto; padding: .7rem .9rem; }
 .stat-panel-head { display: flex; align-items: baseline; gap: .6rem; }
 .stat-panel-head .x { margin-left: auto; }
 /* encounters: a typed HP or AC stands out from the statblock's; how hard it is; lines that match a creature */

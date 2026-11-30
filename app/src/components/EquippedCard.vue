@@ -114,11 +114,14 @@ const off = (i: number, key: 'equipped' | 'attuned') => { if (!ro.value) editShe
 // ---- the slot board (gear slots on) ----
 const place = computed(() => gearPlacement(sheetOf(props.pc)))
 const lineAt = (i: number | undefined) => (i == null ? undefined : lines.value.find(x => x.i === i))
-/** The slots in board order, with what's in each; the off hand of a weapon held in both hands says so. */
-const board = computed(() => GEAR_SLOTS.map(g => {
+/** The slots in board order, with what's in each; the off hand of a weapon held in both hands says so. The clothes
+ * worn under the armor (gearSlots' clothes slot) are the Body box's second row, not a box of their own. */
+const board = computed(() => GEAR_SLOTS.filter(g => g.id !== 'clothes').map(g => {
   const i = place.value.at[g.id]
-  return { ...g, x: lineAt(i), both: g.id === 'off' && i != null && i === place.value.at.main }
+  return { ...g, x: lineAt(i), both: g.id === 'off' && i != null && i === place.value.at.main, under: g.id === 'body' ? lineAt(place.value.at.clothes) : undefined }
 }))
+/** The slot a box takes what's dragged into: the Body box takes clothing into the clothes under the armor. */
+const slotOfBox = (box: GearSlot): GearSlot | undefined => (dragFits.value?.includes(box) ? box : box === 'body' && dragFits.value?.includes('clothes') ? 'clothes' : undefined)
 const otherGear = computed(() => place.value.other.map(lineAt).filter((x): x is NonNullable<typeof x> => !!x))
 const overflowed = computed(() => place.value.overflow.map(lineAt).filter((x): x is NonNullable<typeof x> => !!x))
 /** While an item of this character is dragged: the slots it fits (lit), the others dimmed. */
@@ -127,14 +130,15 @@ const dragFits = computed<GearSlot[] | null>(() => {
   return l && fits() ? fitsOf(l, props.pc) : null
 })
 const overSlot = ref<GearSlot | null>(null)
-function onSlotOver(ev: DragEvent, slot: GearSlot) {
-  if (!dragFits.value?.includes(slot)) return
+function onSlotOver(ev: DragEvent, box: GearSlot) {
+  if (!slotOfBox(box)) return
   ev.preventDefault(); ev.stopPropagation()
-  overSlot.value = slot; over.value = false
+  overSlot.value = box; over.value = false
 }
-function onSlotDrop(ev: DragEvent, slot: GearSlot) {
+function onSlotDrop(ev: DragEvent, box: GearSlot) {
   overSlot.value = null; over.value = false
-  if (!dragFits.value?.includes(slot)) return
+  const slot = slotOfBox(box)
+  if (!slot) return
   ev.preventDefault(); ev.stopPropagation()
   putToUse(slot)
   endDrag()
@@ -186,7 +190,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
     <h3>Equipped <button v-if="lines.length" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
     <template v-if="slotsOn(pc)">
       <div class="gear-board" :class="{ dragging: !!dragFits }">
-        <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x, covered: g.both, lit: dragFits?.includes(g.id), dim: dragFits && !dragFits.includes(g.id), over: overSlot === g.id }]"
+        <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x || !!g.under, covered: g.both, lit: !!dragFits && !!slotOfBox(g.id), dim: dragFits && !slotOfBox(g.id), over: overSlot === g.id }]"
              :draggable="!ro && !!g.x" @dragstart="g.x && startDrag($event, pc, g.x.i, 'equipped')" @dragend="endDrag(); overSlot = null"
              @dragover="onSlotOver($event, g.id)" @dragleave="overSlot = null" @drop="onSlotDrop($event, g.id)">
           <span class="gslot-name">{{ g.label }}</span>
@@ -212,7 +216,14 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
               <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')"><Ico n="close" /></button>
             </span>
           </template>
-          <span v-else class="muted small">empty</span>
+          <span v-else-if="!g.under" class="muted small">empty</span>
+          <!-- the Body box's second row: the clothes worn under the armor (traveler's clothes under leather armor) -->
+          <span v-if="g.under" class="gslot-item gslot-under" :draggable="!ro" title="Worn under the armor" @dragstart.stop="startDrag($event, pc, g.under.i, 'equipped')" @dragend="endDrag(); overSlot = null">
+            <button class="link-btn cs-item" @click="shown = g.under.i">{{ nameOf(g.under) }}</button>
+            <span v-if="unfit(g.under)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(g.under)"><AppIcon ui="warning" /></span>
+            <button v-if="notAttuned(g.under)" type="button" class="link-btn cs-untrained tip" :data-tip="notAttuned(g.under)" aria-label="Not attuned" @click="attuneNow(g.under)"><AppIcon ui="warning" /></button>
+            <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.under.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.under.e!.name}`" @click="off(g.under.i, 'equipped')"><Ico n="close" /></button>
+          </span>
         </div>
       </div>
       <p v-if="overflowed.length" class="warn-note small">No free slot for {{ overflowed.map(nameOf).join(', ') }}: worn but not counted. Drag {{ overflowed.length > 1 ? 'them' : 'it' }} onto a slot, or take {{ overflowed.length > 1 ? 'them' : 'it' }} off.</p>
@@ -252,7 +263,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <span v-else class="muted small">empty</span>
         <span v-if="x && unfit(x)" class="cs-untrained tip" tabindex="0" :data-tip="unfit(x)"><AppIcon ui="warning" /></span>
         <!-- an attuned weapon or armor still has to be wielded or worn to attack or protect -->
-        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ x.e!.fields.kind === 'Weapon' ? 'wielded' : 'worn' }}</span>
+        <span v-if="x && canEquip(x.l, pc) && !x.l.equipped" class="muted small">not {{ ['Weapon', 'Spellcasting focus'].includes(String(x.e!.fields.kind)) ? 'held' : 'worn' }}</span>
         <button v-if="x && !ro && canEquip(x.l, pc) && !x.l.equipped" class="link-btn" :title="`Equip ${x.e!.name} too`" @click="equipToo(x.i)">Equip</button>
         <button v-if="x && !ro" class="link-btn eq-off" :title="`End the attunement to ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'attuned')">Unattune</button>
       </li>

@@ -225,7 +225,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
     <p>Player mode shows what the players see; the combat tracker is in DM mode.</p>
   </div>
   <div v-else class="tracker-view">
-    <header class="list-head">
+    <header v-stick class="list-head">
       <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <span class="spacer" />

@@ -19,7 +19,8 @@ export const coinSlots = (coins: number) => Math.max(0, Math.ceil((coins - 100) 
  * coins) fills the cells left and only the rest is over capacity. */
 export interface SlotBox { key: string; size: number; split?: boolean }
 /** A box's piece on one row of the grid: a box that runs past a row's end goes on at the next row's start. */
-export interface SlotPiece { key: string; row: number; col: number; span: number; first: boolean; last: boolean }
+/** `down`: the piece runs down its column (`span` rows), as in a grid filled column by column. */
+export interface SlotPiece { key: string; row: number; col: number; span: number; first: boolean; last: boolean; down?: boolean }
 
 /**
  * The slot grid: boxes one after another in their order, `cols` cells to a row, `capacity` cells in all. A box that
@@ -27,7 +28,10 @@ export interface SlotPiece { key: string; row: number; col: number; span: number
  * first box that doesn't fit in the cells left, the rest are over capacity (the order says what's left behind); a box
  * that splits takes the cells left and only its rest is over (`cut`: how many of its slots).
  */
-export function layoutSlots(boxes: SlotBox[], capacity: number, cols: number) {
+export function layoutSlots(boxes: SlotBox[], capacity: number, cols: number, byColumn = false) {
+  // by column: the slots run down the first column, then the next (10 slots in 2: 1–5, 6–10), a box down its column
+  const rowsOf = Math.max(1, Math.ceil(capacity / cols))
+  const cell = (q: number) => (byColumn ? { row: q % rowsOf, col: Math.floor(q / rowsOf) } : { row: Math.floor(q / cols), col: q % cols })
   const pieces: SlotPiece[] = [], over: string[] = [], cut: Record<string, number> = {}
   let p = 0
   for (const b of boxes) {
@@ -37,13 +41,13 @@ export function layoutSlots(boxes: SlotBox[], capacity: number, cols: number) {
     if (over.length || p + size > capacity) { over.push(b.key); continue }
     let left = size
     while (left > 0) {
-      const row = Math.floor(p / cols), col = p % cols, span = Math.min(left, cols - col)
-      pieces.push({ key: b.key, row, col, span, first: left === size, last: left === span })
+      const { row, col } = cell(p), span = Math.min(left, byColumn ? rowsOf - row : cols - col)
+      pieces.push({ key: b.key, row, col, span, first: left === size, last: left === span, ...(byColumn ? { down: true } : {}) })
       p += span; left -= span
     }
     if (cut[b.key]) over.push(b.key)
   }
   const free: { row: number; col: number }[] = []
-  for (let q = p; q < capacity; q++) free.push({ row: Math.floor(q / cols), col: q % cols })
-  return { pieces, over, cut, free, used: p, rows: Math.max(1, Math.ceil(capacity / cols)) }
+  for (let q = p; q < capacity; q++) free.push(cell(q))
+  return { pieces, over, cut, free, used: p, rows: rowsOf }
 }

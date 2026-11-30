@@ -24,6 +24,10 @@ import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
 import ShortStatsEdit from '../components/edit/ShortStatsEdit.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
+import BuildSide from '../components/sheet/BuildSide.vue'
+import Dropdown from '../components/Dropdown.vue'
+import { activePreset, presets } from '../rules'
+import { hasOwn, setView, viewOf } from '../composables/itemPresetView'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
 import CreatureForm from '../components/edit/CreatureForm.vue'
@@ -90,11 +94,15 @@ const groups = computed(() => {
 const SHEET_TYPES: EntryType[] = ['spell', 'item', 'creature', 'feat']
 const noSide = computed(() => e.value?.type === 'spell' || e.value?.type === 'feat')
 // A scroll is described by the spell it holds, so it has no description of its own.
-const showDesc = computed(() => !(e.value?.type === 'item' && e.value.fields.kind === 'Scroll'))
+// an item's description is in its form (ItemForm), above what it gives and needs
+const showDesc = computed(() => e.value?.type !== 'item')
 // Creatures are their statblock: the form on the left, the finished block on the right, no text editor
 // (notes written under the statblock stay reachable, folded, if there are any).
 const creature = computed(() => e.value?.type === 'creature')
 const sheet = computed(() => !!e.value && SHEET_TYPES.includes(e.value.type))
+/** An item's rule preset in the form (beside its aliases): the active one edits the item, another its own values. */
+const itemPresets = computed(() => (e.value?.type === 'item' && presets.value.length > 1 ? presets.value : []))
+const itemView = computed(() => (e.value ? viewOf(e.value) : ''))
 const setSummary = (v: string) => setField(e.value!, 'summary', v.trim() ? v : undefined)
 const bigFields = computed(() => (def.value?.fields ?? []).filter(f => BIG.includes(f.kind) && shown(f)))
 
@@ -177,7 +185,13 @@ async function remove() {
           <span>Known to players</span>
         </label>
         <PresetTags v-if="RULE_TYPES.includes(e.type)" :e="e" />
-        <label class="grow"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
+        <!-- an item's numbers per rule preset: the active preset edits the item, another its own values; the form shows
+             only the inputs that preset's rules use -->
+        <label v-if="itemPresets.length" class="item-preset-pick" title="The rule preset the form shows: its values, and only the inputs its rules use"><span>Rules</span>
+          <Dropdown compact :value="itemView" aria-label="Rule preset shown" @change="setView(e, ($event.target as HTMLSelectElement).value)">
+            <option v-for="p in itemPresets" :key="p.id" :value="p.id">{{ p.name }}{{ p.id === activePreset.id ? ' (the item)' : hasOwn(e, p.id) ? ' · own values' : '' }}</option>
+          </Dropdown></label>
+        <label class="grow aliases"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
       </div>
     </header>
 
@@ -197,7 +211,8 @@ async function remove() {
               <BodyEditor compact :model-value="String(e.fields.summary ?? '')" :hint="e.name" @update:model-value="setSummary" />
             </div>
           </section>
-          <details class="sheet-notes" :class="{ empty: !e.body.trim() }" :open="!!e.body.trim()">
+          <!-- an item's notes are in the sidebar, above its relations -->
+          <details v-if="e.type !== 'item'" class="sheet-notes" :class="{ empty: !e.body.trim() }" :open="!!e.body.trim()">
             <summary>Notes under the card <span class="muted small">(lore, DM notes; shown on its page below the card{{ e.body.trim() ? '' : ', none yet' }})</span></summary>
             <BodyEditor :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
           </details>
@@ -250,7 +265,10 @@ async function remove() {
         </div>
         <!-- no skills and no saves in its preset (Shadowdark): the scores are typed here, where the page shows them -->
         <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" build />
-        <div class="card">
+        <!-- a character: attacks, spellcasting and proficiencies first, where the character's page has them (its picture is
+             top left on the sheet, as there) -->
+        <div v-if="e.type === 'pc'" class="card build-side-card"><BuildSide :pc="e" /></div>
+        <div v-else class="card">
           <h3>Picture</h3>
           <ImageInput :model-value="e.image" :hint="e.name" @update:model-value="setImage" />
         </div>
@@ -273,6 +291,11 @@ async function remove() {
           </div>
         </div>
         <SubPlaces v-if="e.type === 'place'" :place="e" />
+        <!-- an item's notes: lore and DM notes, shown on its page below its card -->
+        <div v-if="e.type === 'item'" class="card side-notes">
+          <h3>Notes <span class="muted small">below the card on its page</span></h3>
+          <BodyEditor compact narrow :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
+        </div>
         <div class="card">
           <h3>Relations</h3>
           <RelationsEditor :entry="e" />

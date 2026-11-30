@@ -9,6 +9,7 @@ import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from './model/schema'
 import { db, get, listOptions, state, touch } from './store'
 import { advOf, gearTotals, scoreWith, sum, type Part } from './effects'
 import { dexCap, isShield, isWearable, isWeaponOrArmor, itemFor, needsAttunement } from './items'
+import { slotsFor } from './gearSlots'
 import { overflowOf } from './gear'
 import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from './rules'
@@ -78,7 +79,7 @@ export function proficientWith(s: CharacterSheet | undefined, e: Entry): boolean
     const base = e.fields.baseArmor as string | undefined
     if (p.armor.includes(e.id) || (base && p.armor.includes(base))) return true
     const t = e.fields.armorType
-    return !t || t === 'Clothing' ? undefined : p.armor.includes(t)
+    return !t ? undefined : p.armor.includes(t)
   }
   if (e.fields.kind === 'Tool' || e.fields.kind === 'Instrument') {
     if (p.tools.includes(e.id)) return true
@@ -366,11 +367,12 @@ export function trackerStats(pc: Entry) {
 
 // ---------- inventory: what can be done with a line, and dragging lines around ----------
 
-/** Weapons and armor can be equipped, and anything else used for its effects, spells or charges (a ring, boots, a horn)
- * unless it needs attunement (it's attuned instead). */
+/** Weapons, armor, spellcasting focuses (held) and whatever is worn in a gear slot (gloves, a cloak) can be equipped,
+ * and anything else used for its effects, spells or charges (a ring, a horn) unless it needs attunement (it's attuned
+ * instead). */
 export const canEquip = (l: InventoryLine, who?: RulesFor) => {
   const e = get(l.item)
-  return !!e && isWearable(e) && (isWeaponOrArmor(e) || !needsAttunement(e, who))
+  return !!e && isWearable(e) && (isWeaponOrArmor(e) || e.fields.kind === 'Spellcasting focus' || slotsFor(itemFor(e, who)?.fields).length > 0 || !needsAttunement(e, who))
 }
 /** Attunement: only items marked "Requires attunement" (and anything already attuned, so it can be taken off); none
  * where the character's preset has no attunement. */

@@ -2,15 +2,15 @@
 // weight, where an item is (the characters carrying it, the shops selling it) and what a shop asks for it.
 import { currency, presets, restText, rule, type RulesFor, formatMoney } from './rules'
 import { spellId } from './model/traits'
-import { coinCount } from './money'
+import { coinCount, purseAdd, purseCount, pursePay, purseTake, purseWorth } from './money'
 import { gearPlacement, overflowOf, wornFree } from './gear'
 import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, PresetStats, Regain, StockLine } from './model/types'
 import { byType, get } from './store'
 import { ord } from './model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
-import { containerOf, holdsOf, itemFor, needsAttunement } from './itemBasics'
+import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
-export { containerOf, contentsOf, holdRefusal, holdsOf, itemFor, needsAttunement, nestedContentsOf } from './itemBasics'
+export { anyContainer, containerOf, contentsOf, holdRefusal, holdsLbOf, holdsOf, inMagicContainer, isContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 
 /** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
 export function shopPrice(shop: Entry, line: StockLine): number | undefined {
@@ -69,7 +69,8 @@ export const isWeaponOrArmor = (item: Entry) => ['Weapon', 'Armor'].includes(Str
  * Whether an item can be equipped or attuned at all: a weapon or armor, an item that needs attunement, or one with
  * effects, spells or charges (a ring, boots, a horn). Anything else (a flask, a pearl) counts while carried.
  */
-export const isWearable = (item: Entry) => isWeaponOrArmor(item) || !!item.fields.attunement
+// clothing is worn, as many as one likes, in no gear slot (other gear, like rings: gearSlots slotsFor)
+export const isWearable = (item: Entry) => isWeaponOrArmor(item) || ['Spellcasting focus', 'Clothing'].includes(String(item.fields.kind ?? '')) || !!item.fields.attunement
   || !!(effectsOf(item).length || spellsOf(item).length || item.fields.charges)
 
 // ---- armor training by the armor itself (a Shadowdark thief: leather armor and mithral chainmail) ----
@@ -86,7 +87,7 @@ export function presetStatsText(v: Record<string, PresetStats> | undefined): str
   // a block with only a description has no numbers to list (the item card shows its text)
   return Object.entries(v ?? {}).filter(([, b]) => Object.keys(b).some(k => k !== 'summary')).map(([id, b]) => {
     const parts = [b.armorClass != null && `AC ${b.armorClass}`, b.armorType, b.stealthDis && 'stealth disadvantage', b.damage, b.range, b.properties && (b.properties.length ? b.properties.join(', ') : 'no properties'),
-      b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
+      b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.perSlot != null ? `${b.perSlot} per slot` : b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
     return `${presets.value.find(p => p.id === id)?.name ?? id}: ${parts.join(', ') || 'as it is'}`
   }).join(' · ')
 }
@@ -97,8 +98,8 @@ export function worksWhileOf(item: Entry, who?: RulesFor): 'carried' | 'equipped
   if (w === 'attuned' && !needsAttunement({ ...item, fields: { ...item.fields, attunement: true } } as Entry, who)) return 'equipped'
   if (w === 'carried' || w === 'equipped' || w === 'attuned') return w
   if (needsAttunement(item, who)) return 'attuned'
-  // a ring, an amulet or a cloak works while worn
-  if (['Ring', 'Accessory'].includes(String(item.fields.kind ?? ''))) return 'equipped'
+  // a ring, an amulet or a cloak works while worn, and so does clothing (a robe)
+  if (['Ring', 'Accessory', 'Clothing'].includes(String(item.fields.kind ?? ''))) return 'equipped'
   return isWearable(item) ? 'equipped' : 'carried'
 }
 /** Whether an inventory line's item is in use, by when it works (worksWhileOf): carried while there's any left,
@@ -178,6 +179,9 @@ export function dexCap(item: Entry): number | null | undefined {
   return t === 'Light' ? null : t === 'Medium' ? 2 : t === 'Heavy' ? undefined : null
 }
 /** Whether an armor item is a shield (its AC is what it adds). */
+/** Wearing it is wearing armor (or holding a shield): what works only without (Unarmored Movement, Martial Arts,
+ * Unarmored Defense's AC) doesn't. Clothing, rings and the rest never are, whatever slot they fill. */
+export const countsAsArmor = (item: Entry | undefined) => item?.fields.kind === 'Armor'
 export const isShield = (item: Entry) => item.fields.kind === 'Armor' && item.fields.armorType === 'Shield'
 /** An armor item's AC in words: "14 + Dex (max 2)", "16", "+2" (a shield); empty without one. */
 export function armorClassText(item: Entry): string {
@@ -250,15 +254,24 @@ export function restItems(s: CharacterSheet, kind: 'short' | 'long'): RegainRoll
  * Ruleset's "Worn gear weight" says it doesn't count (gear.ts). The treasury never counts. */
 const counted = (s: CharacterSheet) => {
   const worn = wornFree(s) ? gearPlacement(s).slotOf : undefined
-  // what's in a container fills its slots, not the character's
-  return s.inventory.filter((l, i) => !worn?.has(i) && !containerOf(s, l))
+  // with slots, what's in a container fills its slots, not the character's; by weight, what's in an ordinary container
+  // (a backpack) still weighs, and only a magic one's contents (a Bag of Holding's) don't
+  const slots = slotInventory(s)
+  return s.inventory.filter((l, i) => !worn?.has(i) && (slots ? !containerOf(s, l) : !inMagicContainer(s, l)))
 }
+/** One line's weight, in lb (its stack). */
+export const lineWeight = (s: CharacterSheet, l: InventoryLine) => (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0)
+/** What's in a container weighs, in lb, also what's in the containers in it: what its Holds (lb) is measured against. */
+export const containerLoad = (s: CharacterSheet, c: InventoryLine) => nestedContentsOf(s.inventory, c).reduce((n, l) => n + lineWeight(s, l), 0)
 /** Total weight carried, in lb. */
 export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (Number(itemFor(get(l.item), s)?.fields.weight) || 0) * (l.qty || 0), 0)
-  + (rule('coinWeight', s) === 'on' ? coinCount(s.money ?? 0, currency()) / 50 : 0)
+  + (rule('coinWeight', s) === 'on' ? coinsCarried(s) / 50 : 0)
 /** The inventory slots one of an item takes (the Ruleset's inventory slots): its own number; else an item under a
  * pound takes its weight (20 arrows of 0.05 lb share one slot), an ingredient in the crafting pouch none, and the rest 1. */
 export function slotsOfItem(e: Entry | undefined): number {
+  // how many share a slot (arrows: 20 to one): each takes its share
+  const per = Number(e?.fields.perSlot)
+  if (per > 0) return 1 / per
   if (e?.fields.slots != null && Number.isFinite(Number(e.fields.slots))) return Number(e.fields.slots)
   if (e?.fields.kind === 'Ingredient') return 0
   const w = Number(e?.fields.weight)
@@ -270,7 +283,31 @@ export const lineSlots = (l: InventoryLine, s?: CharacterSheet) => (!l.item && h
 
 // ---- containers in a slot inventory: a Bag of Holding's 10 slots, a mule's (helpers: itemBasics.ts) ----
 /** The slots the coins take while they count (the Ruleset's Coin weight): 100 a slot, the first 100 free. */
-export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinCount(s.money ?? 0, currency())) : 0)
+export const coinSlotsOf = (s: CharacterSheet) => (rule('coinWeight', s) === 'on' ? coinSlots(coinsCarried(s)) : 0)
+/** How many coins the character carries: the counted ones, else the fewest coins their money makes. */
+export const coinsCarried = (s: CharacterSheet) => (s.coins ? purseCount(s.coins, currency()) : coinCount(s.money ?? 0, currency()))
+/** Money into or out of the purse (`delta` in base coins): with counted coins, paid the smallest coins first with the
+ * change back, or added as the fewest coins. False (and nothing changed) when the counted coins can't pay it. */
+export function changeMoney(s: CharacterSheet, delta: number): boolean {
+  if (!delta) return true
+  if (s.coins) {
+    const c = currency(), p = delta > 0 ? purseAdd(s.coins, delta, c) : pursePay(s.coins, -delta, c)
+    if (!p) return false
+    s.coins = p
+    s.money = purseWorth(p, c)
+  } else s.money = Math.max(0, (s.money ?? 0) + delta)
+  if (!s.money) delete s.money
+  return true
+}
+/** The `n` smallest counted coins out of the purse (into a bag): what they were worth. Without counted coins, the
+ * fewest coins' smallest `n` (money.ts coinsWorth). */
+export function takeCoins(s: CharacterSheet, n: number, worthOf: (amount: number, n: number) => number): number {
+  if (!s.coins) { const w = worthOf(s.money ?? 0, n); s.money = (s.money ?? 0) - w; if (!s.money) delete s.money; return w }
+  const c = currency(), t = purseTake(s.coins, n, c)
+  s.coins = t.left; s.money = purseWorth(t.left, c)
+  if (!s.money) delete s.money
+  return t.worth
+}
 /** The coins in a container: 100 to a slot (none free). */
 export const boxCoinSlots = (l: InventoryLine) => Math.ceil(coinCount(l.money ?? 0, currency()) / 100 - 1e-9)
 /** The slots a character's gear takes: each line's stack, and the coins. */

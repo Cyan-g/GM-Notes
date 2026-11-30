@@ -165,6 +165,13 @@
 .cs-inv-add > :first-child { flex: 1; }
 .cs-money { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; font-size: var(--fs-ui); }
 .cs-money input { width: 8em; }
+.cs-money { flex-wrap: wrap; }
+/* counted coins: one small field each, its coin after it */
+.cs-coin { display: inline-flex; align-items: baseline; gap: .2rem; }
+.cs-money .cs-coin input { width: 3.6em; text-align: right; }
+.cs-coin > span { color: var(--muted); font-size: var(--fs-small); }
+.cs-coin.odd > span { color: var(--warn, var(--accent-text)); }
+.cs-count-coins { margin-left: auto; }
 .cs-feature { display: grid; grid-template-columns: 1fr auto; gap: .3rem .5rem; margin-bottom: .7rem; }
 .cs-feature input { font-weight: 600; }
 .cs-feature textarea { grid-column: 1; width: 100%; }
@@ -193,12 +200,42 @@
 .equipped-card li[draggable="true"], .attune-slots .cs-item[draggable="true"] { cursor: grab; }
 .drop-zone { border-radius: var(--r-md); transition: background .12s, box-shadow .12s; }
 .drop-over { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
+/* a weight inventory's containers (InventoryCard, ContainerModal): the row's fill button, the row lit while something
+   is dragged onto it, a typed line's room */
+.cs-bag { margin-left: .5rem; font-variant-numeric: tabular-nums; }
+.cs-bag.over, .bag-fill .over { color: var(--bad); border-color: var(--bad); }
+tr.drop-into > td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.cs-holds { margin-left: .5rem; white-space: nowrap; }
+.cs-holds input { width: 4em; }
+.modal.bag-modal { width: min(560px, 100%); }
+/* an item's Edit form under another rule preset (composables/itemPresetView): its own values marked */
+.item-preset-pick { display: inline-flex; align-items: center; gap: .4rem; }
+.edit-meta .aliases { max-width: 26rem; }
+.if-own-note { margin: 0 0 .6rem; padding: .4rem .6rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: var(--r-sm); }
+.if-own .own-field > span:first-child, .if-own .own-field.check-chip { color: var(--accent-text); }
+.if-own .own-field > span:first-child::after { content: ' ·'; }
+.bag-modal h2 .link-btn { font: inherit; }
+.bag-fill { margin: 0 0 .6rem; }
+.bag-fill .bad { color: var(--bad); }
+.bag-list .num { text-align: right; white-space: nowrap; }
+.bag-list td:last-child { white-space: nowrap; }
+.bag-list tr[draggable="true"] { cursor: grab; }
+.modal-back.bag-out-over { background: color-mix(in srgb, var(--accent) 18%, var(--scrim)); }
 .cs-inv-side .cs-inv td { padding: .15rem .2rem; }
 /* the slot grid (Inventory slots, SlotGrid.vue): boxes over the slots they take, 8 cells to a row (4 when narrow); a
    box cut at a row's end has its open sides dashed; worn and wielded gear in the accent color */
 .slot-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(2.7rem, auto); gap: 4px; margin: .45rem 0 .3rem; }
 .sg-box { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: .2rem .45rem; background: var(--chip); border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: var(--fs-small); line-height: 1.2; text-align: left; color: var(--ink); cursor: pointer; overflow: hidden; }
 .sg-box[draggable="true"] { cursor: grab; }
+/* an item's box: its name, and on its last part the × that takes it out */
+.sg-item { flex-direction: row; align-items: center; gap: .3rem; }
+.sg-text { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; }
+/* a stack's count in its box (arrows: 25 / 40) */
+.sg-count { flex: none; display: inline-flex; align-items: baseline; gap: .25rem; font-size: var(--fs-small); cursor: default; }
+.sg-count input { width: 3.2em; padding: .05rem .2rem; text-align: right; }
+.sg-x { flex: none; padding: .1rem .2rem; color: var(--muted); opacity: .7; }
+.sg-x:hover, .sg-x:focus-visible { color: var(--bad); opacity: 1; }
 .sg-box:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 /* a name in two lines before it's cut ("Longs…") */
 .sg-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; overflow-wrap: anywhere; }
@@ -207,6 +244,9 @@
 .sg-box.open-r { border-right-style: dashed; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .sg-box.open-l { border-left-style: dashed; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .sg-box.open-l .sg-name { color: var(--muted); }
+.sg-box.open-b { border-bottom-style: dashed; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.sg-box.open-t { border-top-style: dashed; border-top-left-radius: 0; border-top-right-radius: 0; }
+.sg-box.open-t .sg-name { color: var(--muted); }
 .sg-eq { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .sg-coins { cursor: default; background: color-mix(in srgb, var(--caution) 14%, var(--panel)); }
 .sg-free { border: 1px dashed var(--line); border-radius: var(--r-sm); }
@@ -227,6 +267,7 @@
 .inv-qty input { width: 3.6em; text-align: center; padding: .1rem; }
 .cs-inv-side .cs-inv-add { flex-wrap: wrap; }
 .cs-inv-side .cs-money input { width: 6em; }
+.cs-inv-side .cs-money .cs-coin input { width: 3.2em; }
 
 /* the data check on the Data page */
 .data-check { margin-top: 1rem; }
@@ -394,12 +435,6 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .rs-bar-actions .rs-files { margin-left: auto; flex-basis: auto; }
 .rs-actions { display: inline-flex; gap: .6rem; align-items: center; margin-left: auto; }
 .rs-search { width: 100%; margin-bottom: .6rem; }
-.item-preset-stats { margin-top: .8rem; }
-.ips-block { border: 1px solid var(--line); border-radius: var(--r-md); padding: .4rem .6rem; margin: .4rem 0; }
-.ips-head { display: flex; align-items: center; gap: .5rem; }
-.ips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .4rem .8rem; margin-top: .3rem; }
-.ips-grid label { display: flex; flex-direction: column; gap: .15rem; }
-.ips-wide { grid-column: 1 / -1; }
 .sr-feature { margin: .3rem 0; }
 .sr-feature .sr-text { margin: .1rem 0 0; }
 .sr-ration.warn { color: var(--caution); font-weight: 600; }
@@ -684,3 +719,22 @@ svg.gi.off { opacity: .35; }
 .cs-hd-row { display: flex; width: 100%; }
 .cs-hd-row .sp-uses { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; flex: 1; }
 .ar-what { margin: -.3rem 0 .5rem; }
+/* an item's description above what it gives and needs (ItemForm), marked under a preset with its own
+   (its notes are in the sidebar: EditView .side-notes) */
+.if-desc { margin: .2rem 0 1rem; padding: 0 0 1rem; border-top: 0; border-bottom: 1px solid var(--line); }
+.if-own .if-desc.own-field h4 > span { color: var(--accent-text); }
+.side-notes h3 .muted { font: 400 var(--fs-small) var(--sans, inherit); text-transform: none; letter-spacing: 0; font-variant: normal; }
+/* an item's inventory slots: takes [n] slots / fit in 1 slot: [n] (ItemForm) */
+.if-slots-row { display: flex; align-items: center; gap: .4rem; }
+.if-slots-row input { width: 4.5em; }
+/* attacks typed on a character's Edit page (BuildSide, in the side column's card): name and to-hit, then what it does */
+.cs-custom-atks { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.cs-custom-atk { display: grid; grid-template-columns: minmax(0, 1fr) 4rem auto; grid-template-areas: "name hit x" "text text text"; gap: .1rem .4rem; align-items: center; padding-bottom: .3rem; border-bottom: 1px dashed var(--line); }
+.cs-custom-atk > :nth-child(1) { grid-area: name; } .cs-custom-atk > :nth-child(2) { grid-area: hit; }
+.cs-custom-atk > :nth-child(3) { grid-area: text; } .cs-custom-atk > :nth-child(4) { grid-area: x; }
+.cs-custom-atks > .link-btn { justify-self: start; }
+/* the settings menu's foot: the app's version */
+.settings-version { margin: .3rem 0 0; padding: .4rem .7rem .1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-tiny); }
+/* a Summoning spell's creatures in its editor (SpellForm) */
+.sf-summons .sf-inline { flex-wrap: wrap; gap: .6rem 1rem; margin-top: .3rem; }
+.sf-summons .sf-inline input[type=number] { width: 4em; }

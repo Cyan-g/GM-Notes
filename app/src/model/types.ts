@@ -309,6 +309,8 @@ export interface CharacterSheet {
   speed?: number
   /** Armor class typed by hand, instead of the one worked out from what's worn. */
   acOverride?: number
+  /** Attacks typed by hand on the Edit page (a bite, a homebrew strike): shown as written on the Attacks card. */
+  customAttacks?: CustomAttack[]
   /** Extra AC from anything else (a ring, a feature). */
   acBonus?: number
   initBonus?: number
@@ -625,6 +627,8 @@ export interface ShortStatblock {
   /** Never checks morale (Shadowdark: "Immune to morale checks"). */
   noMorale?: boolean
 }
+/** An attack typed on a character's Edit page: its name, its to-hit and what it does, as written ("+5", "1d6+3 piercing"). */
+export interface CustomAttack { name: string; hit?: string; text?: string }
 /** An action that's an attack: the line written from it (creatures.ts) with the creature's ability and proficiency. */
 export interface StatAttack {
   kind: 'melee' | 'ranged' | 'both'

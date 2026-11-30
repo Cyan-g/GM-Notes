@@ -21,6 +21,13 @@ import Dropdown from '../Dropdown.vue'
 import ProfChips from '../ProfChips.vue'
 
 const props = defineProps<{ pc: Entry }>()
+// ---- attacks typed by hand (CustomAttack): name, to-hit and what it does, as written ----
+function addAtk() { edit(x => { (x.customAttacks ??= []).push({ name: '' }) }) }
+function removeAtk(i: number) { edit(x => { x.customAttacks?.splice(i, 1); if (!x.customAttacks?.length) delete x.customAttacks }) }
+function setAtk(i: number, key: 'name' | 'hit' | 'text', ev: Event) {
+  const v = (ev.target as HTMLInputElement).value.trim()
+  edit(x => { const a = x.customAttacks?.[i]; if (!a) return; if (v || key === 'name') a[key] = v; else delete a[key] })
+}
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const gt = computed(() => gearTotals(s.value))
@@ -37,7 +44,6 @@ const tipOf = (total: number, parts: Part[], fmt = signed) => breakdown(`${fmt(t
 // ---- proficiencies: picked from the lists items use, so attacks, armor and the Workbench can check them ----
 // (only the typed ones here; the species' and the others' are shown greyed)
 const profs = computed(() => profsOf(s.value, true))
-// Clothing needs no proficiency, so it isn't offered.
 const armorTypes = computed(() => listOptions('item.armorType'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
 /** A language typed on the sheet that isn't in the list yet is added to it. */
@@ -56,6 +62,18 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
 
 <template>
   <section class="cs-side">
+    <!-- attacks of the character's own, typed as written (weapons and cantrips come by themselves) -->
+    <h4>Attacks <span class="muted small">besides weapons and cantrips</span></h4>
+    <div class="cs-custom-atks">
+      <div v-for="(a, i) in s.customAttacks ?? []" :key="i" class="cs-custom-atk">
+        <input :value="a.name" placeholder="Name" aria-label="Attack name" :disabled="ro" @change="setAtk(i, 'name', $event)" />
+        <input :value="a.hit ?? ''" placeholder="+5" aria-label="To hit" class="cs-atk-hit" :disabled="ro" @change="setAtk(i, 'hit', $event)" />
+        <input :value="a.text ?? ''" placeholder="1d6+3 piercing, the target is grappled" aria-label="What it does" :disabled="ro" @change="setAtk(i, 'text', $event)" />
+        <button v-if="!ro" type="button" class="link-btn" title="Remove this attack" @click="removeAtk(i)"><Ico n="close" /></button>
+      </div>
+      <button v-if="!ro" type="button" class="link-btn small" @click="addAtk"><Ico n="plus" /> Attack</button>
+    </div>
+
     <h4>Spellcasting</h4>
     <div class="cs-cast">
       <Dropdown :value="s.spellAbility ?? ''" @change="edit(x => x.spellAbility = (($event.target as HTMLSelectElement).value || undefined) as Ability | undefined)">

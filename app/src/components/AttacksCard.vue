@@ -28,6 +28,8 @@ const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
 const prof = computed(() => profFor(levelOf(props.pc), props.pc))
 const atks = computed(() => attacks(s.value, prof.value))
+/** Attacks typed on the Edit page (with a name or something to show). */
+const customAtks = computed(() => (s.value.customAttacks ?? []).filter(a => a.name || a.hit || a.text))
 /** A weapon's ammunition carried (Arrows for a bow), and spending one. */
 const ammo = (id: Id) => ammoFor(s.value, get(id))
 const shoot = (id: Id) => { const a = ammo(id); if (a && a.qty > 0 && !ro.value) editSheet(props.pc, x => { const l = x.inventory[a.i]; if (l && l.qty > 0) l.qty -= 1 }) }
@@ -102,7 +104,7 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
       <div>
         <h3>Attacks</h3>
         <p v-for="m in rollMode" :key="m.mode" class="small cs-roll-mode" :class="m.mode">{{ m.mode === 'adv' ? 'Advantage' : 'Disadvantage' }} on attack rolls ({{ m.from }})</p>
-        <table v-if="atks.length" class="cs-attacks">
+        <table v-if="atks.length || customAtks.length" class="cs-attacks">
           <tr v-for="(a, i) in atks" :key="a.id + i" :class="{ 'atk-sub': a.noItem || a.tag?.startsWith('off-hand') || a.tag?.startsWith('bonus action') }">
             <td>
               <span v-if="a.noItem" class="cs-item-plain">{{ a.name }}</span>
@@ -115,6 +117,12 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
             <td><span v-for="(part, j) in a.damage.split(' / ')" :key="j" v-flash="a.damage" class="atk-dmg" :class="{ tip: !!crit(part) }" :data-tip="crit(part) ? `Critical hit: ${crit(part)}` : undefined">{{ part }}<span v-if="j === a.damage.split(' / ').length - 1 && a.type" class="muted small">{{ ' ' + a.type.toLowerCase() }}</span></span>
               <span v-if="a.note" class="atk-extra small">{{ a.note }}</span>
               <span v-for="(x, j) in a.extras ?? []" :key="j" class="atk-extra small">{{ x }}</span></td>
+          </tr>
+          <!-- attacks typed on the Edit page, as written -->
+          <tr v-for="(c, i) in customAtks" :key="'own' + i" class="atk-own">
+            <td><span class="cs-item-plain">{{ c.name || 'Attack' }}</span></td>
+            <td><b>{{ c.hit }}</b></td>
+            <td><span class="atk-dmg">{{ c.text }}</span></td>
           </tr>
           <!-- cantrips that attack or force a save, at the character's level -->
           <tr v-for="c in cantrips" :key="'c' + c.id" class="atk-cantrip">

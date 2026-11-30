@@ -148,5 +148,6 @@
 .fx[data-fx="wax"] :is(.chip-btn, .chip-toggle) { border-color: transparent; }
 .fx[data-fx="wax"] .cast-split > .chip-btn + .chip-btn { border-left-color: var(--wx-edge); }
 .fx[data-fx="wax"] .chip-toggle.on { border-left-color: var(--wx-wax); }
-/* a button is a fainter ribbon, so its shape shows (its hover keeps the app's own) */
-.fx[data-fx="wax"] .chip-btn:not(:hover, :focus-visible, :disabled) { background-color: color-mix(in srgb, var(--chip) 55%, transparent); }
+/* a button is a fainter ribbon, so its shape shows (its hover keeps the app's own); one that's on or primary keeps its
+   accent fill, which its text colour is made for */
+.fx[data-fx="wax"] .chip-btn:not(.on, .primary, :hover, :focus-visible, :disabled) { background-color: color-mix(in srgb, var(--chip) 55%, transparent); }

@@ -727,9 +727,11 @@ svg.gi.off { opacity: .35; }
 /* an item's inventory slots: takes [n] slots / fit in 1 slot: [n] (ItemForm) */
 .if-slots-row { display: flex; align-items: center; gap: .4rem; }
 .if-slots-row input { width: 4.5em; }
-/* attacks typed on a character's Edit page (BuildSide): name, to-hit, what it does */
+/* attacks typed on a character's Edit page (BuildSide, in the side column's card): name and to-hit, then what it does */
 .cs-custom-atks { display: grid; gap: .35rem; margin-bottom: 1rem; }
-.cs-custom-atk { display: grid; grid-template-columns: minmax(6rem, 1fr) 4rem minmax(8rem, 2fr) auto; gap: .4rem; align-items: center; }
+.cs-custom-atk { display: grid; grid-template-columns: minmax(0, 1fr) 4rem auto; grid-template-areas: "name hit x" "text text text"; gap: .1rem .4rem; align-items: center; padding-bottom: .3rem; border-bottom: 1px dashed var(--line); }
+.cs-custom-atk > :nth-child(1) { grid-area: name; } .cs-custom-atk > :nth-child(2) { grid-area: hit; }
+.cs-custom-atk > :nth-child(3) { grid-area: text; } .cs-custom-atk > :nth-child(4) { grid-area: x; }
 .cs-custom-atks > .link-btn { justify-self: start; }
 /* the settings menu's foot: the app's version */
 .settings-version { margin: .3rem 0 0; padding: .4rem .7rem .1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-tiny); }

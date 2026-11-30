@@ -63,7 +63,7 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
 <template>
   <section class="cs-side">
     <!-- attacks of the character's own, typed as written (weapons and cantrips come by themselves) -->
-    <h4>Attacks <span class="muted small">besides weapons and cantrips</span></h4>
+    <h3>Attacks <span class="muted small">besides weapons and cantrips</span></h3>
     <div class="cs-custom-atks">
       <div v-for="(a, i) in s.customAttacks ?? []" :key="i" class="cs-custom-atk">
         <input :value="a.name" placeholder="Name" aria-label="Attack name" :disabled="ro" @change="setAtk(i, 'name', $event)" />
@@ -74,7 +74,7 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
       <button v-if="!ro" type="button" class="link-btn small" @click="addAtk"><Ico n="plus" /> Attack</button>
     </div>
 
-    <h4>Spellcasting</h4>
+    <h3>Spellcasting</h3>
     <div class="cs-cast">
       <Dropdown :value="s.spellAbility ?? ''" @change="edit(x => x.spellAbility = (($event.target as HTMLSelectElement).value || undefined) as Ability | undefined)">
         <option value="">{{ cast && !s.spellAbility ? `${ABILITIES.find(a => a.key === cast)?.label ?? cast} (the class's)` : 'None' }}</option>
@@ -85,7 +85,7 @@ const setProfs = (k: Exclude<keyof Proficiencies, 'other'>, v: string[]) => edit
       <a :href="hrefTab(pc.id, 'spellbook')" class="small">Spellbook →</a>
     </div>
 
-    <h4>Proficiencies &amp; languages</h4>
+    <h3>Proficiencies &amp; languages</h3>
     <div class="cs-profs">
       <ProfChips label="Armor" :values="profs.armor" :given="givenOf('armor')" :toggles="armorTypes" :suggest="armorItemOptions()" placeholder="Add an armor…" @change="setProfs('armor', $event)" />
       <ProfChips label="Weapons" :values="profs.weapons" :given="givenOf('weapon')" :toggles="listOptions('item.weaponCategory')" :suggest="listOptions('item.baseWeapon')" placeholder="Add a weapon…" @change="setProfs('weapons', $event)" />

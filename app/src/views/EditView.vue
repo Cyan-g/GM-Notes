@@ -24,6 +24,7 @@ import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
 import ShortStatsEdit from '../components/edit/ShortStatsEdit.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
+import BuildSide from '../components/sheet/BuildSide.vue'
 import Dropdown from '../components/Dropdown.vue'
 import { activePreset, presets } from '../rules'
 import { hasOwn, setView, viewOf } from '../composables/itemPresetView'
@@ -264,7 +265,10 @@ async function remove() {
         </div>
         <!-- no skills and no saves in its preset (Shadowdark): the scores are typed here, where the page shows them -->
         <AbilityCard v-if="e.type === 'pc' && abilitiesBeside(e)" class="ab-wide" :pc="e" build />
-        <div class="card">
+        <!-- a character: attacks, spellcasting and proficiencies first, where the character's page has them (its picture is
+             top left on the sheet, as there) -->
+        <div v-if="e.type === 'pc'" class="card build-side-card"><BuildSide :pc="e" /></div>
+        <div v-else class="card">
           <h3>Picture</h3>
           <ImageInput :model-value="e.image" :hint="e.name" @update:model-value="setImage" />
         </div>

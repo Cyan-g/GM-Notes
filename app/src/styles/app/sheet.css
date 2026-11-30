@@ -719,3 +719,8 @@ svg.gi.off { opacity: .35; }
 .cs-hd-row { display: flex; width: 100%; }
 .cs-hd-row .sp-uses { flex-wrap: wrap; justify-content: flex-start; margin-left: 0; flex: 1; }
 .ar-what { margin: -.3rem 0 .5rem; }
+/* an item's description above what it gives and needs (ItemForm), marked under a preset with its own
+   (its notes are in the sidebar: EditView .side-notes) */
+.if-desc { margin: .2rem 0 1rem; padding: 0 0 1rem; border-top: 0; border-bottom: 1px solid var(--line); }
+.if-own .if-desc.own-field h4 > span { color: var(--accent-text); }
+.side-notes h3 .muted { font: 400 var(--fs-small) var(--sans, inherit); text-transform: none; letter-spacing: 0; font-variant: normal; }

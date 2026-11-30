@@ -16,6 +16,7 @@ import { mainCoin, formatMoney } from '../../rules'
 import { itemNamed } from '../../lookup'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
+import BodyEditor from './BodyEditor.vue'
 import ItemNeeds from './ItemNeeds.vue'
 import AddPartsBar from './AddPartsBar.vue'
 import { inputValue as val } from '../../dom'
@@ -208,6 +209,12 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
       </template>
     </section>
 
+    <!-- what it says: on its card, in pop-ups and printed cards; under another preset, that preset's own (empty: the item's) -->
+    <div v-if="f.kind !== 'Scroll'" class="sheet-desc if-desc" :class="{ 'own-field': own }">
+      <h4 class="field-label" title="What it says: shown on its card, in pop-ups and printed cards"><span>Description</span></h4>
+      <BodyEditor :key="own ? view : 'item'" compact :model-value="String(t.summary ?? '')" :hint="entry.name" @update:model-value="v => setField(target, 'summary', v.trim() ? v : undefined)" />
+      <p v-if="own && !t.summary && f.summary" class="muted small">Empty: {{ viewName }} shows the item's description.</p>
+    </div>
     <div v-if="isGear" class="item-cols">
       <div class="ff-col ff-gives">
         <h4>What it gives</h4>

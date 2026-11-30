@@ -733,3 +733,6 @@ svg.gi.off { opacity: .35; }
 .cs-custom-atks > .link-btn { justify-self: start; }
 /* the settings menu's foot: the app's version */
 .settings-version { margin: .3rem 0 0; padding: .4rem .7rem .1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-tiny); }
+/* a Summoning spell's creatures in its editor (SpellForm) */
+.sf-summons .sf-inline { flex-wrap: wrap; gap: .6rem 1rem; margin-top: .3rem; }
+.sf-summons .sf-inline input[type=number] { width: 4em; }

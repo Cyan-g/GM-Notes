@@ -19,6 +19,7 @@ import ConditionIcon from '../ConditionIcon.vue'
 import SuggestInput from '../SuggestInput.vue'
 import ProfChips from '../ProfChips.vue'
 import { inputValue as val } from '../../dom'
+import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
 /** A spell of presets that count tiers (Shadowdark): its Level is called Tier, 1 to 5. */
@@ -38,6 +39,10 @@ const LEVELS = computed(() => opts('level'))
 const SCHOOLS = computed(() => opts('school'))
 const KINDS = computed(() => opts('spellType'))
 const ABILITIES = computed(() => opts('savingThrow'))
+/** A Summoning spell's creatures (summons.ts), and how many come: the schema's Summoning fields. */
+const summoning = computed(() => f.value.spellType === 'Summoning' || !!(f.value.summons as unknown[] | undefined)?.length)
+const summonsDef = TYPES.spell.fields.find(x => x.key === 'summons')!
+const count = (key: 'summonCount' | 'summonCountUp', ev: Event) => { const n = Math.round(Number(val(ev))); set(key, val(ev).trim() === '' || !(n > 0) ? undefined : n) }
 const CLASSES = classOptions
 /** The usual wordings, one click away. */
 const QUICK = {
@@ -167,6 +172,17 @@ function addCondition(ev: Event) {
             </Dropdown>
             <span v-if="f.savingThrow" class="muted small">save</span>
           </div>
+        </div>
+        <!-- a Summoning spell: the creatures it calls (a choice of them asks when cast), how many, and their turn -->
+        <div v-if="summoning" class="sf-cell full sf-summons">
+          <span class="sf-label" title="Casting it adds them to the caster's Companions and, in a fight, to their side; with several, the player picks one">Summons</span>
+          <FieldInput :def="summonsDef" :entry="entry" />
+          <div class="sf-inline small">
+            <label>How many <input type="number" min="1" :value="f.summonCount ?? ''" placeholder="1" @change="count('summonCount', $event)" /></label>
+            <label title="More creatures for each slot level above the spell's own (Animate Dead)">more per level above <input type="number" min="0" :value="f.summonCountUp ?? ''" placeholder="0" @change="count('summonCountUp', $event)" /></label>
+            <label class="check-chip" title="A familiar rolls its own initiative; other summons act right after their caster"><input type="checkbox" role="switch" :checked="!!f.summonOwnTurn" @change="toggle('summonOwnTurn')" />Rolls its own initiative</label>
+          </div>
+          <span class="muted small">A creature's AC and HP that grow with the slot are set on its own page (Summoned by a spell).</span>
         </div>
         <div class="sf-cell full">
           <span class="sf-label">Damage &amp; healing</span>

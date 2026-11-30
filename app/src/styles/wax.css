@@ -1,6 +1,6 @@
 /* Wax & Ribbon: soft paper, ribbons and seals. Rounded boxes with a soft shadow, a ribbon bookmark on the main cards,
    short notched ribbons under headings, dotted lines to write on, a ribbon HP bar, a ribbon hanging under the open tab,
-   tag-shaped chips, wax seals for charges, death saves and ticks, a ribbon peeking out at the hovered menu row, a seal
+   ribbon chips (a straight start, a notched end, wax-coloured edges top and bottom), wax seals for charges, death saves and ticks, a ribbon peeking out at the hovered menu row, a seal
    on tooltips, rounded wax-coloured scrollbars. The seals' rim and pressed ring are mixed from the accent.
    (The parts: base.css) */
 .fx[data-fx="wax"] {
@@ -56,9 +56,10 @@
   --fx-tab-mark-paint: var(--wx-wax);
   --fx-tab-mark-clip: var(--tail);
 
-  /* chip: a tag */
-  --fx-chip-radius: 0 4px 4px 0;
-  --fx-chip-clip: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
+  /* chip: a ribbon: a straight start, a notched end, wax-coloured edges top and bottom (the end's room: below) */
+  --fx-chip-radius: 0;
+  --fx-chip-clip: polygon(0 0, 100% 0, calc(100% - .45em) 50%, 100% 100%, 0 100%);
+  --fx-chip-shadow: inset 0 1.5px 0 var(--wx-wax), inset 0 -1.5px 0 var(--wx-wax);
 
   /* check: a ring, sealed when ticked */
   --fx-check-size: 15px;
@@ -137,3 +138,14 @@
     radial-gradient(circle closest-side, color-mix(in srgb, var(--wx-wax) 82%, #000) 0 40%, color-mix(in srgb, var(--wx-wax) 55%, #000) 42% 46%, color-mix(in srgb, var(--wx-wax) 80%, #fff) 48% 52%, transparent 54%),
     radial-gradient(circle at 46% 42%, color-mix(in srgb, var(--wx-wax) 92%, #fff) 0, var(--wx-wax) 55%, color-mix(in srgb, var(--wx-wax) 68%, #000) 100%); }
 :where(.fx[data-fx="wax"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate { background: radial-gradient(circle, var(--wx-wax-light) 0 30%, transparent 33%); }
+/* a ribbon chip: square at both ends (over the buttons' own pill corners), its notched end taking some of its room so the
+   text keeps clear of it; a split button (Cast | ▾) is one ribbon */
+.fx[data-fx="wax"] :is(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual, .cast-split) { border-radius: 0; }
+.fx[data-fx="wax"] :is(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual):not(.cast-split > :not(:last-child)) { padding-right: 1.05em; }
+/* buttons and toggles: the ribbon's edges are their outline (their own border would run round the notch); a split
+   button keeps the line between its parts, a toggle that's on its wax line at the straight start */
+.fx[data-fx="wax"] :is(.chip-btn, .chip-toggle) { border-color: transparent; }
+.fx[data-fx="wax"] .cast-split > .chip-btn + .chip-btn { border-left-color: var(--wx-edge); }
+.fx[data-fx="wax"] .chip-toggle.on { border-left-color: var(--wx-wax); }
+/* a button is a fainter ribbon, so its shape shows (its hover keeps the app's own) */
+.fx[data-fx="wax"] .chip-btn:not(:hover, :focus-visible, :disabled) { background-color: color-mix(in srgb, var(--chip) 55%, transparent); }

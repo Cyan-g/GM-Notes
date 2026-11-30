@@ -53,8 +53,8 @@ const QUICK = {
 type Quick = keyof typeof QUICK
 const LABELS: Record<Quick, string> = { castingTime: 'Casting time', range: 'Range', duration: 'Duration' }
 const PLACEHOLDER: Record<Quick, string> = { castingTime: 'Action', range: '60 feet', duration: 'Instantaneous' }
-/** A reaction says when it's taken. */
-const isReaction = computed(() => /^reaction/i.test(String(f.value.castingTime ?? '')))
+/** A casting time with its trigger in it ("Reaction, which you take when …"): that goes in the Description. */
+const hasTrigger = computed(() => /,|which you take/i.test(String(f.value.castingTime ?? '')))
 // "up to" only once: a duration typed as "up to 1 minute" keeps its own
 const durationText = computed(() => [f.value.concentration && (/^\s*up to/i.test(String(f.value.duration ?? '')) ? 'Concentration,' : 'Concentration, up to'), f.value.duration].filter(Boolean).join(' '))
 
@@ -126,9 +126,10 @@ function addCondition(ev: Event) {
         <!-- free text, with the usual wordings as one-click picks -->
         <div v-for="key in (Object.keys(QUICK) as Quick[])" :key="key" class="sf-cell">
           <span class="sf-label">{{ LABELS[key] }}</span>
-          <!-- typed, or one of the usual wordings from the box's list (a reaction starts its "which you take when …") -->
-          <SuggestInput :value="f[key] ?? ''" :options="QUICK[key].map(q => ({ value: q === 'Reaction' ? 'Reaction, which you take when ' : q, label: q }))" :placeholder="PLACEHOLDER[key]" @change="set(key, ($event.target as HTMLInputElement).value.trim())" />
-          <small v-if="key === 'castingTime' && isReaction" class="muted">A reaction says when it's taken: "Reaction, which you take when …".</small>
+          <!-- typed, or one of the usual wordings from the box's list; only the time (a reaction's trigger goes in the
+               Description) -->
+          <SuggestInput :value="f[key] ?? ''" :options="QUICK[key].map(q => ({ value: q, label: q }))" :placeholder="PLACEHOLDER[key]" @change="set(key, ($event.target as HTMLInputElement).value.trim())" />
+          <small v-if="key === 'castingTime' && hasTrigger" class="muted">Only the time here ("Reaction"): when it's taken goes at the start of the Description ("Cast as a reaction when …").</small>
           <small v-if="key === 'duration' && f.concentration && f.duration" class="muted">Reads: {{ durationText }}</small>
         </div>
         <div class="sf-cell">

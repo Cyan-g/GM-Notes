@@ -282,11 +282,17 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 .sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
 .sbk-columns > .sbk-side { order: 2; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
-/* the side column (the numbers, the slots, the book) stays in view while the prepared spells scroll, under the menu bar
-   and a sticky header (--stick-h); taller than the window, it scrolls on its own */
+/* the side column (the slots) stays in view while the prepared spells scroll, under the menu bar and a sticky header
+   (--stick-h). It's no taller than the room between them and the page's foot (main's 4rem padding: the column ends with
+   the prepared spells, so a taller one would be pushed up under the header at the bottom); taller, it scrolls. */
 @media (min-width: 1001px) {
-  .sbk-columns > .sbk-side { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 2rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .sbk-columns:not(.solo):not(.checks) > .sbk-side { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
+/* a check caster (Shadowdark): no prepared spells, so the Known spells take the wide column (the whole page alone) */
+.sbk-columns.checks:not(.solo) > .sbk-side { order: 0; }
+/* the Known spells: on a check caster's page, in place; else a dialog like the class list's */
+.sbk-book-inline { display: contents; }
+.sbk-book-modal .sbk-scroll { max-height: min(60vh, 34rem); }
 .sbk-list tr.dim td:not(.sbk-actions) { opacity: .72; }
 .sbk-list .over { color: var(--accent-text); font-weight: 600; }
 .spell-link { font-weight: 500; }
@@ -306,8 +312,6 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 
 /* spellbook drag and drop */
 .drop-zone.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
-.sbk-list tr[draggable="true"] { cursor: grab; }
-.sbk-list tr.dragging { opacity: .4; }
 
 .drop-hint { border: 2px dashed var(--line); border-radius: var(--r-md); padding: 1rem; text-align: center; }
 
@@ -359,4 +363,4 @@ table.grid.wb-recipes th:nth-last-child(2) { width: 7.5em; }
 /* the class list as a dialog */
 .modal.sbk-class-modal { width: min(640px, 100%); }
 .sbk-class-modal .sbk-classlist .sbk-scroll { max-height: min(60vh, 34rem); }
-.sbk-class-modal .sbk-classlist h3 { font: var(--fs-small) var(--sans); color: var(--muted); font-variant: normal; letter-spacing: 0; }
+.sbk-class-modal .sbk-classlist h3, .sbk-book-modal .sbk-list h3 { font: var(--fs-small) var(--sans); color: var(--muted); font-variant: normal; letter-spacing: 0; }

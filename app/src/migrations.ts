@@ -10,7 +10,7 @@ import { slug } from './model/text'
 import { STANDARD_CURRENCY, withoutCoin } from './money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 37
+export const DATA_VERSION = 38
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -41,6 +41,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 35) { upgradeTo35(d); d.version = 35; changed = true }
   if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
   if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
+  if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
   return changed
 }
 
@@ -253,6 +254,25 @@ function upgradeTo37(d: Database) {
   }
   const lists = d.meta.lists as Record<string, { id: string }[]> | undefined
   if (Array.isArray(lists?.['item.armorType'])) lists!['item.armorType'] = lists!['item.armorType'].filter(o => o.id !== 'Clothing')
+}
+
+/**
+ * 38: an item's inventory slots are whole numbers: the slots one takes, or how many share one (`perSlot`). A share of a
+ * slot (0.05: twenty arrows to one) becomes how many share it (20); a part over one (1.5) rounds up. Also in its
+ * presets' own values.
+ */
+function upgradeTo38(d: Database) {
+  const fix = (o: Record<string, unknown>) => {
+    const n = Number(o.slots)
+    if (o.slots == null || !Number.isFinite(n) || Number.isInteger(n)) return
+    if (n > 0 && n < 1) { o.perSlot = Math.max(2, Math.round(1 / n)); delete o.slots } else o.slots = Math.max(0, Math.ceil(n))
+  }
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>
+    fix(f)
+    for (const b of Object.values((f.presetStats ?? {}) as Record<string, Record<string, unknown>>)) if (b && typeof b === 'object') fix(b)
+  }
 }
 
 /** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */

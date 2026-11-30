@@ -13,7 +13,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 37)
+assert.ok(d.version >= 37)
 const F = id => d.entries[id].fields
 assert.deepEqual(F('boots'), { kind: 'Clothing', slot: 'Boots', magical: true, effects: [{ on: 'feature', text: 'x' }] })
 assert.deepEqual(F('clothes'), { kind: 'Clothing', slot: 'Chest', weight: 4, presetStats: { sd: { slots: 0 } } })

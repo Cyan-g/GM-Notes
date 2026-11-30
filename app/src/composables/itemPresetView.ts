@@ -9,7 +9,7 @@ import { activePreset, presets, rule, ruleNumber, type RulesFor } from '../rules
 import { changed } from '../edit'
 
 /** The values a preset can have its own of (PresetStats). */
-export const OWN_KEYS = ['value', 'weight', 'slots', 'holds', 'holdsLb', 'armorClass', 'armorType', 'stealthDis', 'damage', 'range', 'properties', 'summary'] as const
+export const OWN_KEYS = ['value', 'weight', 'slots', 'perSlot', 'holds', 'holdsLb', 'armorClass', 'armorType', 'stealthDis', 'damage', 'range', 'properties', 'summary'] as const
 export const isOwnKey = (k: string) => (OWN_KEYS as readonly string[]).includes(k)
 
 const views = reactive<Record<string, string>>({})
@@ -69,7 +69,7 @@ export function clearOwn(e: Entry, id: string) {
 export function unused(id: string): Set<string> {
   const p: RulesFor = presets.value.find(x => x.id === id)
   const out = new Set<string>()
-  if (rule('carryingCapacity', p) === 'slots') { out.add('weight'); out.add('holdsLb') } else { out.add('slots'); out.add('holds') }
+  if (rule('carryingCapacity', p) === 'slots') { out.add('weight'); out.add('holdsLb') } else { out.add('slots'); out.add('perSlot'); out.add('holds') }
   if (ruleNumber('attunementSlots', p) === 0) out.add('attunement')
   if (rule('weaponMastery', p) === 'off') out.add('mastery')
   if (rule('armorStrength', p) === 'off') out.add('strength')

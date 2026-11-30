@@ -193,6 +193,8 @@ export interface PresetStats {
   /** An empty list: no properties under this preset (Shadowdark's longsword), where none means "as the item's". */
   damage?: string; range?: string; properties?: string[]
   value?: Copper; weight?: number; slots?: number
+  /** How many share one inventory slot (arrows: 20), instead of `slots`. */
+  perSlot?: number
   /** A container's room under this preset, in slots or pounds (a Bag of Holding: 10 slots, 500 lb). */
   holds?: number; holdsLb?: number
   /** What it does under this preset, in place of the item's short description (Shadowdark's oil: 1d4 fire, 4 rounds). */

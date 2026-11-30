@@ -87,7 +87,7 @@ export function presetStatsText(v: Record<string, PresetStats> | undefined): str
   // a block with only a description has no numbers to list (the item card shows its text)
   return Object.entries(v ?? {}).filter(([, b]) => Object.keys(b).some(k => k !== 'summary')).map(([id, b]) => {
     const parts = [b.armorClass != null && `AC ${b.armorClass}`, b.armorType, b.stealthDis && 'stealth disadvantage', b.damage, b.range, b.properties && (b.properties.length ? b.properties.join(', ') : 'no properties'),
-      b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
+      b.value != null && formatMoney(b.value), b.weight != null && `${b.weight} lb`, b.perSlot != null ? `${b.perSlot} per slot` : b.slots != null && `${b.slots} slot${b.slots === 1 ? '' : 's'}`].filter(Boolean)
     return `${presets.value.find(p => p.id === id)?.name ?? id}: ${parts.join(', ') || 'as it is'}`
   }).join(' · ')
 }
@@ -269,6 +269,9 @@ export const weightOf = (s: CharacterSheet) => counted(s).reduce((n, l) => n + (
 /** The inventory slots one of an item takes (the Ruleset's inventory slots): its own number; else an item under a
  * pound takes its weight (20 arrows of 0.05 lb share one slot), an ingredient in the crafting pouch none, and the rest 1. */
 export function slotsOfItem(e: Entry | undefined): number {
+  // how many share a slot (arrows: 20 to one): each takes its share
+  const per = Number(e?.fields.perSlot)
+  if (per > 0) return 1 / per
   if (e?.fields.slots != null && Number.isFinite(Number(e.fields.slots))) return Number(e.fields.slots)
   if (e?.fields.kind === 'Ingredient') return 0
   const w = Number(e?.fields.weight)

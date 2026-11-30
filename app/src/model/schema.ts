@@ -257,8 +257,11 @@ export const SCHEMA = [
       { key: 'attunement', label: 'Requires attunement', kind: 'bool' },
       { key: 'value', label: 'Value', kind: 'money' },
       { key: 'weight', label: 'Weight', kind: 'weight' },
-      // Inventory slots one of it takes, where the Ruleset counts slots (empty: 1, or its weight under a pound; 0.05: twenty share a slot).
+      // Inventory slots, where the Ruleset counts them, in whole numbers: the slots one of it takes (plate mail: 3; 0: none,
+      // a backpack), or how many share one slot (arrows: 20 per slot). Empty: 1, or by its weight under a pound
+      // (items.ts slotsOfItem). One or the other (ItemForm's "takes / fit in 1 slot").
       { key: 'slots', label: 'Inventory slots', kind: 'number' },
+      { key: 'perSlot', label: 'Per slot', kind: 'number' },
       // a container's room with inventory slots (Shadowdark's Bag of Holding: 10): what's in it takes these, not the
       // character's (items.ts holdsOf, the Inventory's slot grid)
       { key: 'holds', label: 'Holds (slots)', kind: 'number', when: CONTAINER },

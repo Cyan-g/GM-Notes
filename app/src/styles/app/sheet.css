@@ -724,3 +724,6 @@ svg.gi.off { opacity: .35; }
 .if-desc { margin: .2rem 0 1rem; padding: 0 0 1rem; border-top: 0; border-bottom: 1px solid var(--line); }
 .if-own .if-desc.own-field h4 > span { color: var(--accent-text); }
 .side-notes h3 .muted { font: 400 var(--fs-small) var(--sans, inherit); text-transform: none; letter-spacing: 0; font-variant: normal; }
+/* an item's inventory slots: takes [n] slots / fit in 1 slot: [n] (ItemForm) */
+.if-slots-row { display: flex; align-items: center; gap: .4rem; }
+.if-slots-row input { width: 4.5em; }

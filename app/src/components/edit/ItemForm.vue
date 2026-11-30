@@ -81,7 +81,7 @@ const isGear = computed(() => !!fieldOf('effects'))
 
 // ---- the basics and the kind's own stats ----
 // (presetStats: edited through the Rules dropdown in the header, composables/itemPresetView)
-const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats', 'focus']
+const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats', 'focus', 'slots', 'perSlot']
 const basics = computed(() => fields.value.filter(d => !d.group && !GIVE_KEYS.includes(d.key) && !NEED_KEYS.includes(d.key) && !SPECIAL.includes(d.key)))
 const groups = computed(() => {
   const out = new Map<string, FieldDef[]>()
@@ -98,6 +98,25 @@ const setNumber = (k: string, v: string) => setField(entryOf(k), k, v.trim() ===
 /** A preset without a weapon's properties (Shadowdark's longsword): an empty list, which setField would drop. */
 const noProps = computed(() => own.value && Array.isArray(t.value.properties) && !(t.value.properties as unknown[]).length)
 function setNoProps(on: boolean) { if (on) t.value.properties = []; else delete t.value.properties; changed(props.entry) }
+// ---- inventory slots, in whole numbers: "[3] slots each" or "[20] per slot" (items.ts slotsOfItem) ----
+const slotsShown = computed(() => !hidden.value.has('slots'))
+/** The way the slots are given: how many one takes, or how many share one. */
+const perMode = computed(() => t.value.perSlot != null || (own.value && t.value.slots == null && f.value.perSlot != null))
+const slotsValue = computed(() => (perMode.value ? t.value.perSlot : t.value.slots) as number | undefined)
+/** What it is without a number of its own: the item's (under a preset), else 1, or by its weight under a pound. */
+const slotsHint = computed(() => {
+  if (own.value && (f.value.perSlot != null || f.value.slots != null)) return f.value.perSlot != null ? `as the item: ${f.value.perSlot} per slot` : `as the item: ${f.value.slots}`
+  const w = Number(f.value.weight)
+  return w > 0 && w < 1 ? `empty: by its weight, ${Math.round(1 / w)} per slot` : 'empty: 1 slot'
+})
+function setSlots(v: string, per = perMode.value) {
+  const n = v.trim() === '' ? undefined : Math.max(per ? 1 : 0, Math.round(Number(v)))
+  const e = entryOf('slots')
+  setField(e, per ? 'perSlot' : 'slots', n != null && Number.isFinite(n) ? n : undefined)
+  setField(e, per ? 'slots' : 'perSlot', undefined)
+}
+/** Switching the way: the number typed moves over. */
+const setMode = (per: boolean) => { if (per !== perMode.value) setSlots(String(slotsValue.value ?? (per ? 2 : 1)), per) }
 /** What the armor type adds to the AC number. */
 const armorType = computed(() => String(t.value.armorType ?? f.value.armorType ?? ''))
 const acHint = computed(() => ({ Light: '+ Dex', Medium: '+ Dex (max 2)', Heavy: 'no Dex', Shield: 'added to AC' } as Record<string, string>)[armorType.value] ?? '')
@@ -162,6 +181,16 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
         <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small>
           <!-- clothing: where it's worn decides its gear slot -->
           <small v-if="d.key === 'slot' && f.kind === 'Clothing'" class="muted">{{ f.slot === 'Chest' ? 'under the armor, in the clothes slot' : f.slot ? 'fills that gear slot' : 'none: worn over the rest, as many as one likes' }}</small></label>
+        <!-- inventory slots: what one takes, or how many share one, whole numbers only -->
+        <div v-if="slotsShown" class="sheet-field if-slots" :class="{ 'own-field': own }"><span>Inventory slots</span>
+          <span class="if-slots-row">
+            <input type="number" min="0" step="1" :value="slotsValue ?? ''" :placeholder="perMode ? '20' : '1'" :aria-label="perMode ? 'How many fit in one slot' : 'Slots one takes'" @change="setSlots(val($event))" />
+            <!-- slots one takes (plate mail: 3), or how many share one (arrows: 20 per slot) -->
+            <Dropdown compact :value="perMode ? 'per' : 'takes'" aria-label="Slots each, or how many per slot" @change="setMode(val($event) === 'per')">
+              <option value="takes">{{ slotsValue === 1 ? 'slot' : 'slots' }} each</option><option value="per">per slot</option>
+            </Dropdown>
+          </span>
+          <small v-if="slotsValue == null" class="muted">{{ slotsHint }}</small></div>
         <label class="sheet-field"><span>Rarity</span>
           <Dropdown :value="String(f.rarity ?? '')" @change="setRarity(val($event))">
             <option value="">—</option>

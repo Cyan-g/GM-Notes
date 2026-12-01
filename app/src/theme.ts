@@ -3,6 +3,7 @@
 // The chosen theme is stored in the database (meta.theme) and applied as CSS variables on <html>.
 import { ref, watchEffect } from 'vue'
 import { state, touch } from './store'
+import { sysScale } from './shell'
 
 export interface ThemeColors { bg: string; panel: string; ink: string; accent: string; link: string; paper: string; cover: string }
 export interface ThemeSettings {
@@ -227,7 +228,7 @@ export function applyTheme() {
   if (font.hard) root.dataset.initial = ''; else delete root.dataset.initial
   const text = TEXT_FONTS.find(f => f.id === s.textFont) ?? TEXT_FONTS[0]
   root.style.setProperty('--sans', text.css)
-  root.style.setProperty('--fs-k', String(text.scale))
+  root.style.setProperty('--fs-k', String(text.scale * Math.min(1.4, Math.max(0.9, sysScale.value))))
   // the decorative style (styles/): class "fx" and data-fx="<style>" on <html>; Plain has neither. The style gallery
   // (#/styles) shows every style in boxes of its own, so the window stays plain while it's open.
   const gallery = location.hash.startsWith('#/styles')

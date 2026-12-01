@@ -9,6 +9,7 @@ import './styles/runecarved.css'
 import './styles/wax.css'
 import './fonts/fonts.css'
 import { startTheme } from './theme'
+import { startShell } from './shell'
 import { startConditionSync } from './conditions'
 import { startDeviceSync } from './devicesync/devices'
 import { startSelectSizing } from './styles/selects'
@@ -17,6 +18,7 @@ import { vFlash } from './flash'
 import { vStick } from './stick'
 import Ico from './components/Ico.vue'
 
+startShell()
 startTheme()
 startConditionSync()
 startDeviceSync()

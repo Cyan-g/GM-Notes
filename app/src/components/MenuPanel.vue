@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 import TypeIcon from './TypeIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { MenuNode } from '../menu'
+import { short } from '../shell'
 
 const props = defineProps<{ items: MenuNode[]; anchor: DOMRect; level: number }>()
 const emit = defineEmits<{ close: []; back: []; enter: [] }>()
@@ -13,7 +14,9 @@ const el = ref<HTMLElement | null>(null)
 const pos = ref({ left: 0, top: 0 })
 const openIndex = ref<number | null>(null)
 const childAnchor = ref<DOMRect | null>(null)
-const narrow = ref(window.innerWidth < 640)
+// narrow: a phone's width, or a short screen (a menu beside its parent would run off the bottom)
+const isNarrow = () => window.innerWidth < 640 || short.value
+const narrow = ref(isNarrow())
 let timer: number | undefined
 
 const children = computed(() => (openIndex.value != null ? props.items[openIndex.value].children?.() ?? [] : []))
@@ -31,7 +34,7 @@ function place() {
   pos.value = { left, top }
 }
 onMounted(() => nextTick(place))
-const onResize = () => { narrow.value = innerWidth < 640; place() }
+const onResize = () => { narrow.value = isNarrow(); place() }
 window.addEventListener('resize', onResize)
 onUnmounted(() => { window.removeEventListener('resize', onResize); clearTimeout(timer) })
 

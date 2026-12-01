@@ -1,0 +1,55 @@
+/* Touch screens and short screens (phones held sideways, small windows). Last in style.css, so these win over the desktop
+   rules above. Text sizes and targets: `(pointer: coarse)`, so a mouse keeps today's look. Layout: html.short
+   (shell.ts: the window is no taller than 500px). */
+
+/* ---------- text and targets on a touchscreen ---------- */
+@media (pointer: coarse) {
+  :root {
+    --fs-tiny: calc(12px * var(--fs-k));
+    --fs-small: calc(13px * var(--fs-k));
+    --fs-ui: calc(15px * var(--fs-k));
+    --fs-list: calc(16px * var(--fs-k));
+    --ctl-h: 2.75rem; --ctl-h-sm: 2.5rem;
+  }
+  /* small buttons keep their look and get a 44px hit area from a transparent box around them */
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x) { position: relative; }
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x)::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  .menu-row { min-height: 44px; }
+}
+
+/* ---------- dialogs that can't reach their buttons ---------- */
+/* New entry had no height limit: on a short screen its Create button was cut off. */
+.qs:is(.transfer, .new-entry) { max-height: calc(100dvh - 24px); }
+.modal-head { flex-wrap: wrap; }
+
+/* ---------- short screens ---------- */
+html.short {
+  --bar-h: 48px;
+  --fs-h1: 26px; --fs-h2: 22px; --fs-h3: 19px;
+}
+html.short .main { padding: .6rem 16px 2rem; }
+/* headers and bars stop sticking: they would leave 100–200px of a 360px screen */
+html.short .page-stick, html.short .edit-bar, html.short .save-banner { position: static; }
+html.short .page-stick { margin: 0; padding: .2rem 0 0; }
+/* a dialog takes the whole screen; its head stays at the top while the body scrolls */
+html.short .modal-back { padding: 0; place-items: stretch; }
+html.short .modal { width: 100%; max-width: none; max-height: 100dvh; min-height: 100dvh; border-radius: 0; border: none; }
+html.short .modal-head { position: sticky; top: -1rem; z-index: 3; background: var(--panel); margin: -1rem -1.2rem .6rem; padding: .5rem 1.2rem; border-bottom: 1px solid var(--line); }
+html.short .qs-backdrop { padding-top: 8px; align-items: flex-start; }
+html.short .qs { width: calc(100vw - 16px); }
+html.short .qs ul { max-height: calc(100dvh - 90px); }
+
+/* the one-row top bar (TopBar.vue, compact) */
+.topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem 0 max(.5rem, env(safe-area-inset-left)); }
+.topbar.compact .brand { font-size: var(--fs-lead); flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.topbar.compact .brand-box { flex: 1 1 0; min-width: 0; margin-right: auto; }
+.topbar.compact .nav-back { width: 44px; height: 44px; margin: 0; }
+.bar-icon { flex: none; min-width: 44px; height: 44px; padding: 0 .6em; display: inline-flex; align-items: center; justify-content: center; gap: .35em; font-size: var(--fs-lead); }
+.bar-icon .save-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted); }
+.bar-icon .save-dot.warn { background: var(--accent); }
+.more-panel { position: fixed; z-index: 40; right: 8px; top: calc(var(--bar-h) - 2px); width: min(22rem, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar-h) - 8px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: .5rem; padding: .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.more-panel .save-status { min-width: 0; text-align: left; }
+.more-panel > * { align-self: stretch; }

@@ -53,6 +53,8 @@ export function useDialog(el: Ref<HTMLElement | null | undefined>, close: () => 
     if (!node.hasAttribute('tabindex')) node.tabIndex = -1
     void nextTick(() => {
       if (node.contains(document.activeElement)) return
+      // a touchscreen: focusing a field would raise the keyboard over the dialog; the dialog itself takes focus
+      if (matchMedia('(pointer: coarse)').matches) { node.focus({ preventScroll: true }); return }
       const list = focusables(node)
       const field = list.find(x => /^(INPUT|SELECT|TEXTAREA)$/.test(x.tagName)) ?? list.find(x => !x.classList.contains('x')) ?? node
       field.focus({ preventScroll: true })

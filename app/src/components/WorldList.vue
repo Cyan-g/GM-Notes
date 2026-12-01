@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the DM's live session on this network) and online (the DM's shared
 // folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
@@ -91,12 +92,12 @@ async function fromFile(ev: Event) {
         <div class="world-actions">
           <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" @click="fileInput?.click()"><AppIcon ui="download" /> From a file…</button>
-          <button v-if="desktop?.devices" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
+          <button v-if="desktop?.devices && !android" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
         </div>
         <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="fromFile" />
         <p v-if="fileError" class="warn-text small">{{ fileError }}</p>
         <!-- worlds live in GM Notes' own folder; one kept elsewhere (a USB stick, a synced folder) is rare -->
-        <p class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" @click="openWorldFolder">Open it from its folder…</button></p>
+        <p v-if="!android" class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" @click="openWorldFolder">Open it from its folder…</button></p>
       </template>
     </section>
     <!-- a local session: the DM's live session at the table -->
@@ -111,7 +112,7 @@ async function fromFile(ev: Event) {
       </template>
     </section>
     <!-- online: the DM's shared folder -->
-    <section class="world-section">
+    <section v-if="!android" class="world-section">
       <h5>Online</h5>
       <div v-if="found" class="world-join">
         <p class="small">In {{ found.folder }}:</p>

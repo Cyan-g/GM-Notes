@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SystemPlugin.class);
+        registerPlugin(LanPlugin.class);
         super.onCreate(savedInstanceState);
         // The page scales its own text by the system font size (--fs-k), with its layout; the WebView must not do it too.
         getBridge().getWebView().getSettings().setTextZoom(100);

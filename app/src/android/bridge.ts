@@ -9,8 +9,10 @@ import { Preferences } from '@capacitor/preferences'
 import type { Bridge, DeviceStatus } from '../storage/desktop'
 import type { KnownWorld } from '../worlds'
 import { AndroidWorldDb } from './worldDb'
+import { createLiveClient } from './liveClient'
 
-interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[] }
+interface Follow { worldId: string; live?: { host: string; port: number; code: string } }
+interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[]; follow?: Record<string, Follow> }
 const WORLDS = 'worlds'
 /** "1.2.10" is newer than "1.2.9". */
 function isNewer(a: string, b: string) {
@@ -31,6 +33,12 @@ export function createBridge(): Bridge {
     if (!config.deviceId) { config.deviceId = crypto.randomUUID(); config.deviceName ??= 'Android'; await saveConfig() }
     return config.deviceId
   }
+
+  /** The followed DM world of the open world, if it follows one. */
+  const followOf = () => (config.dataDir ? config.follow?.[config.dataDir] : undefined)
+  const liveClient = createLiveClient({
+    saveLiveHost(host, port) { const f = followOf(); if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; void saveConfig() } },
+  })
 
   // ---------- where things are ----------
   const dbName = (dir: string) => `w_${dir.replace(/[^A-Za-z0-9]+/g, '_')}`
@@ -97,6 +105,13 @@ export function createBridge(): Bridge {
 
   const bridge: Bridge = {
     async read(root, rel) {
+      // a followed world comes from the DM's live session (there is no shared folder on a phone)
+      if (root === 'shared') {
+        await ready
+        const b = await liveClient.read(String(rel))
+        if (b === undefined) throw new Error("Your DM's live session isn't on this network right now. The world updates when they host again.")
+        return b
+      }
       try { const r = await Filesystem.readFile({ path: await pathOf(root, rel), directory: Directory.Data }); return await fromBase64(String(r.data)) } catch { return null }
     },
     async previewRead() { return null },
@@ -181,22 +196,46 @@ export function createBridge(): Bridge {
       onStatus: nothing, onChanged: nothing, onJoinProgress: nothing,
     },
     publish: { async folder() { return null }, async pick() { return null } },
-    shared: { async scan() { return null }, async follow() { return false }, async get() { return null } },
+    shared: {
+      async scan() { return null },
+      async follow(_folder, worldId, live) {
+        await ready
+        if (!config.dataDir) return false
+        const before = followOf()
+        config.follow = { ...(config.follow ?? {}), [config.dataDir]: { ...(before?.worldId === worldId ? before : {}), worldId, ...(live ? { live: { host: live.host, port: live.port, code: live.code } } : {}) } }
+        await saveConfig()
+        return true
+      },
+      async get() { await ready; return followOf() ?? null },
+    },
     live: {
       async hostStatus() { return { hosting: false } },
       start: notHere('Hosting a session'),
       async stop() { return true },
       newCode: notHere('Hosting a session'),
       async sent() { return true },
-      async discover() { return [] },
-      async check() { return { error: "Joining a session isn't available in this version yet." } },
-      async follow() { return { state: 'off' } },
-      async playerStatus() { return { state: 'off' } },
-      onHost: nothing, onPlayer: nothing, onPublished: nothing,
-      async sendCharacters() { return { error: "Joining a session isn't available in this version yet." } },
+      discover: () => liveClient.discover(),
+      async check(target, code) {
+        const t = typeof target === 'string' ? liveClient.parseAddress(target) : target
+        if (!t) return { error: "That doesn't look like an address (e.g. 192.168.1.20)." }
+        const r = await liveClient.check(t, code)
+        return r.ok ? { ...r, host: t.host, port: t.port } : r
+      },
+      async follow(who) {
+        await ready
+        const f = followOf()
+        if (f?.live) liveClient.followLive({ worldId: f.worldId, ...f.live, who: String(who ?? ''), me: String((await (await openWorld()).setting('worldId')) ?? '') })
+        else liveClient.stopPlayer()
+        return liveClient.status()
+      },
+      async playerStatus() { return liveClient.status() },
+      onHost: nothing,
+      onPlayer: cb => liveClient.onPlayer(cb),
+      onPublished: cb => liveClient.onPublished(cb),
+      sendCharacters: text => liveClient.sendCharacters(String(text ?? '')),
       onCharacter: nothing,
       async sendShared() { return { error: 'Hosting a session is not available on Android.' } },
-      onShared: nothing,
+      onShared: cb => liveClient.onShared(cb),
     },
 
     worlds: {

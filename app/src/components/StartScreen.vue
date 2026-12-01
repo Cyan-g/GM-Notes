@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
 // a new world in a folder without one (5e, empty, or from a world's file; as the DM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
@@ -165,7 +166,7 @@ async function choose() {
         </div>
         <p class="muted small"><Ico n="settings" /> → DM mode switches it later.</p>
         <button class="primary" :disabled="!worldMode" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
-        <button v-if="desktop" class="link-btn small" @click="choose">Use another folder…</button>
+        <button v-if="desktop && !android" class="link-btn small" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
       <template v-else>

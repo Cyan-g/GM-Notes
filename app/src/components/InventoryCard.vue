@@ -267,19 +267,19 @@ function onDrop(ev: DragEvent) {
       </template>
       <button type="button" class="chip-toggle small cs-count-coins" :class="{ on: !!s.coins }" :aria-pressed="!!s.coins" :disabled="ro" title="Keep each coin's count, as the physical coins at the table, instead of only what the money is worth. Buying from a shop pays with the smallest coins first and gives the change back." @click="countCoins(!s.coins)">Count coins</button>
     </div>
-    <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>
+    <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off (press and hold on a touchscreen; or open the item).</p>
 
     <!-- a container's contents (weight inventory), under an item opened from it -->
     <ContainerModal v-if="bagOpen && !slotMode && bagLine" :pc="pc" :s="s" :line="bagLine" :ro="ro" @close="bagOpen = null" @open="i => shown = i" />
     <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
       <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
            pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->
-      <template v-if="slotMode" #actions>
+      <template #actions>
         <!-- the count only for what takes no slot: a stack that shares slots has it in its box, and each of what takes whole
              slots is a box of its own -->
-        <label v-if="!slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
-        <GearToggles :pc="pc" :i="shown!" />
-        <button v-if="usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
+        <label v-if="slotMode && !slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
+        <GearToggles v-if="slotMode" :pc="pc" :i="shown!" />
+        <button v-if="slotMode && usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
         <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>
         <!-- in or out of a container (a Bag of Holding, a mule) -->
         <label v-if="!ro && putTargets.length" class="small inv-put">Put in

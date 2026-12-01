@@ -88,7 +88,7 @@ async function fromFile(ev: Event) {
       </form>
       <DeviceJoin v-else-if="joiningDevice" @cancel="joiningDevice = false" />
       <template v-else>
-        <p class="muted small">On this computer: a new world, one from a world's file, or a copy of yours from your other device, kept in sync with it.</p>
+        <p class="muted small">{{ android ? 'On this device' : 'On this computer' }}: a new world, one from a world's file, or a copy of yours from your other device, kept in sync with it.</p>
         <div class="world-actions">
           <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" @click="fileInput?.click()"><AppIcon ui="download" /> From a file…</button>

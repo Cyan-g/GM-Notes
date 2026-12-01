@@ -174,8 +174,8 @@ async function choose() {
           <h4 class="start-sub">Your worlds</h4>
           <WorldList />
         </template>
-        <p v-if="desktop" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" @click="choose">Open its folder…</button></p>
-        <p v-else>The dev server couldn't open the data.</p>
+        <p v-if="desktop && !android" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" @click="choose">Open its folder…</button></p>
+        <p v-else-if="!desktop">The dev server couldn't open the data.</p>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
     </div>

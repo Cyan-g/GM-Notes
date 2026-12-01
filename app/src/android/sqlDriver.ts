@@ -14,7 +14,14 @@ export class SqlDriver {
   /** Open (or create) the database called `name`. */
   static async open(name: string, readOnly: boolean) {
     const open = (await sqlite.isConnection(name, readOnly)).result
-    const db = open ? await sqlite.retrieveConnection(name, readOnly) : await sqlite.createConnection(name, false, 'no-encryption', 1, readOnly)
+    let db: SQLiteDBConnection
+    try {
+      db = open ? await sqlite.retrieveConnection(name, readOnly) : await sqlite.createConnection(name, false, 'no-encryption', 1, readOnly)
+    } catch (e) {
+      // two opens of the same world at once (a list and a create): the second takes the connection the first made
+      if (!/already exists/i.test(String((e as Error)?.message ?? e))) throw e
+      db = await sqlite.retrieveConnection(name, readOnly)
+    }
     await db.open()
     return new SqlDriver(db, name)
   }

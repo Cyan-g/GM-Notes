@@ -1,0 +1,75 @@
+// A device that only connects out (a phone) joins with a code, pulls changes, and pushes its own changes and pictures
+// with POST /changes and POST /file (electron/devices.cjs). Runs a computer's side in this process on a small world
+// built for the test, and plays the phone with Node's own crypto (the page's sealing is checked against it in
+// devicesCrypto.mjs). npx jiti tests/devicesPush.cjs
+const assert = require('node:assert'), crypto = require('node:crypto'), http = require('node:http'), fs = require('node:fs'), path = require('node:path')
+const { WorldDb } = require('../electron/db.cjs')
+const { createDevices, seal, unseal } = require('../electron/devices.cjs')
+const { plainCode } = require('../electron/net.cjs')
+const { makeWorld } = require('./fixtureWorld.cjs')
+
+const world = makeWorld('gm-push-test-'), dir = world.dir
+const db = new WorldDb(dir, { device: 'desk' })
+const pairs = {}
+const applied = [], files = []
+const d = createDevices({
+  send() {}, me: () => ({ id: 'desk', name: 'Desktop' }),
+  world: () => ({ db, worldId: db.setting('worldId') ?? 'w1', title: 'Test world', dir }),
+  pairs: () => pairs, savePairs() {},
+  apply: async (id, batch) => { applied.push({ id, batch }); return { files: batch.items.filter(x => x.kind === 'file').map(x => ({ p: x.key, origin: { at: x.at, device: x.device } })) } },
+  acceptFile: async (id, p, data, origin) => { files.push({ id, p, data, origin }) },
+})
+const ok = (name, f) => f().then(() => console.log('ok  ', name))
+
+const request = (port, rel, { key, id, method = 'GET', body } = {}) => new Promise((resolve, reject) => {
+  const headers = {}
+  if (key) { headers['x-gm-device'] = id; headers['x-gm-auth'] = seal(key, { path: rel, t: Date.now() }).toString('base64') }
+  if (body) { headers['content-type'] = 'application/octet-stream'; headers['content-length'] = body.length }
+  const req = http.request({ host: '127.0.0.1', port, path: '/' + rel, method, headers }, res => {
+    const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(parts) }))
+  })
+  req.on('error', reject); req.end(body)
+})
+
+;(async () => {
+  let st = await d.startPairing()
+  await ok('the first pairing of a world keeps its code (the server starting must not end it)', async () => { assert.ok(st.pairing?.code); assert.ok(st.port) })
+  const port = st.port
+  let key, phone = 'phone-1'
+  await ok('a phone pairs with the code and gets the world key', async () => {
+    const salt = JSON.parse((await request(port, 'pair-salt')).body.toString()).salt
+    const k = crypto.scryptSync(plainCode(st.pairing.code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
+    const r = await request(port, 'pair', { method: 'POST', body: seal(k, { id: phone, name: 'Phone', port: 47110 }) })
+    assert.equal(r.status, 200)
+    key = Buffer.from(JSON.parse(unseal(k, r.body).toString()).key, 'base64')
+    assert.ok(pairs[db.setting('worldId') ?? 'w1'].peers[phone])
+  })
+  await ok('it pulls the computer\'s changes and counts as there while it asks', async () => {
+    const r = await request(port, 'changes?since=0', { key, id: phone })
+    assert.equal(r.status, 200)
+    assert.ok(JSON.parse(unseal(key, r.body).toString()).items.length >= 0)
+    assert.equal(d.status().devices.find(x => x.id === phone).state, 'connected')
+  })
+  await ok('its pushed changes are handed to the window, and the answer names the pictures it needs', async () => {
+    const batch = { log: 'L', device: phone, upTo: 2, more: false, items: [{ kind: 'entry', key: 'x', op: 'delete', at: '2026-12-01T10:00:00.000Z', device: phone }, { kind: 'file', key: 'images/a.png', op: 'put', at: '2026-12-01T10:00:01.000Z', device: phone }] }
+    const r = await request(port, 'changes', { key, id: phone, method: 'POST', body: seal(key, batch) })
+    assert.equal(r.status, 200)
+    const got = JSON.parse(unseal(key, r.body).toString())
+    assert.equal(got.ok, true)
+    assert.deepEqual(got.files.map(f => f.p), ['images/a.png'])
+    assert.equal(applied.length, 1); assert.equal(applied[0].id, phone); assert.equal(applied[0].batch.items.length, 2)
+  })
+  await ok('its pictures are accepted, sealed, with the origin they carry', async () => {
+    const bytes = crypto.randomBytes(5000)
+    const q = `file?p=${encodeURIComponent('images/a.png')}&at=${encodeURIComponent('2026-12-01T10:00:01.000Z')}&device=${phone}`
+    const r = await request(port, q, { key, id: phone, method: 'POST', body: seal(key, bytes) })
+    assert.equal(r.status, 200)
+    assert.ok(files[0].data.equals(bytes)); assert.equal(files[0].p, 'images/a.png'); assert.equal(files[0].origin.device, phone)
+  })
+  await ok('a path that is not a picture is refused, and so is a device that is not paired', async () => {
+    const r = await request(port, `file?p=${encodeURIComponent('../x')}`, { key, id: phone, method: 'POST', body: seal(key, Buffer.from('x')) })
+    assert.equal(r.status, 400)
+    const other = await request(port, 'changes', { key, id: 'stranger', method: 'POST', body: seal(key, { items: [] }) })
+    assert.equal(other.status, 401)
+  })
+})().then(() => { d.stop(); db.close(); world.cleanUp(); process.exit(0) }, e => { console.error(e); d.stop(); db.close(); world.cleanUp(); process.exit(1) })

@@ -6,13 +6,15 @@
 import { App } from '@capacitor/app'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Preferences } from '@capacitor/preferences'
-import type { Bridge, DeviceStatus } from '../storage/desktop'
+import type { Bridge } from '../storage/desktop'
 import type { KnownWorld } from '../worlds'
 import { AndroidWorldDb } from './worldDb'
 import { createLiveClient } from './liveClient'
+import { createDevicesClient, type Pair } from './devicesClient'
+import type { SyncBatch } from '../devicesync/merge'
 
 interface Follow { worldId: string; live?: { host: string; port: number; code: string } }
-interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[]; follow?: Record<string, Follow> }
+interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
 const WORLDS = 'worlds'
 /** "1.2.10" is newer than "1.2.9". */
 function isNewer(a: string, b: string) {
@@ -73,9 +75,12 @@ export function createBridge(): Bridge {
   async function openWorld() {
     await ready
     if (!config.dataDir) throw new Error('No world chosen yet')
-    return world ??= await AndroidWorldDb.open(dbName(config.dataDir), await device())
+    if (!world) { world = await AndroidWorldDb.open(dbName(config.dataDir), await device()); void startDevices(world) }
+    return world
   }
-  async function closeWorld() { const w = world; world = null; await w?.close() }
+  async function closeWorld() { const w = world; world = null; devicesClient.stop(); await w?.close() }
+  /** Stay in touch with the paired computers of the world that just opened. */
+  async function startDevices(w: AndroidWorldDb) { const id = await w.setting('worldId'); devicesClient.start(id ? String(id) : null) }
   const isCurrent = (dir: string) => config.dataDir === dir
 
   async function remember(id: string, title: string, dir: string) {
@@ -100,8 +105,29 @@ export function createBridge(): Bridge {
     return dir
   }
 
-  const noStatus = async (): Promise<DeviceStatus> => ({ me: { id: await device(), name: config.deviceName ?? 'Android' }, port: null, addresses: [], pairing: null, devices: [] })
+  const devicesClient = createDevicesClient({
+    async me() { return { id: await device(), name: config.deviceName || 'Android' } },
+    pairs: () => (config.devices ??= {}),
+    savePairs: saveConfig,
+    async world() {
+      await ready
+      if (!config.dataDir) return null
+      const w = await openWorld(), id = await w.setting('worldId')
+      if (!id) return null
+      return {
+        id: String(id),
+        changeBatch: seq => w.changeBatch(seq) as Promise<SyncBatch>,
+        async readFile(p) { try { return await fromBase64(String((await Filesystem.readFile({ path: await pathOf('data', p), directory: Directory.Data })).data)) } catch { return null } },
+      }
+    },
+    async writeFile(p, bytes, origin) {
+      await Filesystem.writeFile({ path: await pathOf('data', p), data: await toBase64(bytes), directory: Directory.Data, recursive: true })
+      await (await openWorld()).logFile(p, 'put', origin)
+    },
+  })
   const nothing = () => undefined
+  /** The open world, opened if there is one (so its paired computers are being kept in touch with). */
+  async function openWorldIfAny() { if (config.dataDir) await openWorld().catch(nothing) }
 
   const bridge: Bridge = {
     async read(root, rel) {
@@ -160,6 +186,7 @@ export function createBridge(): Bridge {
         // changes made in a world that's no longer open (a save under way while switching) never go into this one
         if (c?.world && c.world !== await w.setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
         const rev = await w.save(changes)
+        devicesClient.pushSoon()
         // A renamed world is renamed in the list of worlds too.
         if (c?.meta?.title) {
           const known = config.worlds.find(x => x.dir === config.dataDir)
@@ -183,17 +210,44 @@ export function createBridge(): Bridge {
 
     // sharing between devices comes with the sync work; until then the pages see no other device and no sessions
     devices: {
-      status: noStatus,
-      pairStart: notHere('Pairing'),
+      async status() { await ready; await openWorldIfAny(); return devicesClient.status() },
+      pairStart: notHere('Showing a pairing code'),
       async pairStop() { return true },
-      async find() { return [] },
-      join: notHere('Pairing'),
-      pull: notHere('Pairing'),
-      async pulled() { return true },
-      async file() { return false },
-      async forget() { return true },
-      async setName(name) { await ready; config.deviceName = String(name ?? '').trim().slice(0, 60) || 'Android'; await saveConfig(); return noStatus() },
-      onStatus: nothing, onChanged: nothing, onJoinProgress: nothing,
+      find: () => devicesClient.find(),
+      async join(target, code) {
+        await ready
+        const t = typeof target === 'string' ? devicesClient.parseAddress(target) : target
+        if (!t?.host) throw new Error("That doesn't look like an address (e.g. 192.168.1.20).")
+        const got = await devicesClient.join(t, String(code ?? ''), devicesClient.progress)
+        const dir = await freeDir(got.title || 'World')
+        await Filesystem.mkdir({ path: `${WORLDS}/${dir}`, directory: Directory.Data, recursive: true })
+        const tmp = `${WORLDS}/${dir}/incoming.sqlite`
+        await Filesystem.writeFile({ path: tmp, data: await toBase64(got.db), directory: Directory.Data })
+        await closeWorld()
+        const copy = await AndroidWorldDb.open(dbName(dir), await device())
+        try { await copy.importFrom(await absolute(tmp)); await copy.startOwnLog() } finally { await copy.close() }
+        await Filesystem.deleteFile({ path: tmp, directory: Directory.Data }).catch(nothing)
+        for (let i = 0; i < got.files.length; i++) {
+          devicesClient.progress('Copying pictures and files', i, got.files.length)
+          try {
+            const bytes = await got.fetch(got.files[i])
+            if (bytes) await Filesystem.writeFile({ path: `${WORLDS}/${dir}/${got.files[i]}`, data: await toBase64(bytes), directory: Directory.Data, recursive: true })
+          } catch { /* a picture that didn't come is fetched with the next sync */ }
+        }
+        config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { [got.device]: { name: got.name, host: got.host, port: got.port, got: got.seq, log: got.log, since: new Date().toISOString() } } } }
+        config.dataDir = dir
+        await remember(got.worldId, got.title, dir)
+        return dir
+      },
+      pull: id => devicesClient.pull(String(id)),
+      async pulled(id, upTo, log) { await devicesClient.pulled(String(id), Number(upTo) || 0, String(log ?? '')); return true },
+      async file(id, p, origin) { return devicesClient.fetchFile(String(id), String(p), origin) },
+      async forget(id) { await devicesClient.forget(String(id)); return true },
+      async setName(name) { await ready; config.deviceName = String(name ?? '').trim().slice(0, 60) || 'Android'; await saveConfig(); return devicesClient.status() },
+      onStatus: cb => devicesClient.onStatus(cb),
+      onChanged: cb => devicesClient.onChanged(cb),
+      onJoinProgress: cb => devicesClient.onJoinProgress(cb),
+      onPush: nothing, async pushDone() { return true },
     },
     publish: { async folder() { return null }, async pick() { return null } },
     shared: {

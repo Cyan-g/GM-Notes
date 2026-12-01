@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('dndesk', {
     setName: name => ipcRenderer.invoke('devices:set-name', name),
     onStatus: cb => ipcRenderer.on('devices:status', (_e, s) => cb(s)),
     onChanged: cb => ipcRenderer.on('devices:changed', (_e, id) => cb(id)),
+    onPush: cb => ipcRenderer.on('devices:push', (_e, m) => cb(m)),
+    pushDone: (reqId, result) => ipcRenderer.invoke('devices:push-done', reqId, result),
     onJoinProgress: cb => ipcRenderer.on('devices:join-progress', (_e, p) => cb(p)),
   },
   publish: {

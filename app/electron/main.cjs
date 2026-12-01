@@ -330,6 +330,27 @@ const devices = createDevices({
   world: () => (world ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
   pairs: () => (config.devices ??= {}),
   savePairs: () => writeConfig(config),
+  // a device that only connects out (a phone) pushes its changes: the window merges them and says how it went
+  apply: (id, batch) => new Promise((resolve, reject) => {
+    const reqId = crypto.randomUUID()
+    const timer = setTimeout(() => { if (pushes.delete(reqId)) reject(new Error('GM Notes on this computer did not take the changes in time.')) }, 120_000)
+    pushes.set(reqId, { resolve: r => { clearTimeout(timer); resolve(r) }, reject: e => { clearTimeout(timer); reject(e) } })
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('devices:push', { reqId, id, batch })
+  }),
+  acceptFile: async (_id, p, data, origin) => {
+    const f = inside('data', p)
+    fs.mkdirSync(path.dirname(f), { recursive: true })
+    fs.writeFileSync(f, data)
+    openWorld().logFile(String(p), 'put', origin)
+  },
+})
+/** Pushed batches waiting for the window's answer, by request. */
+const pushes = new Map()
+ipcMain.handle('devices:push-done', (_e, reqId, result) => {
+  const w = pushes.get(String(reqId)); pushes.delete(String(reqId))
+  if (!w) return false
+  if (result?.error) w.reject(new Error(String(result.error))); else w.resolve({ files: Array.isArray(result?.files) ? result.files : [] })
+  return true
 })
 ipcMain.handle('devices:status', () => devices.status())
 ipcMain.handle('devices:pair-start', () => devices.startPairing())

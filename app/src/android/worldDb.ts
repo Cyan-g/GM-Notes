@@ -46,5 +46,11 @@ export class AndroidWorldDb {
     this.queue = next.catch(() => undefined)
     return next
   }
+  /** Take another database file's contents in (a copy of a world from another device). */
+  importFrom(absolutePath: string) {
+    const next = this.queue.then(() => this.driver.importFrom(absolutePath))
+    this.queue = next.catch(() => undefined)
+    return next
+  }
   async close() { await this.queue.catch(() => undefined); await this.driver.close() }
 }

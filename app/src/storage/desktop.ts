@@ -53,6 +53,9 @@ export interface Bridge {
     setName(name: string): Promise<DeviceStatus>
     onStatus(cb: (s: DeviceStatus) => void): void
     onChanged(cb: (id: string) => void): void
+    /** A device that only connects out (a phone) pushes its changes here: they are merged and `pushDone` says how it went (the pictures they point to, or an error). */
+    onPush(cb: (m: { reqId: string; id: string; batch: import('../devicesync/merge').SyncBatch }) => void): void
+    pushDone(reqId: string, result: { files?: { p: string; origin?: { at: string; device: string } }[]; error?: string }): Promise<boolean>
     onJoinProgress(cb: (p: { label: string; done: number; total: number }) => void): void
   }
   publish: { folder(): Promise<string | null>; pick(): Promise<string | null> }

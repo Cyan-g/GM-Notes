@@ -38,6 +38,17 @@ export class SqlDriver {
     if (/^PRAGMA journal_mode/i.test(t)) { try { await this.db.query('PRAGMA journal_mode = DELETE') } catch { /* kept as it is */ } return }
     for (const s of statements(t)) await this.db.execute(s, false)
   }
+  /** Replace what this database holds with another database file's tables (same schema; the file is read, not changed). */
+  async importFrom(absolutePath: string) {
+    await this.db.execute(`ATTACH DATABASE '${absolutePath.replace(/'/g, "''")}' AS src`, false)
+    try {
+      const tables = ((await this.db.query("SELECT name FROM src.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")).values ?? []).map(r => String(r.name))
+      for (const t of tables) {
+        await this.db.execute(`DELETE FROM main."${t}"`, false)
+        await this.db.execute(`INSERT INTO main."${t}" SELECT * FROM src."${t}"`, false)
+      }
+    } finally { await this.db.execute('DETACH DATABASE src', false).catch(() => undefined) }
+  }
   /** A copy of the whole database in another file (the folder must exist; the file must not). */
   async copyTo(absolutePath: string) {
     await this.db.run('VACUUM INTO ?', [absolutePath], false)

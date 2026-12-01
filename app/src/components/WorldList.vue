@@ -92,7 +92,7 @@ async function fromFile(ev: Event) {
         <div class="world-actions">
           <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" @click="fileInput?.click()"><AppIcon ui="download" /> From a file…</button>
-          <button v-if="desktop?.devices && !android" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
+          <button v-if="desktop?.devices" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
         </div>
         <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="fromFile" />
         <p v-if="fileError" class="warn-text small">{{ fileError }}</p>

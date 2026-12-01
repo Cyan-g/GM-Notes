@@ -117,5 +117,18 @@ export function startDeviceSync() {
   if (!desktop?.devices) return
   desktop.devices.onStatus(s => { devices.status = s })
   desktop.devices.onChanged(id => { queue.add(id); void pullAll() })
+  // a device that only connects out pushes its changes (and then its pictures): taken in one after the other
+  let pushing: Promise<unknown> = Promise.resolve()
+  desktop.devices.onPush(m => {
+    pushing = pushing.then(async () => {
+      try {
+        const since = devices.status?.devices.find(d => d.id === m.id)?.lastSync ?? ''
+        const r = await mergeBatch(m.batch, since)
+        const name = devices.status?.devices.find(d => d.id === m.id)?.name ?? 'another device'
+        devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
+        await desktop!.devices.pushDone(m.reqId, { files: r.files.need.map(p => ({ p, origin: r.origin[`file:${p}`] })) })
+      } catch (e) { await desktop!.devices.pushDone(m.reqId, { error: (e as Error).message }) }
+    })
+  })
   desktop.devices.status().then(s => { devices.status = s }).catch(() => {})
 }

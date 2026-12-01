@@ -85,23 +85,50 @@ const toMap = (ev: PointerEvent) => {
   const r = box.value!.getBoundingClientRect()
   return { x: (ev.clientX - r.left - view.x) / (natural.w * view.s), y: (ev.clientY - r.top - view.y) / (natural.h * view.s) }
 }
+// Fingers on the map: one pans (or moves a pin), two pinch-zoom around their midpoint.
+const fingers = new Map<number, { x: number; y: number }>()
+let pinch: { d: number; mx: number; my: number } | null = null
+const pinchOf = () => {
+  const [a, b] = [...fingers.values()], r = box.value!.getBoundingClientRect()
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }
+}
 function down(ev: PointerEvent, pinId?: string) {
+  if (ev.pointerType === 'touch') {
+    fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+    if (fingers.size === 2) { drag = null; pinch = pinchOf(); return }
+    if (fingers.size > 2) return
+  }
   if (ev.button !== 0) return
   drag = { kind: pinId && props.editable && !tool.value ? 'pin' : 'pan', id: pinId, sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y, moved: false }
   ;(ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId)
   if (pinId && (props.editable || tool.value)) ev.stopPropagation()
 }
 function move(ev: PointerEvent) {
+  if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+  if (pinch && fingers.size >= 2) {
+    const now = pinchOf()
+    view.x += now.mx - pinch.mx; view.y += now.my - pinch.my
+    zoomAt(now.d / pinch.d, now.mx, now.my)
+    pinch = now
+    return
+  }
   if (!drag) return
   const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy
-  if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true
+  // a fingertip wobbles more than a mouse: a tap that moved a few pixels is still a tap
+  if (Math.abs(dx) + Math.abs(dy) > (ev.pointerType === 'touch' ? 8 : 3)) drag.moved = true
   if (drag.kind === 'pan') { view.x = drag.vx + dx; view.y = drag.vy + dy }
   else if (drag.moved) {
     const p = pins.value.find(x => x.id === drag!.id)
     if (p) { const m = toMap(ev); p.x = clamp(m.x); p.y = clamp(m.y) }
   }
 }
+/** A finger lifted or the system took the touch over (a scroll, a system gesture): nothing is left half done. */
+function cancel(ev: PointerEvent) { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; drag = null }
 function up(ev: PointerEvent) {
+  const was = pinch
+  fingers.delete(ev.pointerId)
+  if (fingers.size < 2) pinch = null
+  if (was) { drag = null; return } // the end of a pinch is not a tap
   if (!drag) return
   const d = drag
   drag = null
@@ -119,6 +146,14 @@ function up(ev: PointerEvent) {
   }
   if (!d.moved && props.editable && placing.value) addPinAt(toMap(ev))
 }
+/** Touch, view mode: the first tap on a linked pin shows its note, the second opens it (a mouse has the tooltip). */
+const touchOnly = matchMedia('(pointer: coarse)').matches
+function pinTap(ev: MouseEvent, p: Pin) {
+  if (tool.value) { ev.preventDefault(); return }
+  if (!touchOnly || props.editable) return
+  if (selected.value !== p.id) { if (p.entry) ev.preventDefault(); selected.value = p.id } else if (!p.entry) selected.value = null
+}
+const selPin = computed(() => (touchOnly && !props.editable ? pins.value.find(x => x.id === selected.value) : undefined))
 const clamp = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000
 
 // ---- editing ----
@@ -260,7 +295,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="map-view" :class="{ tall, banner, editing: editable, placing: !!placing || !!tool }">
-    <div ref="box" class="map-box" @wheel="onWheel" @pointerdown="down($event)" @pointermove="move" @pointerup="up">
+    <div ref="box" class="map-box" @wheel="onWheel" @pointerdown="down($event)" @pointermove="move" @pointerup="up" @pointercancel="cancel">
       <div class="map-layer" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, width: natural.w + 'px', height: natural.h + 'px' }">
         <img v-if="url" :src="url" draggable="false" alt="" @load="onLoad" />
         <svg v-if="visibleRoutes.length || draft.points.length || scalePts.length" class="map-routes" :viewBox="`0 0 ${natural.w} ${natural.h}`" :width="natural.w" :height="natural.h" :style="{ '--sw': 3 / view.s, '--d1': 9 / view.s, '--d2': 7 / view.s, '--d3': 2 / view.s }">
@@ -281,12 +316,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             :href="p.entry && !editable ? hrefEntry(p.entry) : undefined"
             :style="{ left: p.x * 100 + '%', top: p.y * 100 + '%', transform: `translate(-50%, -100%) scale(${1 / view.s})` }"
             :title="p.note ? pinName(p) + '\n' + p.note : pinName(p)"
-            @pointerdown.stop="down($event, p.id)" @click="tool && $event.preventDefault()">
+            @pointerdown.stop="down($event, p.id)" @click="pinTap($event, p)">
             <span class="pin-head"><EntryIcon v-if="get(p.entry)" :e="get(p.entry)!" /><template v-else><AppIcon ui="pin" /></template></span>
             <span v-if="showLabels" class="pin-label">{{ pinName(p) }}</span>
           </component>
         </template>
       </div>
+      <div v-if="selPin" class="pin-note" @pointerdown.stop><b>{{ pinName(selPin) }}</b><span v-if="selPin.note"> {{ selPin.note }}</span><span v-if="selPin.entry" class="muted small"> Tap the pin again to open it.</span></div>
       <p v-if="!url" class="muted pad">No map picture for this place.</p>
     </div>
 

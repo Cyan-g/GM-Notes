@@ -203,6 +203,17 @@ function onKey(ev: KeyboardEvent) {
   else if (ev.key === 'Home') { ev.preventDefault(); turnTo(0) }
   else if (ev.key === 'End') { ev.preventDefault(); turnTo(leaves.value.length - 1) }
 }
+// A sideways swipe on the spread turns the page (a mostly vertical one scrolls it, as before); not while writing
+let swipe: { x: number; y: number } | null = null
+function swipeStart(ev: TouchEvent) {
+  swipe = ev.touches.length === 1 && !typing(ev.target) ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null
+}
+function swipeEnd(ev: TouchEvent) {
+  const s = swipe; swipe = null
+  if (!s || typing(document.activeElement) || getSelection()?.toString()) return
+  const dx = ev.changedTouches[0].clientX - s.x, dy = ev.changedTouches[0].clientY - s.y
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnTo(page.value + (dx < 0 ? 1 : -1))
+}
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
@@ -338,7 +349,7 @@ function remembered() { return lastOpenByCampaign }
       <i v-if="!narrow" class="spine-back" aria-hidden="true" /><i v-if="!narrow" class="spine-gap" aria-hidden="true" />
       <div v-if="!narrow" class="stack l" aria-hidden="true"><i v-for="(x, d) in sheetsL" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsL.length - 1)).toFixed(3), ...x.style }" /></div>
       <div v-if="!narrow" class="stack r" aria-hidden="true"><i v-for="(x, d) in sheetsR" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsR.length - 1)).toFixed(3), ...x.style }" /></div>
-      <div ref="spreadEl" class="spread">
+      <div ref="spreadEl" class="spread" @touchstart.passive="swipeStart" @touchend="swipeEnd" @touchcancel="swipe = null">
         <template v-if="narrow">
           <JournalPage :campaign="campaign" :leaf="leaf" side="both" :num="page * 2 + 1" :write-now="leaf.kind === 'session' && leaf.s.id === writeNow" />
         </template>

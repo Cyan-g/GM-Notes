@@ -68,3 +68,15 @@ html.short .wizard-page .wizard-grid { min-height: 0; }
 .touch-ghost { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; max-width: 14rem; padding: .35em .8em; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow); opacity: .92; }
 html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-select: none; }
 @media (pointer: coarse) { [draggable="true"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } }
+
+/* journal: a sideways swipe turns the page (JournalBook.vue), vertical drags still scroll */
+.spread { touch-action: pan-y; }
+/* controls that only showed on hover are there on a touchscreen */
+@media (hover: none) {
+  .cond-more { opacity: .75; }
+  .saved-actions { display: flex; }
+  .saved-theme:is(:hover, :focus-within) .preset-tick, .saved-theme .preset-tick { display: none; }
+}
+
+/* a tapped pin's note on a touchscreen (MapView.vue) */
+.pin-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; padding: .5rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); font-size: var(--fs-ui); }

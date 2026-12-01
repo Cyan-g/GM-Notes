@@ -1,0 +1,45 @@
+// Carries out the statements of the shared world rules (shared/worldLogic.js) on Android's SQLite, through the
+// @capacitor-community/sqlite plugin. One connection per open world.
+import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
+import type { Statement } from '../../shared/worldLogic'
+
+const sqlite = new SQLiteConnection(CapacitorSQLite)
+
+/** The statements of a schema one by one (the plugin splits a script itself, but comments with a ";" in them fool it). */
+const statements = (script: string) => script.split('\n').filter(l => !/^\s*--/.test(l)).join('\n').split(/;\s*\n/).map(s => s.trim()).filter(Boolean)
+
+export class SqlDriver {
+  private constructor(private db: SQLiteDBConnection, readonly name: string) {}
+
+  /** Open (or create) the database called `name`. */
+  static async open(name: string, readOnly: boolean) {
+    const open = (await sqlite.isConnection(name, readOnly)).result
+    const db = open ? await sqlite.retrieveConnection(name, readOnly) : await sqlite.createConnection(name, false, 'no-encryption', 1, readOnly)
+    await db.open()
+    return new SqlDriver(db, name)
+  }
+  async close() {
+    try { await sqlite.closeConnection(this.name, false) } catch { /* already closed */ }
+  }
+
+  /** One statement of a rule. */
+  async step([kind, sql, params]: Statement): Promise<unknown> {
+    if (kind === 'exec') return this.exec(sql)
+    if (kind === 'run') { await this.db.run(sql, params as unknown[], false); return undefined }
+    const rows = (await this.db.query(sql, params as unknown[])).values ?? []
+    return kind === 'get' ? rows[0] : rows
+  }
+  private async exec(sql: string) {
+    const t = sql.trim()
+    if (/^BEGIN/i.test(t)) return void await this.db.beginTransaction()
+    if (/^COMMIT/i.test(t)) return void await this.db.commitTransaction()
+    if (/^ROLLBACK/i.test(t)) return void await this.db.rollbackTransaction()
+    // Android keeps its own journal settings: these may be refused, which is fine.
+    if (/^PRAGMA journal_mode/i.test(t)) { try { await this.db.query('PRAGMA journal_mode = DELETE') } catch { /* kept as it is */ } return }
+    for (const s of statements(t)) await this.db.execute(s, false)
+  }
+  /** A copy of the whole database in another file (the folder must exist; the file must not). */
+  async copyTo(absolutePath: string) {
+    await this.db.run('VACUUM INTO ?', [absolutePath], false)
+  }
+}

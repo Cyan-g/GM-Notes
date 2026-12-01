@@ -1,0 +1,246 @@
+// The Android side of what electron/preload.cjs gives the desktop pages: the same `window.dndesk` calls, answered here
+// from the app's own storage (Capacitor Filesystem for pictures and files, the native SQLite plugin for the world).
+// Worlds live in the app's private storage, one folder each: files/worlds/<folder>/ (images, files, backups) and a
+// database named after the folder. What can't exist on a phone (hosting, the Drive folder, printing, folders on the
+// disk) answers "nothing there", and the pages hide those controls.
+import { App } from '@capacitor/app'
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Preferences } from '@capacitor/preferences'
+import type { Bridge, DeviceStatus } from '../storage/desktop'
+import type { KnownWorld } from '../worlds'
+import { AndroidWorldDb } from './worldDb'
+
+interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[] }
+const WORLDS = 'worlds'
+const notHere = (what: string) => async (): Promise<never> => { throw new Error(`${what} isn't available on Android.`) }
+
+export function createBridge(): Bridge {
+  let config: Config = { worlds: [] }
+  const ready = Preferences.get({ key: 'config' }).then(({ value }) => { if (value) config = { worlds: [], ...JSON.parse(value) } })
+  const saveConfig = () => Preferences.set({ key: 'config', value: JSON.stringify(config) })
+  const stamp = () => new Date().toISOString().replace(/[:.]/g, '-')
+
+  async function device() {
+    await ready
+    if (!config.deviceId) { config.deviceId = crypto.randomUUID(); config.deviceName ??= 'Android'; await saveConfig() }
+    return config.deviceId
+  }
+
+  // ---------- where things are ----------
+  const dbName = (dir: string) => `w_${dir.replace(/[^A-Za-z0-9]+/g, '_')}`
+  const clean = (rel: string) => {
+    const parts = String(rel || '').split('/').filter(Boolean)
+    if (parts.some(p => p === '..')) throw new Error('Path outside the folder')
+    return parts.join('/')
+  }
+  /** A folder the pages may use, relative to the app's files folder. */
+  async function rootPath(root: string) {
+    await ready
+    if (root !== 'data' && root !== 'backup') throw new Error(`The "${root}" folder isn't available on Android.`)
+    if (!config.dataDir) throw new Error('No world chosen yet')
+    return root === 'data' ? `${WORLDS}/${config.dataDir}` : `${WORLDS}/${config.dataDir}/external-backups`
+  }
+  async function pathOf(root: string, rel: string) { const r = clean(rel); return r ? `${await rootPath(root)}/${r}` : rootPath(root) }
+  async function absolute(path: string) {
+    const { uri } = await Filesystem.getUri({ path, directory: Directory.Data })
+    return decodeURIComponent(uri.replace(/^file:\/\//, ''))
+  }
+  const exists = (path: string) => Filesystem.stat({ path, directory: Directory.Data }).then(() => true, () => false)
+  const toBase64 = (bytes: Uint8Array) => new Promise<string>((resolve, reject) => {
+    const fr = new FileReader()
+    fr.onload = () => resolve(String(fr.result).split(',')[1] ?? '')
+    fr.onerror = () => reject(fr.error)
+    fr.readAsDataURL(new Blob([bytes as BlobPart]))
+  })
+  const fromBase64 = async (s: string) => new Uint8Array(await (await fetch(`data:application/octet-stream;base64,${s}`)).arrayBuffer())
+
+  // ---------- the open world ----------
+  let world: AndroidWorldDb | null = null
+  async function openWorld() {
+    await ready
+    if (!config.dataDir) throw new Error('No world chosen yet')
+    return world ??= await AndroidWorldDb.open(dbName(config.dataDir), await device())
+  }
+  async function closeWorld() { const w = world; world = null; await w?.close() }
+  const isCurrent = (dir: string) => config.dataDir === dir
+
+  async function remember(id: string, title: string, dir: string) {
+    config.worlds = [{ id, title: title || dir, dir, opened: new Date().toISOString() }, ...config.worlds.filter(x => x.dir !== dir)]
+    await saveConfig()
+  }
+  /** The open world's ID (made once, when it has none), and whether it looks like a copy of one in another folder. */
+  async function identify(w: AndroidWorldDb, title: string | undefined) {
+    const dir = config.dataDir!
+    let worldId = await w.setting('worldId')
+    if (!worldId) { worldId = crypto.randomUUID(); await w.setSetting('worldId', worldId) }
+    const other = config.worlds.find(x => x.id === worldId && x.dir !== dir)
+    if (other && await exists(`${WORLDS}/${other.dir}`)) return { worldId, copyOf: { title: other.title, dir: other.dir } }
+    if (other) config.worlds = config.worlds.filter(x => x !== other)
+    await remember(worldId, title ?? '', dir)
+    return { worldId }
+  }
+  async function freeDir(name: string) {
+    const base = String(name || 'New world').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'New world'
+    let dir = base
+    for (let n = 2; await exists(`${WORLDS}/${dir}`) || config.worlds.some(x => x.dir === dir); n++) dir = `${base} ${n}`
+    return dir
+  }
+
+  const noStatus = async (): Promise<DeviceStatus> => ({ me: { id: await device(), name: config.deviceName ?? 'Android' }, port: null, addresses: [], pairing: null, devices: [] })
+  const nothing = () => undefined
+
+  const bridge: Bridge = {
+    async read(root, rel) {
+      try { const r = await Filesystem.readFile({ path: await pathOf(root, rel), directory: Directory.Data }); return await fromBase64(String(r.data)) } catch { return null }
+    },
+    async previewRead() { return null },
+    async previewWrite() { return false },
+    async write(root, rel, bytes) {
+      const path = await pathOf(root, rel)
+      await Filesystem.writeFile({ path, data: await toBase64(bytes), directory: Directory.Data, recursive: true })
+      if (root === 'data') await (await openWorld()).logFile(String(rel), 'put')
+      return true
+    },
+    async list(root, rel) {
+      try { return (await Filesystem.readdir({ path: await pathOf(root, rel), directory: Directory.Data })).files.map(f => f.name) } catch { return [] }
+    },
+    async stats(root, rels) {
+      return Promise.all(rels.map(async rel => {
+        try { const s = await Filesystem.stat({ path: await pathOf(root, rel), directory: Directory.Data }); return { size: s.size, mtime: Number(s.mtime) } } catch { return null }
+      }))
+    },
+    async remove(root, rel) {
+      try { await Filesystem.deleteFile({ path: await pathOf(root, rel), directory: Directory.Data }); if (root === 'data') await (await openWorld()).logFile(String(rel), 'delete') } catch { /* not there */ }
+      return true
+    },
+    async getFolder(root) { await ready; return root === 'data' && config.dataDir && await exists(`${WORLDS}/${config.dataDir}`) ? config.dataDir : null },
+    async pickFolder() { return null },
+    async showFolder() { return false },
+    async info() { const i = await App.getInfo(); return { version: i.version, platform: 'android', packaged: true } },
+    async open(url) { if (/^https:\/\//.test(String(url))) window.open(String(url), '_blank'); return true },
+    async cardsPdf() { return null },
+    async cardsMakePdf() { return 0 },
+    async pagePdf() { return null },
+
+    db: {
+      async load(types, kinds) {
+        await ready
+        if (!config.dataDir) return { empty: true }
+        const w = await openWorld()
+        await w.allow(types, kinds)
+        const loaded = await w.load()
+        if (!Object.keys(loaded.data.entries).length && !loaded.rev) return { empty: true }
+        return { ...loaded, ...await identify(w, loaded.data?.meta?.title) }
+      },
+      async create(d, types, kinds) { return (await openWorld()).create(d, types, kinds) },
+      async save(changes) {
+        const c = changes as { world?: string; meta?: { title?: string } }
+        const w = await openWorld()
+        // changes made in a world that's no longer open (a save under way while switching) never go into this one
+        if (c?.world && c.world !== await w.setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
+        const rev = await w.save(changes)
+        // A renamed world is renamed in the list of worlds too.
+        if (c?.meta?.title) {
+          const known = config.worlds.find(x => x.dir === config.dataDir)
+          if (known && known.title !== c.meta.title) { known.title = c.meta.title; await saveConfig() }
+        }
+        return rev
+      },
+      async history(id) { return (await openWorld()).history(id) },
+      async deleted() { return (await openWorld()).deleted() },
+      async copyTo(root, rel) {
+        const w = await openWorld()
+        const path = await pathOf(root, rel)
+        await Filesystem.mkdir({ path: path.split('/').slice(0, -1).join('/'), directory: Directory.Data, recursive: true }).catch(nothing)
+        await Filesystem.deleteFile({ path, directory: Directory.Data }).catch(nothing)
+        await w.copyTo(await absolute(path))
+        return true
+      },
+      restore: notHere('Restoring a backup'),
+    },
+    sync: { async lines(keys) { return (await openWorld()).linesOf(keys) } },
+
+    // sharing between devices comes with the sync work; until then the pages see no other device and no sessions
+    devices: {
+      status: noStatus,
+      pairStart: notHere('Pairing'),
+      async pairStop() { return true },
+      async find() { return [] },
+      join: notHere('Pairing'),
+      pull: notHere('Pairing'),
+      async pulled() { return true },
+      async file() { return false },
+      async forget() { return true },
+      async setName(name) { await ready; config.deviceName = String(name ?? '').trim().slice(0, 60) || 'Android'; await saveConfig(); return noStatus() },
+      onStatus: nothing, onChanged: nothing, onJoinProgress: nothing,
+    },
+    publish: { async folder() { return null }, async pick() { return null } },
+    shared: { async scan() { return null }, async follow() { return false }, async get() { return null } },
+    live: {
+      async hostStatus() { return { hosting: false } },
+      start: notHere('Hosting a session'),
+      async stop() { return true },
+      newCode: notHere('Hosting a session'),
+      async sent() { return true },
+      async discover() { return [] },
+      async check() { return { error: "Joining a session isn't available in this version yet." } },
+      async follow() { return { state: 'off' } },
+      async playerStatus() { return { state: 'off' } },
+      onHost: nothing, onPlayer: nothing, onPublished: nothing,
+      async sendCharacters() { return { error: "Joining a session isn't available in this version yet." } },
+      onCharacter: nothing,
+      async sendShared() { return { error: 'Hosting a session is not available on Android.' } },
+      onShared: nothing,
+    },
+
+    worlds: {
+      async list() {
+        await ready
+        const worlds: KnownWorld[] = await Promise.all(config.worlds.map(async x => ({ ...x, exists: await exists(`${WORLDS}/${x.dir}`), current: isCurrent(x.dir), inApp: true })))
+        return { current: config.dataDir ?? null, worldsDir: WORLDS, worlds }
+      },
+      async switch(dir) { await ready; await closeWorld(); config.dataDir = dir; await saveConfig(); return true },
+      async forget(dir) { await ready; config.worlds = config.worlds.filter(x => x.dir !== dir); await saveConfig(); return true },
+      async create(name) {
+        await ready
+        const dir = await freeDir(name)
+        await Filesystem.mkdir({ path: `${WORLDS}/${dir}`, directory: Directory.Data, recursive: true })
+        await closeWorld()
+        config.dataDir = dir
+        await saveConfig()
+        return dir
+      },
+      async newId(title) {
+        const w = await openWorld(), worldId = crypto.randomUUID()
+        await w.setSetting('worldId', worldId)
+        await remember(worldId, title ?? '', config.dataDir!)
+        return worldId
+      },
+      async moved(title) {
+        const w = await openWorld(), worldId = await w.setting('worldId')
+        config.worlds = config.worlds.filter(x => x.id !== worldId)
+        await remember(worldId, title ?? '', config.dataDir!)
+        return true
+      },
+      async entries(dir) {
+        const driver = await AndroidWorldDb.open(dbName(dir), await device(), true)
+        try { return Object.values((await driver.load()).data.entries as Record<string, { id: string; type: string; name: string; aliases?: string[] }>).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [] })) } finally { await driver.close() }
+      },
+      async copyTo(dir, text) {
+        await Filesystem.writeFile({ path: `${WORLDS}/${dir}/incoming/${stamp()}.json`, data: await toBase64(new TextEncoder().encode(text)), directory: Directory.Data, recursive: true })
+        return true
+      },
+      async takeCopies() {
+        await ready
+        const folder = `${WORLDS}/${config.dataDir}/incoming`
+        const names = (await Filesystem.readdir({ path: folder, directory: Directory.Data }).catch(() => ({ files: [] }))).files.map(f => f.name).sort()
+        return Promise.all(names.map(async name => ({ name, text: new TextDecoder().decode(await fromBase64(String((await Filesystem.readFile({ path: `${folder}/${name}`, directory: Directory.Data })).data))) })))
+      },
+      async copyDone(name) { await Filesystem.deleteFile({ path: `${WORLDS}/${config.dataDir}/incoming/${clean(name)}`, directory: Directory.Data }).catch(nothing); return true },
+      move: notHere('Moving a world'),
+    },
+    onUpdate: nothing,
+    async installUpdate() { return false },
+  }
+  return bridge
+}

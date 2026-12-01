@@ -1,10 +1,11 @@
 // The desktop app (Electron): the data folder is read and written directly through electron/preload.cjs.
 // No permission prompts, no folder handle that can go stale.
+import '../android/install'
 import type { Storage } from './storage'
 
 /** A new version: downloading (with how far, in percent), downloaded, failed to download, or out (Mac: a link). */
 export interface UpdateInfo { state: 'downloading' | 'ready' | 'failed' | 'available'; version: string; percent?: number; url?: string }
-interface Bridge {
+export interface Bridge {
   read(root: string, rel: string): Promise<Uint8Array | null>
   /** A picture's small preview kept on this computer (main.cjs), if made yet. */
   previewRead(root: string, rel: string, width: number): Promise<Uint8Array | null>

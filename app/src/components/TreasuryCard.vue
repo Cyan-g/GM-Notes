@@ -79,7 +79,7 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
         <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)"><Ico n="close" /></button></td>
       </tr>
     </table>
-    <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped to store them; they're not carried or weighed.</p>
+    <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped (press and hold on a touchscreen), or open an item and store it, to keep them here; they're not carried or weighed.</p>
     <div v-if="!ro" class="cs-inv-add">
       <EntryPicker add :types="['item']" :who="pc" :no-create="playerMode" free-text="as a line of its own" placeholder="Store an item (a carried one moves)…" @pick="add" @text="addText" />
     </div>

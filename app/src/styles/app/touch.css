@@ -80,3 +80,39 @@ html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-sel
 
 /* a tapped pin's note on a touchscreen (MapView.vue) */
 .pin-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; padding: .5rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); font-size: var(--fs-ui); }
+
+/* ---------- play screens on a short screen (phase 4) ---------- */
+/* a character's header becomes one compact block: no breadcrumb, buttons beside the name, no portrait, a one-row strip */
+html.short .crumbs { display: none; }
+html.short .head-actions { position: absolute; right: 0; top: 0; margin: 0; flex-wrap: nowrap; }
+html.short .title-line { padding-right: 8.5rem; margin: 0 0 .1rem; }
+html.short .entry-head .sub { gap: .3rem; }
+html.short .entry-head::after { margin-top: .4rem; }
+html.short .tabs { margin-bottom: .5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .tabs::-webkit-scrollbar { display: none; }
+html.short .cs-top.with-portrait, html.short .cs-top.with-portrait.no-portrait { grid-template-columns: 1fr; }
+html.short .cs-top .pc-portrait { display: none; }
+html.short .cs-strip { display: flex; overflow-x: auto; scrollbar-width: none; }
+html.short .cs-strip > * { flex: none; min-width: 84px; }
+html.short .cs-strip .cs-title { min-width: 11rem; }
+
+/* maps: the picture fills what is left of the screen, no 360px minimum */
+html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 82dvh); min-height: 0; }
+/* the journal book fills the screen under the bar (one scroller, not two) */
+html.short .book { height: calc(100dvh - var(--bar-h) - 1rem); min-height: 0; }
+/* the calendar keeps its day panel beside the month, in a narrower column, with shorter days */
+html.short .cal-layout { grid-template-columns: minmax(0, 1fr) 240px; gap: .6rem; }
+html.short .cal-cell { min-height: 44px; }
+/* combat: Previous and Next stay at the bottom of the screen while the page scrolls */
+html.short .tracker-view { padding-bottom: 4rem; }
+html.short .tracker-view .list-head .cal-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 1rem; padding: .4rem .8rem; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }
+html.short .tracker-view .list-head .cal-nav > button { flex: 1; max-width: 16rem; }
+
+@media (pointer: coarse) {
+  /* pips and death-save boxes: drawn small, 40px to hit */
+  .pip, .ds-box { position: relative; }
+  .pip::before, .ds-box::before { content: ''; position: absolute; inset: -12px; }
+  .pip { margin: 5px; }
+  /* skill rows: the whole row is the target */
+  .cs-skill { min-height: 32px; align-items: center; }
+}

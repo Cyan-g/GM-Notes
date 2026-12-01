@@ -44,24 +44,27 @@ function over(ev: Event) {
 }
 // On a touchscreen a long press on anything with a tip (data-tip) or a title shows its text, which a mouse gets by
 // hovering; it goes away after a few seconds, or at the next touch. The tap that ends the press doesn't also press.
-let press: number | undefined, gone: number | undefined, pressed = false
+let press: number | undefined, gone: number | undefined, pressed = false, from = { x: 0, y: 0 }
 function touchStart(ev: TouchEvent) {
   clearTimeout(press); clearTimeout(gone)
+  from = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }
   if (current && !(ev.target as Element).closest?.('#tip-layer')) hide()
   const el = (ev.target as Element | null)?.closest?.('[data-tip], [title]') as HTMLElement | null
   const t = el && (el.dataset.tip || el.getAttribute('title'))
   // what drags has its press (touchDrag.ts); fields take the keyboard
-  if (!el || !t || el.closest('[draggable="true"], input, textarea, select')) return
+  if (!el || !t || el.matches('[draggable="true"]') || el.closest('input, textarea, select')) return
   press = window.setTimeout(() => { pressed = true; void show(el, t); navigator.vibrate?.(10); gone = window.setTimeout(hide, 4500) }, 450)
 }
 const touchEnd = () => clearTimeout(press)
+// a fingertip always wobbles a little: only a real move (a scroll) cancels the press
+const touchMove = (ev: TouchEvent) => { if (Math.hypot(ev.touches[0].clientX - from.x, ev.touches[0].clientY - from.y) > 10) clearTimeout(press) }
 // no click may follow a long press: then the next real tap must not be taken for it
 const touchLift = () => { clearTimeout(press); if (pressed) window.setTimeout(() => { pressed = false }, 500) }
 const swallow = (ev: Event) => { if (pressed) { pressed = false; ev.preventDefault(); ev.stopPropagation() } }
 const noMenu = (ev: Event) => { if (press != null || pressed) ev.preventDefault() }
 onMounted(() => {
   document.addEventListener('touchstart', touchStart, { passive: true })
-  document.addEventListener('touchmove', touchEnd, { passive: true })
+  document.addEventListener('touchmove', touchMove, { passive: true })
   document.addEventListener('touchend', touchLift)
   document.addEventListener('touchcancel', touchEnd)
   document.addEventListener('click', swallow, true)
@@ -73,7 +76,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   document.removeEventListener('touchstart', touchStart)
-  document.removeEventListener('touchmove', touchEnd)
+  document.removeEventListener('touchmove', touchMove)
   document.removeEventListener('touchend', touchLift)
   document.removeEventListener('touchcancel', touchEnd)
   document.removeEventListener('click', swallow, true)

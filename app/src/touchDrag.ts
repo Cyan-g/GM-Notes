@@ -7,7 +7,9 @@
 const HOLD_MS = 350
 /** More movement than this during the hold is a scroll, not a drag. */
 const SLOP = 8
-const EDGE = 56
+const EDGE = 40
+/** The finger must have travelled this far before the edges scroll (a drag that starts near an edge stays put). */
+const TRAVEL = 16
 
 type Pt = { x: number; y: number }
 const point = (t: Touch): Pt => ({ x: t.clientX, y: t.clientY })
@@ -38,6 +40,7 @@ export function startTouchDrag() {
   let accepted = false
   let ghost: HTMLElement | null = null
   let raf = 0
+  let travelled = false
 
   const cancelHold = () => { clearTimeout(timer); timer = undefined }
   const stopClick = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }
@@ -73,9 +76,12 @@ export function startTouchDrag() {
     if (!dragging) return
     const sc = scroller(over)
     const root = sc === document.scrollingElement || sc === document.documentElement
-    const top = root ? 0 : sc.getBoundingClientRect().top, bottom = root ? innerHeight : sc.getBoundingClientRect().bottom
-    if (at.y < top + EDGE) { sc.scrollTop -= 14; track() }
-    else if (at.y > bottom - EDGE) { sc.scrollTop += 14; track() }
+    // under the top bar, which stays in place
+    const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0
+    const top = root ? bar : sc.getBoundingClientRect().top, bottom = root ? innerHeight : sc.getBoundingClientRect().bottom
+    if (!travelled) { /* not yet */ }
+    else if (at.y < top + EDGE) { sc.scrollTop -= 9; track() }
+    else if (at.y > bottom - EDGE) { sc.scrollTop += 9; track() }
     raf = requestAnimationFrame(tick)
   }
   function finish(drop: boolean) {
@@ -85,7 +91,7 @@ export function startTouchDrag() {
     if (src) fire('dragend', src, at)
     ghost?.remove(); ghost = null
     document.documentElement.classList.remove('touch-dragging')
-    over = null; accepted = false; dragging = false; src = null
+    over = null; accepted = false; dragging = false; src = null; travelled = false
     // lifting the finger after a hold must not also count as a tap on what was under it
     window.addEventListener('click', stopClick, true)
     setTimeout(() => window.removeEventListener('click', stopClick, true), 400)
@@ -111,6 +117,7 @@ export function startTouchDrag() {
     }
     ev.preventDefault() // no scrolling while a line is held
     at = p
+    if (Math.hypot(p.x - start.x, p.y - start.y) > TRAVEL) travelled = true
     place(); track()
   }, { passive: false })
 

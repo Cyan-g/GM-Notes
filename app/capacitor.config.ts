@@ -8,7 +8,8 @@ const config: CapacitorConfig = {
   appId: 'io.github.cyan_g.gm_notes',
   appName: 'GM Notes',
   webDir: 'dist',
-  android: { backgroundColor: '#14110f' },
+  // Android 15 draws the page under the status bar and the navigation bar; 'force' gives the page margins for them.
+  android: { backgroundColor: '#14110f', adjustMarginsForEdgeToEdge: 'force' } as CapacitorConfig['android'],
   ...(dev ? { server: { url: dev, cleartext: true } } : {}),
 }
 export default config

@@ -12,6 +12,12 @@ import { AndroidWorldDb } from './worldDb'
 
 interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[] }
 const WORLDS = 'worlds'
+/** "1.2.10" is newer than "1.2.9". */
+function isNewer(a: string, b: string) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number)
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
+  return false
+}
 const notHere = (what: string) => async (): Promise<never> => { throw new Error(`${what} isn't available on Android.`) }
 
 export function createBridge(): Bridge {
@@ -239,7 +245,18 @@ export function createBridge(): Bridge {
       async copyDone(name) { await Filesystem.deleteFile({ path: `${WORLDS}/${config.dataDir}/incoming/${clean(name)}`, directory: Directory.Data }).catch(nothing); return true },
       move: notHere('Moving a world'),
     },
-    onUpdate: nothing,
+    // A new version is looked up on GitHub (an APK can't update itself): the bar says so and links to the download.
+    onUpdate(cb) {
+      void (async () => {
+        try {
+          const [{ version }, rel] = await Promise.all([App.getInfo(), fetch('https://api.github.com/repos/Cyan-g/GM-Notes/releases/latest').then(r => (r.ok ? r.json() : null))])
+          const tag = String(rel?.tag_name ?? '').replace(/^v/, '')
+          const newer = isNewer(tag, version)
+          const apk = (rel?.assets ?? []).find((a: { name: string }) => /\.apk$/i.test(a.name))
+          if (tag && newer) cb({ state: 'available', version: tag, url: apk?.browser_download_url ?? rel.html_url })
+        } catch { /* offline, or no release yet */ }
+      })()
+    },
     async installUpdate() { return false },
   }
   return bridge

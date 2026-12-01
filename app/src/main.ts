@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { Capacitor } from '@capacitor/core'
 import App from './App.vue'
 import './style.css'
 // the decorative styles (Theme → Style): the parts once, then each style
@@ -21,5 +22,6 @@ startConditionSync()
 startDeviceSync()
 startSelectSizing()
 startMarks()
+if (Capacitor.isNativePlatform()) void import('./android/system').then(m => m.startAndroid())
 
 createApp(App).directive('flash', vFlash).directive('stick', vStick).component('Ico', Ico).mount('#app')

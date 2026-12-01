@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // A sortable, filterable table of entries. For the DM, a "Known" column switches entries between known to players
 // and DM only, one by one or every row shown at once (asking first when that's many).
 import { ask } from '../ask'
@@ -206,7 +207,7 @@ defineExpose({ count: computed(() => shown.value.length) })
       </label>
       <span class="muted small">{{ shown.length === base.length ? `${shown.length} shown` : `${shown.length} of ${base.length} shown` }}</span>
       <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (DM-only rows are marked DM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown DM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
-      <button v-if="cardRows.length" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
+      <button v-if="cardRows.length && !android" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
     </div>
     <div v-if="base.length" class="table-wrap">
       <table class="grid">

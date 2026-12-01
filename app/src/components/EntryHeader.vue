@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // The head of an entry's page: its actions (favourite, card, and Edit with a menu: level up, history, export, copy
 // to another world), its picture, and under its name
 // the badges (kind, status, attitude, DM only), its other names, its one-line description and the facts that belong
@@ -95,7 +96,7 @@ watch(() => route.current, () => { menu.value = false })
   <header class="entry-head" :class="{ 'has-portrait': e.image && e.type !== 'pc' && e.type !== 'item' }">
     <div class="head-actions">
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
-      <button v-if="printable(e)" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /> Card</button>
+      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /> Card</button>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <div ref="menuEl" class="split-btn">

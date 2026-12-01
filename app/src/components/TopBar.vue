@@ -3,7 +3,7 @@
 import AppIcon from './AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { visibleMenus, type MenuNode } from '../menu'
-import { short } from '../shell'
+import { android, short } from '../shell'
 import { db, playerMode, save, setMode, state } from '../store'
 import { newEntry } from '../ui'
 import { goBack, nav, route } from '../router'
@@ -189,7 +189,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       <MenuPanel v-if="open != null && anchor" :key="open" :items="visibleMenus[open].items()" :anchor="anchor" :level="0" @close="close" />
     </div>
     <div class="bar-tools">
-      <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd>Ctrl K</kbd></button>
+      <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd v-if="!android">Ctrl K</kbd></button>
       <button class="new-btn" title="New entry" @click="newEntry()"><Ico n="plus" /></button>
       <!-- a fight going on, seen from any other page: its round and whose turn, back to the tracker in a click -->
       <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn. Back to the tracker`"><AppIcon ui="combat" /> R{{ fight.round }}<span class="fight-who"> · {{ fight.who }}</span></a>

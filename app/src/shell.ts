@@ -1,5 +1,9 @@
 // What the screen's shape asks of the layout, shared by the stylesheets (html.short) and the components (`short`).
 import { ref } from 'vue'
+import { Capacitor } from '@capacitor/core'
+
+/** True in the Android app: no printing, no folders of the computer. */
+export const android = Capacitor.isNativePlatform()
 
 /** A screen no taller than this is "short": a landscape phone, or a small window. */
 export const SHORT_PX = 500

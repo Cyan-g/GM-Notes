@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // The ⚙ menu at the top right: the theme (colours, heading and text fonts), DM or player mode, exporting the world and
 // importing a shared file, and data & backups. The button shows when the last backup copy is overdue. Worlds are in the
 // menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue).
@@ -53,7 +54,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
         <input type="checkbox" role="switch" :checked="!playerMode" :disabled="!!state.readOnly" @change="setMode(($event.target as HTMLInputElement).checked ? 'dm' : 'player')" />
       </label>
       <button v-if="desktop?.devices && !state.db?.follow" role="menuitem" @click="myDevices"><span><AppIcon ui="link" /></span>My devices…<span class="hint">{{ paired ? `${paired} paired` : 'sync this world' }}</span></button>
-      <button role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
+      <button v-if="!android" role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
       <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'a copy to share' : 'a copy for a player' }}</span></button>
       <button role="menuitem" @click="importFile"><span><AppIcon ui="importFile" /></span>Import from a file…<span class="hint">entry or world</span></button>
       <button role="menuitem" :class="{ warn: overdue }" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups

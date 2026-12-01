@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../shell'
 // A character's side card: what they wear and wield, and their attunement slots (three, or as the Ruleset says).
 // Each item has a button to take it off (or end the attunement); it also opens in a pop-up. With the Ruleset's gear
 // slots, what's worn and wielded is a board of slots (two hands, body, head, cloak, hands, feet; gear.ts): an item
@@ -187,7 +188,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
 
 <template>
   <div class="card equipped-card drop-zone" :class="{ 'drop-over': over }" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <h3>Equipped <button v-if="lines.length" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
+    <h3>Equipped <button v-if="lines.length && !android" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
     <template v-if="slotsOn(pc)">
       <div class="gear-board" :class="{ dragging: !!dragFits }">
         <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x || !!g.under, covered: g.both, lit: !!dragFits && !!slotOfBox(g.id), dim: dragFits && !slotOfBox(g.id), over: overSlot === g.id }]"

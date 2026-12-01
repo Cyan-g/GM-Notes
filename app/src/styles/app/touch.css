@@ -97,7 +97,7 @@ html.short .cs-strip > * { flex: none; min-width: 84px; }
 html.short .cs-strip .cs-title { min-width: 11rem; }
 
 /* maps: the picture fills what is left of the screen, no 360px minimum */
-html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 82dvh); min-height: 0; }
+html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 70dvh); min-height: 0; }
 /* the journal book fills the screen under the bar (one scroller, not two) */
 html.short .book { height: calc(100dvh - var(--bar-h) - 1rem); min-height: 0; }
 /* the calendar keeps its day panel beside the month, in a narrower column, with shorter days */
@@ -116,3 +116,12 @@ html.short .tracker-view .list-head .cal-nav > button { flex: 1; max-width: 16re
   /* skill rows: the whole row is the target */
   .cs-skill { min-height: 32px; align-items: center; }
 }
+
+/* the Cast menu leaves the clipped spell list: a panel at the bottom of the screen (SpellbookView.vue, Teleport) */
+.cast-menu.sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; z-index: 60; min-width: 0; max-height: 60dvh; overflow-y: auto; box-shadow: 0 8px 40px rgb(0 0 0 / .5); }
+.cast-menu.sheet .menu-row { white-space: normal; min-height: 48px; }
+/* header button rows scroll sideways instead of taking three rows */
+html.short .list-head .row-btns { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .list-head .row-btns > * { flex: none; }
+html.short .tracker-view .list-head { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .tracker-view .list-head > :not(.cal-nav) { flex: none; }

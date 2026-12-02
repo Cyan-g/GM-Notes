@@ -220,6 +220,8 @@ export function createDevicesClient(hooks: Hooks) {
       if (!id) return
       live.get(id)!.state = 'away'
       tell()
+      // refused (unpaired there, or the clocks are too far apart): asking again every 15 s would only lock this phone out
+      if (m.status === 401) return
       const g = worldId
       setTimeout(() => { if (worldId === g) void connect(id) }, 15_000)
     }))
@@ -228,7 +230,7 @@ export function createDevicesClient(hooks: Hooks) {
   async function connect(id: string) {
     const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
     if (!worldId || !saved || !key) return
-    if (live.get(id)?.state === 'connected') return
+    if (live.get(id)?.state === 'connected' || live.get(id)?.state === 'connecting') return
     let target = targetOf(saved)
     // not answering where it was: ask the network for it (it answers a paired device's hello)
     const ok = target && await lanRequest(target, '/', { timeout: 2500 }).then(() => true, () => false)

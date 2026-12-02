@@ -123,7 +123,11 @@ function move(ev: PointerEvent) {
   }
 }
 /** A finger lifted or the system took the touch over (a scroll, a system gesture): nothing is left half done. */
-function cancel(ev: PointerEvent) { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; drag = null }
+function cancel(ev: PointerEvent) {
+  fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null
+  if (drag?.kind === 'pin' && drag.moved) changed(props.place) // a pin already moved on screen is saved, not left unsaved
+  drag = null
+}
 function up(ev: PointerEvent) {
   const was = pinch
   fingers.delete(ev.pointerId)

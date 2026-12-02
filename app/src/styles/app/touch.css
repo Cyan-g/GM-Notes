@@ -61,7 +61,7 @@ html.short .lu-foot, html.short .modal .actions { position: sticky; bottom: -1re
 html.short .wizard-page { height: auto; }
 html.short .wizard-page .wizard-grid { min-height: 0; }
 /* a wide table scrolls sideways instead of running off the screen */
-.wb-recipes { display: block; overflow-x: auto; max-width: 100%; }
+html.short .wb-recipes { display: block; overflow-x: auto; max-width: 100%; }
 @media (pointer: coarse) { .search-btn kbd { display: none; } }
 
 /* ---------- dragging with a finger (touchDrag.ts) ---------- */

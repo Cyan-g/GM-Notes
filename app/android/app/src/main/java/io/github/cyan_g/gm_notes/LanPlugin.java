@@ -193,6 +193,7 @@ public class LanPlugin extends Plugin {
         if (host == null || host.isEmpty()) throw new Exception("No address");
         HttpURLConnection c = (HttpURLConnection) new URL("http", host, port, path.startsWith("/") ? path : "/" + path).openConnection();
         c.setUseCaches(false);
+        c.setInstanceFollowRedirects(false); // a device on the network can't send the stamped request on somewhere else
         if (headers != null) {
             Iterator<String> keys = headers.keys();
             while (keys.hasNext()) { String k = keys.next(); c.setRequestProperty(k, headers.getString(k)); }

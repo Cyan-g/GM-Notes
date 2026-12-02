@@ -20,7 +20,14 @@ export const devices = reactive({
 })
 
 /** Take `batch` (another device's changes) into the open world and save. `since`: when the two last talked. */
-export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
+let mergeChain: Promise<unknown> = Promise.resolve()
+/** One merge at a time: a pull and a pushed batch must not decide on lines the other is about to change. */
+export function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
+  const run = mergeChain.then(() => mergeBatchNow(batch, since))
+  mergeChain = run.catch(() => undefined)
+  return run
+}
+async function mergeBatchNow(batch: SyncBatch, since = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
   // anything waiting to be saved here goes first, so its time is in the log before comparing
   if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')

@@ -26,7 +26,8 @@ const notHere = (what: string) => async (): Promise<never> => { throw new Error(
 
 export function createBridge(): Bridge {
   let config: Config = { worlds: [] }
-  const ready = Preferences.get({ key: 'config' }).then(({ value }) => { if (value) config = { worlds: [], ...JSON.parse(value) } })
+  // (a config that can't be read is started over rather than failing every call)
+  const ready = Preferences.get({ key: 'config' }).then(({ value }) => { if (value) try { config = { worlds: [], ...JSON.parse(value) } } catch { /* unreadable: the worlds on disk are still there */ } }, () => undefined)
   const saveConfig = () => Preferences.set({ key: 'config', value: JSON.stringify(config) })
   const stamp = () => new Date().toISOString().replace(/[:.]/g, '-')
 
@@ -72,13 +73,39 @@ export function createBridge(): Bridge {
 
   // ---------- the open world ----------
   let world: AndroidWorldDb | null = null
+  let worldDir = ''
+  let opening: Promise<AndroidWorldDb> | null = null
+  let openingDir = ''
   async function openWorld() {
     await ready
     if (!config.dataDir) throw new Error('No world chosen yet')
-    if (!world) { world = await AndroidWorldDb.open(dbName(config.dataDir), await device()); void startDevices(world) }
-    return world
+    const dir = config.dataDir
+    if (world && worldDir === dir) return world
+    // Everything asks for the world at once when a page opens: they all get the one open in progress, and a world that
+    // was switched away from while it opened is closed again instead of becoming "the open world".
+    if (!opening || openingDir !== dir) {
+      openingDir = dir
+      let mine: Promise<AndroidWorldDb> | undefined
+      mine = opening = (async () => {
+        const w = await AndroidWorldDb.open(dbName(dir), await device())
+        if (config.dataDir !== dir || opening !== mine) { await w.close(); throw new Error('The world was switched while it was opening.') }
+        world = w; worldDir = dir
+        void startDevices(w)
+        return w
+      })()
+      mine.catch(() => { if (opening === mine) opening = null })
+    }
+    return opening
   }
-  async function closeWorld() { const w = world; world = null; devicesClient.stop(); await w?.close() }
+  async function closeWorld() {
+    const pending = opening
+    opening = null
+    devicesClient.stop()
+    if (pending) await pending.catch(() => undefined)
+    const w = world
+    world = null; worldDir = ''
+    await w?.close()
+  }
   /** Stay in touch with the paired computers of the world that just opened. */
   async function startDevices(w: AndroidWorldDb) { const id = await w.setting('worldId'); devicesClient.start(id ? String(id) : null) }
   const isCurrent = (dir: string) => config.dataDir === dir
@@ -145,7 +172,7 @@ export function createBridge(): Bridge {
     async write(root, rel, bytes) {
       const path = await pathOf(root, rel)
       await Filesystem.writeFile({ path, data: await toBase64(bytes), directory: Directory.Data, recursive: true })
-      if (root === 'data') await (await openWorld()).logFile(String(rel), 'put')
+      if (root === 'data') { await (await openWorld()).logFile(String(rel), 'put'); devicesClient.pushSoon() }
       return true
     },
     async list(root, rel) {
@@ -298,7 +325,11 @@ export function createBridge(): Bridge {
         const worlds: KnownWorld[] = await Promise.all(config.worlds.map(async x => ({ ...x, exists: await exists(`${WORLDS}/${x.dir}`), current: isCurrent(x.dir), inApp: true })))
         return { current: config.dataDir ?? null, worldsDir: WORLDS, worlds }
       },
-      async switch(dir) { await ready; await closeWorld(); config.dataDir = dir; await saveConfig(); return true },
+      async switch(dir) {
+        await ready
+        if (!config.worlds.some(x => x.dir === dir) || !await exists(`${WORLDS}/${dir}`)) throw new Error('There is no world in that folder any more.')
+        await closeWorld(); config.dataDir = dir; await saveConfig(); return true
+      },
       async forget(dir) { await ready; config.worlds = config.worlds.filter(x => x.dir !== dir); await saveConfig(); return true },
       async create(name) {
         await ready

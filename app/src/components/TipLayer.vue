@@ -53,7 +53,7 @@ function touchStart(ev: TouchEvent) {
   const t = el && (el.dataset.tip || el.getAttribute('title'))
   // what drags has its press (touchDrag.ts); fields take the keyboard
   if (!el || !t || el.matches('[draggable="true"]') || el.closest('input, textarea, select')) return
-  press = window.setTimeout(() => { pressed = true; void show(el, t); navigator.vibrate?.(10); gone = window.setTimeout(hide, 4500) }, 450)
+  press = window.setTimeout(() => { pressed = true; window.setTimeout(() => { pressed = false }, 1500); void show(el, t); navigator.vibrate?.(10); gone = window.setTimeout(hide, 4500) }, 450)
 }
 const touchEnd = () => clearTimeout(press)
 // a fingertip always wobbles a little: only a real move (a scroll) cancels the press
@@ -66,7 +66,7 @@ onMounted(() => {
   document.addEventListener('touchstart', touchStart, { passive: true })
   document.addEventListener('touchmove', touchMove, { passive: true })
   document.addEventListener('touchend', touchLift)
-  document.addEventListener('touchcancel', touchEnd)
+  document.addEventListener('touchcancel', touchLift)
   document.addEventListener('click', swallow, true)
   document.addEventListener('contextmenu', noMenu)
   document.addEventListener('mouseover', over)

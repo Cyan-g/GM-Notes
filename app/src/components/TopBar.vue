@@ -124,7 +124,8 @@ watch(short, () => { drawer.value = false; moreOpen.value = false })
 watch(() => route.current, () => { drawer.value = false; moreOpen.value = false })
 const savePending = computed(() => state.dirty || state.saving || !!state.error)
 function moreOutside(ev: PointerEvent) {
-  if (moreOpen.value && !(ev.target as Element).closest?.('.more-panel, .more-btn, .theme-panel, .menu-panel')) moreOpen.value = false
+  // (a dialog opened from the panel, such as Theme, is teleported out of it: a tap in it keeps the panel, and so the dialog, alive)
+  if (moreOpen.value && !(ev.target as Element).closest?.('.more-panel, .more-btn, .theme-panel, .menu-panel, [aria-modal="true"], .modal-back, .qs-backdrop')) moreOpen.value = false
   if (drawer.value && !(ev.target as Element).closest?.('.menu-panel, .drawer-btn')) drawer.value = false
 }
 onMounted(() => document.addEventListener('pointerdown', moreOutside))

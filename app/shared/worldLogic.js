@@ -148,8 +148,8 @@ export function createLogic(keys, newId) {
   function* tx(body) {
     yield exec('BEGIN IMMEDIATE')
     let r
-    try { r = yield* body() } catch (e) { yield exec('ROLLBACK'); throw e }
-    yield exec('COMMIT')
+    // (a failed COMMIT rolls back too, so the connection is never left inside a transaction)
+    try { r = yield* body(); yield exec('COMMIT') } catch (e) { yield exec('ROLLBACK'); throw e }
     return r
   }
 

@@ -9,6 +9,7 @@ import { Preferences } from '@capacitor/preferences'
 import type { Bridge } from '../storage/desktop'
 import type { KnownWorld } from '../worlds'
 import { AndroidWorldDb } from './worldDb'
+import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
 import { createDevicesClient, type Pair } from './devicesClient'
 import type { SyncBatch } from '../devicesync/merge'
@@ -330,7 +331,20 @@ export function createBridge(): Bridge {
         if (!config.worlds.some(x => x.dir === dir) || !await exists(`${WORLDS}/${dir}`)) throw new Error('There is no world in that folder any more.')
         await closeWorld(); config.dataDir = dir; await saveConfig(); return true
       },
-      async forget(dir) { await ready; config.worlds = config.worlds.filter(x => x.dir !== dir); await saveConfig(); return true },
+      /** On a phone a world exists only in the app's private storage, so "forget" deletes it: folder, database and what
+       * was kept for it. The open world is never deleted (the pages offer it only for the others). */
+      async forget(dir) {
+        await ready
+        if (dir === config.dataDir) throw new Error('Open another world first, then delete this one.')
+        const known = config.worlds.find(x => x.dir === dir)
+        await SqlDriver.deleteDatabase(dbName(dir))
+        await Filesystem.rmdir({ path: `${WORLDS}/${clean(dir)}`, directory: Directory.Data, recursive: true }).catch(nothing)
+        config.worlds = config.worlds.filter(x => x.dir !== dir)
+        if (known && config.devices) delete config.devices[known.id]
+        if (config.follow) delete config.follow[dir]
+        await saveConfig()
+        return true
+      },
       async create(name) {
         await ready
         const dir = await freeDir(name)

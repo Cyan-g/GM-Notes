@@ -25,6 +25,17 @@ export class SqlDriver {
     await db.open()
     return new SqlDriver(db, name, readOnly)
   }
+  /** Delete the database called `name` for good (nothing may have it open: both connections are closed first). */
+  static async deleteDatabase(name: string) {
+    for (const ro of [false, true]) { try { await sqlite.closeConnection(name, ro) } catch { /* not open */ } }
+    // the plugin deletes through an open connection
+    try {
+      const db = (await sqlite.isConnection(name, false)).result ? await sqlite.retrieveConnection(name, false) : await sqlite.createConnection(name, false, 'no-encryption', 1, false)
+      await db.open()
+      await db.delete()
+    } catch { /* there was none */ }
+    try { await sqlite.closeConnection(name, false) } catch { /* closed with it */ }
+  }
   async close() {
     try { await sqlite.closeConnection(this.name, this.readOnly) } catch { /* already closed */ }
   }

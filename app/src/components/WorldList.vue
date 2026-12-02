@@ -25,6 +25,11 @@ onMounted(loadWorlds)
 const when = (iso: string) => dayText(iso)
 /** Join: the worlds found in a shared folder. */
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
+/** Taking a world off the list; on a phone that deletes it, so it asks first. */
+async function removing(w: import('../worlds').KnownWorld) {
+  if (android && !(await ask({ title: `Delete “${w.title}” from this device?`, text: 'It is removed for good, with its pictures and backups, and cannot be brought back from here. A copy on a paired computer is not touched.', yes: 'Delete it', no: 'Keep it', danger: true }))) return
+  try { await forgetWorld(w) } catch (e) { await tell('Could not delete it', String((e as Error).message ?? e)) }
+}
 async function scan() { found.value = await desktop!.shared.scan() }
 /** Join: a DM's live session on this network. */
 const joiningLive = ref(false)
@@ -71,10 +76,12 @@ async function fromFile(ev: Event) {
           <span class="hint">{{ w.current ? 'open' : !w.exists ? 'folder missing' : when(w.opened) }}</span>
         </button>
         <button v-if="w.exists && !w.inApp" class="link-btn small" :title="`${w.dir}: move it into GM Notes' own folder, where new worlds go (the old folder is renamed, not deleted)`" @click="moving(w)">Move into GM Notes' folder</button>
-        <button v-if="!w.current" class="link-btn x" :title="`Take ${w.title} off the list (its folder stays)`" @click="forgetWorld(w)"><Ico n="close" /></button>
+        <button v-if="!w.current" class="link-btn x" :title="android ? `Delete ${w.title} from this device` : `Take ${w.title} off the list (its folder stays)`" :aria-label="android ? `Delete ${w.title}` : `Take ${w.title} off the list`" @click="removing(w)"><Ico n="close" /></button>
       </li>
     </ul>
     <p v-else-if="worlds.loaded" class="muted small">No worlds yet.</p>
+    <!-- a phone keeps its worlds only in the app: nothing else holds a copy unless a computer is paired -->
+    <p v-if="android && worlds.list.length" class="muted small">These worlds are kept only in this app. Deleting one, or uninstalling GM Notes, removes it for good. To keep a copy, pair this device with a computer (Pair with my other device).</p>
     <p v-if="busy" class="muted small">{{ busy }} (a big world takes a moment)</p>
 
     <!-- an offline world: on this computer, no connection needed -->

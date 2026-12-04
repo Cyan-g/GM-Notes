@@ -212,13 +212,13 @@ const journalOf = computed(() => {
     <JournalBook :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
   </article>
   <article v-else-if="e && def" class="entry">
-    <nav class="crumbs">
-      <template v-if="itemHome"><span class="crumb-root muted">{{ itemHome.menu }}</span><span class="sep">›</span><a :href="itemHome.href"><TypeIcon :type="e.type" /> {{ itemHome.view }}</a></template>
-      <a v-else class="crumb-root" :href="hrefList(e.type)"><TypeIcon :type="e.type" /> {{ def.plural }}</a>
-      <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
-    </nav>
-    <!-- a character's name and tabs stay in view under the menu bar on every tab -->
+    <!-- a character's way there, name and tabs stay in view under the menu bar on every tab -->
     <div v-stick="e.type === 'pc'">
+      <nav class="crumbs">
+        <template v-if="itemHome"><span class="crumb-root muted">{{ itemHome.menu }}</span><span class="sep">›</span><a :href="itemHome.href"><TypeIcon :type="e.type" /> {{ itemHome.view }}</a></template>
+        <a v-else class="crumb-root" :href="hrefList(e.type)"><TypeIcon :type="e.type" /> {{ def.plural }}</a>
+        <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
+      </nav>
       <EntryHeader :e="e" />
 
       <MapView v-if="e.fields.map" :place="e" banner />

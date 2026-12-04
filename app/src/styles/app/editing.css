@@ -33,7 +33,9 @@ textarea { width: 100%; resize: vertical; }
    tab bar on every tab (EntryView); a list's, the spellbook's, a dashboard's title, buttons and tabs, and the like */
 /* (the body's own fixed background layers, base.css, so the block doesn't show as a band; not on a narrow window, where the
    menu bar wraps and the two would take a third of the screen) */
-.page-stick { position: sticky; top: var(--bar-h); z-index: 20; margin: 0 -.5rem; padding: .4rem .5rem 0;
+/* it sticks from the start: the page's own top padding goes, and the block keeps that room inside itself */
+.main:has(> .page-stick:first-child, > :first-child > .page-stick:first-child, > :first-child > :first-child > .page-stick:first-child) { padding-top: 0; }
+.page-stick { position: sticky; top: var(--bar-h); z-index: 20; margin: 0 -.5rem; padding: .9rem .5rem 0;
   background: var(--texture, linear-gradient(transparent, transparent)) fixed,
     radial-gradient(ellipse 120% 90% at 50% 0%, color-mix(in srgb, var(--panel) 55%, transparent), transparent 70%) fixed,
     radial-gradient(ellipse 140% 120% at 50% 40%, transparent 55%, color-mix(in srgb, var(--ink) 7%, transparent)) fixed,

@@ -9,6 +9,7 @@ import { formatDate, get, relationsOf, state } from '../../store'
 import { addRelation, relationChanged, removeRelation } from '../../edit'
 import EntryPicker from './EntryPicker.vue'
 import DateInput from './DateInput.vue'
+import DmOnlyToggle from '../DmOnlyToggle.vue'
 
 const props = defineProps<{ entry: Entry }>()
 
@@ -108,8 +109,7 @@ function add(other: string) {
             <EntryPicker class="rel-who" no-clear :model-value="otherOf(r)" :exclude="[entry.id]" @update:model-value="v => setOther(r, v)" />
             <SuggestInput class="rel-role" :value="r.role ?? ''" :options="rolesFor(r)" :placeholder="rankTitles(r).length ? 'rank' : 'role'" title="Role (optional)" @change="setField(r, 'role', ($event.target as HTMLInputElement).value.trim())" />
             <button type="button" class="rel-more" :class="{ dated: !!dates(r) }" :title="open.has(r.id) ? 'Hide details' : RELATION_KINDS[r.kind].dated ? 'Kind, and since when' : 'Kind'" @click="toggle(r.id)"><template v-if="dates(r) || RELATION_KINDS[r.kind].dated">{{ dates(r) || 'when?' }}</template><Ico v-else n="more" /></button>
-            <button type="button" class="chip-toggle rel-dm" :class="{ on: r.visibility === 'secret' }" :aria-pressed="r.visibility === 'secret'"
-                    :title="r.visibility === 'secret' ? 'DM only: players never see this relation. Click to show it to players who know both.' : 'Shown to players who know both entries. Click to keep it DM only.'" @click="toggleDmOnly(r)">DM only</button>
+            <DmOnlyToggle :on="r.visibility === 'secret'" :title="r.visibility === 'secret' ? 'DM only: players never see this relation. Click to show it to players who know both.' : 'Shown to players who know both entries. Click to keep it DM only.'" @toggle="toggleDmOnly(r)" />
             <button type="button" class="x" title="Remove this relation" aria-label="Remove this relation" @click="removeRelation(r.id)"><Ico n="close" /></button>
           </div>
           <div v-if="open.has(r.id)" class="rel-details">

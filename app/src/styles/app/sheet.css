@@ -488,7 +488,7 @@ h1 .icon svg.gi { color: var(--accent-text); }
 /* a warning to read: ink on the warning tint (the tint itself is too pale for text) */
 /* a read-only wrapper (the Spellbook and Workbench tabs on a character that can't be changed here): no frame of its own */
 .ro-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.rel-dm { font-size: var(--fs-small); padding: .05rem .4rem; }
+.dm-toggle { font-size: var(--fs-small); padding: .05rem .4rem; }
 .warn-note { margin: .2rem 0 .4rem; padding: .25rem .5rem; background: var(--warn); color: var(--ink); border-left: 3px solid var(--caution); border-radius: 0 6px 6px 0; }
 .cs-xp input { width: 5.5rem; }
 .cs-strip .cs-title { grid-column: span 2; }

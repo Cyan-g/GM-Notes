@@ -384,7 +384,8 @@ table.grid td.name { font-weight: 500; }
   .menubar { order: 3; width: 100%; overflow-x: auto; }
 }
 @media (max-width: 760px) { .main { padding: 1rem 16px 3rem; } }
-.row-dm { margin-left: .45em; vertical-align: .1em; }
+/* a list's DM-only column (DataTable): the switch, as narrow as it goes */
+table.grid :is(th, td).col-dm { width: 1%; white-space: nowrap; text-align: center; }
 /* a fight going on, from any other page (TopBar.vue) */
 .fight-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2em .65em; border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--on-accent); background: var(--accent); max-width: 15rem; }
 .fight-chip:hover { text-decoration: none; filter: brightness(1.08); }

@@ -16,7 +16,7 @@ import { TYPES, TYPE_PURPOSE, byKey, pluralWord, typeWord } from '../model/schem
 import TypeIcon from './TypeIcon.vue'
 import { newEntry, printCards } from '../ui'
 import EntryLink from './EntryLink.vue'
-import DmOnlyBadge from './DmOnlyBadge.vue'
+import DmOnlyToggle from './DmOnlyToggle.vue'
 import FieldValue from './FieldValue.vue'
 import { changed, isEmpty } from '../edit'
 import { canExport } from '../transfer'
@@ -214,15 +214,16 @@ defineExpose({ count: computed(() => shown.value.length) })
           <tr>
             <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow"><Ico v-if="arrow('name')" n="sortUp" :class="arrow('name')" /></span></th>
             <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow"><Ico v-if="arrow(c.key)" n="sortUp" :class="arrow(c.key)" /></span></th>
+            <th v-if="knownCol" class="col-dm" title="Whether players know of it: DM only, they don't (a click in a row flips it)">DM only</th>
             <th v-if="spells" class="book-col" />
           </tr>
         </thead>
         <tbody>
           <template v-for="g in grouped ?? [{ label: '', rows: [] }]" :key="g.label">
-          <tr v-if="grouped" class="group-row"><td :colspan="columns.length + 1 + (spells ? 1 : 0) + 0">{{ g.label || `No ${groupCols.find(c => c.key === groupBy)?.label.toLowerCase()}` }} <span class="muted small">{{ g.rows.length }}</span></td></tr>
+          <tr v-if="grouped" class="group-row"><td :colspan="columns.length + 1 + (spells ? 1 : 0) + (knownCol ? 1 : 0)">{{ g.label || `No ${groupCols.find(c => c.key === groupBy)?.label.toLowerCase()}` }} <span class="muted small">{{ g.rows.length }}</span></td></tr>
           <tr v-for="{ e, depth, kids } in (grouped ? g.rows.map(e => ({ e, depth: 0, kids: 0 })) : tableRows)" :key="e.id" :class="{ 'tree-child': depth }">
             <td class="name" :style="tree ? { paddingLeft: `${0.6 + depth * 1.3}rem` } : undefined" @click.capture="open($event, e)"><button v-if="tree" type="button" class="tree-toggle" :class="{ none: !kids }" :disabled="!kids"
-                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)"><Ico v-if="kids" :n="collapsed.has(e.id) ? 'caretRight' : 'caret'" /></button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><DmOnlyBadge v-if="knownCol && shareable(e) && e.visibility !== 'known'" class="row-dm" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
+                :title="kids ? (collapsed.has(e.id) ? `Show its ${kids}` : 'Hide them') : ''" @click.stop="toggleTree(e.id)"><Ico v-if="kids" :n="collapsed.has(e.id) ? 'caretRight' : 'caret'" /></button><EntryLink :id="e.id" :icon="e.type === 'pc'" /><span v-if="e.id === currentPc?.id" class="current-mark" title="The current character"><AppIcon ui="star" /> current</span></td>
             <td v-for="c in columns" :key="c.key" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key), clip: c.field?.kind === 'longtext' }]">
               <template v-if="isEmpty(c.value(e))" />
               <FieldValue v-else-if="c.field" :def="c.field" :value="c.value(e)" :entry="e" />
@@ -230,6 +231,7 @@ defineExpose({ count: computed(() => shown.value.length) })
               <template v-else-if="c.kind === 'money'">{{ formatMoney(c.value(e)) }}</template>
               <template v-else>{{ c.value(e) }}</template>
             </td>
+            <td v-if="knownCol" class="col-dm"><DmOnlyToggle v-if="shareable(e)" :on="e.visibility !== 'known'" :title="e.visibility !== 'known' ? 'DM only: players don’t know of it. Click to share it with them (with your next send).' : 'Known to players. Click to keep it DM only.'" @toggle="setKnown(e, e.visibility !== 'known')" /></td>
             <td v-if="spells" class="book-col">
               <template v-if="e.type === 'spell'">
                 <span v-if="inBook(e.id)" class="muted small" :title="`In ${bookName}`">in book</span>

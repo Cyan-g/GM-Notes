@@ -2,12 +2,15 @@
 import PrintCards from './components/PrintCards.vue'
 import AppIcon from './components/AppIcon.vue'
 import ProgressBar from './components/ProgressBar.vue'
-import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { anyBusy, busy, isBusy } from './busy'
 import { get, overwrite, save, state } from './store'
 import { ui } from './ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
-import { goBack, goForward, route } from './router'
+import { activeTab, closeTab, cycleTab, goBack, goForward, openTab, route, tabs, tabsForWorld } from './router'
+import { catchTabLinks } from './contextMenu'
+import TabStrip from './components/TabStrip.vue'
+import ContextMenu from './components/ContextMenu.vue'
 import { startFlash } from './flash'
 import { watchSummons } from './summons'
 import TopBar from './components/TopBar.vue'
@@ -53,6 +56,9 @@ import { syncTitle } from './title'
 import './playerCharacters'
 
 syncTitle()
+// tabs: each world's open tabs come back with it; the strip's height is part of the bar's (--bar-h) while it shows
+watch(() => (state.db ? state.worldId ?? state.db.meta.title ?? 'world' : ''), w => { if (w) tabsForWorld(w) }, { immediate: true })
+watchEffect(() => document.documentElement.classList.toggle('has-tabs', tabs.list.length > 1))
 startFlash()
 // summons go when their spell ends or they drop to 0 HP (summons.ts)
 watchSummons()
@@ -82,6 +88,10 @@ function onKey(ev: KeyboardEvent) {
   if (mod && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.switcher = !ui.switcher }
   else if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); void saveAndClose() }
   else if (mod && ev.key.toLowerCase() === 'p' && !ui.printCards) { ev.preventDefault(); void printPage() }
+  // tabs, as in a browser: Ctrl+T a new one (Home), Ctrl+W closes the open one, Ctrl+Tab and Ctrl+Shift+Tab go round
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 't') { ev.preventDefault(); openTab('#/', true) }
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'w') { ev.preventDefault(); closeTab(activeTab().id) }
+  else if (ev.ctrlKey && ev.key === 'Tab') { ev.preventDefault(); cycleTab(ev.shiftKey ? -1 : 1) }
   // back and forward as in a browser, but not while typing (Alt+arrows move by word there)
   else if (ev.altKey && !mod && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !typing(ev.target)) {
     ev.preventDefault()
@@ -120,13 +130,14 @@ function onMouseUp(ev: MouseEvent) {
   if (ev.button === 3) { ev.preventDefault(); goBack() }
   else if (ev.button === 4) { ev.preventDefault(); goForward() }
 }
-onMounted(() => { window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
+onMounted(() => { catchTabLinks(); window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('beforeunload', beforeUnload) })
 </script>
 
 <template>
   <div v-if="ready && state.db" class="shell">
     <TopBar @search="ui.switcher = true" />
+    <TabStrip />
     <div v-if="state.readOnly || state.error" class="save-banner" :class="{ err: state.conflict || !!state.error }" role="alert">
       <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}
         <details v-if="!state.readOnly && state.errorDetail && state.errorDetail !== state.error" class="err-detail"><summary>Details</summary><code>{{ state.errorDetail }}</code></details></span>
@@ -193,6 +204,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <PublishDialog v-model="ui.publishOpen" />
     <LinkPreview />
     <TipLayer />
+    <ContextMenu />
     <UndoNote />
     <AskDialog />
     <ImageViewer />

@@ -84,8 +84,8 @@
 
 /* ---------- tab: the open tab's mark ---------- */
 .fx[data-fx] .tabs { border-bottom-color: var(--fx-tab-rule); }
-.fx[data-fx] .tabs a.on { position: relative; border-bottom-color: var(--fx-tab-bar, var(--accent)); }
-.fx[data-fx] .tabs a.on::after {
+.fx[data-fx] :is(.tabs a, .tabstrip .tab).on { position: relative; border-bottom-color: var(--fx-tab-bar, var(--accent)); }
+.fx[data-fx] :is(.tabs a, .tabstrip .tab).on::after {
   content: ''; position: absolute; left: var(--fx-tab-mark-left); right: var(--fx-tab-mark-right, auto); top: var(--fx-tab-mark-top, auto); bottom: var(--fx-tab-mark-bottom, auto);
   width: var(--fx-tab-mark-width); height: var(--fx-tab-mark-height); margin: var(--fx-tab-mark-margin, 0); background: var(--fx-tab-mark-paint, var(--accent)); clip-path: var(--fx-tab-mark-clip);
 }

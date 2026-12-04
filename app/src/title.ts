@@ -6,7 +6,8 @@ import { TYPES } from './model/schema'
 import { db, get, state } from './store'
 import { DASHBOARDS } from './dashboards'
 
-function pageName(r: Route): string {
+/** A page's name (empty for Home): the window's title and the tabs'. */
+export function pageName(r: Route): string {
   switch (r.name) {
     case 'home': return ''
     case 'list': return TYPES[r.type]?.plural ?? r.type

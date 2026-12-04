@@ -88,6 +88,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
 
 <template>
   <div class="lists-page">
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="lists" /></span>Lists</h1>
     </header>
@@ -97,6 +98,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
       <a href="#/rules/conditions"><AppIcon ui="skull" /> Conditions</a>
       <a href="#/lists" class="on"><AppIcon ui="lists" /> Lists</a>
     </nav>
+    </div>
     <p class="muted small">The options of every dropdown. Renaming one renames it everywhere; one in use can't be removed.</p>
 
     <div class="lists-grid">

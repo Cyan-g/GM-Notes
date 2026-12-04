@@ -5,7 +5,7 @@ import SuggestInput from '../SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
 import Dropdown from '../Dropdown.vue'
 import { computed, onMounted, ref } from 'vue'
-import { loadSrdMonsters, srdMonster, srdMonsterNames, withSrd } from '../../srd'
+import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady, withSrd } from '../../srd'
 import { fieldOptions, get, listOptions, optionLabel } from '../../store'
 import type { Abilities, Entry, Feature, Statblock } from '../../model/types'
 import { TYPES } from '../../model/schema'
@@ -283,7 +283,7 @@ import { conditionIds, conditionName } from '../../conditionList'
       </template>
       <template v-if="source === 'srd'">
         <div class="cf-row">
-          <SuggestInput class="cf-srd-input" :value="sb.srd ?? ''" :options="srdMonsterNames" :placeholder="`Search the SRD's ${srdMonsterNames.length || 330} monsters…`" @change="set('srd', val($event).trim() || undefined)" />
+          <SuggestInput class="cf-srd-input" :value="sb.srd ?? ''" :options="srdMonsterNames" :placeholder="srdMonstersReady ? `Search the SRD's ${srdMonsterNames.length} monsters…` : 'Loading the SRD monsters…'" @change="set('srd', val($event).trim() || undefined)" /><span v-if="!srdMonstersReady" class="spinner" aria-label="Loading the SRD monsters" />
           <button v-if="srdBase" type="button" class="chip-btn" title="Write its stats into the form (with what's set here on top), to change them; the creature then has its own stats" @click="copySrd">Copy its stats in</button>
         </div>
         <p v-if="srdBase" class="muted small">{{ srdBase.name }}<template v-if="srdBase.name.toLowerCase() !== (sb.srd ?? '').toLowerCase()"> (for “{{ sb.srd }}”)</template>: {{ srdBase.statblock.size }} {{ srdBase.statblock.creatureType }}, CR {{ srdBase.statblock.cr }}. Its stats show on the right, greyed in the form; anything you fill in replaces them.</p>

@@ -5,6 +5,7 @@
 import { errorText } from '../errors'
 import { dateTimeText, timeText } from '../dates'
 import { ask } from '../ask'
+import { busy as run, isBusy } from '../busy'
 import TypeIcon from './TypeIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -24,8 +25,11 @@ const host = computed(() => (live.host.hosting ? live.host : null))
 
 async function prepare() {
   error.value = ''; plan.value = null
-  folder.value = await desktop!.publish.folder()
-  live.host = await desktop!.live.hostStatus()
+  busy.value = 'Checking the live session and the shared folder…'
+  try {
+    folder.value = await desktop!.publish.folder()
+    live.host = await desktop!.live.hostStatus()
+  } finally { busy.value = '' }
   if (!folder.value && !hosting.value) return
   busy.value = 'Looking at what would be shared…'
   await stage('Share with players', 'Looking at what would be shared')
@@ -34,18 +38,20 @@ async function prepare() {
 watch(open, v => { if (v) { done.value = ''; prepare() } }, { immediate: true })
 // it closes when the page changes, and on Escape wherever the focus is
 watch(() => route.current, () => { open.value = false })
-async function choose() { if (await desktop!.publish.pick()) await prepare() }
+const choose = () => run('pub-folder', 'Choosing the shared folder', async () => { if (await desktop!.publish.pick()) await prepare() })
 
-async function startHosting() {
+const startHosting = () => run('host', 'Starting the live session', async () => {
   hostError.value = ''
   try { live.host = await desktop!.live.start(db().meta.title); live.hostError = '' } catch (e) { hostError.value = hostErrorText(e) }
   await prepare()
-}
-async function stopHosting() { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() }
+})
+const stopHosting = () => run('host', 'Stopping the live session', async () => { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() })
 async function newCode() {
   if (!(await ask({ title: 'Make a new code?', text: 'Everyone connected is dropped and needs the new code to connect again.', yes: 'Make a new code', danger: true }))) return
-  await desktop!.live.newCode()
-  live.host = await desktop!.live.hostStatus()
+  await run('new-code', 'Making a new code', async () => {
+    await desktop!.live.newCode()
+    live.host = await desktop!.live.hostStatus()
+  })
 }
 
 const byType = computed(() => {
@@ -92,28 +98,28 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
         <h4>Live session <span v-if="host" class="live-dot">● hosting</span></h4>
         <template v-if="host">
           <p class="small">Players on this network find it under <b>Join a live session</b> (or type <b>{{ host.addresses[0] ?? 'this computer\'s address' }}{{ host.port === 47100 ? '' : `:${host.port}` }}</b>{{ host.addresses.length > 1 ? `; also ${host.addresses.slice(1).join(', ')}` : '' }}), then the code:</p>
-          <p class="live-code"><code>{{ host.code }}</code> <button class="link-btn small" title="Players need the new code; everyone connected is dropped" @click="newCode">New code</button></p>
+          <p class="live-code"><code>{{ host.code }}</code> <button class="link-btn small" :class="{ 'is-busy': isBusy('new-code') }" :disabled="isBusy('new-code')" title="Players need the new code; everyone connected is dropped" @click="newCode">New code</button></p>
           <p class="small">{{ host.players.length ? `Connected: ${host.players.join(', ')}` : 'No players connected yet.' }}
             <span class="muted"> · last sent {{ when(host.published) }}</span></p>
-          <div class="actions"><button type="button" @click="stopHosting">Stop hosting</button></div>
+          <div class="actions"><button type="button" :class="{ 'is-busy': isBusy('host') }" :disabled="isBusy('host')" @click="stopHosting">{{ isBusy('host') ? 'Stopping…' : 'Stop hosting' }}</button></div>
         </template>
         <template v-else>
           <p class="small">Players at your table on the same network (Wi-Fi) get the world straight from this app while you host. The code stays the same for this world, so they type it once.</p>
           <p v-if="hostError" class="error">{{ hostError }}</p>
-          <div class="actions"><button type="button" class="primary" @click="startHosting">Start hosting</button></div>
+          <div class="actions"><button type="button" class="primary" :class="{ 'is-busy': isBusy('host') }" :disabled="isBusy('host')" @click="startHosting">{{ isBusy('host') ? 'Starting…' : 'Start hosting' }}</button></div>
           <p class="muted small">The first time, Windows asks whether GM Notes may accept connections: allow it on private networks.</p>
         </template>
         <label class="small live-switch"><input type="checkbox" :checked="!!sharing.autoSend" @change="setSharing({ autoSend: ($event.target as HTMLInputElement).checked })" />
-          <span><b>Send changes as I make them</b>: while hosting, what players may see goes out a few seconds after you change it.<template v-if="sharing.autoSend && autoSend.error"> <span class="error">Last try: {{ autoSend.error }}</span></template></span></label>
+          <span><b>Send changes as I make them</b>: while hosting, what players may see goes out a few seconds after you change it.<template v-if="autoSend.busy"> <span class="spinner" aria-hidden="true" />Sending…</template><template v-if="sharing.autoSend && autoSend.error"> <span class="error">Last try: {{ autoSend.error }}</span></template></span></label>
         <label class="small live-switch"><input type="checkbox" :checked="!!sharing.hostOnOpen" @change="setSharing({ hostOnOpen: ($event.target as HTMLInputElement).checked })" />
           <span><b>Host every time this world opens</b>, so players reconnect on their own.</span></label>
       </section>
 
-      <p class="small"><b>Shared folder:</b> <template v-if="folder">{{ folder }} <button class="link-btn small" @click="choose">Change…</button></template>
-        <template v-else><span class="muted">none</span> <button class="link-btn small" @click="choose">Choose folder…</button></template><br />
+      <p class="small"><b>Shared folder:</b> <template v-if="folder">{{ folder }} <button class="link-btn small" :class="{ 'is-busy': isBusy('pub-folder') }" :disabled="isBusy('pub-folder')" @click="choose">Change…</button></template>
+        <template v-else><span class="muted">none</span> <button class="link-btn small" :class="{ 'is-busy': isBusy('pub-folder') }" :disabled="isBusy('pub-folder')" @click="choose">Choose folder…</button></template><br />
         <span class="muted">Last published: {{ when(db().meta.lastPublished) }}</span></p>
 
-      <p v-if="busy" class="muted">{{ busy }}</p>
+      <p v-if="busy" class="muted" role="status"><span class="spinner" aria-hidden="true" />{{ busy }}</p>
       <template v-else-if="plan">
         <p class="muted small">Shared: every entry marked <b>Known to players</b>, without DM-only text, with the dropdown lists, the calendar, today's date, the ruleset and the travel paces. Campaigns go when known to players, so players can put their characters in them; those characters come back to you, read-only, while the players are connected live. Never: characters, sessions, encounters, or anything <b>DM only</b> (creatures go when known to players, e.g. companions).</p>
         <p class="small">{{ plan.pub.entries.length }} entries · {{ plan.pub.relations.length }} connections · {{ plan.sources.size }} pictures and files</p>
@@ -138,7 +144,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
       <p v-if="error" class="error">{{ error }}</p>
       <div class="actions">
         <button type="button" @click="open = false">Close</button>
-        <button v-if="plan" class="primary" :disabled="!!busy" :title="targets.length === 2 ? 'To the live session and the shared folder' : undefined" @click="go">
+        <button v-if="plan" class="primary" :class="{ 'is-busy': !!busy }" :disabled="!!busy" :title="targets.length === 2 ? 'To the live session and the shared folder' : undefined" @click="go">
           {{ hosting ? 'Send now' : 'Publish now' }}<template v-if="hosting && nothingNew && !liveBehind"> again</template>
         </button>
       </div>

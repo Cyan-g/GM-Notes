@@ -199,7 +199,7 @@ async function onPick(ev: Event) {
       <button type="button" title="Insert picture (or paste / drop one)" @click="fileInput?.click()"><AppIcon ui="picture" /> Picture</button>
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />
-      <span class="muted small">{{ busy }}</span>
+      <span class="muted small" role="status"><span v-if="busy" class="spinner" aria-hidden="true" />{{ busy }}</span>
       <span class="be-modes">
         <button type="button" :class="{ on: mode === 'write' }" @click="mode = 'write'">Write</button>
         <button type="button" :class="{ on: mode === 'split' }" @click="mode = 'split'">Split</button>

@@ -254,6 +254,9 @@
 .subrace-card { display: grid; gap: .3rem; padding: .5rem 0; border-top: 1px solid var(--line); }
 .subrace-card:first-of-type { border-top: 0; }
 .sr-head { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
+/* which rule presets' characters can pick a subrace, at the row's end */
+.sr-presets { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; color: var(--muted); }
+.trait-presets { font-weight: normal; vertical-align: middle; }
 
 /* Class features on the sheet (SpeciesCard kind="class") and in the wizard */
 .sp-fold > summary { cursor: pointer; list-style: none; }

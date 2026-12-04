@@ -43,14 +43,14 @@ async function join() {
       <label v-for="f in found" :key="`${f.host}:${f.port}`"><input v-model="chosen" type="radio" :value="`${f.host}:${f.port}`" /> <b>{{ f.title }}</b> on {{ f.name || f.host }}</label>
       <label><input v-model="chosen" type="radio" value="typed" /> Another address</label>
     </div>
-    <p v-else class="muted small">{{ looking ? 'Looking on this network…' : 'No computer here is showing a code right now.' }} <button v-if="!looking" type="button" class="link-btn small" @click="look">Look again</button></p>
+    <p v-else class="muted small"><span v-if="looking" class="spinner" aria-hidden="true" />{{ looking ? 'Looking on this network…' : 'No computer here is showing a code right now.' }} <button v-if="!looking" type="button" class="link-btn small" @click="look">Look again</button></p>
     <label v-if="!found.length || chosen === 'typed'" class="small">Its address <input v-model="address" placeholder="192.168.1.20" aria-label="The other computer's address" /></label>
     <label class="small">Code <input v-model="code" class="dev-code-input" placeholder="ABCD-1234" autocomplete="off" aria-label="The code it shows" /></label>
     <div class="world-actions">
-      <button type="submit" class="primary" :disabled="!!busy || !code.trim() || (!chosen && !address.trim()) || (chosen === 'typed' && !address.trim())">Join</button>
+      <button type="submit" class="primary" :class="{ 'is-busy': !!busy }" :disabled="!!busy || !code.trim() || (!chosen && !address.trim()) || (chosen === 'typed' && !address.trim())">Join</button>
       <button type="button" :disabled="!!busy" @click="emit('cancel')">Cancel</button>
     </div>
-    <p v-if="busy" class="muted small">{{ busy }}</p>
+    <p v-if="busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />{{ busy }}</p>
     <p v-if="error" class="warn-text small">{{ error }}</p>
   </form>
 </template>

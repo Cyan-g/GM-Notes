@@ -63,7 +63,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') })
         <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
       </header>
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-else-if="!versions" class="muted">Loading…</p>
+      <p v-else-if="!versions" class="muted" role="status"><span class="spinner" aria-hidden="true" />Loading the earlier versions…</p>
       <p v-else-if="!versions.length" class="muted">No earlier versions yet. One is kept each time the entry is changed, at most every 10 minutes.</p>
       <div v-else class="history-grid">
         <ol class="history-list">

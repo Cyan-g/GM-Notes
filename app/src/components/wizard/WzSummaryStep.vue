@@ -2,6 +2,7 @@
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
 import { ask } from '../../ask'
+import { busy, isBusy } from '../../busy'
 import { oneRest, profFor, rule, term, formatMoney } from '../../rules'
 import { hpFirstMode, hpMode } from '../../hitPoints'
 import { draftRules } from '../../wizard'
@@ -53,7 +54,8 @@ const hpHow = computed(() => {
 async function create() {
   const n = props.open.length
   if (n && !(await ask({ title: 'Make the character anyway?', text: `${n} thing${n === 1 ? ' is' : 's are'} still open. What's open can be picked later on the sheet (its Edit page, or "to pick").`, yes: 'Make the character', no: 'Keep choosing' }))) return
-  const e = await makeCharacter(wizard.d)
+  const e = await busy('make-character', 'Making the character', () => makeCharacter(wizard.d))
+  if (!e) return
   // a player's new character is theirs to play; a DM's (a pre-gen) leaves the current character as it is
   if (playerMode.value) setCurrent(e.id)
   resetWizard()
@@ -77,5 +79,5 @@ async function create() {
   <p v-if="featuresSpells" class="small"><b>From {{ term('species', draftRules(d), 'lower') }} and features</b> {{ featuresSpells }}</p>
   <p class="small"><b>Campaign</b> {{ campaignNames || 'none' }}</p>
   <p v-if="open.length" class="wz-open small">Still open: {{ open.join(', ') }}</p>
-  <button type="button" class="primary wz-make" @click="create">Make the character</button>
+  <button type="button" class="primary wz-make" :class="{ 'is-busy': isBusy('make-character') }" :disabled="isBusy('make-character')" @click="create">{{ isBusy('make-character') ? 'Making the character…' : 'Make the character' }}</button>
 </template>

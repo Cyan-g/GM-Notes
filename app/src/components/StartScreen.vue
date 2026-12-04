@@ -2,6 +2,7 @@
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
 // a new world in a folder without one (5e, empty, or from a world's file; as the DM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
+import { busy, isBusy } from '../busy'
 import { errorText } from '../errors'
 import { dayText } from '../dates'
 import { onMounted, ref, watch } from 'vue'
@@ -37,7 +38,7 @@ async function readWorldFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await useWorldFile(file)
+  if (file) await busy('read-file', `Reading ${file.name}`, () => useWorldFile(file))
 }
 async function useWorldFile(file: File) {
   startError.value = ''
@@ -93,7 +94,8 @@ onMounted(async () => {
   if (joining && syncStatus.note) syncStatus.note = `Joined. ${syncStatus.note}`
 })
 
-async function startWorld() {
+const startWorld = () => busy('start-world', 'Starting the world', makeWorld)
+async function makeWorld() {
   startError.value = ''
   const mode = worldMode.value
   if (!mode) { startError.value = 'Pick whether you run this world or play in it.'; return }
@@ -117,17 +119,17 @@ async function startWorld() {
   } catch (e) { startError.value = errorText(e) }
 }
 
-async function choose() {
+const choose = () => busy('choose-folder', 'Opening the folder', async () => {
   const dir = await desktop?.pickFolder('data')
   if (dir) await start(dir)
-}
+})
 </script>
 
 <template>
   <div v-if="!(phase === 'ready' && state.db)" class="start">
     <div class="start-card">
       <h1>GM Notes</h1>
-      <template v-if="phase === 'starting'"><p class="muted">Opening…</p></template>
+      <template v-if="phase === 'starting'"><p class="muted" role="status"><span class="spinner" aria-hidden="true" />Opening…</p></template>
       <template v-else-if="phase === 'new-world'">
         <p>Set up <b>“{{ worldName.trim() || emptyName }}”</b>: what it starts with, and whether you run it or play in it.</p>
         <input v-model="worldName" class="start-name" placeholder="Name, e.g. your campaign or your character's name" aria-label="Name of the new world" @keydown.enter="startWorld" />
@@ -164,8 +166,8 @@ async function choose() {
           </label>
         </div>
         <p class="muted small"><Ico n="settings" /> → DM mode switches it later.</p>
-        <button class="primary" :disabled="!worldMode" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
-        <button v-if="desktop" class="link-btn small" @click="choose">Use another folder…</button>
+        <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
+        <button v-if="desktop" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
       <template v-else>
@@ -173,7 +175,7 @@ async function choose() {
           <h4 class="start-sub">Your worlds</h4>
           <WorldList />
         </template>
-        <p v-if="desktop" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" @click="choose">Open its folder…</button></p>
+        <p v-if="desktop" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Open its folder…</button></p>
         <p v-else>The dev server couldn't open the data.</p>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>

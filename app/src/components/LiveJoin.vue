@@ -40,7 +40,7 @@ async function connect() {
 
 <template>
   <form class="live-join" @submit.prevent="connect">
-    <p v-if="searching" class="muted small">Looking for sessions on this network…</p>
+    <p v-if="searching" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for sessions on this network…</p>
     <template v-else-if="found">
       <ul v-if="found.length" class="live-found">
         <li v-for="s in found" :key="s.worldId + s.host">
@@ -54,8 +54,8 @@ async function connect() {
     <p class="small"><label>Code: <input v-model="code" class="live-code-input" placeholder="K7QM-4XPT" autocomplete="off" spellcheck="false" /></label></p>
     <p v-if="error" class="error small">{{ error }}</p>
     <div class="world-actions">
-      <button type="submit" class="primary" :disabled="checking || !code.trim() || !(picked || address.trim())">{{ checking ? 'Connecting…' : 'Connect' }}</button>
-      <button type="button" :disabled="searching" @click="search">Search again</button>
+      <button type="submit" class="primary" :class="{ 'is-busy': checking }" :disabled="checking || !code.trim() || !(picked || address.trim())">{{ checking ? 'Connecting…' : 'Connect' }}</button>
+      <button type="button" :class="{ 'is-busy': searching }" :disabled="searching" @click="search">Search again</button>
       <button type="button" @click="emit('cancel')">Cancel</button>
     </div>
   </form>

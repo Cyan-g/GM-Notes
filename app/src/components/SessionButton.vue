@@ -11,6 +11,7 @@ import { playerMode, state } from '../store'
 import { ui } from '../ui'
 import { desktop } from '../storage/desktop'
 import { autoSend, checkShared, connectLive, live, syncStatus } from '../sync'
+import { busy, isBusy } from '../busy'
 
 const follow = computed(() => state.db?.follow)
 const auto = computed(() => !!state.db?.meta.sharing?.autoSend)
@@ -37,7 +38,7 @@ const label = computed(() => {
   return syncStatus.checked ? `Updated ${time(syncStatus.checked)}` : 'Shared world'
 })
 function toggle() { open.value = !open.value; reconnecting.value = live.via.live ? live.player.state === 'off' || live.player.state === 'wrong-code' : false }
-async function chosen(s: { host: string; port: number; worldId: string }, code: string) { await connectLive(s, code); reconnecting.value = false }
+const chosen = (s: { host: string; port: number; worldId: string }, code: string) => busy('live-connect', 'Connecting to the live session', async () => { await connectLive(s, code); reconnecting.value = false })
 
 const root = ref<HTMLElement | null>(null)
 function outside(ev: PointerEvent) { if (open.value && !root.value?.contains(ev.target as Node)) open.value = false }
@@ -62,10 +63,11 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
           <p class="small"><b>Live session:</b> {{ liveText }}<template v-if="connected"> to {{ live.player.host }}</template>. While your DM hosts on this network, updates arrive the moment they're sent.</p>
           <p v-if="live.player.state === 'wrong-code'" class="error small">Your DM made a new code. Ask them for it.</p>
         </template>
+        <p v-if="isBusy('live-connect')" class="small" role="status"><span class="spinner" aria-hidden="true" />Connecting…</p>
         <LiveJoin v-if="reconnecting" :world-id="follow.worldId" @chosen="chosen" @cancel="reconnecting = false" />
         <div v-else class="world-actions">
           <button type="button" @click="reconnecting = true">{{ !live.via.live ? 'Connect to a live session…' : live.player.state === 'off' ? 'Connect…' : 'Use another code…' }}</button>
-          <button v-if="live.via.folder || !connected" type="button" :disabled="syncStatus.busy" @click="checkShared(true)"><AppIcon ui="download" /> Check for updates</button>
+          <button v-if="live.via.folder || !connected" type="button" :class="{ 'is-busy': syncStatus.busy }" :disabled="syncStatus.busy" @click="checkShared(true)"><AppIcon v-if="!syncStatus.busy" ui="download" /> {{ syncStatus.busy ? 'Checking…' : 'Check for updates' }}</button>
         </div>
         <p v-if="live.via.folder" class="small muted">Also from the shared folder, checked every 5 minutes{{ syncStatus.checked ? `; last at ${time(syncStatus.checked)}` : '' }}.</p>
         <p v-if="syncStatus.error" class="error small">{{ syncStatus.error }}</p>

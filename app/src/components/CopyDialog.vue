@@ -58,7 +58,8 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
     <form ref="dlg" class="qs transfer copy-dialog" @submit.prevent="go">
       <header class="modal-head"><h2>Copy {{ e.name }} to another world</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
       <p class="muted small">With everything it uses, DM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
-      <p v-if="!others.length && worlds.loaded" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
+      <p v-if="!worlds.loaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
+      <p v-else-if="!others.length" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
       <div v-else class="copy-worlds">
         <label v-for="w in others" :key="w.dir" class="check"><input type="radio" name="copy-world" :checked="target?.dir === w.dir" @change="pick(w)" /> {{ w.title }}</label>
       </div>
@@ -76,11 +77,11 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
         <p v-else class="small">{{ target.title }} has everything {{ e.name }} uses.</p>
         <p class="muted small">{{ count }} {{ count === 1 ? 'entry goes' : 'entries go' }} to {{ target.title }}.</p>
       </template>
-      <p v-else-if="target && !error" class="muted small">Looking at {{ target.title }}…</p>
+      <p v-else-if="target && !error" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking at {{ target.title }}…</p>
       <p v-if="error" class="error">{{ error }}</p>
       <div class="actions">
         <button type="button" @click="open = false">Cancel</button>
-        <button type="submit" class="primary" :disabled="!!busy || !target || !theirs">{{ busy || (target ? `Copy to ${target.title}` : 'Copy') }}</button>
+        <button type="submit" class="primary" :class="{ 'is-busy': !!busy }" :disabled="!!busy || !target || !theirs">{{ busy || (target ? `Copy to ${target.title}` : 'Copy') }}</button>
       </div>
     </form>
   </div>

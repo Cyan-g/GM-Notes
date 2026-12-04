@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import { draftRules, mainRace, subracesOf, wizard } from '../../wizard'
 import { term } from '../../rules'
-import { traitsOf } from '../../model/traits'
+import { traitsFor } from '../../species'
 import { get } from '../../store'
 import { useDraft } from '../../composables/useDraft'
 import WizardPage from '../WizardPage.vue'
@@ -15,7 +15,7 @@ import WzTraitChoices from './WzTraitChoices.vue'
 const { d } = useDraft()
 const main = computed(() => mainRace(d.value.race))
 const items = computed<ChooserItem[]>(() => subracesOf(main.value?.id).map(s => {
-  const n = traitsOf(s).filter(t => !t.replaces).length
+  const n = traitsFor(s, draftRules()).filter(t => !t.replaces).length
   return { id: s.id, label: s.name, hint: n ? `${n} trait${n === 1 ? '' : 's'}` : '' }
 }))
 const picked = computed(() => (d.value.race && d.value.race !== main.value?.id ? d.value.race : null))

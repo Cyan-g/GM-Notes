@@ -2,7 +2,8 @@
 import PrintCards from './components/PrintCards.vue'
 import AppIcon from './components/AppIcon.vue'
 import ProgressBar from './components/ProgressBar.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { anyBusy, busy, isBusy } from './busy'
 import { get, overwrite, save, state } from './store'
 import { ui } from './ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
@@ -70,7 +71,10 @@ const entryKey = computed(() => {
 /** A new version of the desktop app: downloaded and ready to install (Windows), or out to download (Mac). */
 const update = ref<UpdateInfo | null>(null)
 desktop?.onUpdate(info => { update.value = info })
-async function installUpdate() { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() }
+const installUpdate = () => busy('update', 'Restarting to update', async () => { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() })
+// the pointer shows that something runs (busy.ts)
+watchEffect(() => document.documentElement.classList.toggle('waiting', anyBusy.value))
+const settle = (separate: boolean) => busy('settle-copy', separate ? 'Giving the world its own ID' : 'Forgetting the old folder', () => settleCopy(separate))
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
@@ -127,10 +131,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}
         <details v-if="!state.readOnly && state.errorDetail && state.errorDetail !== state.error" class="err-detail"><summary>Details</summary><code>{{ state.errorDetail }}</code></details></span>
       <button @click="reload">Reload</button>
-      <button v-if="state.conflict" class="danger" @click="overwrite">Overwrite with this window's version</button>
-      <button v-else-if="state.error" @click="save()">Try again</button>
+      <button v-if="state.conflict" class="danger" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="overwrite">Overwrite with this window's version</button>
+      <button v-else-if="state.error" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="save()">{{ state.saving ? 'Saving…' : 'Try again' }}</button>
       <!-- many entries going at once: the check stops it; saving anyway makes a backup first -->
-      <button v-if="state.massRemoval" class="danger" @click="save(false, true)">Save anyway</button>
+      <button v-if="state.massRemoval" class="danger" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="save(false, true)">Save anyway</button>
     </div>
     <div v-if="state.problems.some(p => p.serious) && !state.readOnly && !state.error" class="save-banner" role="status">
       <span><AppIcon ui="warning" /> The data check found {{ state.problems.filter(p => p.serious).length }} serious problem(s) in the data. Nothing was changed.</span>
@@ -138,13 +142,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     </div>
     <div v-if="syncStatus.note || syncStatus.error" class="save-banner" :class="{ 'update-banner': !syncStatus.error }" role="status">
       <span><template v-if="syncStatus.error"><AppIcon ui="warning" /> {{ syncStatus.error }}</template><template v-else>✓ {{ syncStatus.note }}</template></span>
-      <button v-if="syncStatus.error" :disabled="syncStatus.busy" @click="checkShared(true)">Try again</button>
+      <button v-if="syncStatus.error" :class="{ 'is-busy': syncStatus.busy }" :disabled="syncStatus.busy" @click="checkShared(true)">{{ syncStatus.busy ? 'Checking…' : 'Try again' }}</button>
       <button @click="syncStatus.note = ''; syncStatus.error = ''">OK</button>
     </div>
     <div v-if="state.copyOf" class="save-banner" role="status">
       <span>This world looks like a copy of “{{ state.copyOf.title }}” ({{ state.copyOf.dir }}): both have the same world ID.</span>
-      <button title="Give this one its own ID; players following the other world won't get this one" @click="settleCopy(true)">Make it a separate world</button>
-      <button title="Forget the old folder in the list of worlds" @click="settleCopy(false)">It's the same world, moved</button>
+      <button title="Give this one its own ID; players following the other world won't get this one" :class="{ 'is-busy': isBusy('settle-copy') }" :disabled="isBusy('settle-copy')" @click="settle(true)">Make it a separate world</button>
+      <button title="Forget the old folder in the list of worlds" :disabled="isBusy('settle-copy')" @click="settle(false)">It's the same world, moved</button>
     </div>
     <div v-if="state.converted" class="save-banner update-banner" role="status">
       <span>✓ Your data moved into the database (dndesk.sqlite): {{ state.converted.entries }} entries and {{ state.converted.relations }} relations, all checked. The old eldoria.json and session.json stay in the data folder, untouched.</span>
@@ -153,7 +157,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <div v-if="update" class="save-banner update-banner" role="status">
       <template v-if="update.state === 'downloading'"><span><AppIcon ui="upgrade" /> Downloading GM Notes {{ update.version }}… {{ update.percent ?? 0 }} %</span>
         <progress class="update-progress" :value="update.percent ?? 0" max="100" /></template>
-      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.</span><button class="primary" @click="installUpdate">Restart and update</button></template>
+      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.</span><button class="primary" :class="{ 'is-busy': isBusy('update') }" :disabled="isBusy('update')" @click="installUpdate">{{ isBusy('update') ? 'Restarting…' : 'Restart and update' }}</button></template>
       <template v-else-if="update.state === 'failed'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} couldn't be downloaded; it's tried again the next time the app starts.</span></template>
       <template v-else><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is out.</span><button class="primary" @click="desktop!.open(update.url!)">Download</button></template>
       <button @click="update = null">{{ update.state === 'ready' || update.state === 'available' ? 'Later' : update.state === 'failed' ? 'OK' : 'Hide' }}</button>

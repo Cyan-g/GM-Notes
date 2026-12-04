@@ -8,6 +8,7 @@ import { ask } from '../../ask'
 import { classOptions } from '../../classRules'
 import { computed, ref } from 'vue'
 import Dropdown from '../Dropdown.vue'
+import PresetToggles from './PresetToggles.vue'
 import StepsInput from './StepsInput.vue'
 import ProfChips from '../ProfChips.vue'
 import TraitChoiceSection from './TraitChoiceSection.vue'
@@ -18,6 +19,7 @@ import type { Trait } from '../../model/types'
 import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../traitEditing'
 import { ABILITY_KEYS, ABILITY_UPPER } from '../../model/dnd'
 import { inputValue as val } from '../../dom'
+import { presets } from '../../rules'
 
 const props = defineProps<{
   trait: Trait
@@ -70,6 +72,7 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
         <option value="">nothing (adds to them)</option>
         <option v-for="p in parentTraits" :key="p.id" :value="p.id">{{ p.name }}</option>
       </Dropdown></label>
+    <span v-if="presets.length > 1 || t.presets?.length" class="fhead-presets small" :title="`The rule presets this ${word} counts under: characters of other presets don't get it. None picked: every preset.`">For <PresetToggles :model-value="t.presets" :label="t.name" @update:model-value="v => patch({ presets: v })" /></span>
     <span class="fhead-actions">
       <button type="button" class="link-btn" :disabled="!canUp" :title="`Move up${grouped ? ' (within its level)' : ''}`" aria-label="Move up" @click="emit('up')">↑</button>
       <button type="button" class="link-btn" :disabled="!canDown" :title="`Move down${grouped ? ' (within its level)' : ''}`" aria-label="Move down" @click="emit('down')">↓</button>

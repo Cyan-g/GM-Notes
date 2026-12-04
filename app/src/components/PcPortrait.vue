@@ -28,7 +28,7 @@ async function use(file?: File | null) {
             @click="input?.click()" @drop.prevent="use($event.dataTransfer?.files?.[0])" @dragover.prevent
             @paste="use([...($event.clipboardData?.files ?? [])][0])">
       <span class="pc-portrait-icon"><EntryIcon :e="pc" /></span>
-      <span class="small">{{ busy ? 'Saving…' : 'Drop or paste a picture, or click to choose' }}</span>
+      <span class="small"><span v-if="busy" class="spinner" aria-hidden="true" />{{ busy ? 'Saving…' : 'Drop or paste a picture, or click to choose' }}</span>
     </button>
     <input ref="input" type="file" accept="image/*" hidden @change="use(($event.target as HTMLInputElement).files?.[0])" />
   </div>

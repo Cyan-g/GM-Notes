@@ -6,7 +6,7 @@
 import { formatMoney } from '../../rules'
 import Dropdown from '../Dropdown.vue'
 import { computed, onMounted } from 'vue'
-import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, wizard } from '../../wizard'
+import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, srdGearReady, wizard } from '../../wizard'
 import { loadOf } from '../../effects'
 import { itemNamed } from '../../lookup'
 import { get } from '../../store'
@@ -40,6 +40,7 @@ const slots = computed(() => (gold.value ? loadOf(draftSheet(d.value, true)) : u
 </script>
 
 <template>
+  <p v-if="!srdGearReady()" class="small muted" role="status"><span class="spinner" aria-hidden="true" />Loading the SRD gear…</p>
   <template v-if="gold">
     <h3>Starting gold</h3>
     <p class="small">Roll 2d6 and multiply by 5: the gold pieces to buy gear with (from the gear list, on the sheet).</p>

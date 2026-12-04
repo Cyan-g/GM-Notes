@@ -198,6 +198,8 @@
 .form-grid .fhead-lv input, .fhead-lv input { width: 3.2rem; padding: .1rem .3rem; text-align: center; }
 .form-grid .fhead input.fhead-name, .fhead-name { flex: 1; min-width: 12rem; width: auto; font-size: var(--fs-lead); font-weight: 600; }
 .fhead-actions { display: inline-flex; gap: .15rem; margin-left: auto; }
+/* the rule presets a trait counts under (a merged race's 5e and Shadowdark traits) */
+.fhead-presets { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); }
 .fhead-actions .link-btn { min-width: 1.6rem; text-align: center; font-size: var(--fs-list); }
 .fsec { border-top: 1px solid var(--line); padding: .45rem 0 .3rem; }
 .fsec-head { display: flex; align-items: baseline; gap: .5rem; font-size: var(--fs-small); }

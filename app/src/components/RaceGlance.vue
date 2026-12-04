@@ -8,14 +8,17 @@ import type { Entry, Speeds } from '../model/types'
 import { fieldLabel, playerMode, state } from '../store'
 import { TYPES } from '../model/schema'
 import { abilityBonusText } from '../abilityBonus'
-import { parentRaces } from '../species'
-import { traitsOf } from '../model/traits'
+import { parentRaces, traitsFor } from '../species'
+import { bonusSources, type RulesFor } from '../rules'
+import { traitsOf as everyTrait } from '../model/traits'
 import { changed, createEntry } from '../edit'
 import { go, hrefEntry } from '../router'
 import EntryLink from './EntryLink.vue'
 
 /** `noActions`: shown somewhere it's only read (the character wizard), without "Copy as new race". */
-const props = defineProps<{ e: Entry; noActions?: boolean }>()
+/** `who`: whose traits count (the wizard's draft preset); none: every trait. */
+const props = defineProps<{ e: Entry; noActions?: boolean; who?: RulesFor }>()
+const traitsOf = (x: Entry) => (props.who ? traitsFor(x, props.who) : everyTrait(x))
 const chain = computed(() => [props.e, ...parentRaces(props.e)])
 /** The traits a character of this race has: the main races' except those a subrace replaces. */
 const replaced = computed(() => new Set(chain.value.flatMap(x => traitsOf(x).map(t => t.replaces).filter(Boolean)) as string[]))
@@ -48,7 +51,8 @@ const languages = computed(() => pick(x => {
   const l = (x.fields.languages as string[] | undefined) ?? [], n = Number(x.fields.languageChoices) || 0
   return l.length || n ? [l.length ? fieldLabel(def('languages'), l) : '', n ? `${n} more of your choice` : ''].filter(Boolean).join(', ') : undefined
 }))
-const bonus = computed(() => pick(x => (x.fields.abilityIncrease ? abilityBonusText(x.fields.abilityIncrease) : undefined)))
+// none where the wizard's preset gives no species bonus (Shadowdark)
+const bonus = computed(() => (props.who && !bonusSources(props.who).some(s => s === 'species' || s === 'subrace') ? undefined : pick(x => (x.fields.abilityIncrease ? abilityBonusText(x.fields.abilityIncrease) : undefined))))
 const traitCount = computed(() => allTraits.value.length)
 const ownCount = computed(() => traitsOf(props.e).length)
 const lineages = computed(() => allTraits.value.filter(t => t.choice?.kind === 'option' && (t.choice.count ?? 1) === 1).map(t => `${t.name} (${t.choice!.options?.length ?? 0})`))

@@ -69,7 +69,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
       <p v-if="error" class="error">{{ error }}</p>
       <div class="actions">
         <button type="button" @click="open = false">Cancel</button>
-        <button type="submit" class="primary" :disabled="busy"><template v-if="busy">Saving…</template><template v-else><AppIcon ui="exportFile" /> Save file</template></button>
+        <button type="submit" class="primary" :class="{ 'is-busy': busy }" :disabled="busy"><template v-if="busy">Saving…</template><template v-else><AppIcon ui="exportFile" /> Save file</template></button>
       </div>
     </form>
   </div>

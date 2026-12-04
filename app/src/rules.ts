@@ -552,6 +552,11 @@ export function fitsPreset(e: Entry | undefined, who?: RulesFor): boolean {
   const tags = e?.fields.presets
   return !Array.isArray(tags) || !tags.length || tags.includes(presetFor(who).id)
 }
+/** Whether a trait (or feature) counts for a character's preset: tagged with it, or with none (every preset). */
+export function traitFits(t: { presets?: string[] } | undefined, who?: RulesFor): boolean {
+  const tags = t?.presets
+  return !Array.isArray(tags) || !tags.length || tags.includes(presetFor(who).id)
+}
 /**
  * A list as a character (or preset) sees it: entries tagged for another preset left out, and an untagged entry giving
  * way to one of the same type and name made for this preset (the 5e Dwarf, for a Shadowdark character). `entryOf`:

@@ -195,12 +195,12 @@ const count = computed(() => pieces.value.length)
           <button type="button" class="link-btn small" @click="fitWidth">Fit width</button>
         </div>
         <button type="button" :class="{ primary: showStyle }" @click="showStyle = !showStyle"><AppIcon ui="palette" /> Style</button>
-        <span class="muted small">{{ fitting ? 'Laying out…' : `${count} card${count === 1 ? '' : 's'} on ${pages.length} page${pages.length === 1 ? '' : 's'} · click a card to see it big` }}</span>
+        <span class="muted small"><span v-if="fitting" class="spinner" aria-hidden="true" />{{ fitting ? 'Laying out…' : `${count} card${count === 1 ? '' : 's'} on ${pages.length} page${pages.length === 1 ? '' : 's'} · click a card to see it big` }}</span>
         <span class="spacer" />
         <span v-if="saved" class="muted small">Saved: {{ saved }}</span>
         <p v-if="error" class="error small">{{ error }}</p>
         <button type="button" @click="close">Close</button>
-        <button type="button" class="primary" :disabled="fitting || busy || !count" @click="save">{{ busy ? 'Saving…' : desktop ? 'Save PDF' : 'Print' }}</button>
+        <button type="button" class="primary" :class="{ 'is-busy': busy }" :disabled="fitting || busy || !count" @click="save">{{ busy ? 'Saving…' : desktop ? 'Save PDF' : 'Print' }}</button>
       </div>
 
       <div class="print-body">

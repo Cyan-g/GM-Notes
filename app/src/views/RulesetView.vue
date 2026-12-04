@@ -16,6 +16,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { playerMode, state, touch } from '../store'
 import { buildExport, download, planPresetExport } from '../transfer'
 import { withProgress } from '../progress'
+import { busy, isBusy } from '../busy'
 import { pickImport } from '../ui'
 import {
   RULES, activePreset, addPreset, cannotDelete, presetRefs, changedFromDefault, charactersOn, deletePreset, editPreset, editedPreset, presets, renamePreset,
@@ -66,12 +67,12 @@ const whyNot = computed(() => cannotDelete(p.value.id))
 /** How many rules entries are tagged with the shown preset (they go into its export). */
 const tagged = computed(() => Object.values(state.db?.entries ?? {}).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(p.value.id)).length)
 /** The preset as a file: its rules, conditions, and the entries tagged with it (and what they point at). */
-async function exportPreset() {
+const exportPreset = () => busy('export-preset', 'Exporting the preset', async () => {
   try {
     const { blob, name } = await withProgress('Exporting the preset', () => buildExport(planPresetExport(p.value)))
     download(blob, name)
   } catch (e) { void tell("The preset couldn't be exported", errorText(e)) }
-}
+})
 async function remove() {
   if (whyNot.value) return
   const r = presetRefs(p.value.id)
@@ -114,7 +115,7 @@ onMounted(() => {
         <button v-if="presets.length > 1" class="link-btn small danger" :disabled="!!whyNot" :title="whyNot ?? 'Remove this preset'" @click="remove">Remove</button>
       </span>
       <span class="rs-actions rs-files">
-        <button class="link-btn small" :title="`A file with this preset's rules and conditions${tagged ? ` and the ${tagged} entries tagged with it (with what they point at)` : ''}, for another world`" @click="exportPreset">Export preset</button>
+        <button class="link-btn small" :title="`A file with this preset's rules and conditions${tagged ? ` and the ${tagged} entries tagged with it (with what they point at)` : ''}, for another world`" :class="{ 'is-busy': isBusy('export-preset') }" :disabled="isBusy('export-preset')" @click="exportPreset">Export preset</button>
         <button class="link-btn small" title="A preset's file from another world: the preset is added if this world doesn't have it, and its entries this world lacks" @click="pickImport">Import preset…</button>
       </span>
       </div>

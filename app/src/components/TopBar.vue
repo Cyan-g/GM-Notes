@@ -12,6 +12,7 @@ import WorldList from './WorldList.vue'
 import { desktop } from '../storage/desktop'
 import SessionButton from './SessionButton.vue'
 import SyncChip from './SyncChip.vue'
+import { autoSend, syncStatus } from '../sync'
 /** The world's name: a menu with Home and the known worlds (desktop app). */
 const worldsOpen = ref(false)
 /** The fight going on (a turn taken), away from the tracker. */
@@ -137,10 +138,12 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       <span class="save-status" :class="{ err: !!state.error }">
         <template v-if="state.readOnly"><span :title="state.readOnly"><AppIcon ui="padlock" /> Not saving</span></template>
         <template v-else-if="state.error"><AppIcon ui="warning" /> Not saved <button class="link-btn" :title="state.error" @click="save()">Retry</button></template>
-        <template v-else-if="state.saving">Saving…</template>
+        <template v-else-if="state.saving"><span class="spinner" aria-hidden="true" />Saving…</template>
         <template v-else-if="state.dirty">Unsaved…</template>
         <template v-else-if="state.savedAt"><Ico n="done" /> Saved</template>
       </span>
+      <!-- a shared world's updates coming in, or changes going out to the players -->
+      <span v-if="syncStatus.busy || autoSend.busy" class="save-status" role="status"><span class="spinner" aria-hidden="true" />{{ syncStatus.busy ? 'Getting updates…' : 'Sending to players…' }}</span>
       <SyncChip />
       <SessionButton />
       <!-- the mode, switched right here: player mode shows only what the players know -->

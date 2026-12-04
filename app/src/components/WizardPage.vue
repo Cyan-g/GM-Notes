@@ -3,11 +3,11 @@
 // its facts (the class table, the species' size and speed) and features or traits, as on its own page. Each part
 // folds; what's folded stays folded on the next class (remembered on this computer).
 import { formatMoney } from '../rules'
-import { pickOrigin } from '../wizard'
+import { draftRules, pickOrigin } from '../wizard'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
 import { classLabel } from '../classRules'
-import { traitsOf } from '../model/traits'
+import { traitsFor } from '../species'
 import { get } from '../store'
 import { abilityBonusText } from '../abilityBonus'
 import MarkdownView from './MarkdownView.vue'
@@ -17,6 +17,8 @@ import TraitList from './TraitList.vue'
 
 /** `level`: a class's or subclass's features up to it come first, as a line ("At level 3: …"). */
 const props = defineProps<{ e: Entry; title?: string; level?: number; /** In a pop-up: no heading of its own. */ bare?: boolean }>()
+// only what counts for the draft's preset (a merged race's Shadowdark trait isn't a 5e character's)
+const traitsOf = (x: Entry) => traitsFor(x, draftRules())
 const traits = computed(() => traitsOf(props.e))
 // a description that's only the source line ("Source: System Reference Document 5.2.1") isn't one
 const hasLore = computed(() => !!props.e.body.trim() && !/^\*?\s*source:[^\n]*\*?$/i.test(props.e.body.trim()))
@@ -65,7 +67,7 @@ function toggled(part: string, ev: Event) {
       <span v-if="next" class="muted"> · next: {{ next.name }} ({{ next.level }})</span>
     </p>
     <!-- a species' facts (size, speed, senses…): small, so at the top right, the text flowing beside it -->
-    <RaceGlance v-if="e.type === 'race'" :e="e" no-actions class="wz-race-glance" />
+    <RaceGlance v-if="e.type === 'race'" :e="e" :who="draftRules()" no-actions class="wz-race-glance" />
     <!-- a background's facts: the abilities its increase goes to, skills, tool, Origin feat, equipment -->
     <dl v-if="e.type === 'background'" class="facts wz-bg-facts small">
       <template v-if="e.fields.abilityIncrease"><dt>Ability scores</dt><dd>{{ abilityBonusText(e.fields.abilityIncrease) }}</dd></template>

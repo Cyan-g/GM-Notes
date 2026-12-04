@@ -2,7 +2,7 @@
 // Bring in an exported entry or world: shows what's new, what it updates and what's already the same, then imports.
 import { errorText } from '../errors'
 import { dayText } from '../dates'
-import { withProgress } from '../progress'
+import { stage, withProgress } from '../progress'
 import TypeIcon from './TypeIcon.vue'
 import { computed, ref } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -33,9 +33,8 @@ async function run() {
   busy.value = true; error.value = ''
   try {
     const copy = plan.value.copyName
-    // a backup of its own first: an import can replace many entries at once
-    if (anything.value) await backupNow()
-    const id = anything.value ? await withProgress('Importing', () => applyImport(plan.value!)) : main.value?.here?.id
+    // a backup of its own first: an import can replace many entries at once (the bar is up for both)
+    const id = anything.value ? await withProgress('Importing', async () => { await stage('Importing', 'A backup first'); await backupNow(); return applyImport(plan.value!) }) : main.value?.here?.id
     if (copy) await desktop?.worlds.copyDone(copy)
     plan.value = null
     go(id ? hrefEntry(id) : '#/')
@@ -110,7 +109,7 @@ const { requestClose } = useDialog(dlg, () => { close() })
       <p v-if="error" class="error">{{ error }}</p>
       <div class="actions">
         <button type="button" @click="close">Cancel</button>
-        <button type="submit" class="primary" :disabled="busy || (anything && !!state.readOnly)">{{ busy ? 'Importing…' : anything ? 'Import' : main ? 'Open it' : 'Close' }}</button>
+        <button type="submit" class="primary" :class="{ 'is-busy': busy }" :disabled="busy || (anything && !!state.readOnly)">{{ busy ? 'Importing…' : anything ? 'Import' : main ? 'Open it' : 'Close' }}</button>
       </div>
     </form>
   </div>

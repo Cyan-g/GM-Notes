@@ -706,6 +706,17 @@ button.start-choice { margin: 0; text-align: left; align-items: flex-start; font
 @keyframes progress-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .progress-track.busy > span { animation: none; width: 100%; opacity: .5; } }
 
+/* waiting (busy.ts): a small turning ring before a busy button's text (.is-busy) or a waiting line's (.spinner), and
+   the pointer while anything runs. Reduced motion: the ring pulses slowly instead of turning. */
+.spinner, .is-busy::before { content: ''; display: inline-block; flex: none; width: .9em; height: .9em; margin-right: .4em; vertical-align: -.12em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+.is-busy { cursor: progress !important; }
+.is-busy:disabled { opacity: 1; }
+html.waiting, html.waiting * { cursor: progress !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .spinner, .is-busy::before { animation: spin-pulse 1.6s ease-in-out infinite; border-right-color: currentColor; } }
+
 /* a drawn moon phase (MoonPhase.vue): lit in the text colour, the dark side faint */
 .moon-phase { width: 1.05em; height: 1.05em; vertical-align: -0.17em; }
 .moon-phase .moon-dark { fill: currentColor; opacity: .18; }

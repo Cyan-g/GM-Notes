@@ -6,6 +6,7 @@ import type { Trait, TraitChoice } from '../model/types'
 import { renderInline } from '../markdown'
 import { choiceCandidates, choiceWords, howText, subraceOption } from '../species'
 import { wantsSpellTable } from '../traitSpells'
+import { presetNames } from '../rules'
 import TraitSpellTable from './TraitSpellTable.vue'
 import { ABILITY_NAME } from '../model/dnd'
 import TraitChips from './TraitChips.vue'
@@ -52,7 +53,7 @@ const scale = (t: Trait) => t.scale ? `${t.scale.label}: ${t.scale.steps.map(([l
   <h3 v-if="byLevel != null" class="trait-level">{{ byLevel ? `${byLevel} level` : 'Level' }} {{ g.level }}</h3>
   <dl class="trait-list">
     <template v-for="t in g.list" :key="t.id">
-      <dt>{{ t.name }} <span v-if="byLevel == null && (t.level ?? 1) > 1" class="muted small">from level {{ t.level }}</span></dt>
+      <dt>{{ t.name }} <span v-if="byLevel == null && (t.level ?? 1) > 1" class="muted small">from level {{ t.level }}</span> <span v-if="t.presets?.length" class="chip small trait-presets" title="Only characters of these rule presets have it">{{ presetNames(t.presets) }}</span></dt>
       <dd>
         <MarkdownView v-if="multi(t.text) && !said(t.text)" class="trait-md" :source="t.text!" />
         <span v-else-if="t.text && !said(t.text)" class="md" v-html="renderInline(t.text)" />

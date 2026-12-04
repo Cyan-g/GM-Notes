@@ -11,6 +11,8 @@ export function loadSrdMonsters(): Promise<void> {
   loading ??= import('./seed/srd-monsters.json').then(m => { data.value = new Map((m.default.monsters as SrdMonster[]).map(x => [x.name.toLowerCase(), x])) })
   return loading
 }
+/** Whether the monsters have loaded (a form says so while they load). */
+export const srdMonstersReady = computed(() => data.value != null)
 /** The monsters' names, for a picker (empty until loaded). */
 export const srdMonsterNames = computed(() => (data.value ? [...data.value.values()].map(x => x.name) : []))
 /** An SRD monster by name: exactly, else the one name that starts with it ("Sahuagin" → Sahuagin Warrior). */

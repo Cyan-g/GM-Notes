@@ -8,7 +8,7 @@
 // player for another of the same kind (an overlap with the class's skills, a DM's ruling).
 // A character's classes and subclasses count the same way too: their Features, each from a level in that class, with
 // uses that can grow by level (Rage), scaling values (Sneak Attack), and picks (Fighting Style, Expertise, Metamagic).
-import { forPreset, oneRest, presetFor, profFor, restText, rule, type RulesFor } from './rules'
+import { forPreset, oneRest, presetFor, profFor, restText, rule, traitFits, type RulesFor } from './rules'
 import type { AbilityBonus, CharacterSheet, Entry, GearEffect, Id, SpeciesState, Speeds, Trait, TraitChoice, TraitGrant, TraitOption, TraitSpell } from './model/types'
 import { computed, isReactive, toRaw, type ComputedRef } from 'vue'
 import { classesOf, totalLevel, withoutClass } from './model/classes'
@@ -23,6 +23,8 @@ import { choiceId, grantId, spellId, traitsOf } from './model/traits'
 
 /** A trait's key on a character: the race it comes from and its id. */
 export const traitKey = (race: Entry, t: Trait) => `${race.id}.${t.id}`
+/** An entry's traits that count for a character (or preset): those tagged for another preset are left out. */
+export const traitsFor = (e: Entry | undefined, who?: RulesFor): Trait[] => traitsOf(e).filter(t => traitFits(t, who))
 
 /**
  * A race and the races it's a subrace of, nearest first: from the entry `id` up its "Subrace of", until an entry
@@ -109,8 +111,8 @@ function buildTraits(pc: Entry, s?: CharacterSheet): ActiveTrait[] {
   const sheet = s ?? (pc.fields.sheet as CharacterSheet | undefined), st = stateOf(sheet)
   const lin = lineage(pc), subrace = lin.length > 1 ? lin.at(-1)! : undefined, bg = backgroundOf(pc)
   // a subrace's trait can take the place of its main race's (Wood Elf's speed): that one is left out
-  const replaced = new Set(lin.flatMap(r => traitsOf(r).map(t => t.replaces).filter((x): x is string => !!x)))
-  const build = ({ from: race, level, via, inst }: { from: Entry; level: number; via?: string; inst?: number }) => traitsOf(race).filter(t => !(lin.includes(race) && replaced.has(t.id))).flatMap(trait => {
+  const replaced = new Set(lin.flatMap(r => traitsFor(r, pc).map(t => t.replaces).filter((x): x is string => !!x)))
+  const build = ({ from: race, level, via, inst }: { from: Entry; level: number; via?: string; inst?: number }) => traitsFor(race, pc).filter(t => !(lin.includes(race) && replaced.has(t.id))).flatMap(trait => {
     // a repeatable feat's second time (Magic Initiate from the background and from Versatile) keeps its own picks
     const key = inst ? `${race.id}#${inst}.${trait.id}` : traitKey(race, trait)
     // a lineage the subrace stands for (a High Elf has the High Elf lineage) is picked unless the player picked another
@@ -190,7 +192,7 @@ export function takenByOthers(all: ActiveTrait[], a: ActiveTrait): Map<string, s
 /** The feats a character has: the background's Origin feat, those on the sheet and those picked in a choice. */
 export function featsOfCharacter(pc: Entry): Entry[] {
   const s = pc.fields.sheet as CharacterSheet | undefined
-  return featsOf(pc, s, origins(pc).flatMap(o => traitsOf(o.from).map(trait => ({ key: traitKey(o.from, trait), trait, race: o.from, level: o.level, active: (trait.level ?? 1) <= o.level, options: [], picks: stateOf(s).picks?.[traitKey(o.from, trait)] ?? [] } as ActiveTrait)))).map(f => f.e)
+  return featsOf(pc, s, origins(pc).flatMap(o => traitsFor(o.from, pc).map(trait => ({ key: traitKey(o.from, trait), trait, race: o.from, level: o.level, active: (trait.level ?? 1) <= o.level, options: [], picks: stateOf(s).picks?.[traitKey(o.from, trait)] ?? [] } as ActiveTrait)))).map(f => f.e)
 }
 /** The items whose features count, each once: those in use, and those carried that can't be equipped or attuned. */
 function itemsWithFeatures(s: CharacterSheet | undefined): Entry[] {

@@ -10,6 +10,9 @@ import { abilityBonusText } from '../abilityBonus'
 import { subraceOption } from '../species'
 import { traitsOf } from '../model/traits'
 import { newBlankEntry } from '../ui'
+import { changed } from '../edit'
+import { presets } from '../rules'
+import PresetToggles from './edit/PresetToggles.vue'
 import EntryLink from './EntryLink.vue'
 import TraitChips from './TraitChips.vue'
 
@@ -26,6 +29,12 @@ const lineages = computed(() => traitsOf(props.race).filter((t: Trait) => t.choi
 /** The lineage option a subrace stands for, if any ("High Elf" picks the High Elf lineage). */
 const picks = (s: Entry) => lineages.value.map(t => ({ t, o: subraceOption(t.choice!, s.name, props.race.name) })).find(x => x.o)
 const canAdd = computed(() => !state.readOnly && !playerMode.value)
+/** Which rule presets' characters may pick a subrace (its "Rule presets"; none: every preset). */
+function setPresets(s: Entry, v: string[] | undefined) {
+  if (v?.length) s.fields.presets = v
+  else delete s.fields.presets
+  changed(s)
+}
 /** A subrace has no subraces of its own (a strict two-step hierarchy): its page shows only its lineage choices. */
 const main = computed(() => !props.race.fields.parent)
 </script>
@@ -47,6 +56,7 @@ const main = computed(() => !props.race.fields.parent)
         <span v-if="differs(s).size" class="muted small">{{ s.fields.size }}</span>
         <span v-if="differs(s).speed" class="muted small">speed {{ walk(s) }} ft</span>
         <span v-if="grand(s)" class="muted small">{{ grand(s) }} subraces of its own</span>
+        <span v-if="canAdd && presets.length > 1" class="sr-presets small" title="The rule presets whose characters can pick it. None picked: every preset.">For <PresetToggles :model-value="s.fields.presets" :label="s.name" @update:model-value="v => setPresets(s, v)" /></span>
       </div>
       <span v-if="picks(s)" class="muted small">Picks the {{ picks(s)!.o!.name }} option of {{ picks(s)!.t.name }}<template v-if="traitsOf(s).length">, and has:</template></span>
       <span v-if="traitsOf(s).length" class="chips"><span v-for="t in traitsOf(s)" :key="t.id" class="chip" :title="t.text">{{ t.name }}</span></span>

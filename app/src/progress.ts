@@ -22,8 +22,11 @@ export async function tick(done = progress.done + 1) {
   progress.done = done
   if (performance.now() - lastPaint > 50) { lastPaint = performance.now(); await paint() }
 }
-/** The job is over (done or failed). */
-export function finish() { progress.active = false }
+/** Jobs under withProgress that are running: one inside another (a copy that moves a world) keeps the bar up until the
+ * outer one ends. */
+let depth = 0
+/** The job is over (done or failed); inside a withProgress job the bar stays up until that ends. */
+export function finish() { if (!depth) progress.active = false }
 
 /** Runs a job without the bar (its steps don't show). */
 export async function silently<T>(job: () => Promise<T>): Promise<T> {
@@ -32,6 +35,6 @@ export async function silently<T>(job: () => Promise<T>): Promise<T> {
 }
 /** Runs a job with the bar up, taking it down at the end whatever happens. */
 export async function withProgress<T>(title: string, job: () => Promise<T>): Promise<T> {
-  await stage(title, '')
-  try { return await job() } finally { finish() }
+  depth++
+  try { await stage(title, ''); return await job() } finally { if (!--depth) finish() }
 }

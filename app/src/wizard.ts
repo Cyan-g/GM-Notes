@@ -289,6 +289,8 @@ export function loadSrdGear(): Promise<void> {
   })
   return gearLoading
 }
+/** Whether the SRD's gear has loaded (the gear step says so while it loads). */
+export const srdGearReady = () => srdGear.value != null
 /** The SRD item a kit line names ("Arrows" finds "Arrow"), if the app has one. */
 export const srdItemNamed = (name: string) => srdGear.value?.get(norm(name)) ?? srdGear.value?.get(norm(name).replace(/s$/, ''))
 /** A kit line for a pick the player makes ("Musical Instrument (one you chose)"), when the pick wasn't made. */
@@ -495,7 +497,13 @@ export function steps(d: Draft): Step[] {
 export const subclassesOf = (cls: string) => forPreset(entries.value.filter(e => e.type === 'subclass' && e.fields.class === cls), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
 export const backgrounds = () => forPreset(entries.value.filter(e => e.type === 'background'), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
 /** The playable main races (no "Subrace of"), by name. */
-export const species = () => forPreset(entries.value.filter(e => e.type === 'race' && !get(e.fields.parent as Id | undefined) && isPlayable(e)), draftRules()).sort((a, b) => a.name.localeCompare(b.name))
+/** The main races a draft can take: those of its preset, and those with a subrace of its preset (a Shadowdark elf is a
+ * Vahra: the Elf is offered for it, its 5e traits left out). */
+export const species = () => {
+  const all = entries.value.filter(e => e.type === 'race' && isPlayable(e)), fit = new Set(forPreset(all, draftRules()).map(e => e.id))
+  return all.filter(e => !get(e.fields.parent as Id | undefined) && (fit.has(e.id) || all.some(s => s.fields.parent === e.id && fit.has(s.id))))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
 /** A race's playable subraces, by name. */
 export const subracesOf = (id: Id | undefined) => (id ? forPreset(entries.value.filter(e => e.type === 'race' && e.fields.parent === id && isPlayable(e)), draftRules()).sort((a, b) => a.name.localeCompare(b.name)) : [])
 /** The main race of a race (itself if it has none). */

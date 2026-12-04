@@ -480,6 +480,9 @@ export interface Trait extends TraitOption {
   level?: number
   /** A subrace's trait that takes the place of one of its main race's (its id): that one is left out for the subrace. */
   replaces?: string
+  /** The rule presets it counts under (their ids; rules.ts traitFits): none, every preset. A merged race keeps its 5e
+   * traits and its Shadowdark one side by side this way. */
+  presets?: string[]
   /**
    * Uses that come back on a rest: a number, the proficiency bonus, the level (of the class it comes from), or an
    * ability modifier (at least 1); `times` multiplies it (Lay on Hands: 5 × level), `plus` adds to it (Healing Light:

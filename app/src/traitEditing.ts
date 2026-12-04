@@ -64,5 +64,6 @@ export function cleanTrait(t: Trait): Trait {
   const n = { ...t }
   if (!n.level || n.level <= 1) delete n.level
   for (const k of ['uses', 'choice', 'scale', 'onSheet', 'spellLists', 'castWith', 'toggle', 'replaces', 'freeCast'] as const) if (n[k] == null) delete n[k]
+  if (!n.presets?.length) delete n.presets
   return n
 }

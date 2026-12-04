@@ -94,10 +94,18 @@ onMounted(() => {
 
 <template>
   <div class="ruleset-page">
+    <!-- the title and the tabs stay in view; the preset (it holds both the rules and the conditions) scrolls away -->
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="scales" /></span>Ruleset</h1>
       <span class="muted small">How the rules work in this world. Every character plays by one preset; the default is what new characters get.</span>
     </header>
+    <nav class="tabs">
+      <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
+      <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
+      <a href="#/lists"><AppIcon ui="lists" /> Lists</a>
+    </nav>
+    </div>
 
     <div class="card rs-presets">
       <label>Preset
@@ -127,12 +135,6 @@ onMounted(() => {
       </form>
       <p v-if="!ro && whyNot && presets.length > 1" class="muted small rs-why">Can't be removed: {{ whyNot }}</p>
     </div>
-
-    <nav class="tabs">
-      <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
-      <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
-      <a href="#/lists"><AppIcon ui="lists" /> Lists</a>
-    </nav>
 
     <input v-model="q" class="rs-search" type="search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :aria-label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
 

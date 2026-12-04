@@ -210,6 +210,8 @@ input.init { width: 4em; }
 .sbk-list .grid td.sbk-range { white-space: nowrap; }
 .sbk-check { min-width: 6.5rem; color: var(--ink); font-weight: 500; }
 .sbk-actions { white-space: nowrap; text-align: right; }
+/* a prepared spell's states (Concentrate, On): their own column before Cast's */
+.sbk-actions.sbk-states { text-align: left; }
 .sbk-actions .chip-btn { font-size: var(--fs-small); padding: .15em .7em; }
 /* a locked spell (Shadowdark penance): why, typed beside its state */
 .sbk-why { width: 8em; font-size: var(--fs-small); padding: .1em .4em; margin-right: .3em; }

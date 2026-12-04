@@ -594,7 +594,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
           <button v-if="listClasses.length && !ro" type="button" class="link-btn" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>
           <button v-if="showBook" type="button" class="link-btn" title="The spells in the book: add, prepare, remove" @click="bookOpen = true"><AppIcon ui="spellbook" /> Known spells…</button></h3>
         <table v-if="preparedList.length" class="grid sbk-t-prep">
-          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th></tr></thead>
+          <thead><tr><th>Spell</th><th>{{ usesTiers(owner) ? 'Tier' : 'Level' }}</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th><th></th></tr></thead>
           <tbody>
             <tr v-for="e in preparedList" :key="e.id"
                 :title="isCantrip(e.id) ? 'A cantrip: always ready' : onlyGiven(e.id) ? `Always prepared: from ${given.get(e.id)!.from}` : undefined">
@@ -611,6 +611,11 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
               <td>{{ e.fields.duration ?? '' }}</td>
               <td class="sbk-check" :class="{ 'sbk-type': !isCheck(e) }">{{ check(e, given.get(e.id)?.ability) }}<div v-if="rolls(e, given.get(e.id)?.ability)" class="sbk-rolls">{{ rolls(e, given.get(e.id)?.ability) }}</div></td>
               <td class="sbk-crm">{{ [e.fields.concentration && 'C', e.fields.ritual && 'R'].filter(Boolean).join(' ') }}<span v-if="material(e)" class="sbk-m tip" :class="material(e)!.cls" :data-tip="material(e)!.tip">M</span></td>
+              <td class="sbk-actions sbk-states">
+                <ToggleChip v-if="caster && e.fields.concentration && !switchable(e)" :on="concentrating(e)" :title="concentrating(e) ? 'Concentrating on it. Click to end it' : 'Concentrate on it: any other concentration spell ends'" @toggle="toggleConc(e)">{{ concentrating(e) ? 'Concentrating' : 'Concentrate' }}</ToggleChip>
+                <ToggleChip v-if="switchable(e)" :on="on(e)" :title="on(e) ? 'Active: the sheet counts its effects. Click to end it' : 'Switch it on: the sheet counts its effects until you end it or take a long rest'" @toggle="toggleOn(e)">{{ on(e) ? 'Active' : 'On' }}</ToggleChip>
+              </td>
+              <!-- casting: a column of its own at the end, so the Cast buttons line up -->
               <td class="sbk-actions">
                 <span v-if="spellLevel(e) && given.get(e.id)?.how === 'atWill' && onlyGiven(e.id)" class="muted small" title="Cast without a spell slot">at will</span>
                 <span v-else-if="spellLevel(e)" class="cast-wrap"><span class="cast-split">
@@ -624,8 +629,6 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
                     </button>
                   </span>
                 </span>
-                <ToggleChip v-if="caster && e.fields.concentration && !switchable(e)" :on="concentrating(e)" :title="concentrating(e) ? 'Concentrating on it. Click to end it' : 'Concentrate on it: any other concentration spell ends'" @toggle="toggleConc(e)">{{ concentrating(e) ? 'Concentrating' : 'Concentrate' }}</ToggleChip>
-                <ToggleChip v-if="switchable(e)" :on="on(e)" :title="on(e) ? 'Active: the sheet counts its effects. Click to end it' : 'Switch it on: the sheet counts its effects until you end it or take a long rest'" @toggle="toggleOn(e)">{{ on(e) ? 'Active' : 'On' }}</ToggleChip>
               </td>
             </tr>
           </tbody>

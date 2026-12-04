@@ -31,7 +31,7 @@ const showLeft = computed(() => props.side !== 'right')
 const showRight = computed(() => props.side !== 'left')
 /** Whose text this page holds: a session's notes, or (the cover's right page) the campaign's overview. */
 const textOf = computed(() => s.value ?? (props.leaf.kind === 'cover' ? props.campaign : undefined))
-/** Written here unless it's read-only: a read-only world, the DM's campaign in a player's world. */
+/** Written here unless it's read-only: a read-only world, the GM's campaign in a player's world. */
 const writable = computed(() => !state.readOnly && !!textOf.value && !isShared(textOf.value))
 const canWrite = computed(() => !props.still && writable.value)
 const canTick = computed(() => !state.readOnly && !!textOf.value && !isShared(textOf.value))
@@ -165,7 +165,7 @@ const firstLast = computed(() => {
         <p v-else-if="writable || leaf.kind !== 'cover'" class="muted jempty">{{ leaf.kind === 'cover' ? 'The campaign in a few lines: where it starts, what it is about.' : 'Nothing written yet.' }}
           <button v-if="writable" type="button" class="link-btn" @click="writing = true"><Ico n="edit" /> Write</button></p>
       </template>
-      <p v-if="leaf.kind === 'cover' && notesOnly" class="muted small">Your DM's campaign: the pages after this one are your own session notes.</p>
+      <p v-if="leaf.kind === 'cover' && notesOnly" class="muted small">Your GM's campaign: the pages after this one are your own session notes.</p>
       <!-- page 2: the campaign's notes, under its overview -->
       <section v-if="leaf.kind === 'cover' && notes.length" class="jnotes">
         <h3>Notes</h3>

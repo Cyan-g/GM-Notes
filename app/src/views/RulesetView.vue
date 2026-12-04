@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// Archive → Ruleset: how the world's rules work (rules.ts). The DM keeps presets ("5e", "Shadowdark"…); every character
+// Archive → Ruleset: how the world's rules work (rules.ts). The GM keeps presets ("5e", "Shadowdark"…); every character
 // plays by one (fixed when it's made), and one is the default for new characters and wherever no character is
 // involved. The page shows and changes one preset at a time (picking it here changes nobody's rules); each rule shows
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
-// that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+// that follows a shared one has the GM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
 import { errorText } from '../errors'
 import { ask, tell } from '../ask'
 import Dropdown from '../components/Dropdown.vue'

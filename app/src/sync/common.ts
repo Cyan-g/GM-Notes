@@ -1,4 +1,4 @@
-// What a publish is (Published) and the parts both sides use: shared by sync/publish.ts (the DM's side), sync/follow.ts
+// What a publish is (Published) and the parts both sides use: shared by sync/publish.ts (the GM's side), sync/follow.ts
 // (a player's) and sync/live.ts (live sessions). Split out of sync.ts.
 import type { Entry, Id, Relation } from '../model/types'
 import { type ListOption } from '../model/lists'
@@ -24,13 +24,13 @@ export interface Published {
   options: Record<string, ListOption[]>
   /** Names of entries referenced but not shared. */
   names: Record<Id, string>
-  /** The ruleset is null when the DM keeps the standard rules (missing in publishes from before it was shared). */
+  /** The ruleset is null when the GM keeps the standard rules (missing in publishes from before it was shared). */
   world: { calendar: unknown; eventCategories: unknown; today: unknown; rules?: RulesMeta | null; currency?: string | null; travelModes?: TravelMode[] | null }
   /** Data path → file name in files/. */
   files: Record<string, string>
   /** The characters among the entries (as NPCs), with the player's world each came from: theirs stays out there. */
   party?: { id: Id; player?: string }[]
-  /** The characters the DM took out of campaigns, by their player's world: their id → campaign → when. */
+  /** The characters the GM took out of campaigns, by their player's world: their id → campaign → when. */
   removals?: Record<string, Record<Id, Removals>>
 }
 

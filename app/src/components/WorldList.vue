@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
-// or from my other device), a local session (the DM's live session on this network) and online (the DM's shared
+// or from my other device), a local session (the GM's live session on this network) and online (the GM's shared
 // folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
 import { errorText } from '../errors'
 import { dayText } from '../dates'
@@ -26,7 +26,7 @@ const when = (iso: string) => dayText(iso)
 /** Join: the worlds found in a shared folder. */
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
 const scan = () => run('scan', 'Reading the shared folder', async () => { found.value = await desktop!.shared.scan() })
-/** Join: a DM's live session on this network. */
+/** Join: a GM's live session on this network. */
 const joiningLive = ref(false)
 const joiningDevice = ref(false)
 const busy = ref('')
@@ -110,7 +110,7 @@ async function readWorldFile(file: File) {
         <p class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('open-folder') }" :disabled="isBusy('open-folder')" @click="openFolder">Open it from its folder…</button></p>
       </template>
     </section>
-    <!-- a local session: the DM's live session at the table -->
+    <!-- a local session: the GM's live session at the table -->
     <section class="world-section">
       <h5>Local session</h5>
       <div v-if="joiningLive" class="world-join">
@@ -118,11 +118,11 @@ async function readWorldFile(file: File) {
         <LiveJoin v-else @chosen="joinSession" @cancel="joiningLive = false" />
       </div>
       <template v-else>
-        <p class="muted small">Your DM's live session, hosted from their GM Notes on this network (the same Wi-Fi).</p>
+        <p class="muted small">Your GM's live session, hosted from their GM Notes on this network (the same Wi-Fi).</p>
         <div class="world-actions"><button type="button" @click="joiningLive = true"><AppIcon ui="share" /> Join a live session…</button></div>
       </template>
     </section>
-    <!-- online: the DM's shared folder -->
+    <!-- online: the GM's shared folder -->
     <section class="world-section">
       <h5>Online</h5>
       <div v-if="found" class="world-join">
@@ -133,11 +133,11 @@ async function readWorldFile(file: File) {
             <button type="button" class="primary" :class="{ 'is-busy': isBusy(`join:${w.worldId}`) }" :disabled="isBusy(`join:${w.worldId}`)" @click="join(found.folder, w)">{{ isBusy(`join:${w.worldId}`) ? 'Joining…' : 'Join' }}</button>
           </li>
         </ul>
-        <p v-else class="muted small">No published worlds in that folder. Pick the folder your DM shared (not one inside it), and check it's synced to this computer.</p>
+        <p v-else class="muted small">No published worlds in that folder. Pick the folder your GM shared (not one inside it), and check it's synced to this computer.</p>
         <div class="world-actions"><button type="button" :class="{ 'is-busy': isBusy('scan') }" :disabled="isBusy('scan')" @click="scan">Another folder…</button><button type="button" @click="found = null">Cancel</button></div>
       </div>
       <template v-else>
-        <p class="muted small">A world your DM publishes in a shared online folder (e.g. Google Drive), synced to this computer.</p>
+        <p class="muted small">A world your GM publishes in a shared online folder (e.g. Google Drive), synced to this computer.</p>
         <div class="world-actions"><button type="button" :class="{ 'is-busy': isBusy('scan') }" :disabled="isBusy('scan')" @click="scan"><AppIcon v-if="!isBusy('scan')" ui="download" /> Join a shared folder…</button></div>
       </template>
     </section>

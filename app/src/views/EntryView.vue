@@ -85,7 +85,7 @@ const tabs = computed(() => {
   const x = e.value
   if (!x) return []
   const family = { href: hrefFamily(x.id), on: onFamily.value, icon: 'family' as UiIcon, label: 'Family tree', count: familySize(x.id) }
-  // an empty family tree is where family is added; where nothing can be added (the DM's entries in a player's
+  // an empty family tree is where family is added; where nothing can be added (the GM's entries in a player's
   // world, a party member's copy) it's left out
   const fam = family.count || (!state.readOnly && !isShared(x)) ? [family] : []
   if (x.type !== 'pc') return fam
@@ -185,11 +185,11 @@ const history = computed(() => {
 
 const children = computed(() => (e.value ? childrenOf.value.get(e.value.id) ?? [] : []))
 
-/** Shared by the DM's world this one follows: read-only here. */
+/** Shared by the GM's world this one follows: read-only here. */
 const shared = computed(() => isShared(e.value))
 // every card on the page (the character sheet's too) is read-only on a shared entry
 provideLocked(shared)
-// a player's character at the DM's: its HP, conditions and inventory are the DM's to change too
+// a player's character at the GM's: its HP, conditions and inventory are the GM's to change too
 provideSharedEditable(computed(() => e.value?.type === 'pc' && !!fromPlayer(e.value)))
 /** A campaign opens as its journal (JournalBook), and so does a session of one, at its page (not one of a campaign
  * the players don't know of, in player mode: that session shows as a page of its own). */
@@ -205,7 +205,7 @@ const journalOf = computed(() => {
 <template>
   <div v-if="e && hiddenFromPlayers(e)" class="empty-state">
     <h1>Not known to players</h1>
-    <p>Player mode shows what the players know, and this {{ def?.label.toLowerCase() ?? 'entry' }} isn't marked Known to players{{ e.type === 'encounter' ? ' (encounters are the DM\'s)' : '' }}.</p>
+    <p>Player mode shows what the players know, and this {{ def?.label.toLowerCase() ?? 'entry' }} isn't marked Known to players{{ e.type === 'encounter' ? ' (encounters are the GM\'s)' : '' }}.</p>
   </div>
   <!-- a campaign, and its sessions: the journal, with the party and the campaign's notes under it -->
   <article v-else-if="e && journalOf" class="entry journal-entry">
@@ -262,7 +262,7 @@ const journalOf = computed(() => {
           <FieldValue v-else-if="p.insert === 'ranks' && ranksDef" :def="ranksDef" :value="e.fields.ranks" :entry="e" />
           <div v-else-if="p.insert === 'feats'" class="feat-list"><FeatCard v-for="f in grantedFeats" :key="f.id" :e="f" title /></div>
         </template>
-        <!-- not on a campaign (its party and sessions are the page) nor on what comes from the DM (it can't be edited here) -->
+        <!-- not on a campaign (its party and sessions are the page) nor on what comes from the GM (it can't be edited here) -->
         <p v-if="!e.body && !shared && !['item', 'spell', 'feat', 'creature', 'encounter', 'pc', 'campaign'].includes(e.type)" class="muted">No text yet<template v-if="!state.readOnly"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to write some</template>.</p>
         <PlayerNotes v-if="shared && NOTE_TYPES.includes(e.type)" :entry="e" />
 

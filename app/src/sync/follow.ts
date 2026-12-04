@@ -1,4 +1,4 @@
-// A player's side of sharing: taking the DM's publish into this world (their own entries stay theirs), who shared
+// A player's side of sharing: taking the GM's publish into this world (their own entries stay theirs), who shared
 // what, the player's notes, and checking for a new publish. Split out of sync.ts.
 import { computed, reactive } from 'vue'
 import type { Database, Entry, Follow, Id } from '../model/types'
@@ -16,8 +16,8 @@ import { content, makeRoomForShared, releaseAdopted } from './takeIn'
 // ---------- a player's side ----------
 
 /**
- * Take this player's characters out of the campaigns the DM took them out of (what's not done yet), remembering it's
- * done: the DM's app leaves what this app sends of them aside until it hears so.
+ * Take this player's characters out of the campaigns the GM took them out of (what's not done yet), remembering it's
+ * done: the GM's app leaves what this app sends of them aside until it hears so.
  */
 export function carryOutRemovals(removals: Record<Id, Removals> | undefined) {
   const d = db(), said: string[] = []
@@ -36,13 +36,13 @@ export function carryOutRemovals(removals: Record<Id, Removals> | undefined) {
     d.meta.campaignRemovals = { ...d.meta.campaignRemovals, [id]: { ...d.meta.campaignRemovals?.[id], ...Object.fromEntries(todo) } }
     touch()
   }
-  if (said.length) syncStatus.note = `Your DM took ${said.join(', ')}. You can link it again on its Edit page.`
+  if (said.length) syncStatus.note = `Your GM took ${said.join(', ')}. You can link it again on its Edit page.`
 }
 
 /**
- * The DM's world: the characters players sent (playerCharacters.ts), with whose they are and whether still shared.
- * Only a character is a player's: what came with it (its items, a spell) is the DM's once it's here, to edit as any
- * other (the player's later edits to it don't replace the DM's; `entries` still maps their ids to the DM's).
+ * The GM's world: the characters players sent (playerCharacters.ts), with whose they are and whether still shared.
+ * Only a character is a player's: what came with it (its items, a spell) is the GM's once it's here, to edit as any
+ * other (the player's later edits to it don't replace the GM's; `entries` still maps their ids to the GM's).
  */
 export const playerIndex = computed(() => {
   const m = new Map<Id, { player: string; who: string; gone: boolean }>()
@@ -54,16 +54,16 @@ export const playerIndex = computed(() => {
 })
 /** Whose an entry is that a player sent (their character, or something it uses), if it is one. */
 export const fromPlayer = (e: Entry | undefined) => (e ? playerIndex.value.get(e.id) : undefined)
-/** Read-only here: shared by the followed world (a player's), or sent by a player (the DM's). */
+/** Read-only here: shared by the followed world (a player's), or sent by a player (the GM's). */
 export function isShared(e: Entry | undefined): boolean {
   return !!e && (!!state.db?.follow?.ids.includes(e.id) || playerIndex.value.has(e.id))
 }
-/** Who an entry that's read-only here comes from, in words: "your DM's Kirandreth", "Celeste's player". */
+/** Who an entry that's read-only here comes from, in words: "your GM's Kirandreth", "Celeste's player". */
 export function sharedBy(e: Entry | undefined): { label: string; title: string } | undefined {
   if (!e) return undefined
   const p = playerIndex.value.get(e.id)
   if (p) return { label: `from ${p.who}`, title: `Sent by ${p.who}'s app while they're connected to your live session; read-only here${p.gone ? '. They no longer share it' : ''}` }
-  if (state.db?.follow?.ids.includes(e.id)) return { label: `from ${state.db.follow.title}`, title: `Shared by your DM from ${state.db.follow.title}; updated from there` }
+  if (state.db?.follow?.ids.includes(e.id)) return { label: `from ${state.db.follow.title}`, title: `Shared by your GM from ${state.db.follow.title}; updated from there` }
   return undefined
 }
 
@@ -87,12 +87,12 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (d.follow && pub.worldId !== d.follow.worldId) throw new Error(`The shared folder holds “${pub.title}”, not the world this one follows.`)
   if (pub.dataVersion > DATA_VERSION) throw new Error(`“${pub.title}” was published by a newer GM Notes (data version ${pub.dataVersion}). Update GM Notes to get it.`)
   if (d.follow?.published === pub.published) return null
-  // the party: this player's own characters stay theirs (the others' are NPCs here); and those the DM took out of a
+  // the party: this player's own characters stay theirs (the others' are NPCs here); and those the GM took out of a
   // campaign come out of it
   const own = new Set((pub.party ?? []).filter(x => x.player === state.worldId).map(x => x.id))
   if (own.size) { pub.entries = pub.entries.filter(e => !own.has(e.id)); pub.relations = pub.relations.filter(r => !own.has(r.a) && !own.has(r.b)) }
   if (state.worldId) carryOutRemovals(pub.removals?.[state.worldId])
-  // Published by an older version: its entries are brought up to date, as the DM's world will be.
+  // Published by an older version: its entries are brought up to date, as the GM's world will be.
   if (pub.dataVersion < DATA_VERSION) {
     const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options)
     pub.entries = u.entries
@@ -118,7 +118,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (gone.size) {
     for (const x of Object.values(d.entries)) if (!oldIds.has(x.id)) mapRefs(x, id => (gone.has(id) ? null : id), name)
     for (const id of gone) delete d.entries[id]
-    // the DM unsharing many at once is no accident to stop at (store.ts checkBeforeSave); the backup is made above
+    // the GM unsharing many at once is no accident to stop at (store.ts checkBeforeSave); the backup is made above
     syncSave.removals += gone.size
   }
 
@@ -157,8 +157,8 @@ export async function syncNow(): Promise<SyncResult | null> {
     }
   } finally { if (toFetch.length > 3) finish() }
 
-  // Lists: the DM's, plus options the player added themselves. Calendar, categories, today, the ruleset and the travel
-  // paces: the DM's (a publish from before those were shared leaves the world's own).
+  // Lists: the GM's, plus options the player added themselves. Calendar, categories, today, the ruleset and the travel
+  // paces: the GM's (a publish from before those were shared leaves the world's own).
   const lists = { ...(d.meta.lists ?? {}) }
   for (const [key, opts] of Object.entries(pub.options)) {
     const own = (lists[key] ?? []).filter(o => !opts.some(x => x.id === o.id))

@@ -53,7 +53,7 @@ function plainMentions(body: string, f: Finder): [number, number][] {
   return out
 }
 
-/** Whether this entry's text can be changed here (not the world's read-only copy, nor one shared by the DM). */
+/** Whether this entry's text can be changed here (not the world's read-only copy, nor one shared by the GM). */
 const editable = (e: Entry) => !hiddenFromPlayers(e) && !isShared(e)
 
 /**

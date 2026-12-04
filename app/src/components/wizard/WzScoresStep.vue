@@ -114,7 +114,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     </template>
     <template v-else>
       <p v-if="threeD6"><b>Rolled:</b> 3d6 for each score, in order (STR, DEX, CON, INT, WIS, CHA), each 3 to 18. Type each one in.</p>
-      <p v-else><b>Typed in:</b> scores rolled at the table (usually 4d6 six times, dropping the lowest die of each) or agreed with your DM. Type each one in.</p>
+      <p v-else><b>Typed in:</b> scores rolled at the table (usually 4d6 six times, dropping the lowest die of each) or agreed with your GM. Type each one in.</p>
       <p v-if="outOfRange.length" class="wz-bad small">{{ outOfRange.map(a => `${ABILITY_NAME[a]} ${d.base[a]}`).join(', ') }}: a roll makes 3 to 18 (bonuses come on top).</p>
     </template>
     <p><b>Bonus:</b>{{ ' ' }}

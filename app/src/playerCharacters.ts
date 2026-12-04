@@ -1,16 +1,16 @@
-// Players' characters at the DM's table. A player whose world follows the DM's links a character to a campaign the DM
-// shares (the campaign is known to players); while connected to the DM's live session, their app sends it, with the
-// entries it uses that the DM's world doesn't have (their own items, feats, spells…, and the family they made up for
-// it), its pictures, again a few seconds after each change, and the list of characters still linked. The DM's app
+// Players' characters at the GM's table. A player whose world follows the GM's links a character to a campaign the GM
+// shares (the campaign is known to players); while connected to the GM's live session, their app sends it, with the
+// entries it uses that the GM's world doesn't have (their own items, feats, spells…, and the family they made up for
+// it), its pictures, again a few seconds after each change, and the list of characters still linked. The GM's app
 // keeps them marked as the player's (sync.ts fromPlayer), never published to other players; one no longer linked
-// stays, marked as such, until the DM removes it. The DM's own entries are never changed by what a player sends.
+// stays, marked as such, until the GM removes it. The GM's own entries are never changed by what a player sends.
 //
-// The character is the player's and read-only at the DM's, except the parts both change (sharedParts.ts): its HP and
+// The character is the player's and read-only at the GM's, except the parts both change (sharedParts.ts): its HP and
 // conditions, its inventory and money, and its relations. Of those, each side keeps the newer change: the player's
-// app sends its side with the character, the DM's app sends its side to that player's app (now, or when it next
-// connects). A relation to something the player can't see stays with the DM.
+// app sends its side with the character, the GM's app sends its side to that player's app (now, or when it next
+// connects). A relation to something the player can't see stays with the GM.
 //
-// The DM can take a player's character out of a campaign (partySync.ts): their app is told and takes it out too, and
+// The GM can take a player's character out of a campaign (partySync.ts): their app is told and takes it out too, and
 // until it has, what it sends of that character is left aside (so the old link doesn't bring it back).
 import { reactive, watch } from 'vue'
 import type { CharacterSheet, Entry, Id, PlayerShare } from './model/types'
@@ -70,7 +70,7 @@ function mergeInto(pc: Entry, p: SharedPayload, m: IdMap) {
 
 // ---------- a player's side ----------
 
-/** A player's characters linked to a campaign their DM shares. */
+/** A player's characters linked to a campaign their GM shares. */
 export function linkedCharacters(): Entry[] {
   const d = state.db
   if (!d?.follow) return []
@@ -90,7 +90,7 @@ let timer: number | undefined
 const FAMILY = new Set(['parent', 'sibling', 'spouse'])
 /**
  * The player's own entries in a character's family (a mother or a brother they made up), through parents, spouses
- * and siblings, also past what the DM shared: they're linked to it only by relations, which an export doesn't follow.
+ * and siblings, also past what the GM shared: they're linked to it only by relations, which an export doesn't follow.
  */
 function familyOf(pcId: Id, shared: Set<Id>): Id[] {
   const d = state.db!
@@ -102,7 +102,7 @@ function familyOf(pcId: Id, shared: Set<Id>): Id[] {
       const y = r.a === x ? r.b : r.a, e = d.entries[y]
       if (!e || seen.has(y)) continue
       seen.add(y)
-      // other characters stay out (a linked one goes on its own); the DM's entries are walked through, not sent
+      // other characters stay out (a linked one goes on its own); the GM's entries are walked through, not sent
       if (e.type === 'pc') continue
       if (!shared.has(y)) own.push(y)
       queue.push(y)
@@ -110,7 +110,7 @@ function familyOf(pcId: Id, shared: Set<Id>): Id[] {
   }
   return own
 }
-/** What goes to the DM with a character: everything it uses and its family, except what the DM shared. */
+/** What goes to the GM with a character: everything it uses and its family, except what the GM shared. */
 function planFor(pc: Entry, shared: Set<Id>) {
   const opts: ExportOptions = { dmText: true, hidden: true, textLinks: false, skip: ['pc'], exclude: e => shared.has(e.id) }
   const plan = planExport(pc.id, opts)
@@ -145,13 +145,13 @@ async function sendCharacters() {
       stampPc(pc, sc, SAME)
       const bundle = await silently(() => bundleOf(x.plan))
       const payload = payloadOf((pc.fields.sheet ?? {}) as CharacterSheet, sc, SAME)
-      // the DM's removals from campaigns this app has carried out: a link made after them is a new one
+      // the GM's removals from campaigns this app has carried out: a link made after them is a new one
       const seen = d.meta.campaignRemovals?.[pc.id]
       if (lastSent.get(pc.id) !== keyOf(bundle) + stable(payload) + stable(seen ?? null)) characters.push({ id: pc.id, bundle, shared: payload, ...(seen ? { seen } : {}) })
     }
     const ids = pcs.map(p => p.id)
     if (!characters.length && ids.join('|') === lastRoster) return
-    // the DM sees the player's name (the character's Player field), else their current character's
+    // the GM sees the player's name (the character's Player field), else their current character's
     const who = String(currentPc.value?.fields.player ?? pcs.find(p => p.fields.player)?.fields.player ?? '').trim() || whoAmI()
     const r = await desktop.live.sendCharacters(JSON.stringify({ player: state.worldId, who, ids, characters }))
     if (r.ok) {
@@ -165,17 +165,17 @@ async function sendCharacters() {
   } finally { sending = false }
 }
 function sendSoon(ms: number) { clearTimeout(timer); timer = window.setTimeout(sendCharacters, ms) }
-// On connecting, everything goes (the DM's app may have restarted); after that, what changed, once edits pause.
+// On connecting, everything goes (the GM's app may have restarted); after that, what changed, once edits pause.
 watch(() => live.player.state, s => { if (s === 'connected') { lastSent.clear(); lastRoster = null; sendSoon(1500) } })
 watch(() => state.savedAt, () => { if (state.db?.follow && live.player.state === 'connected') sendSoon(2500) }, { flush: 'sync' })
 
-/** The DM's side of this player's characters: their newer changes come in (HP, conditions, items, relations). */
+/** The GM's side of this player's characters: their newer changes come in (HP, conditions, items, relations). */
 function receiveShared(raw: string) {
   const d = state.db
   let msg: unknown
   try { msg = JSON.parse(raw) } catch { return }
   if (!d?.follow || state.readOnly || !isObj(msg) || msg.to !== state.worldId || !Array.isArray(msg.characters)) return
-  // characters the DM took out of a campaign come out of it here too
+  // characters the GM took out of a campaign come out of it here too
   if (isObj(msg.removals)) carryOutRemovals(msg.removals as Record<Id, Removals>)
   const shared = new Set(d.follow.ids)
   for (const c of msg.characters) {
@@ -188,17 +188,17 @@ function receiveShared(raw: string) {
     mergeInto(pc, c.shared as unknown as SharedPayload, SAME)
   }
 }
-if (desktop?.live?.onShared) desktop.live.onShared(raw => { try { receiveShared(raw) } catch (e) { console.error('The DM\'s side of a character', e) } })
+if (desktop?.live?.onShared) desktop.live.onShared(raw => { try { receiveShared(raw) } catch (e) { console.error('The GM\'s side of a character', e) } })
 
-// ---------- the DM's side ----------
+// ---------- the GM's side ----------
 
-/** A player's own entries here: their characters (what came with them is the DM's: sync/follow playerIndex). */
+/** A player's own entries here: their characters (what came with them is the GM's: sync/follow playerIndex). */
 const ownOf = (p: PlayerShare) => new Set(Object.values(p.entries).filter(id => db().entries[id]?.type === 'pc'))
-/** Every player's characters here, to tell them from the DM's own. */
+/** Every player's characters here, to tell them from the GM's own. */
 const allPlayers = () => new Set(Object.values(db().meta.fromPlayers ?? {}).flatMap(p => [...ownOf(p)]))
 /**
- * The DM's side of a player's character relations: the player's entries, and what the DM shares with players
- * (known to them). A relation to anything else (a DM-only NPC, another player's character) stays here.
+ * The GM's side of a player's character relations: the player's entries, and what the GM shares with players
+ * (known to them). A relation to anything else (a GM-only NPC, another player's character) stays here.
  */
 function dmScope(p: PlayerShare): RelationScope {
   const d = db(), own = ownOf(p), others = allPlayers()
@@ -213,10 +213,10 @@ const mapOf = (p: PlayerShare) => dmMap(p.entries, id => db().entries[id])
 let queue: Promise<void> = Promise.resolve()
 if (desktop?.live) desktop.live.onCharacter(msg => { queue = queue.then(() => receive(msg)).catch(e => console.error('A player\'s characters', e)) })
 
-/** Bring what a player sent into the DM's world: their characters and their own entries. */
+/** Bring what a player sent into the GM's world: their characters and their own entries. */
 async function receive(raw: unknown) {
   const d = state.db
-  // only into the world being hosted, by its DM
+  // only into the world being hosted, by its GM
   if (!d || state.readOnly || d.follow || !live.host.hosting) return
   if (!isObj(raw) || typeof raw.player !== 'string' || !raw.player || raw.player.length > 100 || !Array.isArray(raw.characters) || raw.characters.length > 20) return
   const who = typeof raw.who === 'string' && raw.who.trim() ? raw.who.trim().slice(0, 60) : 'A player'
@@ -226,7 +226,7 @@ async function receive(raw: unknown) {
   const arrived: string[] = []
   for (const c of raw.characters) {
     if (!isObj(c) || typeof c.id !== 'string' || !isObj(c.bundle)) continue
-    // taken out of a campaign by the DM: left aside until the player's app has taken it out too; linked again after
+    // taken out of a campaign by the GM: left aside until the player's app has taken it out too; linked again after
     // that (the player's to do), the removal is over
     const known = p.characters[c.id]
     if (known?.removed) {
@@ -236,24 +236,24 @@ async function receive(raw: unknown) {
       for (const x of relinked(known.removed, seen, Array.isArray(camps) ? camps as Id[] : [])) delete known.removed[x]
       if (!Object.keys(known.removed).length) delete known.removed
     }
-    // the DM's side of the shared parts, as it is before the player's copy replaces the character; none until both
+    // the GM's side of the shared parts, as it is before the player's copy replaces the character; none until both
     // sides have synced once (a character from before: the player's side is the newer one), nor from an app too old
     // to send its side (then the player's copy is taken as it is, as before)
     const was = p.entries[c.id] ? db().entries[p.entries[c.id]] : undefined
     const synced = !!(was?.fields.sheet as CharacterSheet | undefined)?.sync && isObj(c.shared)
     if (was && synced) stampPc(was, dmScope(p), mapOf(p))
     const before = was && synced ? clone(was.fields.sheet as CharacterSheet) : undefined
-    // only the character is replaced by what they send; what came with it before is the DM's now (matched, kept)
+    // only the character is replaced by what they send; what came with it before is the GM's now (matched, kept)
     const mine = ownOf(p)
     const file = new File([JSON.stringify(c.bundle)], 'character.json', { type: 'application/json' })
     let plan
     try {
       plan = await silently(() => readImport(file, {
-        // what this player sent before is updated; a character is always their own; anything else may be one the DM has
+        // what this player sent before is updated; a character is always their own; anything else may be one the GM has
         claim: e => { const here = p.entries[e.id]; return here && db().entries[here] ? here : e.type === 'pc' ? null : undefined },
       }))
     } catch (e) { console.error(`${who}'s character`, e); continue }
-    // the DM's own entries (and other players') are used as they are, never changed
+    // the GM's own entries (and other players') are used as they are, never changed
     for (const i of plan.items) if (i.here && !mine.has(i.here.id)) i.take = false
     // relations come as shared parts
     plan.relations = { add: [], change: [] }
@@ -261,7 +261,7 @@ async function receive(raw: unknown) {
     for (const i of plan.items) if (!i.here || mine.has(i.here.id) || p.entries[i.entry.id] === i.here.id) p.entries[i.entry.id] = i.ready.id
     const id = p.entries[c.id], pc = id ? db().entries[id] : undefined
     if (!pc) continue
-    // the shared parts: the DM's side back in place, then whatever of the player's is newer
+    // the shared parts: the GM's side back in place, then whatever of the player's is newer
     editSheet(pc, s => {
       if (before) { copyParts(before, s); s.sync = before.sync }
       // the first time: the player's parts as they came; their relations still to make here
@@ -277,7 +277,7 @@ async function receive(raw: unknown) {
   p.received = new Date().toISOString()
   touch()
   if (arrived.length) syncStatus.note = `${arrived.join(' and ')} arrived from ${arrived.includes(who) ? 'its player' : who}'s app: kept up to date while they're connected. Their HP, conditions, inventory and relations you can change too.`
-  // the DM's newer side goes back to them
+  // the GM's newer side goes back to them
   shareSoon(1000)
 }
 
@@ -286,7 +286,7 @@ const sharedSent = new Map<string, string>()
 let sharing = false
 let shareTimer: number | undefined
 /**
- * An item the DM puts in a player's inventory that players don't know of yet becomes known (it's in their hands
+ * An item the GM puts in a player's inventory that players don't know of yet becomes known (it's in their hands
  * now) and goes out with the next send. Returns its name, if one did.
  */
 function makeGivenKnown(pc: Entry, p: PlayerShare): string[] {
@@ -301,7 +301,7 @@ function makeGivenKnown(pc: Entry, p: PlayerShare): string[] {
   }
   return named
 }
-/** Send each connected player's app the DM's side of their characters (what changed since the last send). */
+/** Send each connected player's app the GM's side of their characters (what changed since the last send). */
 async function sendShared() {
   const d = state.db
   if (!desktop?.live?.sendShared || !d || d.follow || state.readOnly || !live.host.hosting || sharing) return
@@ -334,7 +334,7 @@ async function sendShared() {
   } catch (e) { console.error('Sending players their characters', e) } finally { sharing = false }
 }
 function shareSoon(ms: number) { clearTimeout(shareTimer); shareTimer = window.setTimeout(sendShared, ms) }
-// after the DM's changes (once edits pause), and to players who (re)connect
+// after the GM's changes (once edits pause), and to players who (re)connect
 watch(() => state.savedAt, () => { if (state.db && !state.db.follow && live.host.hosting && Object.keys(state.db.meta.fromPlayers ?? {}).length) shareSoon(1500) }, { flush: 'sync' })
 watch(() => (live.host.hosting ? live.host.players.join('|') : ''), () => { sharedSent.clear(); shareSoon(1500) })
 
@@ -343,11 +343,11 @@ export function playerOf(id: Id): { p: PlayerShare; their: Id } | undefined {
   for (const p of Object.values(db().meta.fromPlayers ?? {})) for (const [their, c] of Object.entries(p.characters)) if (c.id === id) return { p, their }
   return undefined
 }
-/** The campaigns the DM took a player's character out of (none for anyone else's). */
+/** The campaigns the GM took a player's character out of (none for anyone else's). */
 export function removedFrom(id: Id): Id[] { const w = playerOf(id); return w ? Object.keys(w.p.characters[w.their].removed ?? {}) : [] }
 
 /**
- * Take a character out of a campaign. One the DM made simply leaves it; a player's leaves it here, and their app is
+ * Take a character out of a campaign. One the GM made simply leaves it; a player's leaves it here, and their app is
  * told to take it out too (now, or when it next connects or syncs), until then what it sends of it is left aside.
  */
 export function removeFromCampaign(pc: Entry, campaign: Id) {
@@ -365,7 +365,7 @@ export function removeFromCampaign(pc: Entry, campaign: Id) {
   }
 }
 
-/** The DM removes a player's character (its own things stay; they may be used elsewhere). */
+/** The GM removes a player's character (its own things stay; they may be used elsewhere). */
 export function removePlayerCharacter(id: Id) {
   const d = db()
   for (const p of Object.values(d.meta.fromPlayers ?? {})) {

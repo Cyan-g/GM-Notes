@@ -42,7 +42,7 @@ import { featOfFeature, originFeatOf, picksLeft, speciesEffects, speciesExpertis
 import { ui } from '../ui'
 
 const props = defineProps<{ pc: Entry; build?: boolean }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 /** Build-time parts are locked unless the sheet is being edited. */
 const build = computed(() => !!props.build && !ro.value)
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
             <option v-for="f in originFeats" :key="f.id" :value="f.id">{{ f.name }} instead</option>
             <option value="none">None</option>
           </Dropdown>
-          <small class="muted">{{ originValue === '' ? 'The background\'s; pick another if the DM allows it' : originValue === 'none' ? 'No Origin feat' : 'Instead of the background\'s' }}</small>
+          <small class="muted">{{ originValue === '' ? 'The background\'s; pick another if the GM allows it' : originValue === 'none' ? 'No Origin feat' : 'Instead of the background\'s' }}</small>
         </label>
         <div v-for="(f, i) in s.features" :key="i" class="cs-feature" :class="{ 'cs-feature-feat': !!featOfFeature(f) }">
           <!-- a feat of the world (Poisoner): its rules are the feat's, to read here, not to edit; only taken off -->

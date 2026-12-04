@@ -150,7 +150,7 @@ function linePrefix(prefix: string) {
   const s = el.value.lastIndexOf('\n', el.selectionStart - 1) + 1
   replaceRange(s, s, prefix)
 }
-function secret() { wrap('\n:::secret\n', '\n:::\n', 'Only the DM sees this') }
+function secret() { wrap('\n:::secret\n', '\n:::\n', 'Only the GM sees this') }
 function link() {
   const el = ta.value!
   replaceRange(el.selectionStart, el.selectionEnd, '[[')
@@ -195,7 +195,7 @@ async function onPick(ev: Event) {
       <button type="button" title="Heading" @click="linePrefix('## ')">H</button>
       <button type="button" title="List item" @click="linePrefix('- ')">•</button>
       <button type="button" title="Link to an entry (or type [[)" @click="link">[[ ]]</button>
-      <button v-if="!playerMode" type="button" title="DM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
+      <button v-if="!playerMode" type="button" title="GM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
       <button type="button" title="Insert picture (or paste / drop one)" @click="fileInput?.click()"><AppIcon ui="picture" /> Picture</button>
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />

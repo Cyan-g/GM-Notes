@@ -102,7 +102,7 @@ export const RULES: RuleDef[] = [
   },
   {
     id: 'experience', group: 'Advancement', label: 'Experience points',
-    text: 'How characters level up: when the DM says so, or by experience points from encounters.',
+    text: 'How characters level up: when the GM says so, or by experience points from encounters.',
     options: [
       { id: 'milestone', label: 'Milestones', text: 'No experience points; characters level up at story milestones.' },
       { id: 'xp', label: 'Experience points', text: 'Characters have XP on their sheet, with what the next level needs.' },
@@ -256,7 +256,7 @@ export const RULES: RuleDef[] = [
     id: 'multiclassing', group: 'Advancement', label: 'Multiclassing',
     text: 'Whether a character can take a level in another class when they level up.',
     options: [
-      { id: 'on', label: 'Allowed, with prerequisites', text: 'A new class needs 13 in its main score and in those of the classes the character has (the DM can still allow it).' },
+      { id: 'on', label: 'Allowed, with prerequisites', text: 'A new class needs 13 in its main score and in those of the classes the character has (the GM can still allow it).' },
       { id: 'free', label: 'Allowed, no prerequisites', text: 'Any class can be taken, whatever the scores.' },
       { id: 'off', label: 'Not allowed', text: 'Characters level up in the class they have.' },
     ],
@@ -283,11 +283,11 @@ export const RULES: RuleDef[] = [
   },
   {
     id: 'inspiration', group: 'Play', label: 'Heroic Inspiration',
-    text: 'Whether characters can have inspiration (a star on their sheet the DM hands out), and what spending it does.',
+    text: 'Whether characters can have inspiration (a star on their sheet the GM hands out), and what spending it does.',
     options: [
       { id: 'heroic', label: 'Heroic Inspiration (2024)', text: 'Spend it to reroll any one die right after rolling it, and use the new roll. A character has it or not; gaining it again, they can give it to a character who lacks it.' },
       { id: 'classic', label: 'Inspiration (2014)', text: 'Spend it for advantage on one attack roll, saving throw or ability check.' },
-      { id: 'luck', label: 'Luck tokens (Shadowdark)', text: 'A count of tokens on the sheet the DM hands out; spend one to reroll any roll you just made.' },
+      { id: 'luck', label: 'Luck tokens (Shadowdark)', text: 'A count of tokens on the sheet the GM hands out; spend one to reroll any roll you just made.' },
       { id: 'off', label: 'Not used', text: 'No inspiration: the star leaves the sheet.' },
     ],
     default: 'heroic', keywords: 'inspiration heroic reroll advantage reward star luck token shadowdark',
@@ -452,7 +452,7 @@ export const RULES: RuleDef[] = [
     text: 'Whether characters are proficient in some saving throws.',
     options: [
       { id: '5e', label: 'Proficient saves', text: 'The class picks two saves that get the proficiency bonus.' },
-      { id: 'plain', label: 'Plain checks (Shadowdark)', text: 'No saving throws of their own: the DM asks for an ability check.' },
+      { id: 'plain', label: 'Plain checks (Shadowdark)', text: 'No saving throws of their own: the GM asks for an ability check.' },
     ],
     default: '5e', keywords: 'saving throws saves proficiency shadowdark',
   },

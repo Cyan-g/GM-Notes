@@ -7,6 +7,7 @@
 // pips (or − / ＋ for a pool), scaling values stay on the line. Choices are made on the Edit page (`edit`): there every
 // feature with something to pick or swap is listed, its picker in its line (TraitChoiceBlock), and an option's own
 // choice (Agonizing Blast's cantrip) in that option's line.
+import ToggleChip from './ToggleChip.vue'
 import { stripSource } from '../model/text'
 import { oneRest, profFor, term } from '../rules'
 import { useReadOnly } from '../composables/useReadOnly'
@@ -35,7 +36,7 @@ import TraitChoiceBlock from './TraitChoiceBlock.vue'
 interface GearLine { text: string; from: string }
 /** `edit`: on the Edit page, with each feature's choices made in its line, and without the sheet's own feature lines (edited above it there). */
 const props = defineProps<{ pc: Entry; s: CharacterSheet; edit?: boolean; gear: { senses: { sense: string; range: number; from: string }[]; resistances: { type: string; from: string }[]; immunities: { condition: string; from: string }[]; damageImmunities: { type: string; from: string }[]; features: GearLine[] } }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const all = computed(() => speciesTraits(props.pc, props.s))
 /** A trait whose picks are what's used (invocations, a Fighting Style feat): once picked, its picks are listed instead. */
@@ -118,7 +119,7 @@ const empty = computed(() => !lines.value.length && !originFeat.value && !ownFea
             <span class="feat-tag" :class="'tag-' + l.a.race.type" :title="`From ${l.a.race.name}`">{{ l.a.race.type === 'item' ? 'item' : tag(l.a) }}</span>
             <span v-if="scaleAt(l.a)" class="chip sp-scale">{{ l.a.trait.scale!.label }} {{ scaleAt(l.a) }}</span>
             <span v-if="l.a.trait.dc" class="chip sp-scale" :title="`8 + proficiency bonus + ${l.a.trait.dc.toUpperCase()} modifier`">DC {{ dcOf(l.a) }}</span>
-            <button v-if="l.a.trait.toggle" class="chip-btn sbk-on" :class="{ on: isOn(l.a, s) }" :aria-pressed="isOn(l.a, s)" :disabled="ro" :title="isOn(l.a, s) ? 'On: its effects count on the sheet. Click to end it' : 'Switch it on: its effects count on the sheet until you end it or take a long rest'" @click.stop.prevent="flip(l.a)">{{ isOn(l.a, s) ? 'On' : 'Off' }}</button>
+            <ToggleChip v-if="l.a.trait.toggle" :on="isOn(l.a, s)" :disabled="ro" :title="isOn(l.a, s) ? 'On: its effects count on the sheet. Click to end it' : 'Switch it on: its effects count on the sheet until you end it or take a long rest'" @toggle="flip(l.a)">{{ isOn(l.a, s) ? 'On' : 'Off' }}</ToggleChip>
             <span v-if="pickNames(l.a).length" class="muted small">{{ pickNames(l.a).join(', ') }}</span>
             <button v-if="choiceOpen(l.a) && !ro && !edit" type="button" class="link-btn sp-open small" title="Make the choice" @click.stop.prevent="choosing = true">{{ picksLeft(l.a) }} to pick <Ico n="edit" /></button>
             <span v-else-if="choiceOpen(l.a) && edit" class="sp-open small">{{ picksLeft(l.a) }} to pick</span>

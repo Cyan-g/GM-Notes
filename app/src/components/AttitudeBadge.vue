@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// How an NPC or organization stands with the party, as a coloured badge. Only the DM sees it.
+// How an NPC or organization stands with the party, as a coloured badge. Only the GM sees it.
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { optionLabel, playerMode } from '../store'

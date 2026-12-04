@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A sortable, filterable table of entries. For the DM, a "Known" column switches entries between known to players
-// and DM only, one by one or every row shown at once (asking first when that's many).
+// A sortable, filterable table of entries. For the GM, a "Known" column switches entries between known to players
+// and GM only, one by one or every row shown at once (asking first when that's many).
 import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import { printable } from '../cards'
@@ -16,7 +16,7 @@ import { TYPES, TYPE_PURPOSE, byKey, pluralWord, typeWord } from '../model/schem
 import TypeIcon from './TypeIcon.vue'
 import { newEntry, printCards } from '../ui'
 import EntryLink from './EntryLink.vue'
-import DmOnlyToggle from './DmOnlyToggle.vue'
+import GmOnlyToggle from './GmOnlyToggle.vue'
 import FieldValue from './FieldValue.vue'
 import { changed, isEmpty } from '../edit'
 import { canExport } from '../transfer'
@@ -45,11 +45,11 @@ const columns = computed(() => {
   const rows = shown.value.length ? shown.value : props.rows
   return props.cols.map(k => column(k, props.type)).filter(c => !rows.length || rows.some(e => !isEmpty(c.value(e))))
 })
-// ---- known to players or DM only: entries that can be shared (not characters, sessions, encounters, nor what came
+// ---- known to players or GM only: entries that can be shared (not characters, sessions, encounters, nor what came
 // from elsewhere and is read-only here) ----
 const shareable = (e: Entry) => e.type !== 'pc' && canExport(e) && !isShared(e)
 const knownCol = computed(() => !playerMode.value && !store.readOnly && props.rows.some(shareable))
-// (in DM mode, where some rows can be shared: "Players see", to find what isn't shared yet)
+// (in GM mode, where some rows can be shared: "Players see", to find what isn't shared yet)
 const facetDefs = computed(() => [...props.facets, ...(knownCol.value ? ['@shared'] : [])].map(k => facet(k, props.type)).map(f => ({ f, values: f.values(props.rows) })).filter(x => x.values.length > 1))
 
 const q = ref('')
@@ -164,7 +164,7 @@ function addToBook(id: string) {
   const b = activeSpellbook()
   if (!b.known.includes(id)) { b.known.push(id); touch() }
 }
-// ---- known to players or DM only (shareable and knownCol: above, for the facets) ----
+// ---- known to players or GM only (shareable and knownCol: above, for the facets) ----
 const shownShareable = computed(() => shown.value.filter(shareable))
 const allKnown = computed(() => shownShareable.value.length > 0 && shownShareable.value.every(e => e.visibility === 'known'))
 const someKnown = computed(() => shownShareable.value.some(e => e.visibility === 'known'))
@@ -172,12 +172,12 @@ function setKnown(e: Entry, known: boolean) {
   const v = known ? 'known' : 'secret'
   if (e.visibility !== v) { e.visibility = v; changed(e) }
 }
-/** Every row shown known to players, or all DM only (the button above the table). */
+/** Every row shown known to players, or all GM only (the button above the table). */
 async function setAllKnown(known: boolean, ev?: Event) {
   const list = shownShareable.value.filter(e => e.visibility !== (known ? 'known' : 'secret'))
   const one = new Set(list.map(e => e.type)).size === 1 ? TYPES[list[0].type] : undefined
   const what = list.length === 1 ? `1 ${one ? typeWord(one.type) : 'entry'}` : `${list.length} ${one ? one.plural.toLowerCase() : 'entries'}`
-  if (list.length > 20 && !(await ask(known ? { title: `Make ${what} known to players?`, text: 'They go to the players with your next send.', yes: 'Make them known' } : { title: `Make ${what} DM only?`, text: 'Players lose them with your next send.', yes: 'Make them DM only', danger: true }))) {
+  if (list.length > 20 && !(await ask(known ? { title: `Make ${what} known to players?`, text: 'They go to the players with your next send.', yes: 'Make them known' } : { title: `Make ${what} GM only?`, text: 'Players lose them with your next send.', yes: 'Make them GM only', danger: true }))) {
     if (ev?.target instanceof HTMLInputElement) ev.target.checked = !known
     return
   }
@@ -205,7 +205,7 @@ defineExpose({ count: computed(() => shown.value.length) })
         </Dropdown>
       </label>
       <span class="muted small">{{ shown.length === base.length ? `${shown.length} shown` : `${shown.length} of ${base.length} shown` }}</span>
-      <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (DM-only rows are marked DM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown DM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
+      <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (GM-only rows are marked GM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown GM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
       <button v-if="cardRows.length" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
     </div>
     <div v-if="base.length" class="table-wrap">
@@ -214,7 +214,7 @@ defineExpose({ count: computed(() => shown.value.length) })
           <tr>
             <th class="sortable" title="Sort by name" @click="sortBy('name')">Name<span class="sort-arrow"><Ico v-if="arrow('name')" n="sortUp" :class="arrow('name')" /></span></th>
             <th v-for="c in columns" :key="c.key" class="sortable" :class="['col-' + c.key.replace('@', ''), { num: isNumCol(c), short: shortCols.has(c.key) }]" :title="c.key === '@concRitual' ? 'Concentration · Ritual' : `Sort by ${c.label.toLowerCase()}`" @click="sortBy(c.key)">{{ c.label }}<span class="sort-arrow"><Ico v-if="arrow(c.key)" n="sortUp" :class="arrow(c.key)" /></span></th>
-            <th v-if="knownCol" class="col-dm" title="Whether players know of it: DM only, they don't (a click in a row flips it)">DM only</th>
+            <th v-if="knownCol" class="col-dm" title="Whether players know of it: GM only, they don't (a click in a row flips it)">GM only</th>
             <th v-if="spells" class="book-col" />
           </tr>
         </thead>
@@ -231,7 +231,7 @@ defineExpose({ count: computed(() => shown.value.length) })
               <template v-else-if="c.kind === 'money'">{{ formatMoney(c.value(e)) }}</template>
               <template v-else>{{ c.value(e) }}</template>
             </td>
-            <td v-if="knownCol" class="col-dm"><DmOnlyToggle v-if="shareable(e)" :on="e.visibility !== 'known'" :title="e.visibility !== 'known' ? 'DM only: players don’t know of it. Click to share it with them (with your next send).' : 'Known to players. Click to keep it DM only.'" @toggle="setKnown(e, e.visibility !== 'known')" /></td>
+            <td v-if="knownCol" class="col-dm"><GmOnlyToggle v-if="shareable(e)" :on="e.visibility !== 'known'" :title="e.visibility !== 'known' ? 'GM only: players don’t know of it. Click to share it with them (with your next send).' : 'Known to players. Click to keep it GM only.'" @toggle="setKnown(e, e.visibility !== 'known')" /></td>
             <td v-if="spells" class="book-col">
               <template v-if="e.type === 'spell'">
                 <span v-if="inBook(e.id)" class="muted small" :title="`In ${bookName}`">in book</span>

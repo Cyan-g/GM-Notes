@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A race's subraces and lineages on its page. Subraces are entries of their own (High Elf: Subrace of Elf), each with
 // its ability score bonus, size and speed where they differ, and its traits; one that stands for a lineage option says
-// which. Lineages are the options of a trait's choice (the SRD Elf's Elven Lineage): each with what it gives. A DM adds
+// which. Lineages are the options of a trait's choice (the SRD Elf's Elven Lineage): each with what it gives. A GM adds
 // a subrace here.
 import { computed } from 'vue'
 import type { Entry, Trait } from '../model/types'

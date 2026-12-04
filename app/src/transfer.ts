@@ -4,8 +4,8 @@
 //   (model/refs.ts): fields, recipes, stock, pins, a character's inventory, spellbook and tools, and if asked the
 //   [[links]] in the text. The world's export holds every entry, the connections between them, all dropdown lists,
 //   the calendar and today's date.
-// - Campaigns, sessions, encounters and creatures never travel: they're what the DM runs the game with.
-// - DM-only text is left out unless asked; entries hidden from the players (and connections to them) can be too.
+// - Campaigns, sessions, encounters and creatures never travel: they're what the GM runs the game with.
+// - GM-only text is left out unless asked; entries hidden from the players (and connections to them) can be too.
 // - A reference to something that stays home stays a reference (a link keeps its words), so it still works where
 //   that entry exists; one to a hidden entry left out is dropped (a link becomes plain words). On import, a
 //   reference to something neither in the file nor here is dropped, and a field that lost one keeps this world's
@@ -32,7 +32,7 @@ export const FORMAT = 'dndesk-export'
 const VERSION = 2
 
 /**
- * Never shared: what the DM runs the game with. Campaigns known to players are shared (players link their characters
+ * Never shared: what the GM runs the game with. Campaigns known to players are shared (players link their characters
  * to them), and so are creatures known to players (a player's companions).
  */
 export const NEVER: readonly EntryType[] = ['session', 'encounter']
@@ -60,7 +60,7 @@ export interface Bundle {
   options?: Record<string, ListOption[]>
   /** The names of entries referred to that stay home, for a world that doesn't have them (a link becomes words). */
   names?: Record<Id, string>
-  /** False when the DM-only text was left out. */
+  /** False when the GM-only text was left out. */
   dmText?: boolean
   world?: WorldPart
   /** A rule preset's file (Ruleset → Export): the presets, with the entries tagged with them in `entries`. Imported by
@@ -77,7 +77,7 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 
 /** The keys of a type's picture fields (a place's map, a deity's symbol). */
 const imageKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.kind === 'image').map(f => f.key)
-/** The keys of a type's DM-only fields (an NPC's secret and attitude). */
+/** The keys of a type's GM-only fields (an NPC's secret and attitude). */
 const dmOnlyKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.dmOnly).map(f => f.key)
 
 /** Paths of the pictures and files an entry uses. */
@@ -93,7 +93,7 @@ export function dataPaths(e: Entry): string[] {
 // ---------- export ----------
 
 export interface ExportOptions {
-  /** Keep the DM-only parts of the text. */
+  /** Keep the GM-only parts of the text. */
   dmText: boolean
   /** Take entries (and connections) the players don't know about, too. */
   hidden: boolean
@@ -149,7 +149,7 @@ export function planExport(start: Id | null, opts: ExportOptions): ExportPlan | 
 }
 
 /** A rule preset's export: the preset, the rules entries tagged with it, and what they point at (spells, items,
- * classes…), hidden ones and DM text too (it moves between the DM's worlds); never characters, campaigns or the like. */
+ * classes…), hidden ones and GM text too (it moves between the GM's worlds); never characters, campaigns or the like. */
 export function planPresetExport(p: RulePreset): ExportPlan {
   const opts: ExportOptions = { dmText: true, hidden: true, textLinks: false, skip: [...NEVER, 'pc', 'npc', 'campaign', 'organization', 'place', 'event'] }
   const all = new Map<Id, Entry>()
@@ -171,7 +171,7 @@ export function planPresetExport(p: RulePreset): ExportPlan {
 
 const toDataUrl = (b: Blob) => new Promise<string>((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => fail(r.error); r.readAsDataURL(b) })
 
-/** A field value with the DM-only blocks taken out of every text in it. */
+/** A field value with the GM-only blocks taken out of every text in it. */
 function noSecrets(v: unknown): unknown {
   if (typeof v === 'string') return hasSecrets(v) ? stripSecrets(v).replace(/\n{3,}/g, '\n\n').trim() : v
   if (Array.isArray(v)) return v.map(noSecrets)
@@ -180,7 +180,7 @@ function noSecrets(v: unknown): unknown {
 }
 
 /**
- * The plan's entries as they leave this world: DM-only text out unless asked, references to what doesn't go along
+ * The plan's entries as they leave this world: GM-only text out unless asked, references to what doesn't go along
  * as plain words (or, for entries that stay home but aren't hidden, kept with their name in `names`).
  */
 export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Record<Id, string> } {
@@ -192,9 +192,9 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
   const entries = plan.entries.map(e => {
     const c = clone(e)
     if (!plan.opts.dmText && hasSecrets(c.body)) c.body = stripSecrets(c.body).replace(/\n{3,}/g, '\n\n').trim()
-    // so are the DM-only fields (an NPC's or organization's secret, and how it stands with the party)
+    // so are the GM-only fields (an NPC's or organization's secret, and how it stands with the party)
     if (!plan.opts.dmText) for (const k of dmOnlyKeys(c.type)) delete (c.fields as Record<string, unknown>)[k]
-    // and the DM-only blocks written into a field's text (an item's description, a feature's text)
+    // and the GM-only blocks written into a field's text (an item's description, a feature's text)
     if (!plan.opts.dmText) c.fields = noSecrets(c.fields) as Entry['fields']
     // stats based on a creature that doesn't go along: its stats written out, so the copy is complete
     const sb = c.fields.statblock as Statblock | undefined
@@ -479,7 +479,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
         else if ((h.fields as Record<string, unknown>)[k] != null) fields[k] = clone((h.fields as Record<string, unknown>)[k])
         else delete fields[k]
       }
-      // A file without the DM-only text never wipes it out here.
+      // A file without the GM-only text never wipes it out here.
       if (b.dmText === false && hasSecrets(h.body)) c.body = h.body
       if (b.dmText === false) for (const k of dmOnlyKeys(c.type)) { const v = (h.fields as Record<string, unknown>)[k]; if (v != null) fields[k] = clone(v) }
       c.created = h.created
@@ -495,7 +495,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   const relations: ImportPlan['relations'] = { add: [], change: [] }
   for (const r of Array.isArray(b.relations) ? b.relations : []) {
     if (!isObj(r) || typeof r.a !== 'string' || typeof r.b !== 'string' || !(r.kind in RELATION_KINDS)) continue
-    // an end that isn't in the file may be an entry this world has (a player's character's relation to what the DM shared)
+    // an end that isn't in the file may be an entry this world has (a player's character's relation to what the GM shared)
     const a = map.get(r.a) ?? (d.entries[r.a] ? r.a : undefined), bb = map.get(r.b) ?? (d.entries[r.b] ? r.b : undefined)
     if (!a || !bb) continue
     const to: Omit<Relation, 'id'> = { a, b: bb, kind: r.kind, visibility: r.visibility === 'known' ? 'known' : 'secret' }

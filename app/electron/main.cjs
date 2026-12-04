@@ -60,7 +60,7 @@ function rootDir(root) {
   if (root === 'shared') {
     const f = followOf(config.dataDir)
     if (!f) throw new Error('This world follows no shared world')
-    if (!f.folder) throw new Error("Your DM's live session isn't on this network right now. The world updates when they host again.")
+    if (!f.folder) throw new Error("Your GM's live session isn't on this network right now. The world updates when they host again.")
     return path.join(f.folder, f.worldId)
   }
   // What a live session serves: the last "Send now" of this world, kept in the app's own folder.
@@ -82,7 +82,7 @@ function inside(root, rel) {
 // ---------- file access for the pages ----------
 
 ipcMain.handle('fs:read', async (_e, root, rel) => {
-  // A followed world comes from the DM's live session while it can be reached, else from the shared folder.
+  // A followed world comes from the GM's live session while it can be reached, else from the shared folder.
   if (root === 'shared') { const b = await live.read(String(rel)); if (b !== undefined) return b }
   const f = inside(root, rel)
   // read without blocking: a big picture on a slow drive (a USB stick) would otherwise freeze the whole app meanwhile
@@ -236,7 +236,7 @@ function identify(w, title) {
   remember(worldId, title, dir)
   return { worldId }
 }
-// ---------- sharing through a shared folder (e.g. Google Drive): publish on the DM's side, follow on a player's ----------
+// ---------- sharing through a shared folder (e.g. Google Drive): publish on the GM's side, follow on a player's ----------
 
 const followOf = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir))?.[1] : undefined)
 /** The shared folder this world publishes to, if one was chosen. */
@@ -301,7 +301,7 @@ function scanShared(folder) {
 ipcMain.handle('shared:scan', async e => {
   const win = BrowserWindow.fromWebContents(e.sender)
   const r = await dialog.showOpenDialog(win, {
-    title: 'Choose the shared folder your DM publishes to',
+    title: 'Choose the shared folder your GM publishes to',
     properties: ['openDirectory'],
     defaultPath: config.lastShared || undefined,
   })
@@ -399,10 +399,10 @@ ipcMain.handle('live:check', (_e, target, code) => {
   if (!t) return { error: "That doesn't look like an address (e.g. 192.168.1.20)." }
   return live.check(t, code).then(r => (r.ok ? { ...r, host: t.host, port: t.port } : r))
 })
-/** Keep in touch with the followed world's live session, if it has one (`who`: the name the DM sees). */
+/** Keep in touch with the followed world's live session, if it has one (`who`: the name the GM sees). */
 ipcMain.handle('live:follow', (_e, who) => {
   const f = followOf(config.dataDir)
-  // `me`: this world's ID, so the DM's app sends it what's shared of its own characters
+  // `me`: this world's ID, so the GM's app sends it what's shared of its own characters
   if (f?.live) live.followLive({ worldId: f.worldId, ...f.live, who: String(who ?? ''), me: openWorld().setting('worldId') ?? '' }); else live.stopPlayer()
   return live.playerStatus()
 })

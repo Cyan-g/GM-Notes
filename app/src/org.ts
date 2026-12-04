@@ -30,7 +30,7 @@ export function rankForRenown(org: Entry, renown: number): { rank?: RankLine; ne
   for (const r of earned) { if ((r.renown ?? 0) <= renown) rank = r; else { next = r; break } }
   return { rank, next }
 }
-/** A character's renown with an organization, if the DM has given any. */
+/** A character's renown with an organization, if the GM has given any. */
 export const renownOf = (pc: Entry, org: Id): number | undefined => sheetOf(pc)?.renown?.[org]
 /** A character's standing: every organization they have renown with or belong to. */
 export function standingOf(pc: Entry): { org: Entry; renown?: number; role?: string }[] {

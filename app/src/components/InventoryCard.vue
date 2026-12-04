@@ -4,6 +4,7 @@
 // `side`: the narrow version beside the sheet (player mode), with equip and attune left to the pop-up and dragging.
 // With the Ruleset's inventory slots (Shadowdark's gear slots) the gear is a grid of slots instead (SlotGrid): each item
 // a box over the slots it takes; a box opens the pop-up, which holds the quantity the rows had.
+import ToggleChip from './ToggleChip.vue'
 import { ask } from '../ask'
 import Dropdown from './Dropdown.vue'
 import { useReadOnlyShared as useReadOnly } from '../composables/useReadOnly'
@@ -27,7 +28,7 @@ import GearToggles from './GearToggles.vue'
 import SlotGrid from './SlotGrid.vue'
 
 const props = defineProps<{ pc: Entry; side?: boolean }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
@@ -203,7 +204,7 @@ function onDrop(ev: DragEvent) {
            @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <h3>Inventory <span v-flash.neutral="weight" class="muted small" :title="load ? loadTip : 'Carrying capacity: Strength × 15 lb (the Ruleset does not check it)'">{{ load ? `${round(load.carried)} / ${round(load.capacity)} ${load.unit}` : `${round(weight)} of ${round(capacityOf(s, gearTotals(s)))} lb, ${wornFree(s) ? 'not counting what’s in gear slots' : 'with what’s equipped'}` }}</span>
       <span v-if="noWeight.length && !slotMode" class="muted small tip" :data-tip="`No weight given for ${noWeight.join(', ')}: they count as 0 lb`"> · {{ noWeight.length }} without a weight</span></h3>
-    <p v-if="load && load.state !== 'ok'" class="warn-note small">{{ load.state === 'over' ? (load.unit === 'slots' ? `More than ${load.capacity} slots: something has to be left behind.` : `Over the carrying capacity (${round(load.capacity)} lb): the DM decides what that means.`) : load.state === 'encumbered' ? `Encumbered (over ${round(load.light!)} lb): −10 ft speed.` : `Heavily encumbered (over ${round(load.heavy!)} lb): −20 ft speed, disadvantage on ability checks, attack rolls and STR, DEX and CON saves.` }}</p>
+    <p v-if="load && load.state !== 'ok'" class="warn-note small">{{ load.state === 'over' ? (load.unit === 'slots' ? `More than ${load.capacity} slots: something has to be left behind.` : `Over the carrying capacity (${round(load.capacity)} lb): the GM decides what that means.`) : load.state === 'encumbered' ? `Encumbered (over ${round(load.light!)} lb): −10 ft speed.` : `Heavily encumbered (over ${round(load.heavy!)} lb): −20 ft speed, disadvantage on ability checks, attack rolls and STR, DEX and CON saves.` }}</p>
     <template v-if="slotMode">
       <SlotGrid :pc="pc" :s="s" :side="side" @open="openLine" @remove="removeLine" />
       <SlotGrid v-for="c in containers" :key="`container-${s.inventory[c].id ?? c}`" :pc="pc" :s="s" :side="side" :container="c" @open="openLine" @remove="removeLine" />
@@ -265,7 +266,7 @@ function onDrop(ev: DragEvent) {
       <template v-else>
         <MoneyInput :model-value="s.money" :disabled="ro" @update:model-value="v => edit(x => x.money = v)" /><span v-if="formatMoney(s.money).split(' ').length > 2" class="muted small" title="In the world's coins">{{ formatMoney(s.money) }}</span>
       </template>
-      <button type="button" class="chip-toggle small cs-count-coins" :class="{ on: !!s.coins }" :aria-pressed="!!s.coins" :disabled="ro" title="Keep each coin's count, as the physical coins at the table, instead of only what the money is worth. Buying from a shop pays with the smallest coins first and gives the change back." @click="countCoins(!s.coins)">Count coins</button>
+      <ToggleChip class="small cs-count-coins" :on="!!s.coins" :disabled="ro" title="Keep each coin's count, as the physical coins at the table, instead of only what the money is worth. Buying from a shop pays with the smallest coins first and gives the change back." @toggle="countCoins(!s.coins)">Count coins</ToggleChip>
     </div>
     <p v-if="side && !ro" class="muted small">Drag an item onto Equipped to wear or attune it, and back here to take it off.</p>
 

@@ -47,7 +47,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
         <template v-else>Saves every entry with their connections, the dropdown lists, the calendar and today's date.</template>
         Campaigns, sessions, encounters and creatures stay here. Importing the file again later updates what's already there.
       </p>
-      <label class="check"><input v-model="opts.dmText" type="checkbox" /> Include the DM-only parts of the text</label>
+      <label class="check"><input v-model="opts.dmText" type="checkbox" /> Include the GM-only parts of the text</label>
       <label class="check"><input v-model="opts.hidden" type="checkbox" /> Include entries hidden from the players <span class="muted small">({{ plan.hiddenCount }})</span></label>
       <label v-if="plan.start" class="check"><input v-model="opts.textLinks" type="checkbox" /> Also what its text links to</label>
       <template v-if="types.length">

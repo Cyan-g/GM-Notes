@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The caster's spellbook: attack bonus and save DC, spell slots to tick off, and the prepared spells
 // with their attack or save worked out.
+import ToggleChip from '../components/ToggleChip.vue'
 import { useReadOnly } from '../composables/useReadOnly'
 import AppIcon from '../components/AppIcon.vue'
 import { computed, onUnmounted, ref, watchEffect } from 'vue'
@@ -38,7 +39,7 @@ const props = defineProps<{ pc?: PcEntry }>()
 const owner = computed(() => props.pc ?? currentPc.value)
 
 // The current character's spellbook, or the world's when no character is current.
-/** Nothing changes here on a character that's read-only here (a player's at the DM's), nor in a read-only world. */
+/** Nothing changes here on a character that's read-only here (a player's at the GM's), nor in a read-only world. */
 const ro = useReadOnly()
 const book = computed<Spellbook>(() => activeSpellbook(props.pc, !ro.value))
 // The caster is the current character: their sheet gives attack and DC. Without one, the numbers are typed in.
@@ -328,11 +329,11 @@ const toggleConc = (e: Entry) => {
 /** What the spell asks for, with this caster's numbers filled in. */
 function check(e: Entry, ability?: Ability, item?: ItemSpell) {
   const f = e.fields
-  // a spell from an item: the item's own DC or attack, else the caster's, else the DM says
+  // a spell from an item: the item's own DC or attack, else the caster's, else the GM says
   if (item) {
     const save = `${f.savingThrow ? optionLabel('ability', f.savingThrow).slice(0, 3).toUpperCase() + ' ' : ''}save DC`
-    if (f.spellType === 'Saving throw') return item.dc != null ? `${save} ${item.dc} (the item's)` : dc.value != null ? `${save} ${dc.value}` : `${save}: ask the DM`
-    if (f.spellType === 'Attack') return item.attack != null ? `Spell attack ${signed(item.attack)} (the item's)` : attack.value != null ? `Spell attack ${signed(attack.value)}` : 'Spell attack: ask the DM'
+    if (f.spellType === 'Saving throw') return item.dc != null ? `${save} ${item.dc} (the item's)` : dc.value != null ? `${save} ${dc.value}` : `${save}: ask the GM`
+    if (f.spellType === 'Attack') return item.attack != null ? `Spell attack ${signed(item.attack)} (the item's)` : attack.value != null ? `Spell attack ${signed(attack.value)}` : 'Spell attack: ask the GM'
   }
   if (ability && caster.value) {
     // a trait's spell cast with its own ability (a High Elf's cantrip: Intelligence)
@@ -564,8 +565,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
                 </template>
                 <span v-else-if="isCantrip(e.id)" class="muted small" title="Cantrips are always ready">cantrip</span>
                 <span v-else-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>
-                <button v-else-if="isPrepared(e.id)" class="chip-btn on small" aria-pressed="true" title="Prepared. Click to unprepare it" @click="unprepare(e.id)"><Ico n="done" /> Prepared</button>
-                <button v-else class="chip-btn small" :disabled="atLimit" :title="atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : 'Prepare it'" @click="prepare(e.id)">Prepare</button>
+                <ToggleChip v-else class="small" :on="isPrepared(e.id)" :disabled="!isPrepared(e.id) && atLimit" :title="isPrepared(e.id) ? 'Prepared. Click to unprepare it' : atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : 'Prepare it'" @toggle="isPrepared(e.id) ? unprepare(e.id) : prepare(e.id)">{{ isPrepared(e.id) ? 'Prepared' : 'Prepare' }}</ToggleChip>
                 <!-- Ritual Adept: a Wizard casts a ritual from the book without preparing it -->
                 <button v-if="!byChecks && e.fields.ritual && !isPrepared(e.id) && bookClasses.length && caster" class="chip-btn" title="Cast it as a ritual from the book: 10 minutes longer, no slot, no need to prepare it" @click="castRitual(e)">Ritual</button>
               </td>
@@ -624,8 +624,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
                     </button>
                   </span>
                 </span>
-                <button v-if="caster && e.fields.concentration && !switchable(e)" class="chip-btn sbk-on" :class="{ on: concentrating(e) }" :aria-pressed="concentrating(e)" :title="concentrating(e) ? 'Concentrating on it. Click to end it' : 'Concentrate on it: any other concentration spell ends'" @click="toggleConc(e)">{{ concentrating(e) ? 'Concentrating' : 'Concentrate' }}</button>
-                <button v-if="switchable(e)" class="chip-btn sbk-on" :class="{ on: on(e) }" :aria-pressed="on(e)" :title="on(e) ? 'Active: the sheet counts its effects. Click to end it' : 'Switch it on: the sheet counts its effects until you end it or take a long rest'" @click="toggleOn(e)">{{ on(e) ? 'Active' : 'On' }}</button>
+                <ToggleChip v-if="caster && e.fields.concentration && !switchable(e)" :on="concentrating(e)" :title="concentrating(e) ? 'Concentrating on it. Click to end it' : 'Concentrate on it: any other concentration spell ends'" @toggle="toggleConc(e)">{{ concentrating(e) ? 'Concentrating' : 'Concentrate' }}</ToggleChip>
+                <ToggleChip v-if="switchable(e)" :on="on(e)" :title="on(e) ? 'Active: the sheet counts its effects. Click to end it' : 'Switch it on: the sheet counts its effects until you end it or take a long rest'" @toggle="toggleOn(e)">{{ on(e) ? 'Active' : 'On' }}</ToggleChip>
               </td>
             </tr>
           </tbody>
@@ -700,8 +700,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
               <td>{{ levelLabel(e) }}</td>
               <td class="sbk-actions">
                 <span v-if="given.has(e.id)" class="muted small" :title="`Always prepared: from ${given.get(e.id)!.from}`">always</span>
-                <button v-else-if="e.fields.level === 'Cantrip'" class="chip-btn" :class="{ on: isKnownCantrip(e.id) }" :aria-pressed="isKnownCantrip(e.id)" @click="learnCantrip(e.id)"><Ico v-if="isKnownCantrip(e.id)" n="done" />{{ isKnownCantrip(e.id) ? 'Known' : 'Learn' }}</button>
-                <button v-else class="chip-btn" :class="{ on: isPrepared(e.id) }" :aria-pressed="isPrepared(e.id)" :disabled="!isPrepared(e.id) && atLimit" :title="!isPrepared(e.id) && atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : undefined" @click="togglePrepared(e.id)"><Ico v-if="isPrepared(e.id)" n="done" />{{ isPrepared(e.id) ? 'Prepared' : 'Prepare' }}</button>
+                <ToggleChip v-else-if="e.fields.level === 'Cantrip'" :on="isKnownCantrip(e.id)" @toggle="learnCantrip(e.id)">{{ isKnownCantrip(e.id) ? 'Known' : 'Learn' }}</ToggleChip>
+                <ToggleChip v-else :on="isPrepared(e.id)" :disabled="!isPrepared(e.id) && atLimit" :title="!isPrepared(e.id) && atLimit ? `${preparedLimit} of ${preparedLimit} prepared: unprepare one first` : undefined" @toggle="togglePrepared(e.id)">{{ isPrepared(e.id) ? 'Prepared' : 'Prepare' }}</ToggleChip>
               </td>
             </tr>
           </tbody>

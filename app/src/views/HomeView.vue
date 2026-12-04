@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The DM desk: the campaign at hand, the tools, favourites, the regions of the world
+// The GM desk: the campaign at hand, the tools, favourites, the regions of the world
 // with their factions, the gods, peoples (and a link to the subclasses), and a few links. Everything comes from the entries.
 import { term } from '../rules'
 import TypeIcon from '../components/TypeIcon.vue'
@@ -28,7 +28,7 @@ const campaigns = computed(() => list('campaign').map(c => {
   const s = sessionsOf(c.id).reverse()
   return { c, sessions: s }
 }).sort((a, b) => b.sessions.length - a.sessions.length || byName(a.c, b.c)))
-// the campaign being played: the current one, else the most played, else (a player's world, where the DM's campaign
+// the campaign being played: the current one, else the most played, else (a player's world, where the GM's campaign
 // has no sessions) the one the current character plays in, or the only one
 const current = computed(() => {
   const l = campaigns.value
@@ -36,7 +36,7 @@ const current = computed(() => {
   const inIt = (x: (typeof l)[number]) => ((pc?.fields.campaigns as Id[] | undefined) ?? []).includes(x.c.id)
   return l.find(x => x.c.id === currentCampaign.value?.id) ?? (l[0]?.sessions.length ? l[0] : undefined) ?? l.find(inIt) ?? (l.length === 1 ? l[0] : undefined)
 })
-/** The DM's campaign in a player's world: sessions made in it are the player's own notes. */
+/** The GM's campaign in a player's world: sessions made in it are the player's own notes. */
 const notesOnly = computed(() => !!current.value && dmIds.value.has(current.value.c.id))
 const others = computed(() => campaigns.value.filter(x => x !== current.value))
 const nextNumber = computed(() => (current.value ? nextSessionNo(current.value.c.id) : 1))
@@ -55,10 +55,10 @@ const TOOLS = [
   { ui: 'calendar' as const, label: 'Calendar', href: '#/calendar' },
 ]
 
-// Player mode: the player's tools and the world, without the DM's (the fight, the armory, the lore cards).
+// Player mode: the player's tools and the world, without the GM's (the fight, the armory, the lore cards).
 const PLAYER_TOOLS = ['#/spellbook', '#/crafting', '#/atlas', '#/atlas/timeline', '#/calendar']
 const tools = computed(() => (playerMode.value ? TOOLS.filter(t => PLAYER_TOOLS.includes(t.href)) : TOOLS))
-// a player's Home: the people they know (the world's spell and crafting tables are the DM's; their own Spellbook and
+// a player's Home: the people they know (the world's spell and crafting tables are the GM's; their own Spellbook and
 // Workbench are in their tools)
 const desks = computed(() => DASHBOARDS.filter(x => x.id !== 'recent' && (!playerMode.value || x.id === 'people')))
 const characters = computed(() => list('pc').sort(byName).map(p => {
@@ -75,7 +75,7 @@ const characters = computed(() => list('pc').sort(byName).map(p => {
 // ---- favourites ----
 const favourites = computed(() => (db().meta.favourites ?? []).map(id => get(id)).filter((e): e is Entry => !!e))
 // ---- recently edited (sessions and notes included, so the last thing worked on is one click away); in a player's
-// world only their own, and what last came from the DM apart ----
+// world only their own, and what last came from the GM apart ----
 const newest = (l: Entry[], n: number) => [...l].sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? '')).slice(0, n)
 /** Entries that came in a batch (a new world's starter rules, an import: 20 or more made in the same minute) and were
  * never changed since: not "recently edited" by anyone. */
@@ -96,7 +96,7 @@ const steps = computed(() => [
 const showSteps = computed(() => !playerMode.value && !db().meta.firstStepsDone && !steps.value.every(s => s.done))
 function stepsDone() { db().meta.firstStepsDone = true; touch() }
 const fromDm = computed(() => (dmIds.value.size ? newest(entries.value.filter(e => dmIds.value.has(e.id)), 5) : []))
-const dmTitle = computed(() => db().follow?.title ?? 'your DM')
+const dmTitle = computed(() => db().follow?.title ?? 'your GM')
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000)
   return !iso || isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`

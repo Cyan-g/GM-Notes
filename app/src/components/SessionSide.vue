@@ -40,7 +40,7 @@ const pager = computed(() => {
 // ---- what the text links to ----
 const ORDER: EntryType[] = ['pc', 'npc', 'creature', 'place', 'organization', 'deity', 'item', 'spell']
 const linked = computed(() => {
-  // player mode never shows DM-only text, so nor what it links to
+  // player mode never shows GM-only text, so nor what it links to
   const body = playerMode.value ? stripSecrets(props.e.body) : props.e.body
   const seen = new Set<string>([props.e.id, String(props.e.fields.campaign ?? '')])
   const groups = new Map<EntryType, Entry[]>()
@@ -85,7 +85,7 @@ const newEncounter = () => newEntry('encounter', { session: props.e.id, ...(prop
     </div>
   </div>
 
-  <!-- encounters are the DM's: not in player mode -->
+  <!-- encounters are the GM's: not in player mode -->
   <div v-if="!playerMode && (encounters.length || !state.readOnly)" class="card">
     <h3>Encounters <span v-if="encounters.length" class="muted small">{{ encounters.length }}</span>
       <button v-if="!state.readOnly" class="link-btn small push-right" title="A new encounter for this session" @click="newEncounter"><Ico n="plus" /> Encounter</button></h3>

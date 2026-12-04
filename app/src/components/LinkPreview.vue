@@ -61,7 +61,7 @@ onUnmounted(() => {
   <div v-if="e" class="link-preview" :class="{ above: pos.above }" :style="{ left: pos.x + 'px', top: pos.y + 'px' }">
     <DataImage v-if="e.image" :path="e.image" class="lp-img" />
     <div class="lp-text">
-      <div class="lp-type"><EntryIcon :e="e" /> {{ TYPES[e.type].label }}<span v-if="e.visibility === 'secret' && !playerMode && e.type !== 'pc'" class="lp-secret">DM only</span></div>
+      <div class="lp-type"><EntryIcon :e="e" /> {{ TYPES[e.type].label }}<span v-if="e.visibility === 'secret' && !playerMode && e.type !== 'pc'" class="lp-secret">GM only</span></div>
       <div class="lp-name">{{ e.name }}</div>
       <div v-if="describe(e)" class="lp-lead">{{ describe(e) }}</div>
       <p v-if="excerpt(e)" class="lp-excerpt">{{ excerpt(e) }}</p>

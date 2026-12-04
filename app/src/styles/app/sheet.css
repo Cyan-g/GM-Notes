@@ -161,6 +161,15 @@
 .chip-toggle.on { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 /* a requirement not met: it can still be turned on, after a question */
 .chip-toggle.unmet:not(.on) { border-style: dashed; }
+/* An on/off toggle with a name (ToggleChip): a mark at its start, filled when on and an empty ring when off, besides the
+   tint, so the state reads without the colour. Each style draws its own mark (its file): a lozenge, a gem, a wax seal. */
+.tgl { display: inline-flex; align-items: center; gap: .4em; font-size: var(--fs-small); padding: .15rem .6rem .15rem .4rem; border-radius: var(--fx-chip-radius, var(--r-pill)); white-space: nowrap; }
+.tgl.small { padding-top: .05rem; padding-bottom: .05rem; }
+.tgl-mark { flex: none; box-sizing: border-box; width: .8em; height: .8em; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); }
+.tgl.on { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.tgl.on .tgl-mark { background: var(--accent); border-color: var(--accent); }
+.tgl.unmet:not(.on) { border-style: dashed; }
+.tgl.on:disabled { opacity: 1; }
 .cs-inv-add { display: flex; align-items: center; gap: .8rem; margin-top: .5rem; }
 .cs-inv-add > :first-child { flex: 1; }
 .cs-money { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; font-size: var(--fs-ui); }
@@ -306,7 +315,7 @@ th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
 .small-seg { margin-left: auto; font-size: var(--fs-small); font-variant: normal; letter-spacing: 0; }
 .small-seg button { padding: .05rem .5rem; }
 .side-add .row input { flex: 1; min-width: 0; }
-.current-toggle { font-size: var(--fs-small); padding: .05rem .55rem; }
+.current-toggle { padding-top: .05rem; padding-bottom: .05rem; }
 /* ability cards: head (name, modifier, score box), the save on its band, the skills, a footer for what scales with it */
 .cs-ab-head { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .3rem; padding: 0 .15rem; margin-bottom: 0; border-bottom: none; }
 .cs-ab-head .cs-score { justify-self: end; width: 2.8em; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--fs-small); color: var(--ink-2); }
@@ -488,7 +497,7 @@ h1 .icon svg.gi { color: var(--accent-text); }
 /* a warning to read: ink on the warning tint (the tint itself is too pale for text) */
 /* a read-only wrapper (the Spellbook and Workbench tabs on a character that can't be changed here): no frame of its own */
 .ro-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.dm-toggle { font-size: var(--fs-small); padding: .05rem .4rem; }
+.gm-toggle { padding-top: .05rem; padding-bottom: .05rem; }
 .warn-note { margin: .2rem 0 .4rem; padding: .25rem .5rem; background: var(--warn); color: var(--ink); border-left: 3px solid var(--caution); border-radius: 0 6px 6px 0; }
 .cs-xp input { width: 5.5rem; }
 .cs-strip .cs-title { grid-column: span 2; }
@@ -591,8 +600,8 @@ h1 .icon svg.gi { color: var(--accent-text); }
 .req-row .effect-text { flex: 1 1 14em; }
 .req-row .picker { width: 16rem; }
 .cs-toggles { white-space: nowrap; }
-.cs-toggles .chip-toggle + .chip-toggle { margin-left: .3rem; }
-.chip-toggle:disabled.tip { cursor: not-allowed; }
+.cs-toggles :is(.chip-toggle, .tgl) + :is(.chip-toggle, .tgl) { margin-left: .3rem; }
+:is(.chip-toggle, .tgl):disabled.tip { cursor: not-allowed; }
 
 /* Travel on maps (travel.ts): routes drawn over the map, and the Measure / Set scale panel. */
 .map-routes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }

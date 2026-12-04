@@ -1,4 +1,4 @@
-// The party between DM and players: npx jiti tests/partySync.mjs
+// The party between GM and players: npx jiti tests/partySync.mjs
 import assert from 'node:assert'
 import { partyNpc, pendingRemovals, relinked, toCarryOut } from '../src/partySync.ts'
 

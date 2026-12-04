@@ -39,7 +39,7 @@ async function resolveFiles() {
 }
 
 // ---- roll tables: a table whose first column is "Roll" (or d6, d20…) takes the number the table rolled and lights
-// up its row. The app never rolls: the players and the DM do. ----
+// up its row. The app never rolls: the players and the GM do. ----
 function rangeOf(cell: string): [number, number] | undefined {
   const m = cell.replace(/\s/g, '').match(/^(\d+)(?:[-–—](\d+))?\+?$/)
   if (!m) return undefined

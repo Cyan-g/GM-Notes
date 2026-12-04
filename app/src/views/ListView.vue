@@ -14,7 +14,7 @@ const def = computed(() => TYPES[props.type])
 // Which columns and filters each type's list shows.
 const COLS: Partial<Record<EntryType, { cols: string[]; facets?: string[]; sort?: { key: string; dir: 1 | -1 }; tree?: string; groups?: string[] }>> = {
   npc: { cols: ['occupation', 'race', '@status', 'attitude', '@lives-in', '@member'], facets: ['race', '@status', 'attitude', '@lives-in', '@member'], groups: ['@lives-in', '@member', 'race', '@status'] },
-  // the party at a glance: what the DM asks for at the table
+  // the party at a glance: what the GM asks for at the table
   pc: { cols: ['player', 'race', '@classes', '@level', '@ac', '@maxHp', '@passives', '@spellDc', '@languages', 'campaigns'], facets: ['campaigns'] },
   // nested under the organization they're part of; grouping by seat or type flattens them
   organization: { cols: ['orgType', 'seat', '@leader', '@worships', 'attitude', '@members'], facets: ['orgType', 'attitude'], tree: 'parent', groups: ['seat', 'orgType'] },

@@ -109,7 +109,7 @@ const prereqs = computed(() => {
 const allowAnyway = ref(false)
 const mcSkills = ref<string[]>([])
 const mcInstrument = ref('')
-// another class looked at: its multiclass picks, the DM's OK and the feat's scores start over
+// another class looked at: its multiclass picks, the GM's OK and the feat's scores start over
 watch(cls, () => { mcSkills.value = []; mcInstrument.value = ''; allowAnyway.value = false; choice.value = { picks: [] } })
 /** The new class's skills on the skill grid: only its list, its count; the picks show as they'll be. */
 const mcFrame = computed(() => {
@@ -184,7 +184,7 @@ const open = computed(() => [
   needsSub.value && !sub.value && 'a subclass',
   featDue.value && !feat.value && (boon.value ? 'an Epic Boon' : 'a feat'),
   featDue.value && feat.value && bonusOpen(featBonus.value, choice.value) > 0 && 'the feat’s ability scores',
-  prereqs.value.length > 0 && !allowAnyway.value && 'the multiclassing scores (or the DM’s OK)',
+  prereqs.value.length > 0 && !allowAnyway.value && 'the multiclassing scores (or the GM’s OK)',
   !!mc.value?.skills && mcSkills.value.length < mc.value.skills && `${mc.value.skills - mcSkills.value.length} skill`,
   !!mc.value?.instruments && !mcInstrument.value && 'a musical instrument',
 ].filter(Boolean) as string[])
@@ -280,7 +280,7 @@ const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => 
           <div v-if="prereqs.length" class="lu-warn small">
             <b>Multiclassing needs 13 in each class's main score:</b>
             <ul><li v-for="p in prereqs" :key="p">{{ p }}</li></ul>
-            <label><input v-model="allowAnyway" type="checkbox" /> The DM allows it anyway</label>
+            <label><input v-model="allowAnyway" type="checkbox" /> The GM allows it anyway</label>
           </div>
           <p v-else-if="rule('multiclassing', pc) !== 'free'" class="small muted">Meets the multiclassing scores ({{ [cls, ...lines.map(l => l.class)].map(needText).filter(Boolean).join(', ') }}).</p>
           <p v-if="!multiclassOf(cls)" class="small muted">{{ label(cls) }} has no multiclassing rules here; add its proficiencies on the Edit page.</p>

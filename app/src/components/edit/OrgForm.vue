@@ -24,7 +24,7 @@ type Part = typeof PARTS[number]
 const HINT: Partial<Record<Part, string>> = { goals: 'What they are after right now', secret: 'What the players must not find out (never shown to them)' }
 const TITLE: Partial<Record<Part, string>> = { presence: 'Places besides its seat where it is active', teaches: 'Subclasses, spells, feats or items joining gives (its feats come by themselves)' }
 const { shown, addable, open, close } = useParts(PARTS, k => !isEmpty(byKey(f.value)[k]), {
-  // a secret is the DM's: not offered in a player's own world
+  // a secret is the GM's: not offered in a player's own world
   hidden: k => k === 'secret' && playerMode.value,
   onClose: k => set(k, undefined),
 })

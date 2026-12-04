@@ -148,6 +148,22 @@
 .fx[data-fx="wax"] :is(.chip-btn, .chip-toggle) { border-color: transparent; }
 .fx[data-fx="wax"] .cast-split > .chip-btn + .chip-btn { border-left-color: var(--wx-edge); }
 .fx[data-fx="wax"] .chip-toggle.on { border-left-color: var(--wx-wax); }
+/* a toggle (ToggleChip): a wax seal at its start with the ribbon running out from under it. Off: an empty seal (its rim
+   only) and a faint ribbon with plain edges; on: the seal pressed full of wax and the ribbon in the wax's tint and edges */
+.fx[data-fx="wax"] .tgl { gap: 0; padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; clip-path: none; }
+.fx[data-fx="wax"] .tgl-label { margin-left: -.75em; padding: .1rem 1.05em .1rem 1em; clip-path: var(--fx-chip-clip);
+  background: color-mix(in srgb, var(--chip) 55%, transparent); box-shadow: inset 0 1.5px 0 var(--wx-empty), inset 0 -1.5px 0 var(--wx-empty); }
+.fx[data-fx="wax"] .tgl.small .tgl-label { padding-top: .05rem; padding-bottom: .05rem; }
+.fx[data-fx="wax"] .tgl:not(.on, :disabled):hover .tgl-label { background: color-mix(in srgb, var(--wx-wax) 10%, var(--panel)); }
+.fx[data-fx="wax"] .tgl.on .tgl-label { background: color-mix(in srgb, var(--wx-wax) 20%, var(--panel)); box-shadow: var(--fx-chip-shadow); }
+.fx[data-fx="wax"] .tgl-mark { --w: var(--wx-empty); --disc: var(--panel); position: relative; z-index: 1;
+  width: 2.1em; height: 2.1em; margin: -.3em 0; border: none; border-radius: 0; -webkit-mask: var(--wx-pip-1); mask: var(--wx-pip-1);
+  background: radial-gradient(circle closest-side, var(--disc) 0 52%, color-mix(in srgb, var(--w) 55%, #000) 54% 58%,
+    color-mix(in srgb, var(--w) 72%, #fff) 60% 66%, var(--w) 72% 84%, color-mix(in srgb, var(--w) 70%, #000) 98%); }
+.fx[data-fx="wax"] .tgl.on .tgl-mark { --w: var(--wx-wax); --disc: var(--w);
+  background: radial-gradient(ellipse 34% 22% at 36% 30%, rgb(255 255 255 / .28), transparent 70%),
+    radial-gradient(circle closest-side, var(--disc) 0 52%, color-mix(in srgb, var(--w) 55%, #000) 54% 58%,
+    color-mix(in srgb, var(--w) 72%, #fff) 60% 66%, var(--w) 72% 84%, color-mix(in srgb, var(--w) 70%, #000) 98%); }
 /* a button is a fainter ribbon, so its shape shows (its hover keeps the app's own); one that's on or primary keeps its
    accent fill, which its text colour is made for */
 .fx[data-fx="wax"] .chip-btn:not(.on, .primary, :hover, :focus-visible, :disabled) { background-color: color-mix(in srgb, var(--chip) 55%, transparent); }

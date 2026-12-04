@@ -272,12 +272,12 @@ export { LISTS }
 
 /** Player mode: the app trimmed for a player's own world (see meta.mode). */
 export const playerMode = computed(() => state.db?.meta.mode === 'player')
-/** The DM's fight material, which player mode leaves out of search and lists: encounters (creatures are shared with
+/** The GM's fight material, which player mode leaves out of search and lists: encounters (creatures are shared with
  * players once they're known). */
 export const DM_TYPES: string[] = ['encounter']
 /**
- * Player mode shows what players see: what isn't Known to players (DM only) is left out everywhere (lists, search,
- * menus, links), and so are the DM's encounters. Characters are always the players'.
+ * Player mode shows what players see: what isn't Known to players (GM only) is left out everywhere (lists, search,
+ * menus, links), and so are the GM's encounters. Characters are always the players'.
  */
 export const hiddenFromPlayers = (e: Entry | undefined) => !!e && playerMode.value && (DM_TYPES.includes(e.type) || (e.visibility === 'secret' && e.type !== 'pc'))
 export function setMode(mode: 'dm' | 'player') {
@@ -286,7 +286,7 @@ export function setMode(mode: 'dm' | 'player') {
   touch()
 }
 
-/** What every new world starts with: src/seed/world.json, made by `npm run seed` from the DM's world. */
+/** What every new world starts with: src/seed/world.json, made by `npm run seed` from the GM's world. */
 interface Seed {
   dataVersion: number
   meta: Pick<Database['meta'], 'calendar' | 'eventCategories' | 'today' | 'lists'>
@@ -298,7 +298,7 @@ interface Seed {
 export type WorldStart = 'srd' | 'empty'
 
 /**
- * Start a new world in a folder that has none, in DM or player mode. 'srd': the seed's lists, calendar, races,
+ * Start a new world in a folder that has none, in GM or player mode. 'srd': the seed's lists, calendar, races,
  * subclasses, spells, feats and tools (a seed from an older data version is brought up to date like any older data).
  * 'empty', or a seed that can't be used: no entries, a plain calendar, and in each dropdown list only the options
  * the app relies on.
@@ -348,7 +348,7 @@ export const entries = computed(() => {
   return list
 })
 
-/** In a player's world: the entries that come from the DM's published world (they're replaced by every update). */
+/** In a player's world: the entries that come from the GM's published world (they're replaced by every update). */
 export const dmIds = computed(() => { version.value; return new Set(state.db?.follow?.ids ?? []) })
 export const byType = computed(() => {
   const m = new Map<EntryType, Entry[]>()
@@ -363,7 +363,7 @@ export const byType = computed(() => {
 export const relationsOf = computed(() => {
   version.value
   const m = new Map<Id, Relation[]>()
-  // player mode shows what the players get (transfer.ts): no DM-only relation, none to an entry they don't know
+  // player mode shows what the players get (transfer.ts): no GM-only relation, none to an entry they don't know
   const hidden = (r: Relation) => playerMode.value && (r.visibility === 'secret' || hiddenFromPlayers(state.db!.entries[r.a]) || hiddenFromPlayers(state.db!.entries[r.b]))
   for (const r of state.db?.relations ?? []) {
     if (hidden(r)) continue

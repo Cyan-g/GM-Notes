@@ -1,5 +1,5 @@
 // Printable cards (poker size, 63 x 88 mm, nine to a page): what a spell's or an item's card says. The layout, the
-// fitting of long texts and the PDF are in PrintCards.vue. DM-only text never goes on a card: cards go to the table.
+// fitting of long texts and the PDF are in PrintCards.vue. GM-only text never goes on a card: cards go to the table.
 import { className } from './classRules'
 import type { Entry, Id } from './model/types'
 import { TYPES, byKey } from './model/schema'
@@ -77,7 +77,7 @@ export const CARD_TYPES = ['spell', 'item'] as const
 export const printable = (e: Entry | undefined) => !!e && (CARD_TYPES as readonly string[]).includes(e.type)
 
 const SOURCE = /\n*\*Source: System Reference Document ([\d.]+) \(CC BY 4\.0\)\.\*\s*$/
-/** A text's paragraphs, without DM-only blocks and the SRD source line (the card has its own credit). */
+/** A text's paragraphs, without GM-only blocks and the SRD source line (the card has its own credit). */
 function paragraphs(text: unknown): { paras: string[]; credit: string } {
   let t = stripSecrets(String(text ?? '')).trim()
   const m = t.match(SOURCE)

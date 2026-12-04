@@ -81,7 +81,7 @@ export async function joinWorld(folder: string, w: { worldId: string; title: str
   location.reload()
 }
 
-/** Make a new world that follows a DM world through its live session on this network. */
+/** Make a new world that follows a GM world through its live session on this network. */
 export async function joinLive(s: { host: string; port: number; worldId: string; title: string }, code: string) {
   await leave()
   const dir = await desktop!.worlds.create(s.title || 'Shared world')

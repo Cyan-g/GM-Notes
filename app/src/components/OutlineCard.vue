@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "On this page": the headings of a long text, each a click away (a dungeon's rooms, a city's districts).
-// Read from the rendered page, so hidden empty sections and DM-only parts in player mode aren't listed. On a wide
+// Read from the rendered page, so hidden empty sections and GM-only parts in player mode aren't listed. On a wide
 // window it stays in view while the page scrolls (styles: the end of the side column), marks the section being read,
 // and has a way back to the top.
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'

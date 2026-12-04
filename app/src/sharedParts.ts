@@ -1,13 +1,13 @@
-// The parts of a player's character that both the DM and the player change: its vitals (HP, temporary HP, death
+// The parts of a player's character that both the GM and the player change: its vitals (HP, temporary HP, death
 // saves, conditions, exhaustion, concentration), its inventory, treasury and money, and its relations. Everything else on it
-// is the player's (the DM's copy is read-only). Each part carries a stamp, the time and the world of its latest change,
+// is the player's (the GM's copy is read-only). Each part carries a stamp, the time and the world of its latest change,
 // kept in the sheet (sheet.sync); each relation has its own. Either side marks what changed on its side (a fingerprint
 // tells), sends its parts over the live session, and takes the other side's where they're newer (equal times: the
 // higher world ID, so both sides decide alike).
 //
-// The two worlds name things differently: the player's own entries have other IDs at the DM's (PlayerShare.entries),
-// what the DM shared has the same ID in both. What travels is in the player's IDs; the DM's side translates. A relation
-// to something the player can't see (a DM-only NPC) never travels: it stays with the DM.
+// The two worlds name things differently: the player's own entries have other IDs at the GM's (PlayerShare.entries),
+// what the GM shared has the same ID in both. What travels is in the player's IDs; the GM's side translates. A relation
+// to something the player can't see (a GM-only NPC) never travels: it stays with the GM.
 import type { CharacterSheet, Entry, Id, Relation, RelationKind } from './model/types'
 import { stable } from './model/text'
 
@@ -80,7 +80,7 @@ export interface RelationScope {
   relations: Relation[]
   /** The player's entries here (the character and their own things): a shared relation touches one of them. */
   own: Set<Id>
-  /** Whether the other side may see this entry (the player's, or what the DM shared). */
+  /** Whether the other side may see this entry (the player's, or what the GM shared). */
   visible: (id: Id) => boolean
 }
 /** The character's relations the other side may see, by key (in the player's IDs). */
@@ -114,7 +114,7 @@ export function stampChanges(s: CharacterSheet, sc: RelationScope, m: IdMap, by:
   }
   for (const [k, st] of Object.entries(rel)) {
     if (st.gone || cur.has(k)) continue
-    // still here but hidden from the other side now (an NPC made DM-only): not gone, just not sent
+    // still here but hidden from the other side now (an NPC made GM-only): not gone, just not sent
     const [a, b, kind] = k.split('|'), ha = m.in(a), hb = m.in(b)
     if (ha && hb && sc.relations.some(r => r.a === ha && r.b === hb && r.kind === kind)) continue
     rel[k] = { at: now, by, hash: '', gone: true }; changed = true
@@ -180,7 +180,7 @@ export function dmMap(entries: Record<Id, Id>, has: (id: Id) => Entry | undefine
   const back = new Map(Object.entries(entries).map(([their, here]) => [here, their]))
   const theirs = new Set(Object.values(entries))
   return {
-    // the player's own things by their ID; what the DM shared keeps its ID; anything else of the DM's too (the
+    // the player's own things by their ID; what the GM shared keeps its ID; anything else of the GM's too (the
     // relation scope keeps what the player can't see from travelling)
     out: id => back.get(id) ?? (theirs.has(id) ? undefined : has(id) ? id : undefined),
     in: id => entries[id] ?? (has(id) ? id : undefined),

@@ -1,4 +1,4 @@
-// The dropdown lists: every choice field in the schema gets its options from a list the DM can manage
+// The dropdown lists: every choice field in the schema gets its options from a list the GM can manage
 // (Archive → Lists). Entries store an option's id, the list gives its label, so renaming an option is one change
 // and every entry using it follows. The schema's `options` are a list's starting options; their ids are their
 // original names, so data from before the lists needs no conversion. Options the app relies on (`fixed` in the

@@ -53,7 +53,7 @@ const SRD_CLASSES_32 = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid', 'Fi
  * name (a 5e Wizard and another system's) can't be mixed up and renaming one breaks nothing.
  * - Every class a character's class lines, a subclass, a spell's class lists, a trait's spell lists and spell
  *   choices, or a requirement names becomes the id of the class entry for it. A class with no entry gets one, its id
- *   made from its name alone, so every copy of a world (the DM's, a player's, another device) makes the same one.
+ *   made from its name alone, so every copy of a world (the GM's, a player's, another device) makes the same one.
  * - A class entry's list pick becomes "srd": the built-in SRD table it uses (only for the SRD's own classes).
  * - The "class" list goes.
  * Rule presets (rules.ts):
@@ -418,7 +418,7 @@ function upgradeTo27(d: Database) {
 /**
  * 26: a race's trait lines (plain text) became species traits (species.ts) with what they do. Each line becomes a
  * trait, "Name: text" split at the colon; a sense with its range ("Darkvision 60 ft") and resistance to a damage
- * type get their effect filled in. Everything else stays text for the DM to add effects to.
+ * type get their effect filled in. Everything else stays text for the GM to add effects to.
  */
 function upgradeTo26(d: Database) {
   const DAMAGE = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning', 'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder']

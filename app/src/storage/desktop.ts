@@ -57,7 +57,7 @@ interface Bridge {
   publish: { folder(): Promise<string | null>; pick(): Promise<string | null> }
   shared: {
     scan(): Promise<{ folder: string; worlds: { worldId: string; title: string; published: string; dataVersion: number }[] } | null>
-    /** Follow a DM world through a folder, a live session, or both (null keeps the folder it has). */
+    /** Follow a GM world through a folder, a live session, or both (null keeps the folder it has). */
     follow(folder: string | null, worldId: string, live?: LiveTarget & { code: string }): Promise<boolean>
     get(): Promise<{ folder?: string; worldId: string; live?: LiveTarget & { code: string } } | null>
   }
@@ -75,13 +75,13 @@ interface Bridge {
     onHost(cb: (s: HostStatus) => void): void
     onPlayer(cb: (s: PlayerStatus) => void): void
     onPublished(cb: (published: string) => void): void
-    /** A player: send their characters (JSON) to the DM's live session. */
+    /** A player: send their characters (JSON) to the GM's live session. */
     sendCharacters(text: string): Promise<{ ok?: true; error?: string }>
-    /** The DM: characters a player sent. */
+    /** The GM: characters a player sent. */
     onCharacter(cb: (msg: unknown) => void): void
-    /** The DM's app: what's shared of a player's characters, to that player's app (sharedParts.ts). */
+    /** The GM's app: what's shared of a player's characters, to that player's app (sharedParts.ts). */
     sendShared(text: string): Promise<{ ok?: true; sent?: number; error?: string }>
-    /** A player's app: the DM's side of its characters' shared parts. */
+    /** A player's app: the GM's side of its characters' shared parts. */
     onShared(cb: (msg: string) => void): void
   }
   worlds: {

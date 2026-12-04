@@ -5,7 +5,7 @@
 // from their level on. The sheet's totals (effects.ts) add the effects; the picks and spent uses live on the sheet.
 // A character's background counts the same way: its skills and tool are a "Proficiencies" trait (several tools: the
 // player picks one), then its own features. Any granted skill, tool, language, weapon or armor can be swapped by the
-// player for another of the same kind (an overlap with the class's skills, a DM's ruling).
+// player for another of the same kind (an overlap with the class's skills, a GM's ruling).
 // A character's classes and subclasses count the same way too: their Features, each from a level in that class, with
 // uses that can grow by level (Rage), scaling values (Sneak Attack), and picks (Fighting Style, Expertise, Metamagic).
 import { forPreset, oneRest, presetFor, profFor, restText, rule, traitFits, type RulesFor } from './rules'

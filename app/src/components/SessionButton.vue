@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The sharing button in the top bar, one place for connecting. The DM: "Share" opens Share with players, and while
+// The sharing button in the top bar, one place for connecting. The GM: "Share" opens Share with players, and while
 // hosting it shows the live session ("● Live · 2", "· auto" when changes go out on their own). A player's world that
-// follows the DM's: how its updates arrive ("● Live", "○ Not connected", "Updated 20:15"), and a panel to connect
+// follows the GM's: how its updates arrive ("● Live", "○ Not connected", "Updated 20:15"), and a panel to connect
 // to the live session and check for updates.
 import { timeText } from '../dates'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -17,7 +17,7 @@ const follow = computed(() => state.db?.follow)
 const auto = computed(() => !!state.db?.meta.sharing?.autoSend)
 const time = (iso?: string | null) => (iso ? timeText(iso) : '')
 
-// ---- the DM ----
+// ---- the GM ----
 const hostTitle = computed(() => {
   if (!live.host.hosting) return live.hostError ? `Hosting didn't start when the world opened: ${live.hostError}` : 'Share the world with your players: live at the table, or through a shared folder'
   const sent = autoSend.sent || live.host.published
@@ -28,7 +28,7 @@ const hostTitle = computed(() => {
 // ---- a player ----
 const open = ref(false)
 const reconnecting = ref(false)
-const LIVE_STATE = { off: 'not connected', searching: 'looking for the DM…', connected: 'connected', 'wrong-code': 'the code changed' } as const
+const LIVE_STATE = { off: 'not connected', searching: 'looking for the GM…', connected: 'connected', 'wrong-code': 'the code changed' } as const
 const liveText = computed(() => LIVE_STATE[live.player.state])
 const connected = computed(() => live.player.state === 'connected')
 const label = computed(() => {
@@ -55,13 +55,13 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
     </template>
     <template v-else>
       <button class="live-tag" :class="{ off: !(live.via.live && connected), warn: !!syncStatus.error }" :aria-expanded="open" aria-haspopup="dialog"
-              :title="`Shared by your DM from ${follow.title}`" @click="toggle">{{ label }}</button>
+              :title="`Shared by your GM from ${follow.title}`" @click="toggle">{{ label }}</button>
       <div v-if="open" class="theme-panel session-panel" role="dialog" aria-label="Shared world">
         <h4>{{ follow.title }}</h4>
-        <p class="small muted">Shared by your DM. Their entries here are read-only and stay up to date on their own.</p>
+        <p class="small muted">Shared by your GM. Their entries here are read-only and stay up to date on their own.</p>
         <template v-if="live.via.live || reconnecting">
-          <p class="small"><b>Live session:</b> {{ liveText }}<template v-if="connected"> to {{ live.player.host }}</template>. While your DM hosts on this network, updates arrive the moment they're sent.</p>
-          <p v-if="live.player.state === 'wrong-code'" class="error small">Your DM made a new code. Ask them for it.</p>
+          <p class="small"><b>Live session:</b> {{ liveText }}<template v-if="connected"> to {{ live.player.host }}</template>. While your GM hosts on this network, updates arrive the moment they're sent.</p>
+          <p v-if="live.player.state === 'wrong-code'" class="error small">Your GM made a new code. Ask them for it.</p>
         </template>
         <p v-if="isBusy('live-connect')" class="small" role="status"><span class="spinner" aria-hidden="true" />Connecting…</p>
         <LiveJoin v-if="reconnecting" :world-id="follow.worldId" @chosen="chosen" @cancel="reconnecting = false" />

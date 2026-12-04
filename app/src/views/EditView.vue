@@ -158,7 +158,7 @@ async function remove() {
 
 <template>
   <article v-if="e && def && isShared(e)" class="entry">
-    <!-- an entry that comes from someone else (a player's character, the DM's world): said in a card, with the way back -->
+    <!-- an entry that comes from someone else (a player's character, the GM's world): said in a card, with the way back -->
     <section class="card shared-edit">
       <h2>{{ e.name }} is kept {{ e.type === 'pc' ? 'by its player' : 'elsewhere' }}</h2>
       <p>It comes {{ sharedBy(e)?.label }}, so it's changed there and arrives here by itself; this copy can't be edited.</p>
@@ -179,7 +179,7 @@ async function remove() {
       <div class="edit-meta">
         <!-- The type is chosen when the entry is made and can't change after (its fields and pages depend on it). -->
         <span class="edit-type"><TypeIcon :type="e.type" /> {{ TYPES[e.type].label }}</span>
-        <!-- whether players know of it: the DM's choice, for what can be shared (not a player's own world or a character) -->
+        <!-- whether players know of it: the GM's choice, for what can be shared (not a player's own world or a character) -->
         <label v-if="!playerMode && e.type !== 'pc'" class="toggle" :title="e.visibility === 'secret' ? 'Players don\'t know about this yet' : 'Players know this exists'">
           <input type="checkbox" :checked="e.visibility === 'known'" @change="toggleSecret" />
           <span>Known to players</span>
@@ -213,7 +213,7 @@ async function remove() {
           </section>
           <!-- an item's notes are in the sidebar, above its relations -->
           <details v-if="e.type !== 'item'" class="sheet-notes" :class="{ empty: !e.body.trim() }" :open="!!e.body.trim()">
-            <summary>Notes under the card <span class="muted small">(lore, DM notes; shown on its page below the card{{ e.body.trim() ? '' : ', none yet' }})</span></summary>
+            <summary>Notes under the card <span class="muted small">(lore, GM notes; shown on its page below the card{{ e.body.trim() ? '' : ', none yet' }})</span></summary>
             <BodyEditor :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
           </details>
         </template>
@@ -232,7 +232,7 @@ async function remove() {
           <div v-if="sectioned" class="npc-add body-sections">
             <span class="muted small">Add a section:</span>
             <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)"><Ico n="plus" /> {{ h }}</button>
-            <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> DM-only part</button>
+            <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> GM-only part</button>
           </div>
         </section>
         <NpcStats v-if="npc" :entry="e" />
@@ -291,7 +291,7 @@ async function remove() {
           </div>
         </div>
         <SubPlaces v-if="e.type === 'place'" :place="e" />
-        <!-- an item's notes: lore and DM notes, shown on its page below its card -->
+        <!-- an item's notes: lore and GM notes, shown on its page below its card -->
         <div v-if="e.type === 'item'" class="card side-notes">
           <h3>Notes <span class="muted small">below the card on its page</span></h3>
           <BodyEditor compact narrow :model-value="e.body" :hint="e.name" @update:model-value="setBody" />

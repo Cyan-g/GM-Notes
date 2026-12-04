@@ -113,7 +113,7 @@ export const noDeathSaves = (d: DeathSaveState | undefined) => !d || (!d.ok && !
 /** Damage at 0 HP: a failed death save (two from a critical hit), and no longer stable. */
 export const deathSaveFromDamage = (d: DeathSaveState | undefined, by = 1): DeathSaveState => ({ ok: d?.ok ?? 0, fail: Math.min(3, (d?.fail ?? 0) + by) })
 /** Massive damage: what's left after dropping to 0 HP is at least the maximum: by the rules, the character dies.
- * The words for the note that says so (the DM decides), or nothing. */
+ * The words for the note that says so (the GM decides), or nothing. */
 export function massiveDamage(name: string, hpBefore: number, damage: number, max: number | undefined): string {
   const left = damage - Math.max(0, hpBefore)
   return max && left > 0 && left >= max ? `Massive damage: ${left} left over at 0 HP is at least ${name}'s maximum of ${max}. By the rules, ${name} dies.` : ''

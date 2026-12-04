@@ -13,7 +13,7 @@ import { conditionIdsFor, conditionName, conditionText, conditionTone } from '..
 import ConditionIcon from './ConditionIcon.vue'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const list = computed(() => props.s.conditions ?? [])
 const missing = computed(() => conditionIdsFor(props.pc).filter(x => !list.value.includes(x)))

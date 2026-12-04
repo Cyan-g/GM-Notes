@@ -13,7 +13,7 @@ import { chargesLeft, itemsInUse, regainText, setCharges } from '../items'
 import { oneRest } from '../rules'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const rows = computed(() => speciesTraits(props.pc, props.s).filter(a => a.active && usesMax(props.pc, a, props.s, score) > 0))
 const max = (a: ActiveTrait) => usesMax(props.pc, a, props.s, score)

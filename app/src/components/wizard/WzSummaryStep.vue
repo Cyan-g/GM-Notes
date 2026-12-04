@@ -56,7 +56,7 @@ async function create() {
   if (n && !(await ask({ title: 'Make the character anyway?', text: `${n} thing${n === 1 ? ' is' : 's are'} still open. What's open can be picked later on the sheet (its Edit page, or "to pick").`, yes: 'Make the character', no: 'Keep choosing' }))) return
   const e = await busy('make-character', 'Making the character', () => makeCharacter(wizard.d))
   if (!e) return
-  // a player's new character is theirs to play; a DM's (a pre-gen) leaves the current character as it is
+  // a player's new character is theirs to play; a GM's (a pre-gen) leaves the current character as it is
   if (playerMode.value) setCurrent(e.id)
   resetWizard()
   go(hrefEntry(e.id))

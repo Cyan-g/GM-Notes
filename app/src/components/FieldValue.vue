@@ -59,7 +59,7 @@ const recipe = computed(() => {
   <template v-else-if="def.kind === 'list'">
     <span class="chips"><span v-for="(v, i) in (value as string[])" :key="i" class="chip" v-html="renderInline(String(v))" /></span>
   </template>
-  <!-- a DM-only part (:::secret) is a block of its own, as in the entry's text (and left out for players) -->
+  <!-- a GM-only part (:::secret) is a block of its own, as in the entry's text (and left out for players) -->
   <div v-else-if="def.kind === 'longtext' && hasSecrets(String(value))" class="field-md" v-html="renderMarkdown(String(value))" />
   <template v-else-if="def.kind === 'longtext'"><span v-html="renderInline(String(value))" /></template>
   <template v-else-if="def.kind === 'effects'">

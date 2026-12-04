@@ -225,7 +225,7 @@ export function passiveOf(s: CharacterSheet, skill: string, prof: number) {
 }
 export const passivePerception = (s: CharacterSheet, prof: number) => passiveOf(s, 'Perception', prof)
 
-/** A character at a glance, for the DM's party overview: AC, max HP, the passives, spell save DC, languages. No
+/** A character at a glance, for the GM's party overview: AC, max HP, the passives, spell save DC, languages. No
  * passives without skills, and no save DC for a caster by checks (Shadowdark). */
 export function partyLine(pc: Entry) {
   const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(s)

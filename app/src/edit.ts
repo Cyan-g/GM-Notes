@@ -31,8 +31,8 @@ export const toggleField = (e: Entry, key: string) => setField(e, key, !byKey(e.
 
 export function createEntry(type: EntryType, name: string, fields: Record<string, unknown> = {}): Entry {
   const now = new Date().toISOString()
-  // The DM's new entries start DM only, until marked Known to players. A player's own entries never go anywhere,
-  // and characters are never shared, so for those "DM only" means nothing: they start known.
+  // The GM's new entries start GM only, until marked Known to players. A player's own entries never go anywhere,
+  // and characters are never shared, so for those "GM only" means nothing: they start known.
   const known = playerMode.value || type === 'pc'
   const e: Entry = {
     id: newId(name), type, name: name.trim(), aliases: [], tags: [], fields, body: '',
@@ -78,7 +78,7 @@ export function addRelation(a: Id, b: Id, kind: RelationKind): Relation {
   let id: string
   do id = `r${Date.now().toString(36)}${(seq++).toString(36)}`
   while (d.relations.some(r => r.id === id))
-  // known to players when they know both entries (store.ts relationsOf, transfer.ts); the DM can mark it DM only
+  // known to players when they know both entries (store.ts relationsOf, transfer.ts); the GM can mark it GM only
   const r: Relation = { id, a, b, kind, visibility: 'known' }
   d.relations.push(r)
   touch()

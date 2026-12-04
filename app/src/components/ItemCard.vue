@@ -74,7 +74,7 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
     <DataImage v-if="e.image" :path="e.image" :alt="e.name" class="ic-pic" />
     <div class="ic-body">
       <div class="ic-text">
-        <!-- a DM-only part of the description shows as its own block (players' copies never have it) -->
+        <!-- a GM-only part of the description shows as its own block (players' copies never have it) -->
         <div v-if="f.summary && hasSecrets(String(f.summary))" class="ic-summary field-md" v-html="renderMarkdown(String(f.summary))" />
         <p v-else-if="f.summary" class="ic-summary" v-html="renderInline(f.summary)" />
         <p v-for="t in presetTexts" :key="t.id" class="ic-summary ic-preset-text"><b>{{ t.name }}.</b> <span v-html="renderInline(t.text)" /></p>

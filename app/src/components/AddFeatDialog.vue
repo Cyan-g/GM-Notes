@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "＋ Feat" on a character's Edit page: a feat taken outside a level-up (a boon, a DM's gift, a missing one). The same
+// "＋ Feat" on a character's Edit page: a feat taken outside a level-up (a boon, a GM's gift, a missing one). The same
 // pick as the level-up dialog's (feats.ts): the feats by kind, each with what it still needs said beside it but never
 // locked (the editor decides), its ability increases on a score table, and the same sheet line written.
 import { term } from '../rules'
@@ -24,7 +24,7 @@ const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 const emit = defineEmits<{ close: [] }>()
 const level = computed(() => totalLevel(props.pc))
 const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.s))
-/** Every feat, Epic Boons too (a DM can give one at any level), by kind. */
+/** Every feat, Epic Boons too (a GM can give one at any level), by kind. */
 const groups = computed(() => featGroups(true, true, props.pc))
 /** The Ruleset allows the Ability Score Improvement only: said, not enforced (the editor decides). */
 const asiOnly = computed(() => !featsAllowed(props.pc))

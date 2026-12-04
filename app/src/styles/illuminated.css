@@ -54,7 +54,7 @@
   --fx-tab-mark-margin: 0 0 0 -4px;
   --fx-tab-mark-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 
-  /* chip: a plaque with a gilt hairline */
+  /* chip: a plaque with a gilt hairline (a toggle's mark: a lozenge, gilded when on; below) */
   --fx-chip-radius: 4px;
   --fx-chip-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
 
@@ -114,3 +114,6 @@
 .fx[data-fx="illuminated"] .pip.on:hover { box-shadow: inset 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .fx[data-fx="illuminated"] .ds-box.on { box-shadow: inset 0 0 0 2px var(--panel); }
 :where(.fx[data-fx="illuminated"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(1); background: var(--accent); }
+/* a toggle (ToggleChip): a lozenge at its start, an outline when off, gilded when on */
+.fx[data-fx="illuminated"] .tgl-mark { width: .6em; height: .6em; margin: 0 .1em; border-radius: 0; border: 1px solid var(--gild-soft); transform: rotate(45deg); }
+.fx[data-fx="illuminated"] .tgl.on .tgl-mark { background: var(--gild); border-color: var(--gild); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gild) 22%, transparent); }

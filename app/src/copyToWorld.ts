@@ -1,5 +1,5 @@
 // Copying an entry to another of your worlds (the desktop app's known worlds): it goes with everything it uses, like
-// an export (transfer.ts), with DM-only text and entries players don't know. What the other world lacks of those is
+// an export (transfer.ts), with GM-only text and entries players don't know. What the other world lacks of those is
 // listed first; they can come along or stay out (the references to them become plain names). The copy waits in that
 // world's folder; the app switches there, and on opening a world its waiting copies go through the import preview
 // one after another, where anything that world has already can keep its own version.

@@ -46,8 +46,8 @@ export function fighterStats(c: Combatant): FighterStats {
   if (!s) return { hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, ac: c.ac, initMod: c.initMod, acFromSheet: false, hpFromSheet: false }
   const max = maxHpOf(s)
   const linked = max != null
-  // A character shared by the DM (in a player's world) is read-only: the fight keeps its own HP, starting from the
-  // sheet's. A player's character at the DM's shares its HP with the player (sharedParts.ts): the sheet's.
+  // A character shared by the GM (in a player's world) is read-only: the fight keeps its own HP, starting from the
+  // sheet's. A player's character at the GM's shares its HP with the player (sharedParts.ts): the sheet's.
   if (isShared(pc) && !fromPlayer(pc)) return { ac: armorClass(s).ac, initMod: initiative(s), acFromSheet: true, hpFromSheet: false, hp: c.hp ?? s.hp ?? max, maxHp: max ?? c.maxHp, tempHp: c.tempHp }
   return {
     ac: armorClass(s).ac, initMod: initiative(s), acFromSheet: true, hpFromSheet: linked,
@@ -321,9 +321,9 @@ export function parseHpInput(input: string): { op: '-' | '+' | '=' | 't'; n: num
  * "-7" damages, "+5" heals, "=20" sets, "t5" gives temporary HP (parseHpInput). Damage takes temporary HP first, asks
  * for a concentration save from someone concentrating, and is a failed death save for a party member already at 0.
  */
-/** Whether an amount would heal a combatant who is dead (three failed death saves): the screen asks the DM first. */
+/** Whether an amount would heal a combatant who is dead (three failed death saves): the screen asks the GM first. */
 export const healsTheDead = (c: Combatant, input: string) => parseHpInput(input)?.op === '+' && isDead(deathSavesOf(c))
-/** `healDead`: the DM said yes to healing the dead (healsTheDead); without it, healing them changes nothing. */
+/** `healDead`: the GM said yes to healing the dead (healsTheDead); without it, healing them changes nothing. */
 export function applyHp(c: Combatant, input: string, healDead = false) {
   const p = parseHpInput(input)
   if (!p) return false
@@ -333,7 +333,7 @@ export function applyHp(c: Combatant, input: string, healDead = false) {
   if (op === 't') temp = Math.max(temp ?? 0, n) || undefined
   else if (op === '=') hp = n
   else if (op === '+') {
-    // three failed death saves: dead; healing brings them back only if the DM says so (a revivify)
+    // three failed death saves: dead; healing brings them back only if the GM says so (a revivify)
     if (isDead(deathSavesOf(c)) && !healDead) return true
     hp = s.maxHp != null ? Math.min(s.maxHp, Math.max(0, hp ?? 0) + n) : (hp ?? 0) + n
   }
@@ -342,7 +342,7 @@ export function applyHp(c: Combatant, input: string, healDead = false) {
     const wasDown = hp != null && hp <= 0
     let dmg = n
     if (temp) { const used = Math.min(temp, dmg); temp -= used; dmg -= used }
-    // massive damage: said, not done (the DM decides)
+    // massive damage: said, not done (the GM decides)
     const massive = isParty(c) ? massiveDamage(c.name, hp ?? 0, dmg, s.maxHp) : ''
     if (massive) noteUndo(massive)
     hp = Math.max(0, (hp ?? 0) - dmg)

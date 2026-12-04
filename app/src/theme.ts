@@ -204,7 +204,7 @@ export function tokens(picked: ThemeColors): Record<string, string> {
     '--paper': c.paper,
     '--book-cover': c.cover,
     '--chip': mix(mix(c.panel, c.ink, dark ? 0.08 : 0.05), c.accent, 0.06),
-    // DM-only text: a violet of its own, so it doesn't read as one more accent-coloured box
+    // GM-only text: a violet of its own, so it doesn't read as one more accent-coloured box
     '--secret-bg': mix(c.panel, dark ? '#a585e0' : '#6b3fa0', dark ? 0.13 : 0.07),
     '--secret-line': mix(c.panel, dark ? '#a585e0' : '#6b3fa0', 0.55),
     '--secret-ink': asText(dark ? '#b9a0ea' : '#5e3592'),

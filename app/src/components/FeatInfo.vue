@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Under a feat's card on its page: who has it — the backgrounds it's the Origin feat of, the entry that grants it,
-// the characters who took it — and "Copy as new feat" for a DM to start a homebrew one from it.
+// the characters who took it — and "Copy as new feat" for a GM to start a homebrew one from it.
 import { stripSource } from '../model/text'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'

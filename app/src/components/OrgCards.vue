@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// An organization's aims (goals; the secret for the DM only) and what membership offers: what it teaches,
+// An organization's aims (goals; the secret for the GM only) and what membership offers: what it teaches,
 // and the feats it grants (feats whose source is this organization).
 import { computed } from 'vue'
 import type { Entry } from '../model/types'

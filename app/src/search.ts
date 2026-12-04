@@ -49,9 +49,9 @@ export function search(q: string, limit = 30, filter?: (e: Entry) => boolean): E
 
 export interface TextHit { e: Entry; before: string; hit: string; after: string }
 
-/** The text an entry shows, as plain text: in player mode without DM-only blocks; links as their labels. */
+/** The text an entry shows, as plain text: in player mode without GM-only blocks; links as their labels. */
 function plainBody(e: Entry): string {
-  // DM-only text: marked 🔒 in the excerpt (left out in player mode)
+  // GM-only text: marked 🔒 in the excerpt (left out in player mode)
   const body = playerMode.value ? stripSecrets(e.body) : e.body.replace(SECRET_BLOCK, (_, inner: string) => `🔒 ${inner} 🔒`)
   return plainMarkdown(body)
 }

@@ -50,7 +50,7 @@ const found = computed(() => {
   return props.only.map(id => get(id)).filter((e): e is Entry => !!e && allowed(e)).sort((a, b) => a.name.localeCompare(b.name))
 })
 const results = computed(() => (props.who ? forPreset(found.value, props.who) : found.value))
-/** A row's preset, said on the DM's pickers in a world with more than one ("Shadowdark"). */
+/** A row's preset, said on the GM's pickers in a world with more than one ("Shadowdark"). */
 const presetTag = (e: Entry) => (!props.who && presets.value.length > 1 && e.fields.presets?.length ? presetNames(e.fields.presets) : '')
 const createType = computed(() => props.types?.length === 1 && !props.only && !props.noCreate ? props.types[0] : null)
 const options = computed(() => [

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Share with players: host a live session on the local network and/or publish to a shared folder (Google Drive),
-// after showing what would change. "Send now" writes to both and tells the players connected live. The DM can also
+// after showing what would change. "Send now" writes to both and tells the players connected live. The GM can also
 // host whenever the world opens and have changes sent to the session as they're made (sync.ts).
 import { errorText } from '../errors'
 import { dateTimeText, timeText } from '../dates'
@@ -121,7 +121,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
 
       <p v-if="busy" class="muted" role="status"><span class="spinner" aria-hidden="true" />{{ busy }}</p>
       <template v-else-if="plan">
-        <p class="muted small">Shared: every entry marked <b>Known to players</b>, without DM-only text, with the dropdown lists, the calendar, today's date, the ruleset and the travel paces. Campaigns go when known to players, so players can put their characters in them; those characters come back to you, read-only, while the players are connected live. Never: characters, sessions, encounters, or anything <b>DM only</b> (creatures go when known to players, e.g. companions).</p>
+        <p class="muted small">Shared: every entry marked <b>Known to players</b>, without GM-only text, with the dropdown lists, the calendar, today's date, the ruleset and the travel paces. Campaigns go when known to players, so players can put their characters in them; those characters come back to you, read-only, while the players are connected live. Never: characters, sessions, encounters, or anything <b>GM only</b> (creatures go when known to players, e.g. companions).</p>
         <p class="small">{{ plan.pub.entries.length }} entries · {{ plan.pub.relations.length }} connections · {{ plan.sources.size }} pictures and files</p>
         <p class="publish-types small"><span v-for="t in byType" :key="t.s.type"><TypeIcon :type="t.s.type" /> {{ t.n }} {{ t.n === 1 ? t.s.label : t.s.plural }}</span></p>
         <template v-if="plan.previous">
@@ -137,7 +137,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
             <p v-if="plan.worldChanged.length" class="small">Also changed: {{ plan.worldChanged.join(', ') }}.</p>
           </template>
         </template>
-        <p v-else class="small">This is the first time this world is shared. Check that your secrets are marked <b>DM only</b> first.</p>
+        <p v-else class="small">This is the first time this world is shared. Check that your secrets are marked <b>GM only</b> first.</p>
       </template>
       <p v-else-if="!error" class="muted small">Start hosting or choose a shared folder to share the world.</p>
       <p v-if="done" class="ok">{{ done }}</p>

@@ -91,7 +91,7 @@
 }
 
 /* ---------- chip: chips and badges ---------- */
-:where(.fx[data-fx]) :where(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual) {
+:where(.fx[data-fx]) :where(.chip, .badge, .chip-btn, .chip-toggle, .tgl, .tag-ritual) {
   border-radius: var(--fx-chip-radius); box-shadow: var(--fx-chip-shadow, none); clip-path: var(--fx-chip-clip, none);
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The ⚙ menu at the top right: the theme (colours, heading and text fonts), DM or player mode, exporting the world and
+// The ⚙ menu at the top right: the theme (colours, heading and text fonts), GM or player mode, exporting the world and
 // importing a shared file, and data & backups. The button shows when the last backup copy is overdue. Worlds are in the
 // menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue).
 import AppIcon from './AppIcon.vue'
@@ -48,8 +48,8 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
             @click="toggle"><AppIcon ui="cog" /><span v-if="overdue" class="settings-dot" /></button>
     <div v-if="open === 'menu'" class="theme-panel settings-list" role="menu">
       <button role="menuitem" @click="theme"><span><AppIcon ui="palette" /></span>Theme &amp; colours<span class="hint">…</span></button>
-      <label v-if="!state.db?.follow" class="settings-switch" title="Off: player mode, showing only what the players know (no DM-only entries, text or encounters)">
-        <span><AppIcon ui="dice" /></span>DM mode
+      <label v-if="!state.db?.follow" class="settings-switch" title="Off: player mode, showing only what the players know (no GM-only entries, text or encounters)">
+        <span><AppIcon ui="dice" /></span>GM mode
         <input type="checkbox" role="switch" :checked="!playerMode" :disabled="!!state.readOnly" @change="setMode(($event.target as HTMLInputElement).checked ? 'dm' : 'player')" />
       </label>
       <button v-if="desktop?.devices && !state.db?.follow" role="menuitem" @click="myDevices"><span><AppIcon ui="link" /></span>My devices…<span class="hint">{{ paired ? `${paired} paired` : 'sync this world' }}</span></button>

@@ -21,7 +21,7 @@ import { swapFrame } from '../skillFrames'
 import { inputValue as val } from '../dom'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; a: ActiveTrait; subs?: ActiveTrait[]; /** skills as chips (TraitChoicePicker) */ chips?: boolean }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 /** The skill grid's numbers: the proficiency bonus, and where each skill comes from. */
 const prof = computed(() => profFor(totalLevel(props.pc), props.pc))

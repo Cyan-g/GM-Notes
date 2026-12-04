@@ -35,7 +35,7 @@ const HINT: Record<Part, string> = {
   voice: 'How they talk and move: an accent, a habit, a catchphrase', wants: 'What they are after right now', secret: 'What the players must not find out (never shown to them)',
 }
 const { shown, addable, open, close } = useParts(PARTS, k => !isEmpty(f.value[k]), {
-  // a secret is the DM's: not offered in a player's own world
+  // a secret is the GM's: not offered in a player's own world
   hidden: k => k === 'secret' && playerMode.value,
   onClose: k => set(k, undefined),
 })

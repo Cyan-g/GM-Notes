@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// The party at the top of a campaign's page: a card per character with what the DM looks up at the table (class and
+// The party at the top of a campaign's page: a card per character with what the GM looks up at the table (class and
 // level, AC, HP, passive Perception, spell save DC), and characters added or taken out right here. One's own
 // characters name their campaigns themselves; a player's shared one (read-only here) is put in the campaign's list.
 // Taking a player's character out tells their app to take it out too (partySync.ts). In a campaign players know of,
-// each character shows to the other players as an NPC, unless the DM keeps it out; on a player's copy of the
+// each character shows to the other players as an NPC, unless the GM keeps it out; on a player's copy of the
 // campaign those NPCs (partyOf) are its party, as cards with their class and species.
+import ToggleChip from './ToggleChip.vue'
 import { ask } from '../ask'
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
@@ -22,7 +23,7 @@ import EntryLink from './EntryLink.vue'
 import EntryPicker from './edit/EntryPicker.vue'
 
 const props = defineProps<{ campaign: Entry }>()
-// a player's copy of the DM's campaign: the other characters, as the NPCs the DM's app sent (their own are below it)
+// a player's copy of the GM's campaign: the other characters, as the NPCs the GM's app sent (their own are below it)
 const party = computed(() => (isShared(props.campaign)
   ? Object.values(state.db?.entries ?? {}).filter(x => x.type === 'npc' && ((byKey(x.fields).partyOf as Id[] | undefined) ?? []).includes(props.campaign.id))
   : membersOf(props.campaign.id)).sort((a, b) => a.name.localeCompare(b.name)))
@@ -75,9 +76,9 @@ function toggleHidden(p: Entry) {
           <div title="Passive Perception"><dt>Perc.</dt><dd>{{ line(p).perception }}</dd></div>
           <div v-if="line(p).spellDc" title="Spell save DC"><dt>DC</dt><dd>{{ line(p).spellDc }}</dd></div>
         </dl>
-        <button v-if="canEdit && seen" type="button" class="chip-toggle cp-party-toggle" :class="{ hidden: hidden(p) }"
+        <ToggleChip v-if="canEdit && seen" class="cp-party-toggle" :on="!hidden(p)"
                 :title="hidden(p) ? 'Players don’t see this character; show it to them as an NPC' : 'Players see this character as an NPC (name, picture, species, class and level, looks and description); keep it out'"
-                @click="toggleHidden(p)">{{ hidden(p) ? 'Hidden from players' : 'Shown to players' }}</button>
+                @toggle="toggleHidden(p)">{{ hidden(p) ? 'Hidden from players' : 'Shown to players' }}</ToggleChip>
       </div>
       <div v-if="canEdit" class="card cp-card cp-add">
         <EntryPicker add :types="['pc']" :exclude="party.map(p => p.id)" no-create placeholder="＋ Add a character…" @pick="add" />

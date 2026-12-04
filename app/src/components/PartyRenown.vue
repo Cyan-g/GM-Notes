@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The party's renown with an organization: each character's number (the DM hands it out), the rank it earns and
+// The party's renown with an organization: each character's number (the GM hands it out), the rank it earns and
 // what the next one takes. Characters show once they have renown or belong; others are a pick away.
 import { ref } from 'vue'
 import { computed } from 'vue'

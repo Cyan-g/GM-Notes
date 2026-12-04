@@ -14,7 +14,7 @@ import { isOn, speciesTraits, toggleOn, withScale } from '../species'
 import EntryLink from './EntryLink.vue'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const list = computed(() => activeSpells(props.s))
 const features = computed(() => speciesTraits(props.pc, props.s).filter(a => a.active && a.trait.toggle && isOn(a, props.s)))

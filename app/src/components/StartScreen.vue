@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
-// a new world in a folder without one (5e, empty, or from a world's file; as the DM or a player), and lists the
+// a new world in a folder without one (5e, empty, or from a world's file; as the GM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
 import { busy, isBusy } from '../busy'
 import { errorText } from '../errors'
@@ -25,8 +25,8 @@ const startError = ref('')
 /** The chosen data folder has no world in it yet: offered to start a new one there (a player's own copy). */
 const emptyName = ref('')
 const worldName = ref('')
-/** The new world's starting content, and whether this is the DM's world or a player's: nothing is picked for them (a
- * DM who clicked Start without looking used to land in player mode). */
+/** The new world's starting content, and whether this is the GM's world or a player's: nothing is picked for them (a
+ * GM who clicked Start without looking used to land in player mode). */
 const worldStart = ref<WorldStart | 'file'>('srd')
 const worldMode = ref<'dm' | 'player' | null>(null)
 
@@ -89,7 +89,7 @@ onMounted(async () => {
     if (file) await useWorldFile(file)
     if (joining) await startWorld()
   }
-  // A world that follows a shared one: up to date on start, then every few minutes; a DM's: hosting, if they asked.
+  // A world that follows a shared one: up to date on start, then every few minutes; a GM's: hosting, if they asked.
   else if (phase.value === 'ready') { await startSharing(); await takeCopies() }
   if (joining && syncStatus.note) syncStatus.note = `Joined. ${syncStatus.note}`
 })
@@ -147,7 +147,7 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
           </label>
           <button type="button" class="start-choice" :class="{ on: worldStart === 'file' }" role="radio" :aria-checked="worldStart === 'file'" @click="pickWorldFile">
             <b>From a file…</b>
-            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${dayText(worldFile.exported)}` : '' }}{{ worldFile.dmText === false ? ', without DM-only text' : '' }}. Click to pick another.</span>
+            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${dayText(worldFile.exported)}` : '' }}{{ worldFile.dmText === false ? ', without GM-only text' : '' }}. Click to pick another.</span>
             <span v-else class="muted small">A world's file, made with Settings → Export the world: its entries, lists, calendar and pictures, nothing else.</span>
           </button>
           <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readWorldFile" />
@@ -156,17 +156,17 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
         <div class="start-choices two" role="radiogroup" aria-label="You are">
           <label class="start-choice" :class="{ on: worldMode === 'dm' }">
             <input v-model="worldMode" type="radio" value="dm" />
-            <b>The DM</b>
+            <b>The GM</b>
             <span class="muted small">You run the game: every entry, the secrets, encounters and the combat tracker.</span>
           </label>
           <label class="start-choice" :class="{ on: worldMode === 'player' }">
             <input v-model="worldMode" type="radio" value="player" />
             <b>A player</b>
-            <span class="muted small">Your character, your notes, and what your DM shares with you.</span>
+            <span class="muted small">Your character, your notes, and what your GM shares with you.</span>
           </label>
         </div>
-        <p class="muted small"><Ico n="settings" /> → DM mode switches it later.</p>
-        <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The DM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
+        <p class="muted small"><Ico n="settings" /> → GM mode switches it later.</p>
+        <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The GM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
         <button v-if="desktop" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>

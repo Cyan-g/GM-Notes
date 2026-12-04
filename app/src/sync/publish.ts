@@ -1,4 +1,4 @@
-// The DM's side of sharing: what a publish holds and writing it to the shared folder or the live session, the party as
+// The GM's side of sharing: what a publish holds and writing it to the shared folder or the live session, the party as
 // players see it, and sending changes as they're made while hosting. Split out of sync.ts.
 import { reactive, watch } from 'vue'
 import type { Entry, Id, PlayerShare } from '../model/types'
@@ -15,7 +15,7 @@ import { content } from './takeIn'
 import { playerIndex } from './follow'
 import { live } from './live'
 
-// ---------- the DM's side ----------
+// ---------- the GM's side ----------
 
 export interface PublishPlan {
   pub: Published
@@ -39,7 +39,7 @@ export type PublishTarget = 'publish' | 'live'
  */
 export async function planPublish(since: PublishTarget = 'publish'): Promise<PublishPlan> {
   if (!state.worldId) throw new Error('This world has no ID yet; reopen it in the desktop app.')
-  // what players sent (their characters and their own things) stays with the DM
+  // what players sent (their characters and their own things) stays with the GM
   const plan = planExport(null, { dmText: false, hidden: false, textLinks: false, skip: ['pc'], exclude: e => playerIndex.value.has(e.id) })!
   // the party, as NPCs for the other players
   const party = partyMembers()
@@ -109,8 +109,8 @@ export async function publish(p: PublishPlan, progress?: (done: number, total: n
 }
 
 /**
- * The characters players see as the party: every one in a campaign players know of (its own or put in it by the DM),
- * except those the DM keeps out and those their player no longer shares.
+ * The characters players see as the party: every one in a campaign players know of (its own or put in it by the GM),
+ * except those the GM keeps out and those their player no longer shares.
  */
 export function partyMembers(): Entry[] {
   const d = db(), hidden = new Set(d.meta.partyHidden ?? [])
@@ -124,7 +124,7 @@ export function partyCampaigns(p: Entry): Id[] {
   return Object.values(db().entries).filter(c => c.type === 'campaign' && c.visibility === 'known'
     && (((p.fields.campaigns as Id[] | undefined) ?? []).includes(c.id) || ((c.fields.members as Id[] | undefined) ?? []).includes(p.id))).map(c => c.id)
 }
-/** A player's characters the DM took out of campaigns: their id → campaign → when (none when there are none). */
+/** A player's characters the GM took out of campaigns: their id → campaign → when (none when there are none). */
 export function removalsOf(p: PlayerShare): Record<Id, Removals> | undefined {
   const out = Object.fromEntries(Object.entries(p.characters).filter(([, c]) => c.removed && Object.keys(c.removed).length).map(([their, c]) => [their, { ...c.removed }]))
   return Object.keys(out).length ? out : undefined

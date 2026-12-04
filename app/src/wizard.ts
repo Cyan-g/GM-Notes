@@ -278,7 +278,7 @@ export const casts = (d: Draft) => {
 // ---------- equipment ----------
 
 // The SRD's weapons, armor and gear (the seed's items), for kit lines the world has no item for: a world started from
-// an older seed, or a player's world that only has what the DM shares. Loaded once, when the wizard needs them.
+// an older seed, or a player's world that only has what the GM shares. Loaded once, when the wizard needs them.
 const srdGear = shallowRef<Map<string, Entry> | null>(null)
 let gearLoading: Promise<void> | null = null
 export function loadSrdGear(): Promise<void> {

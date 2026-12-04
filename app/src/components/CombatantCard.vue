@@ -41,7 +41,7 @@ async function hp(op: '-' | '+' | 't' | '') {
   const v = amount.value.trim()
   if (!v) return
   const input = /^[+\-=tT]/.test(v) || !op ? v : op + v
-  // healing the dead: only on the DM's yes (a revivify)
+  // healing the dead: only on the GM's yes (a revivify)
   if (healsTheDead(c.value, input) && !(await ask({ title: `Heal ${c.value.name}?`, text: `${c.value.name} is dead (three failed death saves). Healing brings them back only if something in the game does (a revivify).`, yes: 'Heal anyway', no: 'Leave them' }))) return
   if (applyHp(c.value, input, true)) amount.value = ''
 }

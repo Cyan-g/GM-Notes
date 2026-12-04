@@ -13,8 +13,8 @@ import { sortByInitiative, tracker } from './tracker'
 import { noteUndo } from './undoNote'
 import { fromPlayer, isShared } from './sync'
 
-/** A character whose summons this device keeps: not one shared by the DM (read-only here), nor a player's own at the
- * DM's (their device keeps it; the DM may change only its HP, conditions and inventory). */
+/** A character whose summons this device keeps: not one shared by the GM (read-only here), nor a player's own at the
+ * GM's (their device keeps it; the GM may change only its HP, conditions and inventory). */
 const mine = (pc: Entry) => !isShared(pc) && !fromPlayer(pc)
 
 /** The creatures a spell can call, as world entries. */

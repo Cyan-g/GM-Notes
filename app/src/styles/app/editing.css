@@ -8,7 +8,7 @@ button.danger { color: var(--accent-text); border-color: var(--secret-line); }
 button.danger:hover { background: var(--secret-bg); }
 button:disabled { opacity: .5; cursor: default; }
 /* a chip that's on but can't be changed here (a proficiency the character has) is shown at full strength */
-.chip-toggle.on:disabled { opacity: 1; }
+:is(.chip-toggle, .tgl).on:disabled { opacity: 1; }
 button.x { border: none; background: none; padding: 0 .3em; color: var(--muted); font-size: var(--fs-body); line-height: 1; }
 button.x:hover { color: var(--accent-text); }
 /* Remove and close: one look for every button that is only the × icon (Ico close): muted in a small square centred on
@@ -141,7 +141,7 @@ ul.unlinked-list li:last-child { border-bottom: 0; }
 .rel-group + .rel-group { margin-top: .4rem; }
 .rel-row { padding: .15rem 0; border-radius: var(--r-md); }
 .rel-row.open { background: var(--panel-2); padding: .3rem; }
-/* a relation in two lines: who, across the whole width; then role, when, DM only and remove */
+/* a relation in two lines: who, across the whole width; then role, when, GM only and remove */
 .rel-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .3rem; align-items: center; }
 .rel-line > .rel-who { grid-column: 1 / -1; }
 .rel-row + .rel-row { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: .35rem; }
@@ -251,7 +251,6 @@ td.clip { max-width: 360px; }
 .roll-dice { width: 5rem; }
 .roll-count { width: 3.5rem; }
 .sbk-rolls { font-size: var(--fs-small); color: var(--muted); }
-.sbk-on.on { border-color: var(--accent); color: var(--accent-text); }
 .sc-grid b { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .sc-classes { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A player's characters in the DM's campaign (on the journal's party page): those in it, with a way to take one out,
-// and a button to put each of the others in. The characters go to the DM while connected to their live session.
+// A player's characters in the GM's campaign (on the journal's party page): those in it, with a way to take one out,
+// and a button to put each of the others in. The characters go to the GM while connected to their live session.
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { entries } from '../store'
@@ -27,12 +27,12 @@ function leaveCampaign(pc: Entry) {
 <template>
   <section v-if="isShared(campaign)" class="campaign-join">
       <h2>Your characters</h2>
-      <p class="small muted">Characters in this campaign go to your DM while you're connected to their live session: they see them, read-only, and get your changes a few seconds after you make them.
+      <p class="small muted">Characters in this campaign go to your GM while you're connected to their live session: they see them, read-only, and get your changes a few seconds after you make them.
         <template v-if="characterSend.error"><br /><span class="warn-text">Not sent: {{ characterSend.error }}</span></template></p>
       <ul v-if="myInCampaign.length" class="plain">
-        <li v-for="pc in myInCampaign" :key="pc.id"><EntryLink :id="pc.id" icon /> <button type="button" class="link-btn small" title="Your DM keeps the last version, marked as no longer shared" @click="leaveCampaign(pc)">Take out</button></li>
+        <li v-for="pc in myInCampaign" :key="pc.id"><EntryLink :id="pc.id" icon /> <button type="button" class="link-btn small" title="Your GM keeps the last version, marked as no longer shared" @click="leaveCampaign(pc)">Take out</button></li>
       </ul>
-      <!-- every own character not in it yet (one the DM took out comes back the same way) -->
+      <!-- every own character not in it yet (one the GM took out comes back the same way) -->
       <button v-for="pc in notInCampaign" :key="pc.id" type="button" class="chip-btn join-btn" @click="joinCampaign(pc)"><Ico n="plus" /> Put {{ pc.name }} in this campaign</button>
       <p v-if="!myInCampaign.length && !notInCampaign.length" class="small muted">Make a character first (Character menu), then put it in here.</p>
     </section>

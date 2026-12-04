@@ -110,7 +110,7 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@speed': { label: 'Speed', value: e => speedText(e), sort: e => e.fields.speeds?.walk ?? 1e9, kind: 'text' },
   // armor's AC as it works: "14 + Dex (max 2)", "+2" (a shield)
   '@armorClass': { label: 'Armor class', value: e => armorClassText(e), sort: e => Number(e.fields.armorClass ?? 1e9), kind: 'text' },
-  // a character at a glance (sheet.ts partyLine): what the DM looks up at the table
+  // a character at a glance (sheet.ts partyLine): what the GM looks up at the table
   '@ac': { label: 'AC', value: e => (e.type === 'pc' ? partyLine(e).ac : ''), sort: e => (e.type === 'pc' ? -partyLine(e).ac : 0), kind: 'text' },
   '@maxHp': { label: 'Max HP', value: e => (e.type === 'pc' ? partyLine(e).maxHp ?? '' : ''), sort: e => (e.type === 'pc' ? -(partyLine(e).maxHp ?? 0) : 0), kind: 'text' },
   '@passives': {
@@ -187,8 +187,8 @@ export function facet(key: string, type?: EntryType): Facet {
       match: (e, v) => !tags(e).length || tags(e).some(id => name(id) === v),
     }
   }
-  // the DM's "not shared yet" view: what players know of, and what's still DM only
-  if (key === '@shared') return { key, label: 'Players', values: () => ['Known to players', 'DM only'], match: (e, v) => (e.visibility === 'known') === (v === 'Known to players') }
+  // the GM's "not shared yet" view: what players know of, and what's still GM only
+  if (key === '@shared') return { key, label: 'Players', values: () => ['Known to players', 'GM only'], match: (e, v) => (e.visibility === 'known') === (v === 'Known to players') }
   if (key === '@type') return { key, label: 'Type', values: rows => [...new Set(rows.map(e => TYPES[e.type].label))].sort(), match: (e, v) => TYPES[e.type].label === v }
   const field = (type && TYPES[type].fields.find(f => f.key === key)) || FIELD_BY_KEY.get(key)
   const label = field?.label ?? key

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // How to play an NPC, on its page: traits, ideals, bonds, flaws, voice, wants (their [[links]] as links); the secret for
-// the DM only.
+// the GM only.
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { TYPES } from '../model/schema'

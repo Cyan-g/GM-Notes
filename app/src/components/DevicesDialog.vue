@@ -93,7 +93,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
           <button type="button" class="primary" :class="{ 'is-busy': isBusy('dev-pair') }" :disabled="isBusy('dev-pair')" @click="pair"><AppIcon v-if="!isBusy('dev-pair')" ui="link" /> Add a device…</button>
         </template>
         <p v-if="error" class="warn-text small">{{ error }}</p>
-        <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), DM or player mode, sharing set-up and backups; each device keeps its own.</p>
+        <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>
       </div>
     </div>
   </Teleport>

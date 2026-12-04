@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // At the top of a race's page: what a character of it is at a glance (size, creature type, speeds, senses,
 // languages, ability score increase, traits and lineages), a subrace's values filled in from its main race, and
-// "Copy as new race" for a DM to start a homebrew one from it.
+// "Copy as new race" for a GM to start a homebrew one from it.
 import { stripSource } from '../model/text'
 import { computed } from 'vue'
 import type { Entry, Speeds } from '../model/types'

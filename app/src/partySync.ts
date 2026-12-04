@@ -1,12 +1,12 @@
-// The party between the DM and the players, the parts that take no store (tests/partySync.mjs):
-// - The DM takes a player's character out of a campaign: the DM's world keeps when (PlayerShare.characters[].removed),
+// The party between the GM and the players, the parts that take no store (tests/partySync.mjs):
+// - The GM takes a player's character out of a campaign: the GM's world keeps when (PlayerShare.characters[].removed),
 //   and tells that player's app (live, and in the publish for a shared folder), which takes the campaign off the
 //   character and remembers it did (meta.campaignRemovals). What the player sends of the character is left aside until
 //   their app says it has (`seen`); a link they make again after that is theirs to make, and brings it back.
 // - Players see the other characters of their campaigns as NPCs: a copy with who they are and how they look, no sheet.
 import type { Entry, Id } from './model/types'
 
-/** Campaign id → when the DM took a character out of it. */
+/** Campaign id → when the GM took a character out of it. */
 export type Removals = Record<Id, string>
 
 /** The removals a player's app hasn't carried out yet: what it sends of the character is left aside meanwhile. */
@@ -17,7 +17,7 @@ export const pendingRemovals = (removed: Removals | undefined, seen: Removals | 
 export const relinked = (removed: Removals | undefined, seen: Removals | undefined, campaigns: Id[]): Id[] =>
   Object.entries(removed ?? {}).filter(([c, at]) => seen?.[c] === at && campaigns.includes(c)).map(([c]) => c)
 
-/** The removals the DM sent that a player's app still has to carry out. */
+/** The removals the GM sent that a player's app still has to carry out. */
 export const toCarryOut = (removals: Removals | undefined, done: Removals | undefined): [Id, string][] =>
   Object.entries(removals ?? {}).filter(([c, at]) => typeof at === 'string' && done?.[c] !== at)
 
@@ -25,7 +25,7 @@ export const toCarryOut = (removals: Removals | undefined, done: Removals | unde
 const LOOKS = ['race', 'gender', 'age', 'born', 'hair', 'eyes', 'skin', 'clothing'] as const
 
 /**
- * A character as an NPC for the other players (`occupation`: "Wizard 5"; the DM-only text goes when it's published).
+ * A character as an NPC for the other players (`occupation`: "Wizard 5"; the GM-only text goes when it's published).
  * `partyOf`: the campaigns it plays in, so a player's campaign page shows it in its party; `playedBy`: the character's
  * Player field (who plays it).
  */

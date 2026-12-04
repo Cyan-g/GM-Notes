@@ -57,7 +57,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
   <div v-if="open && e && plan" class="qs-backdrop" @mousedown.self="requestClose">
     <form ref="dlg" class="qs transfer copy-dialog" @submit.prevent="go">
       <header class="modal-head"><h2>Copy {{ e.name }} to another world</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
-      <p class="muted small">With everything it uses, DM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
+      <p class="muted small">With everything it uses, GM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
       <p v-if="!worlds.loaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
       <p v-else-if="!others.length" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
       <div v-else class="copy-worlds">

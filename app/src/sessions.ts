@@ -20,7 +20,7 @@ export const bySessionNo = (a: Entry, b: Entry) =>
 export const sessionsOf = (campaign: Id) => (byType.value.get('session') ?? []).filter(s => s.fields.campaign === campaign).sort(bySessionNo)
 /** The number a campaign's next session gets. */
 /** The campaign being played: the one made current, else the one with the most sessions (as Home has always shown),
- * else (a player's world, where the DM's campaign has no sessions) the current character's, or the only one. */
+ * else (a player's world, where the GM's campaign has no sessions) the current character's, or the only one. */
 export const currentCampaign = computed<Entry | undefined>(() => {
   const set = get(state.db?.meta.currentCampaign)
   if (set?.type === 'campaign') return set

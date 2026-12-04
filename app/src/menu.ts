@@ -117,7 +117,7 @@ export const MENUS: TopMenu[] = [
     title: 'People',
     about: 'NPCs and organizations',
     home: '#/organizations',
-    // players keep track of the NPCs and organizations they meet, shared by the DM or their own
+    // players keep track of the NPCs and organizations they meet, shared by the GM or their own
     player: true,
     owns: r => r.name === 'orgs' || dashOf(r) === 'people' || ['npc', 'organization'].includes(typeOf(r) ?? ''),
     // Characters are in the Campaign menu.
@@ -137,7 +137,7 @@ export const MENUS: TopMenu[] = [
   {
     title: 'Crafting',
     about: 'The Workbench: what can be made, from which ingredients and tools',
-    // a player's title opens their Workbench; the DM's, the recipes
+    // a player's title opens their Workbench; the GM's, the recipes
     get home() { return playerMode.value ? '#/crafting' : hrefDashboard('crafting', 'Recipes') },
     owns: r => dashOf(r) === 'crafting' || r.name === 'crafting' || (r.name === 'entry' && CRAFT_KINDS.includes(String(get(r.id)?.fields.kind ?? ''))),
     items: () => [

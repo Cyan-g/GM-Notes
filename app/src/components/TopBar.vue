@@ -148,8 +148,8 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       <SessionButton />
       <!-- the mode, switched right here: player mode shows only what the players know -->
       <button class="mode-tag" :class="{ player: playerMode }" :disabled="!!state.db?.follow || !!state.readOnly" :aria-pressed="playerMode"
-              :title="state.db?.follow ? 'Player mode: a world your DM shares' : playerMode ? 'Player mode: only what the players know is shown. Click for DM mode' : 'DM mode: everything is shown. Click for player mode, to see what the players see'"
-              @click.stop="setMode(playerMode ? 'dm' : 'player')">{{ playerMode ? 'Player mode' : 'DM mode' }}</button>
+              :title="state.db?.follow ? 'Player mode: a world your GM shares' : playerMode ? 'Player mode: only what the players know is shown. Click for GM mode' : 'GM mode: everything is shown. Click for player mode, to see what the players see'"
+              @click.stop="setMode(playerMode ? 'dm' : 'player')">{{ playerMode ? 'Player mode' : 'GM mode' }}</button>
       <SettingsMenu ref="settingsMenu" />
     </div>
   </header>

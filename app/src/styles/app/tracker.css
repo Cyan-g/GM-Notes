@@ -1,4 +1,4 @@
-/* The combat tracker, the encounter page, the creature form, the DM desk, the family tree, organizations, feats, export and import. Part of style.css, in its order. */
+/* The combat tracker, the encounter page, the creature form, the GM desk, the family tree, organizations, feats, export and import. Part of style.css, in its order. */
 /* ---------- encounter: initiative strip, two sides, fighter cards ---------- */
 .tracker-view .list-head { justify-content: flex-start; align-items: center; }
 .tracker-view .list-head .spacer { flex: 1; }
@@ -188,12 +188,12 @@
 /* recipe blocks: the crafting time under the cost */
 tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
 
-/* ---------- home: the DM desk ---------- */
+/* ---------- home: the GM desk ---------- */
 .home-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-top: 1.5rem; align-items: start; }
 .home-lore { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 /* player mode has four cards on the desk (character, campaign, tools, favourites): two by two */
 .home-desk.four { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-/* the DM's home: the campaign down the left, the desk and the favourites stacked beside it (side by side, the short
+/* the GM's home: the campaign down the left, the desk and the favourites stacked beside it (side by side, the short
    desk card left a 340 px hole under it) */
 @media (min-width: 1101px) {
   .home-desk:not(.four) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-areas: "camp tools" "camp fav"; }
@@ -367,7 +367,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .transfer-items li input { width: auto; border: none; padding: 0; }
 .transfer .actions, .new-entry .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .4rem; }
 
-/* the DM mode switch in the ⚙ menu */
+/* the GM mode switch in the ⚙ menu */
 .settings-switch { display: flex; align-items: center; gap: .55rem; padding: .5rem .6rem; border-radius: var(--r-md); font-size: var(--fs-ui); cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
 .settings-switch:hover { background: var(--chip); }
 .settings-switch > span:first-child { width: 1.3em; text-align: center; }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The head of an entry's page: its actions (favourite, card, and Edit with a menu: level up, history, export, copy
 // to another world), its picture, and under its name
-// the badges (kind, status, attitude, DM only), its other names, its one-line description and the facts that belong
+// the badges (kind, status, attitude, GM only), its other names, its one-line description and the facts that belong
 // right there (entryFacts.ts).
+import ToggleChip from './ToggleChip.vue'
 import { ask } from '../ask'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../model/types'
@@ -30,16 +31,16 @@ import { desktop } from '../storage/desktop'
 import HistoryDialog from './HistoryDialog.vue'
 import DataImage from './DataImage.vue'
 import AttitudeBadge from './AttitudeBadge.vue'
-import DmOnlyBadge from './DmOnlyBadge.vue'
+import GmOnlyBadge from './GmOnlyBadge.vue'
 import { focusText } from '../items'
 
 const props = defineProps<{ e: Entry }>()
-/** Shared by the DM's world this one follows, or sent by a player: read-only here. */
+/** Shared by the GM's world this one follows, or sent by a player: read-only here. */
 const shared = computed(() => isShared(props.e))
 const by = computed(() => sharedBy(props.e))
-/** A player's character the DM has (sent from the player's app). */
+/** A player's character the GM has (sent from the player's app). */
 const player = computed(() => fromPlayer(props.e))
-/** The campaigns the DM took this player's character out of. */
+/** The campaigns the GM took this player's character out of. */
 const removed = computed(() => (player.value ? removedFrom(props.e.id) : []))
 async function removeIt() {
   if (!(await ask({ title: `Remove ${props.e.name} from your world?`, text: player.value?.gone ? 'Its player no longer shares it.' : "While its player shares it, it comes back the next time they're connected.", yes: 'Remove', danger: true }))) return
@@ -145,17 +146,17 @@ watch(() => route.current, () => { menu.value = false })
         <a v-if="e.type === 'pc' && presets.length > 1" class="badge" href="#/rules" :title="`Plays by the ${presetFor(e).name} rules (set when the character was made)`">{{ presetFor(e).name }}</a>
         <span v-if="e.type === 'item' && focusText(e)" class="badge" title="A spellcasting focus: a caster of a class that uses it can hold it instead of materials without a cost">{{ focusText(e) }}</span>
         <!-- A character: whether the Spellbook, Workbench and Character menu use them. -->
-        <button v-if="e.type === 'pc' && !player" class="chip-toggle current-toggle" :class="{ on: currentPc?.id === e.id }" :aria-pressed="!!(currentPc?.id === e.id)" :disabled="!!state.readOnly"
+        <ToggleChip v-if="e.type === 'pc' && !player" class="current-toggle" :on="currentPc?.id === e.id" :disabled="!!state.readOnly"
                 :title="currentPc?.id === e.id ? 'The Spellbook, Workbench and Character menu use this character' : 'Use this character in the Spellbook, Workbench and Character menu'"
-                @click="setCurrent(currentPc?.id === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(currentPc?.id === e.id) }" /> {{ currentPc?.id === e.id ? 'Current character' : 'Make current' }}</button>
+                @toggle="setCurrent(currentPc?.id === e.id ? undefined : e.id)">{{ currentPc?.id === e.id ? 'Current character' : 'Make current' }}</ToggleChip>
         <!-- A campaign: whether Home, the Campaign menu and new characters follow it. -->
-        <button v-if="e.type === 'campaign' && !playerMode" class="chip-toggle current-toggle" :class="{ on: currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign }" :aria-pressed="!!(currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign)" :disabled="!!state.readOnly"
+        <ToggleChip v-if="e.type === 'campaign' && !playerMode" class="current-toggle" :on="currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign" :disabled="!!state.readOnly"
                 :title="currentCampaign?.id === e.id && state.db?.meta.currentCampaign ? 'Home, the Campaign menu, new characters and the combat tracker follow this campaign' : 'Make this the campaign being played: Home, the Campaign menu, new characters and the combat tracker follow it'"
-                @click="setCurrentCampaign(state.db?.meta.currentCampaign === e.id ? undefined : e.id)"><AppIcon ui="star" :class="{ off: !(state.db?.meta.currentCampaign === e.id) }" /> {{ state.db?.meta.currentCampaign === e.id ? 'Current campaign' : 'Make current' }}</button>
+                @toggle="setCurrentCampaign(state.db?.meta.currentCampaign === e.id ? undefined : e.id)">{{ state.db?.meta.currentCampaign === e.id ? 'Current campaign' : 'Make current' }}</ToggleChip>
         <span v-if="status" class="badge npc-status-badge" :class="'st-' + String(e.fields.status).toLowerCase()">{{ status }}</span>
         <AttitudeBadge :e="e" title="How they stand with the party" />
         <span v-if="e.type === 'race' && !isPlayable(e)" class="badge" :title="e.fields.notPlayable ? 'Left out of the character wizard' : 'Its main race is marked not playable, so the character wizard leaves it out'">not playable</span>
-        <DmOnlyBadge v-if="e.visibility === 'secret' && !playerMode && e.type !== 'pc'" title="Players don't know this entry yet" />
+        <GmOnlyBadge v-if="e.visibility === 'secret' && !playerMode && e.type !== 'pc'" title="Players don't know this entry yet" />
         <span v-if="e.aliases.length" class="aliases">also: {{ e.aliases.join(' · ') }}</span>
       </div>
     </div>

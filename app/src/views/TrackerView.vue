@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
+import ToggleChip from '../components/ToggleChip.vue'
 import { ask } from '../ask'
 import Dropdown from '../components/Dropdown.vue'
 import ConditionIcon from '../components/ConditionIcon.vue'
@@ -221,8 +222,8 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
 
 <template>
   <div v-if="playerMode" class="empty-state">
-    <h1>Combat is the DM's</h1>
-    <p>Player mode shows what the players see; the combat tracker is in DM mode.</p>
+    <h1>Combat is the GM's</h1>
+    <p>Player mode shows what the players see; the combat tracker is in GM mode.</p>
   </div>
   <div v-else class="tracker-view">
     <header v-stick class="list-head">
@@ -235,7 +236,7 @@ const { requestClose } = useDialog(dlg, () => { shown.value = null })
           <option value="">{{ t.rules ? 'Follow by itself' : autoShort }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
-      <button v-if="t.combatants.length" :aria-pressed="compact" :class="{ on: compact }" title="One row per fighter, so the whole fight fits on the screen" @click="toggleCompact">Compact</button>
+      <ToggleChip v-if="t.combatants.length" :on="compact" title="One row per fighter, so the whole fight fits on the screen" @toggle="toggleCompact">Compact</ToggleChip>
       <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">

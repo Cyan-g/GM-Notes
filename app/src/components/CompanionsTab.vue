@@ -13,10 +13,10 @@ import Statblock from './Statblock.vue'
 import EntryLink from './EntryLink.vue'
 
 const props = defineProps<{ pc: Entry }>()
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const list = computed(() => sheetOrBlank(props.pc).companions ?? [])
-/** The creatures that can be linked: not DM-only, by name. */
+/** The creatures that can be linked: not GM-only, by name. */
 const creatures = computed(() => (byType.value.get('creature') ?? []).filter(c => c.visibility !== 'secret').sort((a, b) => a.name.localeCompare(b.name)))
 
 const edit = (fn: (l: Companion[]) => void) => editSheet(props.pc, s => { const l = s.companions ?? []; fn(l); if (l.length) s.companions = l; else delete s.companions })

@@ -26,7 +26,7 @@ import { describeEffect } from '../effects'
 
 const props = defineProps<{ pc: Entry }>()
 const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots', props.pc))
-/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the DM's). */
+/** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const lines = computed(() => (sheetOf(props.pc)?.inventory ?? []).map((l, i) => ({ l, i, e: get(l.item) })).filter(x => !!x.e))
 const label = (x: { e?: Entry }) => (x.e!.fields.kind === 'Armor' ? String(x.e!.fields.slot ?? 'Armor') : String(x.e!.fields.kind ?? '')) + (focusText(x.e) ? ` · ${focusText(x.e)}` : '')

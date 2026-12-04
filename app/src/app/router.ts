@@ -1,6 +1,7 @@
 // Tiny hash router: #/ , #/t/<type> , #/e/<id> , #/e/<id>/edit , #/atlas/timeline , #/d/<dashboard>/<view>
 import { nextTick, reactive, watch } from 'vue'
 import type { EntryType, Id } from '../model/types'
+import { TYPES } from '../model/schema'
 
 /** A person's second tabs: the family tree, and a character's spellbook and workbench. */
 export type EntryTab = 'family' | 'inventory' | 'spellbook' | 'crafting' | 'companions'
@@ -42,7 +43,8 @@ export function parseHref(hash: string): Route {
   if (kind === 'new-character') return { name: 'wizard' }
   if (kind === 'map' && arg) return { name: 'map', id: arg, pin: extra }
   if (kind === 'd' && arg) return { name: 'dashboard', id: arg, view: extra }
-  if (kind === 't' && arg) return { name: 'list', type: arg as EntryType }
+  // An address naming a type that doesn't exist (an old or mistyped link) goes Home instead of a blank page.
+  if (kind === 't' && arg && arg in TYPES) return { name: 'list', type: arg as EntryType }
   if (kind === 'e' && arg) return { name: 'entry', id: arg, edit: extra === 'edit', tab: TABS.includes(extra as EntryTab) ? (extra as EntryTab) : undefined }
   return { name: 'home' }
 }

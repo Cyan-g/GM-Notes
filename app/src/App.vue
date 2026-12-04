@@ -9,6 +9,7 @@ import { ui } from './app/ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
 import { activeTab, closeTab, cycleTab, goBack, goForward, openTab, route, tabs, tabsForWorld } from './app/router'
 import { catchTabLinks } from './app/contextMenu'
+import { dialogOpen } from './composables/useDialog'
 import TabStrip from './components/layout/TabStrip.vue'
 import ContextMenu from './components/layout/ContextMenu.vue'
 import { startFlash } from './app/flash'
@@ -88,13 +89,15 @@ function onKey(ev: KeyboardEvent) {
   if (mod && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.switcher = !ui.switcher }
   else if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); void saveAndClose() }
   else if (mod && ev.key.toLowerCase() === 'p' && !ui.printCards) { ev.preventDefault(); void printPage() }
-  // tabs, as in a browser: Ctrl+T a new one (Home), Ctrl+W closes the open one, Ctrl+Tab and Ctrl+Shift+Tab go round
-  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 't') { ev.preventDefault(); openTab('#/', true) }
-  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'w') { ev.preventDefault(); closeTab(activeTab().id) }
-  else if (ev.ctrlKey && ev.key === 'Tab') { ev.preventDefault(); cycleTab(ev.shiftKey ? -1 : 1) }
-  // back and forward as in a browser, but not while typing (Alt+arrows move by word there)
+  // tabs, as in a browser: Ctrl+T a new one (Home), Ctrl+W closes the open one, Ctrl+Tab and Ctrl+Shift+Tab go round.
+  // Not while a dialog is open: the page under it would go, and what was picked in it with no question asked.
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 't') { ev.preventDefault(); if (!dialogOpen()) openTab('#/', true) }
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'w') { ev.preventDefault(); if (!dialogOpen()) closeTab(activeTab().id) }
+  else if (ev.ctrlKey && ev.key === 'Tab') { ev.preventDefault(); if (!dialogOpen()) cycleTab(ev.shiftKey ? -1 : 1) }
+  // back and forward as in a browser, but not while typing (Alt+arrows move by word there) or in a dialog
   else if (ev.altKey && !mod && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !typing(ev.target)) {
     ev.preventDefault()
+    if (dialogOpen()) return
     if (ev.key === 'ArrowLeft') goBack(); else goForward()
   }
   else if (!mod && !ev.altKey && !typing(ev.target) && route.current.name === 'entry' && !ui.switcher && !ui.newOpen) {
@@ -127,8 +130,8 @@ function beforeUnload(ev: BeforeUnloadEvent) {
 }
 /** The mouse's side buttons: back (button 3) and forward (button 4). */
 function onMouseUp(ev: MouseEvent) {
-  if (ev.button === 3) { ev.preventDefault(); goBack() }
-  else if (ev.button === 4) { ev.preventDefault(); goForward() }
+  if (ev.button === 3) { ev.preventDefault(); if (!dialogOpen()) goBack() }
+  else if (ev.button === 4) { ev.preventDefault(); if (!dialogOpen()) goForward() }
 }
 onMounted(() => { catchTabLinks(); window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('beforeunload', beforeUnload) })

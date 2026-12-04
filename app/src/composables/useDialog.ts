@@ -8,6 +8,8 @@ import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 const FOCUSABLE = 'input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 /** The dialogs open now, the topmost last: only it answers Esc and keeps Tab. */
 const stack: symbol[] = []
+/** Whether a dialog is open: what would change the page under it (tabs, back) waits until it's closed. */
+export const dialogOpen = () => stack.length > 0
 
 export interface DialogOptions {
   /** Picks or typing that closing would lose: a click beside it or Esc asks first. */

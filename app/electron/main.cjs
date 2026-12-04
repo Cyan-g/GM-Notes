@@ -626,8 +626,10 @@ else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus() } })
   app.whenReady().then(() => {
     config = readConfig()
-    // The Mac keeps its standard menu (copy, paste, quit); Windows needs none, the app has its own.
+    // The Mac keeps a standard menu (copy, paste, quit), but without Close Window: Cmd+W closes the app's open tab
+    // (App.vue), and the menu's shortcut would take it first and close the window. Windows needs none, the app has its own.
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
+    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })

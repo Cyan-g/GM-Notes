@@ -44,7 +44,7 @@ export function parseHref(hash: string): Route {
   if (kind === 'map' && arg) return { name: 'map', id: arg, pin: extra }
   if (kind === 'd' && arg) return { name: 'dashboard', id: arg, view: extra }
   // An address naming a type that doesn't exist (an old or mistyped link) goes Home instead of a blank page.
-  if (kind === 't' && arg && arg in TYPES) return { name: 'list', type: arg as EntryType }
+  if (kind === 't' && arg && Object.hasOwn(TYPES, arg)) return { name: 'list', type: arg as EntryType }
   if (kind === 'e' && arg) return { name: 'entry', id: arg, edit: extra === 'edit', tab: TABS.includes(extra as EntryTab) ? (extra as EntryTab) : undefined }
   return { name: 'home' }
 }
@@ -54,7 +54,8 @@ export const route = reactive({ current: parse() as Route })
 
 // ---- tabs: each one a page with its own back and forward, as in a browser. Only the open tab's page is drawn; the
 // others keep their address and where they were scrolled to. Closing the last tab leaves Home. ----
-export interface TabPage { href: string; scroll: number }
+/** `scroll`: how far the window was scrolled; `inner`: a table page's table (it scrolls inside, .table-page). */
+export interface TabPage { href: string; scroll: number; inner?: number }
 export interface Tab { id: string; pages: TabPage[]; at: number }
 /** How many steps back each tab remembers. */
 const STEPS = 50
@@ -72,20 +73,24 @@ function syncNav() { const t = activeTab(); nav.canBack = t.at > 0; nav.canForwa
 /** Background tabs opened one after another from the same tab line up in the order they were opened. */
 let lastOpened: string | null = null
 
+const tableWrap = () => document.querySelector<HTMLElement>('.table-page .table-wrap')
 /** Show a page of the open tab without a new step, scrolled to where it was. */
-function show(href: string, scroll = 0) {
+function show(href: string, scroll = 0, inner = 0) {
   history.replaceState(history.state, '', href)
   route.current = parse()
   syncNav()
-  void nextTick(() => requestAnimationFrame(() => window.scrollTo(0, scroll)))
+  void nextTick(() => requestAnimationFrame(() => { window.scrollTo(0, scroll); const w = tableWrap(); if (w) w.scrollTop = inner }))
 }
-const keepScroll = () => { pageOf(activeTab()).scroll = window.scrollY }
+const showPage = (p: TabPage) => show(p.href, p.scroll, p.inner)
+/** Where the page being left was scrolled to. */
+function keepScrollOf(p: TabPage) { p.scroll = window.scrollY; const w = tableWrap(); if (w) p.inner = w.scrollTop; else delete p.inner }
+const keepScroll = () => keepScrollOf(pageOf(activeTab()))
 
 window.addEventListener('hashchange', () => {
   // a link or go(): a new step in the open tab (the page left keeps where it was scrolled to)
   const t = activeTab(), href = here()
   if (pageOf(t).href !== href) {
-    pageOf(t).scroll = window.scrollY
+    keepScrollOf(pageOf(t))
     t.pages.splice(t.at + 1, Infinity, { href, scroll: 0 })
     if (t.pages.length > STEPS) t.pages.splice(0, t.pages.length - STEPS)
     t.at = t.pages.length - 1
@@ -101,12 +106,12 @@ window.addEventListener('hashchange', () => {
 export function goBack() {
   const t = activeTab()
   if (t.at <= 0) return
-  keepScroll(); t.at--; show(pageOf(t).href, pageOf(t).scroll)
+  keepScroll(); t.at--; showPage(pageOf(t))
 }
 export function goForward() {
   const t = activeTab()
   if (t.at >= t.pages.length - 1) return
-  keepScroll(); t.at++; show(pageOf(t).href, pageOf(t).scroll)
+  keepScroll(); t.at++; showPage(pageOf(t))
 }
 
 /** Open a page in a new tab: shown at once, or behind the open one (a middle click). */
@@ -124,7 +129,7 @@ export function switchTab(id: string) {
   tabs.active = id
   lastOpened = null
   const t = activeTab()
-  show(pageOf(t).href, pageOf(t).scroll)
+  showPage(pageOf(t))
 }
 /** The next tab (or the one before, -1), round the end. */
 export function cycleTab(by: 1 | -1) {
@@ -140,11 +145,14 @@ function closeMany(ids: string[]) {
   // the tab to its right takes its place, else the one to its left
   const next = left.find((t, k) => k >= i) ?? left[left.length - 1]
   tabs.active = next.id
-  show(pageOf(next).href, pageOf(next).scroll)
+  showPage(pageOf(next))
 }
 export const closeTab = (id: string) => closeMany([id])
 export const closeOtherTabs = (id: string) => closeMany(tabs.list.filter(t => t.id !== id).map(t => t.id))
-export const closeTabsRight = (id: string) => closeMany(tabs.list.slice(tabs.list.findIndex(t => t.id === id) + 1).map(t => t.id))
+export function closeTabsRight(id: string) {
+  const i = tabs.list.findIndex(t => t.id === id)
+  if (i >= 0) closeMany(tabs.list.slice(i + 1).map(t => t.id))
+}
 export function duplicateTab(id: string) {
   const t = tabs.list.find(x => x.id === id)
   if (!t) return
@@ -179,13 +187,13 @@ export function tabsForWorld(world: string) {
   let saved: unknown = null
   try { saved = JSON.parse(localStorage.getItem(KEY(world)) ?? 'null') } catch { /* nothing usable */ }
   if (valid(saved)) {
-    tabs.list = saved.list.map(t => ({ ...t, pages: t.pages.map(p => ({ href: p.href, scroll: Number(p.scroll) || 0 })) }))
+    tabs.list = saved.list.map(t => ({ ...t, pages: t.pages.map(p => ({ href: p.href, scroll: Number(p.scroll) || 0, ...(Number(p.inner) ? { inner: Number(p.inner) } : {}) })) }))
     tabs.active = tabs.list.some(t => t.id === saved.active) ? saved.active : tabs.list[0].id
   } else if (switching) {
     const t = blank(); tabs.list = [t]; tabs.active = t.id
   } else return syncNav()
   const t = activeTab()
-  show(pageOf(t).href, pageOf(t).scroll)
+  showPage(pageOf(t))
 }
 watch(tabs, () => { if (kept) { try { localStorage.setItem(KEY(kept), JSON.stringify(tabs)) } catch { /* full: tabs aren't kept */ } } }, { deep: true, flush: 'sync' })
 

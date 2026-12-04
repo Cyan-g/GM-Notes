@@ -74,10 +74,12 @@ watch(items, () => { sel.value = 0 })
 watch(sel, async () => { await nextTick(); list.value?.querySelector('li.sel')?.scrollIntoView({ block: 'nearest' }) })
 watch(open, async v => { if (v) { q.value = ''; opened.value++; await nextTick(); input.value?.focus() } })
 
+/** Where a result leads (also its data-href: a middle click opens it in a tab behind, the search staying open). */
+const hrefOf = (it: Item) => (it.kind === 'page' ? it.href : hrefEntry(it.kind === 'entry' ? it.e.id : it.hit.e.id))
 function pick(i = sel.value) {
   const it = items.value[i]
   if (!it) return
-  go(it.kind === 'page' ? it.href : hrefEntry(it.kind === 'entry' ? it.e.id : it.hit.e.id))
+  go(hrefOf(it))
   open.value = false
 }
 function key(ev: KeyboardEvent) {
@@ -98,7 +100,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
       <ul v-if="items.length" ref="list">
         <template v-for="(it, i) in items" :key="i">
           <li v-if="headOf(i)" class="qs-head">{{ headOf(i) }}</li>
-          <li :class="{ sel: i === sel, 'qs-text': it.kind === 'text' }" @mousemove="sel = i" @click="pick(i)">
+          <li :class="{ sel: i === sel, 'qs-text': it.kind === 'text' }" :data-href="hrefOf(it)" @mousemove="sel = i" @click="pick(i)">
             <template v-if="it.kind === 'page'">
               <span class="icon"><AppIcon v-if="it.ui" :ui="it.ui" /><template v-else>›</template></span>
               <span class="qs-name">{{ it.label }}</span>

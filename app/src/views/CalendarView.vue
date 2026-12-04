@@ -91,7 +91,7 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
       <h1><span class="icon"><AppIcon ui="calendar" /></span>{{ cal.months[month - 1]?.name }} <input class="year-input" type="number" :value="year" :style="{ width: `${String(year).length + 0.4}ch` }" title="Type a year to jump to it" @change="yearInput(($event.target as HTMLInputElement).value)" /> <span class="muted era">{{ era }}</span></h1>
       <div class="cal-nav">
         <button title="Previous month" @click="shift(-1)">‹</button>
-        <button @click="go(href(today.year, today.month ?? 1))">Today</button>
+        <button :data-href="href(today.year, today.month ?? 1)" @click="go(href(today.year, today.month ?? 1))">Today</button>
         <button title="Next month" @click="shift(1)">›</button>
         <a v-if="!db().follow" class="button" href="#/calendar/edit" title="Months, weekdays, moons, eras, holidays and the timeline's colours"><AppIcon ui="cog" /> Edit calendar</a>
       </div>

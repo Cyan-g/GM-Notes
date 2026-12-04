@@ -56,7 +56,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
       <button role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
       <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'a copy to share' : 'a copy for a player' }}</span></button>
       <button role="menuitem" @click="importFile"><span><AppIcon ui="importFile" /></span>Import from a file…<span class="hint">entry or world</span></button>
-      <button role="menuitem" :class="{ warn: overdue }" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups
+      <button role="menuitem" :class="{ warn: overdue }" data-href="#/data" @click="data"><span><AppIcon ui="save" /></span>Data &amp; backups
         <span class="hint">{{ backupAge == null ? 'no backup copy yet' : backupAge === 0 ? 'backup copy today' : `backup copy ${backupAge} d ago` }}</span></button>
       <p v-if="version" class="settings-version">GM Notes {{ version }}</p>
     </div>

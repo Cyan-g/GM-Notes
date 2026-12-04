@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The open tabs, under the top bar, shown once there are two or more. A click opens one, a middle click or × closes
+// The open tabs, above the top bar, shown once there are two or more. A click opens one, a middle click or × closes
 // it, a right click has the rest; drag one to move it. Ctrl+T, Ctrl+W and Ctrl+Tab in App.vue.
 import EntryIcon from './EntryIcon.vue'
 import { ref } from 'vue'

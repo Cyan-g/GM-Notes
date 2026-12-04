@@ -13,28 +13,31 @@ export function openContextMenu(ev: MouseEvent, items: MenuNode[]) {
 export const closeContextMenu = () => { contextMenu.items = null }
 
 // ---- links into the app open in a new tab: a middle click or Ctrl+click behind the open one, the right-click menu
-// either way. Caught before the page's own click handlers (some links open a preview instead on a plain click). ----
-const linkOf = (ev: Event) => (ev.target as Element | null)?.closest?.('a[href^="#/"]') as HTMLAnchorElement | null
+// either way. Caught before the page's own click handlers (some links open a preview instead on a plain click). A button
+// or row that opens a page by script (a search result, a ring of the sunburst) says which in data-href, and works the
+// same. ----
+const linkOf = (ev: Event) => (ev.target as Element | null)?.closest?.('a[href^="#/"], [data-href^="#/"]') as HTMLElement | null
+const hrefOf = (el: HTMLElement) => (el.getAttribute('href')?.startsWith('#/') ? el.getAttribute('href')! : el.dataset.href!)
 function onClick(ev: MouseEvent) {
   if (ev.button !== 0 || !(ev.ctrlKey || ev.metaKey)) return
   const a = linkOf(ev)
   if (!a) return
   ev.preventDefault(); ev.stopPropagation()
-  openTab(a.getAttribute('href')!, false)
+  openTab(hrefOf(a), false)
 }
 function onAuxClick(ev: MouseEvent) {
   if (ev.button !== 1) return
   const a = linkOf(ev)
   if (!a) return
   ev.preventDefault(); ev.stopPropagation()
-  openTab(a.getAttribute('href')!, false)
+  openTab(hrefOf(a), false)
 }
 /** No scrolling with the middle button when it presses a link. */
 function onMouseDown(ev: MouseEvent) { if (ev.button === 1 && linkOf(ev)) ev.preventDefault() }
 function onContextMenu(ev: MouseEvent) {
   const a = linkOf(ev)
   if (!a) return
-  const href = a.getAttribute('href')!
+  const href = hrefOf(a)
   openContextMenu(ev, [
     { label: 'Open in new tab', action: () => openTab(href, true) },
     { label: 'Open in background tab', hint: 'Middle click', action: () => openTab(href, false) },

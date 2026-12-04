@@ -117,7 +117,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false }, { dirty: (
         <li v-for="s in similar" :key="s.e.id">
           <span class="muted">{{ s.exact ? 'Already exists:' : 'Similar:' }}</span>
           <TypeIcon :type="s.e.type" /> <b>{{ s.e.name }}</b> <span class="muted small">{{ TYPES[s.e.type].label }}</span>
-          <button type="button" class="link-btn" @click="openExisting(s.e)">Open</button>
+          <button type="button" class="link-btn" :data-href="hrefEntry(s.e.id)" @click="openExisting(s.e)">Open</button>
         </li>
       </ul>
       <div ref="grid" class="new-groups" role="radiogroup" aria-label="Type" @keydown="gridKey">

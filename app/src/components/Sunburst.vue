@@ -117,14 +117,14 @@ const inside = (d: HNode) => d.descendants().length - 1
       <g @mouseleave="hovered = null">
         <path v-for="d in shown" :key="d.data.id + d.depth" :d="arcGen(d.cur) ?? ''" :fill="color(d)"
               class="sb-slice" :class="{ leaf: !d.children }"
-              @mouseenter="hovered = d" @click="click(d)">
+              :data-href="hrefEntry(d.data.id)" @mouseenter="hovered = d" @click="click(d)">
           <title>{{ path(d) }}{{ d.children ? ` · ${inside(d)} places` : '' }}</title>
         </path>
       </g>
       <g class="sb-labels" pointer-events="none">
         <text v-for="d in shown.filter(n => labelFits(n.cur))" :key="'t' + d.data.id + d.depth" :transform="labelTransform(d.cur)" :fill="textOn(color(d))" dy="0.35em">{{ short(d.data.name, d.cur) }}</text>
       </g>
-      <circle :r="ringW - 2" class="sb-centre" :class="{ up: !!centreTo }" @click="goUp"><title v-if="centreTo">{{ onOwnPage ? 'Up to' : 'Open' }} {{ centreTo.name }}</title></circle>
+      <circle :r="ringW - 2" class="sb-centre" :class="{ up: !!centreTo }" :data-href="centreTo ? hrefEntry(centreTo.id) : undefined" @click="goUp"><title v-if="centreTo">{{ onOwnPage ? 'Up to' : 'Open' }} {{ centreTo.name }}</title></circle>
       <text class="sb-centre-label" dy="0.35em" pointer-events="none">{{ short(root.data.name, { x0: 0, x1: 7, y0: 0, y1: 1.15 }) }}</text>
     </svg>
     <div class="sb-side">

@@ -128,7 +128,7 @@ const nearNow = (t: number) => Math.abs(pct(t) - nowPct.value) * width.value / 1
         <div class="tl-group-title"><a :href="hrefEntry(g.id)">{{ g.label }}</a></div>
         <div v-for="b in g.bars" :key="b.key" class="tl-row">
           <div class="tl-bar" :class="{ unknown: b.unknownStart, ongoing: b.ongoing, flip: b.flip, outside: b.outside }" :style="{ left: b.left + '%', width: b.width + '%' }"
-               :title="b.title" @click="go(hrefEntry(b.who))">
+               :title="b.title" :data-href="hrefEntry(b.who)" @click="go(hrefEntry(b.who))">
             <span class="tl-bar-label">{{ b.label }}</span>
           </div>
         </div>

@@ -136,8 +136,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
 
 <template>
   <div v-if="ready && state.db" class="shell">
-    <TopBar @search="ui.switcher = true" />
     <TabStrip />
+    <TopBar @search="ui.switcher = true" />
     <div v-if="state.readOnly || state.error" class="save-banner" :class="{ err: state.conflict || !!state.error }" role="alert">
       <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}
         <details v-if="!state.readOnly && state.errorDetail && state.errorDetail !== state.error" class="err-detail"><summary>Details</summary><code>{{ state.errorDetail }}</code></details></span>

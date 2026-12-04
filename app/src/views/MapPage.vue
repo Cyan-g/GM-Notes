@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import AppIcon from '../components/AppIcon.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
-import { get, placePath } from '../store'
-import { hrefMap } from '../router'
-import EntryLink from '../components/EntryLink.vue'
-import MapView from '../components/MapView.vue'
+import { get, placePath } from '../data/store'
+import { hrefMap } from '../app/router'
+import EntryLink from '../components/entry/EntryLink.vue'
+import MapView from '../components/world/MapView.vue'
 
 const props = defineProps<{ id: string; pin?: string }>()
 const place = computed(() => get(props.id))

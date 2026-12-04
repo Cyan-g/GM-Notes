@@ -1,72 +1,73 @@
 <script setup lang="ts">
-import ShortStatblockView from '../components/ShortStatblock.vue'
-import { abilitiesBeside, presets } from '../rules'
+import SegButtons from '../components/ui/SegButtons.vue'
+import ShortStatblockView from '../components/combat/ShortStatblock.vue'
+import { abilitiesBeside, presets } from '../rules/rules'
 import type { ShortStatblock } from '../model/types'
-import AppIcon from '../components/AppIcon.vue'
-import TypeIcon from '../components/TypeIcon.vue'
-import { NOTE_TYPES, fromPlayer, isShared } from '../sync'
-import PlayerNotes from '../components/PlayerNotes.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
+import { NOTE_TYPES, fromPlayer, isShared } from '../sync/sync'
+import PlayerNotes from '../components/entry/PlayerNotes.vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
 import { TYPES, byKey, type FieldDef } from '../model/schema'
-import { childrenOf, get, hiddenFromPlayers, placePath, playerMode, state } from '../store'
-import { hrefDashboard, hrefEntry, hrefFamily, hrefList, hrefTab, type EntryTab } from '../router'
+import { childrenOf, get, hiddenFromPlayers, placePath, playerMode, state } from '../data/store'
+import { hrefDashboard, hrefEntry, hrefFamily, hrefList, hrefTab, type EntryTab } from '../app/router'
 import type { UiIcon } from '../icons/ui'
 import SpellbookView from './SpellbookView.vue'
-import InventoryTab from '../components/InventoryTab.vue'
-import ClassOverview from '../components/ClassOverview.vue'
-import SubclassInfo from '../components/SubclassInfo.vue'
-import SubclassProgression from '../components/SubclassProgression.vue'
-import RaceGlance from '../components/RaceGlance.vue'
-import BackgroundGlance from '../components/BackgroundGlance.vue'
-import FeatInfo from '../components/FeatInfo.vue'
-import { statsOf } from '../encounter'
-import CompanionsTab from '../components/CompanionsTab.vue'
+import InventoryTab from '../components/items/InventoryTab.vue'
+import ClassOverview from '../components/world/ClassOverview.vue'
+import SubclassInfo from '../components/world/SubclassInfo.vue'
+import SubclassProgression from '../components/world/SubclassProgression.vue'
+import RaceGlance from '../components/world/RaceGlance.vue'
+import BackgroundGlance from '../components/world/BackgroundGlance.vue'
+import FeatInfo from '../components/world/FeatInfo.vue'
+import { statsOf } from '../combat/encounter'
+import CompanionsTab from '../components/sheet/CompanionsTab.vue'
 import CraftingView from './CraftingView.vue'
-import FamilyTree from '../components/FamilyTree.vue'
-import { familySize } from '../family'
-import MapView from '../components/MapView.vue'
-import SubTree from '../components/SubTree.vue'
-import Sunburst from '../components/Sunburst.vue'
-import { ui } from '../ui'
-import { isEmpty } from '../edit'
-import EntryLink from '../components/EntryLink.vue'
-import EntryHeader from '../components/EntryHeader.vue'
-import MarkdownView from '../components/MarkdownView.vue'
-import FieldValue from '../components/FieldValue.vue'
-import FieldGroupCard from '../components/FieldGroupCard.vue'
-import StatblockView from '../components/Statblock.vue'
-import MembersCard from '../components/MembersCard.vue'
-import SessionSide from '../components/SessionSide.vue'
+import FamilyTree from '../components/world/FamilyTree.vue'
+import { familySize } from '../world/family'
+import MapView from '../components/world/MapView.vue'
+import SubTree from '../components/world/SubTree.vue'
+import Sunburst from '../components/world/Sunburst.vue'
+import { ui } from '../app/ui'
+import { isEmpty } from '../data/edit'
+import EntryLink from '../components/entry/EntryLink.vue'
+import EntryHeader from '../components/entry/EntryHeader.vue'
+import MarkdownView from '../components/entry/MarkdownView.vue'
+import FieldValue from '../components/entry/FieldValue.vue'
+import FieldGroupCard from '../components/entry/FieldGroupCard.vue'
+import StatblockView from '../components/combat/Statblock.vue'
+import MembersCard from '../components/world/MembersCard.vue'
+import SessionSide from '../components/world/SessionSide.vue'
 import JournalBook from '../components/journal/JournalBook.vue'
-import RaceMembers from '../components/RaceMembers.vue'
-import RelationCards from '../components/RelationCards.vue'
-import AddToTracker from '../components/AddToTracker.vue'
-import ItemCard from '../components/ItemCard.vue'
-import SpellCard from '../components/SpellCard.vue'
-import CharacterSheet from '../components/CharacterSheet.vue'
-import PcNotes from '../components/PcNotes.vue'
-import AttacksCard from '../components/AttacksCard.vue'
-import AbilityCard from '../components/AbilityCard.vue'
-import FeatCard from '../components/FeatCard.vue'
-import TraitList from '../components/TraitList.vue'
+import RaceMembers from '../components/world/RaceMembers.vue'
+import RelationCards from '../components/entry/RelationCards.vue'
+import AddToTracker from '../components/combat/AddToTracker.vue'
+import ItemCard from '../components/items/ItemCard.vue'
+import SpellCard from '../components/spells/SpellCard.vue'
+import CharacterSheet from '../components/sheet/CharacterSheet.vue'
+import PcNotes from '../components/sheet/PcNotes.vue'
+import AttacksCard from '../components/sheet/AttacksCard.vue'
+import AbilityCard from '../components/sheet/AbilityCard.vue'
+import FeatCard from '../components/world/FeatCard.vue'
+import TraitList from '../components/sheet/TraitList.vue'
 import { traitsOf } from '../model/traits'
-import TimelineChart from '../components/TimelineChart.vue'
-import TimelineList from '../components/TimelineList.vue'
-import { allItems, filterItems } from '../timeline'
-import SubraceCards from '../components/SubraceCards.vue'
-import NpcRoleplay from '../components/NpcRoleplay.vue'
-import DeityGlance from '../components/DeityGlance.vue'
-import TextLinks from '../components/TextLinks.vue'
-import OrgCards from '../components/OrgCards.vue'
-import PartyRenown from '../components/PartyRenown.vue'
-import StandingCard from '../components/StandingCard.vue'
-import OrgsHere from '../components/OrgsHere.vue'
-import PlaceCards from '../components/PlaceCards.vue'
-import PartyHere from '../components/PartyHere.vue'
-import OutlineCard from '../components/OutlineCard.vue'
-import { featsGrantedBy } from '../lookup'
-import { bodyParts as cutBody, setBodyPart, type BodyPart } from '../bodyParts'
+import TimelineChart from '../components/world/TimelineChart.vue'
+import TimelineList from '../components/world/TimelineList.vue'
+import { allItems, filterItems } from '../world/timeline'
+import SubraceCards from '../components/world/SubraceCards.vue'
+import NpcRoleplay from '../components/world/NpcRoleplay.vue'
+import DeityGlance from '../components/world/DeityGlance.vue'
+import TextLinks from '../components/entry/TextLinks.vue'
+import OrgCards from '../components/world/OrgCards.vue'
+import PartyRenown from '../components/world/PartyRenown.vue'
+import StandingCard from '../components/world/StandingCard.vue'
+import OrgsHere from '../components/world/OrgsHere.vue'
+import PlaceCards from '../components/world/PlaceCards.vue'
+import PartyHere from '../components/world/PartyHere.vue'
+import OutlineCard from '../components/entry/OutlineCard.vue'
+import { featsGrantedBy } from '../entries/lookup'
+import { bodyParts as cutBody, setBodyPart, type BodyPart } from '../entries/bodyParts'
 import { provideLocked, provideSharedEditable } from '../composables/useReadOnly'
 
 const props = defineProps<{ id: string; tab?: EntryTab }>()
@@ -85,7 +86,7 @@ const tabs = computed(() => {
   const x = e.value
   if (!x) return []
   const family = { href: hrefFamily(x.id), on: onFamily.value, icon: 'family' as UiIcon, label: 'Family tree', count: familySize(x.id) }
-  // an empty family tree is where family is added; where nothing can be added (the DM's entries in a player's
+  // an empty family tree is where family is added; where nothing can be added (the GM's entries in a player's
   // world, a party member's copy) it's left out
   const fam = family.count || (!state.readOnly && !isShared(x)) ? [family] : []
   if (x.type !== 'pc') return fam
@@ -185,11 +186,11 @@ const history = computed(() => {
 
 const children = computed(() => (e.value ? childrenOf.value.get(e.value.id) ?? [] : []))
 
-/** Shared by the DM's world this one follows: read-only here. */
+/** Shared by the GM's world this one follows: read-only here. */
 const shared = computed(() => isShared(e.value))
 // every card on the page (the character sheet's too) is read-only on a shared entry
 provideLocked(shared)
-// a player's character at the DM's: its HP, conditions and inventory are the DM's to change too
+// a player's character at the GM's: its HP, conditions and inventory are the GM's to change too
 provideSharedEditable(computed(() => e.value?.type === 'pc' && !!fromPlayer(e.value)))
 /** A campaign opens as its journal (JournalBook), and so does a session of one, at its page (not one of a campaign
  * the players don't know of, in player mode: that session shows as a page of its own). */
@@ -205,20 +206,20 @@ const journalOf = computed(() => {
 <template>
   <div v-if="e && hiddenFromPlayers(e)" class="empty-state">
     <h1>Not known to players</h1>
-    <p>Player mode shows what the players know, and this {{ def?.label.toLowerCase() ?? 'entry' }} isn't marked Known to players{{ e.type === 'encounter' ? ' (encounters are the DM\'s)' : '' }}.</p>
+    <p>Player mode shows what the players know, and this {{ def?.label.toLowerCase() ?? 'entry' }} isn't marked Known to players{{ e.type === 'encounter' ? ' (encounters are the GM\'s)' : '' }}.</p>
   </div>
   <!-- a campaign, and its sessions: the journal, with the party and the campaign's notes under it -->
   <article v-else-if="e && journalOf" class="entry journal-entry">
     <JournalBook :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
   </article>
   <article v-else-if="e && def" class="entry">
-    <nav class="crumbs">
-      <template v-if="itemHome"><span class="crumb-root muted">{{ itemHome.menu }}</span><span class="sep">›</span><a :href="itemHome.href"><TypeIcon :type="e.type" /> {{ itemHome.view }}</a></template>
-      <a v-else class="crumb-root" :href="hrefList(e.type)"><TypeIcon :type="e.type" /> {{ def.plural }}</a>
-      <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
-    </nav>
-    <!-- a character's name and tabs stay in view under the menu bar on every tab -->
+    <!-- a character's way there, name and tabs stay in view under the menu bar on every tab -->
     <div v-stick="e.type === 'pc'">
+      <nav class="crumbs">
+        <template v-if="itemHome"><span class="crumb-root muted">{{ itemHome.menu }}</span><span class="sep">›</span><a :href="itemHome.href"><TypeIcon :type="e.type" /> {{ itemHome.view }}</a></template>
+        <a v-else class="crumb-root" :href="hrefList(e.type)"><TypeIcon :type="e.type" /> {{ def.plural }}</a>
+        <template v-for="c in crumbs" :key="c.id"><span class="sep">›</span><EntryLink :id="c.id" /></template>
+      </nav>
       <EntryHeader :e="e" />
 
       <MapView v-if="e.fields.map" :place="e" banner />
@@ -262,7 +263,7 @@ const journalOf = computed(() => {
           <FieldValue v-else-if="p.insert === 'ranks' && ranksDef" :def="ranksDef" :value="e.fields.ranks" :entry="e" />
           <div v-else-if="p.insert === 'feats'" class="feat-list"><FeatCard v-for="f in grantedFeats" :key="f.id" :e="f" title /></div>
         </template>
-        <!-- not on a campaign (its party and sessions are the page) nor on what comes from the DM (it can't be edited here) -->
+        <!-- not on a campaign (its party and sessions are the page) nor on what comes from the GM (it can't be edited here) -->
         <p v-if="!e.body && !shared && !['item', 'spell', 'feat', 'creature', 'encounter', 'pc', 'campaign'].includes(e.type)" class="muted">No text yet<template v-if="!state.readOnly"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to write some</template>.</p>
         <PlayerNotes v-if="shared && NOTE_TYPES.includes(e.type)" :entry="e" />
 
@@ -305,7 +306,7 @@ const journalOf = computed(() => {
         <SubraceCards v-if="e.type === 'race'" :race="e" />
         <div v-if="children.length && e.type !== 'race'" class="card subregions">
           <h3>{{ e.type === 'place' ? 'Subregions' : 'Part of this' }}
-            <span class="seg small-seg"><button type="button" :class="{ on: !ui.treeAsList }" @click="ui.treeAsList = false">◎ Rings</button><button type="button" :class="{ on: ui.treeAsList }" @click="ui.treeAsList = true">☰ List</button></span></h3>
+            <SegButtons class="small-seg" :model-value="!!ui.treeAsList" :options="[{ value: false, label: '◎ Rings' }, { value: true, label: '☰ List' }]" label="Show as" @update:model-value="v => (ui.treeAsList = v)" /></h3>
           <SubTree v-if="ui.treeAsList" :id="e.id" />
           <Sunburst v-else :id="e.id" :key="'sb-' + e.id" />
         </div>

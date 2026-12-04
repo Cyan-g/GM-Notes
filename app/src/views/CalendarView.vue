@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // A month of the world calendar: holidays, events, sessions and moon phases, plus moving "today".
-import MoonPhase from '../components/MoonPhase.vue'
-import AppIcon from '../components/AppIcon.vue'
+import MoonPhase from '../components/ui/MoonPhase.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import type { Entry, WorldDate } from '../model/types'
-import { db, entries, formatDate, get, touch } from '../store'
-import { campaignColor, createSession, currentCampaign } from '../sessions'
-import { addDays, eraOf, eraShort, monthDays, moonMark, weekday } from '../calendar'
-import { go } from '../router'
-import { newEntry } from '../ui'
-import EntryLink from '../components/EntryLink.vue'
-import { holidayGods } from '../deity'
+import { db, entries, formatDate, get, touch } from '../data/store'
+import { campaignColor, createSession, currentCampaign } from '../world/sessions'
+import { addDays, eraOf, eraShort, monthDays, moonMark, weekday } from '../world/calendar'
+import { go } from '../app/router'
+import { newEntry } from '../app/ui'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { holidayGods } from '../world/deity'
 
 const props = defineProps<{ year?: number; month?: number }>()
 /** "Holy day of Waukeen", for a holiday's tooltip. */
@@ -91,7 +91,7 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
       <h1><span class="icon"><AppIcon ui="calendar" /></span>{{ cal.months[month - 1]?.name }} <input class="year-input" type="number" :value="year" :style="{ width: `${String(year).length + 0.4}ch` }" title="Type a year to jump to it" @change="yearInput(($event.target as HTMLInputElement).value)" /> <span class="muted era">{{ era }}</span></h1>
       <div class="cal-nav">
         <button title="Previous month" @click="shift(-1)">‹</button>
-        <button @click="go(href(today.year, today.month ?? 1))">Today</button>
+        <button :data-href="href(today.year, today.month ?? 1)" @click="go(href(today.year, today.month ?? 1))">Today</button>
         <button title="Next month" @click="shift(1)">›</button>
         <a v-if="!db().follow" class="button" href="#/calendar/edit" title="Months, weekdays, moons, eras, holidays and the timeline's colours"><AppIcon ui="cog" /> Edit calendar</a>
       </div>

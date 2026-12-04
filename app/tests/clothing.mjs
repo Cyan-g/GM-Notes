@@ -1,7 +1,7 @@
 // Clothing and armor: a monk in boots keeps what works without armor, a robe is worn under chain mail, a robe's AC
 // formula gives way to armor. npx jiti tests/clothing.mjs
 import assert from 'node:assert/strict'
-import { slotsFor, placeGear } from '../src/gearSlots.ts'
+import { slotsFor, placeGear } from '../src/items/gearSlots.ts'
 
 // clothing's slots: a body piece under the armor, the rest where it's worn, none: unlimited
 assert.deepEqual(slotsFor({ kind: 'Clothing', slot: 'Chest' }), ['clothes'])
@@ -21,10 +21,10 @@ assert.equal(p.at.feet, 0); assert.equal(p.at.head, 1); assert.deepEqual(p.other
 console.log('clothing slots: ok')
 
 // the sheet: armor class and what counts as wearing armor, on a small world
-const { state } = await import('../src/store.ts')
-const { armorClass } = await import('../src/sheet.ts')
-const { gearTotals } = await import('../src/effects.ts')
-const { countsAsArmor } = await import('../src/items.ts')
+const { state } = await import('../src/data/store.ts')
+const { armorClass } = await import('../src/character/sheet.ts')
+const { gearTotals } = await import('../src/character/effects.ts')
+const { countsAsArmor } = await import('../src/items/items.ts')
 const item = (id, fields) => ({ id, type: 'item', name: id, fields, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '' })
 const entries = {
   chain: item('chain', { kind: 'Armor', armorType: 'Heavy', armorClass: 16, slot: 'Chest' }),

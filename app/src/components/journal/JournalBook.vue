@@ -6,17 +6,17 @@
 // at a time.
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
-import { sessionsOf, setCurrentCampaign } from '../../sessions'
-import AppIcon from '../AppIcon.vue'
-import { hrefEntry, hrefList, replaceTo } from '../../router'
-import { state } from '../../store'
-import { isShared } from '../../sync'
+import { sessionsOf, setCurrentCampaign } from '../../world/sessions'
+import AppIcon from '../ui/AppIcon.vue'
+import { hrefEntry, hrefList, replaceTo } from '../../app/router'
+import { state } from '../../data/store'
+import { isShared } from '../../sync/sync'
 import JournalPage, { type Leaf } from './JournalPage.vue'
-import { writeOnOpen } from '../../journal'
+import { writeOnOpen } from '../../world/journal'
 import LeafStrip from './LeafStrip.vue'
 import { SEAM_HALF, STACK, bookShape, sheetClip, type ShapeInput } from './bookShape'
-import { bookShapeKey } from '../../journal'
-import { settings } from '../../theme'
+import { bookShapeKey } from '../../world/journal'
+import { settings } from '../../app/theme'
 
 /** How many strips a turning page bends in: fewer for one turned while others are still in the air (flipping through,
  * where the finer bend can't be seen and every strip is two more pages to draw). */

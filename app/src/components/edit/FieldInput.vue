@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { dayText } from '../../dates'
-import { forPreset } from '../../rules'
+import { dayText } from '../../app/dates'
+import { forPreset } from '../../rules/rules'
 import LinkTextarea from './LinkTextarea.vue'
-import { campaignColor } from '../../sessions'
-import Dropdown from '../Dropdown.vue'
+import { campaignColor } from '../../world/sessions'
+import Dropdown from '../ui/Dropdown.vue'
 import TraitsInput from './TraitsInput.vue'
 import ClassBasicsInput from './ClassBasicsInput.vue'
 import SpeedsInput from './SpeedsInput.vue'
 import FeatBonusInput from './FeatBonusInput.vue'
-import { parentRaces } from '../../species'
-import { classLabel, expectedSubclassLevels } from '../../classRules'
+import { parentRaces } from '../../character/species'
+import { classLabel, expectedSubclassLevels } from '../../character/classRules'
 import { traitsOf } from '../../model/traits'
 import AbilityBonusInput from './AbilityBonusInput.vue'
 import EquipmentInput from './EquipmentInput.vue'
@@ -18,18 +18,18 @@ import { SKILLS } from '../../model/dnd'
 import ChoiceListInput from './ChoiceListInput.vue'
 import { computed } from 'vue'
 import { byKey, dropStaleItemFields, SRD_CLASSES, type FieldDef } from '../../model/schema'
-import { noteUndo } from '../../undoNote'
-import { changed } from '../../edit'
+import { noteUndo } from '../../app/undoNote'
+import { changed } from '../../data/edit'
 import { listKeyOf } from '../../model/lists'
-import { byType, fieldOptions, get } from '../../store'
-import ProfChips from '../ProfChips.vue'
+import { byType, fieldOptions, get } from '../../data/store'
+import ProfChips from '../sheet/ProfChips.vue'
 import type { Entry, Speeds } from '../../model/types'
-import { setField } from '../../edit'
+import { setField } from '../../data/edit'
 import EntryPicker from './EntryPicker.vue'
 import DateInput from './DateInput.vue'
 import ListInput from './ListInput.vue'
 import MoneyInput from './MoneyInput.vue'
-import RecipeInput from './RecipeInput.vue'
+import RecipeTable from '../items/RecipeTable.vue'
 import StockInput from './StockInput.vue'
 import EncounterInput from './EncounterInput.vue'
 import RanksInput from './RanksInput.vue'
@@ -166,7 +166,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <ProfChips v-else-if="def.kind === 'skills'" :values="value ?? []" :suggest="SKILL_OPTIONS" placeholder="Add a skill…" @change="value = $event.length ? $event : undefined" />
   <EquipmentInput v-else-if="def.kind === 'equipment'" v-model="value" />
   <RequirementsInput v-else-if="def.kind === 'requires'" v-model="value" :features="entry.type === 'feat'" />
-  <RecipeInput v-else-if="def.kind === 'recipe'" v-model="value" :item-value="entry.fields.value" />
+  <RecipeTable v-else-if="def.kind === 'recipe'" v-model="value" editable :item-value="entry.fields.value" />
   <StockInput v-else-if="def.kind === 'stock'" v-model="value" :markup="(entry.fields.markup) ?? 1" />
   <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" />
   <ImageInput v-else-if="def.kind === 'image'" :model-value="value" :hint="`${entry.name} ${def.label.toLowerCase()}`" @update:model-value="v => (value = v)" />

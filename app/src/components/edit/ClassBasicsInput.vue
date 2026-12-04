@@ -4,19 +4,21 @@
 // start from the app's built-in values (marked "standard"), and anything changed here is stored on the entry and wins.
 // "Reset" puts one back to the standard value.
 import EntryPicker from './EntryPicker.vue'
-import { levelCap, presets } from '../../rules'
-import Dropdown from '../Dropdown.vue'
+import { levelCap, presets } from '../../rules/rules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { ClassBasics } from '../../model/types'
-import { builtInBasics } from '../../classRules'
+import { builtInBasics } from '../../character/classRules'
 import { DICE } from '../../model/classes'
-import { entries, get, listOptions } from '../../store'
-import { itemNamed } from '../../lookup'
-import { isToolKind } from '../../species'
-import ProfChips from '../ProfChips.vue'
-import { armorItemOptions } from '../../items'
+import { entries, get, listOptions } from '../../data/store'
+import { itemNamed } from '../../entries/lookup'
+import { isToolKind } from '../../character/species'
+import ProfChips from '../sheet/ProfChips.vue'
+import { armorItemOptions } from '../../items/items'
 import ClassKitsInput from './ClassKitsInput.vue'
-import { SKILLS, ABILITY_KEYS, ABILITY_NAME, ABILITY_UPPER } from '../../model/dnd'
+import AbilityPicker from '../ui/AbilityPicker.vue'
+import ChipPicker from '../ui/ChipPicker.vue'
+import { SKILLS, ABILITY_KEYS, ABILITY_NAME } from '../../model/dnd'
 
 type Key = keyof ClassBasics
 const props = defineProps<{ cls: string }>()
@@ -100,7 +102,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
     </div>
 
     <h4>Saving throws <span class="cb-tag" :class="tag('saves')">{{ tag('saves') }}</span><button v-if="isOwn('saves')" type="button" class="link-btn small" @click="reset('saves')">Reset</button></h4>
-    <div class="chip-toggles"><button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: cur.saves?.includes(a) }" :aria-pressed="!!(cur.saves?.includes(a))" @click="set('saves', toggle(cur.saves, a))">{{ ABILITY_UPPER[a] }}</button></div>
+    <AbilityPicker :model-value="cur.saves" label="Saving throws" @update:model-value="v => set('saves', v)" />
 
     <h4>Proficiencies <span class="cb-tag" :class="isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor')">{{ isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor') }}</span>
       <button v-if="isOwn('armor') || isOwn('weapons') || isOwn('tools')" type="button" class="link-btn small" @click="reset('armor'); reset('weapons'); reset('tools')">Reset</button></h4>
@@ -173,10 +175,10 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
 
     <h4>Multiclassing <span class="cb-tag" :class="tag('multiclass')">{{ tag('multiclass') }}</span><button v-if="isOwn('multiclass')" type="button" class="link-btn small" @click="reset('multiclass')">Reset</button></h4>
     <div class="cb-line"><span class="muted small">Needs 13 in</span>
-      <div class="chip-toggles"><button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: mc.primary.includes(a) }" :aria-pressed="!!(mc.primary.includes(a))" @click="setMc({ primary: toggle(mc.primary, a) })">{{ ABILITY_UPPER[a] }}</button></div>
+      <AbilityPicker :model-value="mc.primary" label="Needs 13 in" @update:model-value="v => setMc({ primary: v })" />
       <label v-if="mc.primary.length > 1" class="check-chip small"><input type="checkbox" role="switch" :checked="!!mc.any" @change="setMc({ any: ($event.target as HTMLInputElement).checked || undefined })" /> one of them is enough</label></div>
     <div class="cb-line"><span class="muted small">Gives</span>
-      <div class="chip-toggles"><button class="chip-toggle" v-for="x in [...ARMOR, ...WEAPONS]" :key="x" type="button" :class="{ on: [...mc.armor, ...mc.weapons].includes(x) }" :aria-pressed="!!([...mc.armor, ...mc.weapons].includes(x))" @click="ARMOR.includes(x) ? setMc({ armor: toggle(mc.armor, x) }) : setMc({ weapons: toggle(mc.weapons, x) })">{{ x }}</button></div></div>
+      <ChipPicker :model-value="[...mc.armor, ...mc.weapons]" :options="[...ARMOR, ...WEAPONS]" label="Gives" @toggle="x => ARMOR.includes(x) ? setMc({ armor: toggle(mc.armor, x) }) : setMc({ weapons: toggle(mc.weapons, x) })" /></div>
     <div class="cb-line"><span class="muted small">Tools</span><ProfChips :values="toolIds(mc.tools)" :suggest="toolItems" :create="(x: string) => x" placeholder="Add a tool…" @change="v => setMc({ tools: v })" /></div>
     <div class="cb-line">
       <label class="small">Skills <input class="cb-num" type="number" min="0" :value="mc.skills ?? 0" @change="setMc({ skills: num($event) || undefined })" /></label>

@@ -2,12 +2,14 @@
 // other than ×, else the dialog itself) and comes back to what had it when it closes; Tab stays inside it; Esc closes
 // it from anywhere, the topmost first; it's marked aria-modal. A click beside it (`requestClose`, on the backdrop) and
 // Esc ask first while it holds picks or typing that closing would lose (`dirty`).
-import { ask } from '../ask'
+import { ask } from '../app/ask'
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 
 const FOCUSABLE = 'input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 /** The dialogs open now, the topmost last: only it answers Esc and keeps Tab. */
 const stack: symbol[] = []
+/** Whether a dialog is open: what would change the page under it (tabs, back) waits until it's closed. */
+export const dialogOpen = () => stack.length > 0
 
 export interface DialogOptions {
   /** Picks or typing that closing would lose: a click beside it or Esc asks first. */

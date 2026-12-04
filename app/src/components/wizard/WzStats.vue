@@ -2,10 +2,10 @@
 // Beside the creator's steps: the character so far, in short. Scores and modifiers, HP, AC, speed, initiative,
 // proficiency bonus and passive Perception, the skills it's proficient in, and its spells. In a narrow window it's
 // a one-line strip (`strip`) that opens to the full panel.
-import { castsByCheck, className } from '../../classRules'
+import { castsByCheck, className } from '../../character/classRules'
 import { computed, ref } from 'vue'
 import { ABILITY_SHORT, signed } from '../../model/dnd'
-import { get } from '../../store'
+import { get } from '../../data/store'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 defineProps<{ strip?: boolean }>()

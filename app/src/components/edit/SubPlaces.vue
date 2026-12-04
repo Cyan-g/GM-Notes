@@ -2,9 +2,9 @@
 // The places inside this one, while editing it, and a new one made right inside.
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { byType } from '../../store'
-import { newEntry } from '../../ui'
-import EntryLink from '../EntryLink.vue'
+import { byType } from '../../data/store'
+import { newEntry } from '../../app/ui'
+import EntryLink from '../entry/EntryLink.vue'
 
 const props = defineProps<{ place: Entry }>()
 const kids = computed(() => (byType.value.get('place') ?? []).filter(p => p.fields.parent === props.place.id).sort((a, b) => a.name.localeCompare(b.name)))

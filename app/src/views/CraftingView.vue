@@ -3,19 +3,20 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
-import { ask } from '../ask'
-import { formatMoney } from '../rules'
-import AppIcon from '../components/AppIcon.vue'
+import ChipPicker from '../components/ui/ChipPicker.vue'
+import { ask } from '../app/ask'
+import { formatMoney } from '../rules/rules'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
-import { byType, get } from '../store'
-import { currentPc } from '../sheet'
-import { activeBench } from '../crafting'
+import { byType, get } from '../data/store'
+import { currentPc } from '../character/sheet'
+import { activeBench } from '../items/crafting'
 import { useReadOnly } from '../composables/useReadOnly'
 import type { Entry as PcEntry } from '../model/types'
-import { craftingRule, craftingTime, recipeCost } from '../crafting'
-import EntryLink from '../components/EntryLink.vue'
-import { noteUndo } from '../undoNote'
+import { craftingRule, craftingTime, recipeCost } from '../items/crafting'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { noteUndo } from '../app/undoNote'
 import EntryPicker from '../components/edit/EntryPicker.vue'
 
 /** On a character's page (their tab) it's theirs; on its own page, the current character's or the world's. */
@@ -29,9 +30,6 @@ const ro = useReadOnly()
 // With a current character these are the tool proficiencies on their sheet, changed only there; the recipes show
 // which ones are missing. Without one, the world's Workbench picks them here.
 const TOOLS = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').sort((a, b) => a.name.localeCompare(b.name)))
-function toggleTool(t: string) {
-  c.value.setTools(c.value.tools.includes(t) ? c.value.tools.filter(x => x !== t) : [...c.value.tools, t])
-}
 
 // ---- pouch ----
 const have = (id: Id) => c.value.list('pouch').find(p => p.item === id)?.qty ?? 0
@@ -126,9 +124,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
         <section v-if="!owner" class="card">
           <h3>Tool proficiencies</h3>
           <p class="muted small">The ones this Workbench can use: ticked.</p>
-          <div class="chip-toggles wb-tools">
-            <button v-for="t in TOOLS" :key="t.id" type="button" class="chip-toggle" :class="{ on: c.tools.includes(t.id) }" :aria-pressed="c.tools.includes(t.id)" @click="toggleTool(t.id)"><Ico v-if="c.tools.includes(t.id)" n="done" />{{ t.name }}</button>
-          </div>
+          <ChipPicker class="wb-tools" :model-value="c.tools" :options="TOOLS.map(t => ({ value: t.id, label: t.name }))" check label="Tool proficiencies" @update:model-value="v => c.setTools(v)" />
           <p v-if="!TOOLS.length" class="muted small">No tools yet: tools are items of the kind Tool.</p>
         </section>
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Choose, replace or remove an entry's main picture. Paste works too while the box is focused.
 import { ref } from 'vue'
-import { saveImage } from '../../edit'
-import DataImage from '../DataImage.vue'
+import { saveImage } from '../../data/edit'
+import DataImage from '../ui/DataImage.vue'
 
 /** `noPreview`: the picture shows elsewhere already (a map shown as the map), so just the buttons. */
 const props = defineProps<{ modelValue?: string | null; hint?: string; noPreview?: boolean }>()
@@ -25,7 +25,7 @@ const onPaste = (ev: ClipboardEvent) => use([...(ev.clipboardData?.files ?? [])]
     <DataImage v-if="modelValue && !noPreview" :path="modelValue" class="portrait" />
     <p v-else-if="!modelValue" class="muted small">Drop, paste or choose a picture.</p>
     <div class="row">
-      <button type="button" :disabled="busy" @click="input?.click()">{{ busy ? 'Saving…' : modelValue ? 'Replace…' : 'Choose…' }}</button>
+      <button type="button" :class="{ 'is-busy': busy }" :disabled="busy" @click="input?.click()">{{ busy ? 'Saving…' : modelValue ? 'Replace…' : 'Choose…' }}</button>
       <button v-if="modelValue" type="button" @click="emit('update:modelValue', undefined)">Remove</button>
     </div>
     <input ref="input" type="file" accept="image/*" hidden @change="onPick" />

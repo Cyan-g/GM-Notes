@@ -1,26 +1,28 @@
 <script setup lang="ts">
-// Archive → Ruleset: how the world's rules work (rules.ts). The DM keeps presets ("5e", "Shadowdark"…); every character
+// Archive → Ruleset: how the world's rules work (rules.ts). The GM keeps presets ("5e", "Shadowdark"…); every character
 // plays by one (fixed when it's made), and one is the default for new characters and wherever no character is
 // involved. The page shows and changes one preset at a time (picking it here changes nobody's rules); each rule shows
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
-// that follows a shared one has the DM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
-import { errorText } from '../errors'
-import { ask, tell } from '../ask'
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+// that follows a shared one has the GM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+import { errorText } from '../app/errors'
+import { ask, tell } from '../app/ask'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
 import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
-import { conditionDefs, conditionsChanged } from '../conditionList'
+import { conditionDefs, conditionsChanged } from '../rules/conditionList'
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { playerMode, state, touch } from '../store'
-import { buildExport, download, planPresetExport } from '../transfer'
-import { withProgress } from '../progress'
-import { pickImport } from '../ui'
+import { playerMode, state, touch } from '../data/store'
+import { buildExport, download, planPresetExport } from '../data/transfer'
+import { withProgress } from '../app/progress'
+import { busy, isBusy } from '../app/busy'
+import { pickImport } from '../app/ui'
 import {
   RULES, activePreset, addPreset, cannotDelete, presetRefs, changedFromDefault, charactersOn, deletePreset, editPreset, editedPreset, presets, renamePreset,
   rule, setActivePreset, setRule, type RuleDef,
-} from '../rules'
+} from '../rules/rules'
 
 const props = defineProps<{ tab?: 'conditions' }>()
 const ro = computed(() => !!state.readOnly || playerMode.value || !!state.db?.follow)
@@ -66,12 +68,12 @@ const whyNot = computed(() => cannotDelete(p.value.id))
 /** How many rules entries are tagged with the shown preset (they go into its export). */
 const tagged = computed(() => Object.values(state.db?.entries ?? {}).filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(p.value.id)).length)
 /** The preset as a file: its rules, conditions, and the entries tagged with it (and what they point at). */
-async function exportPreset() {
+const exportPreset = () => busy('export-preset', 'Exporting the preset', async () => {
   try {
     const { blob, name } = await withProgress('Exporting the preset', () => buildExport(planPresetExport(p.value)))
     download(blob, name)
   } catch (e) { void tell("The preset couldn't be exported", errorText(e)) }
-}
+})
 async function remove() {
   if (whyNot.value) return
   const r = presetRefs(p.value.id)
@@ -93,10 +95,18 @@ onMounted(() => {
 
 <template>
   <div class="ruleset-page">
+    <!-- the title and the tabs stay in view; the preset (it holds both the rules and the conditions) scrolls away -->
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="scales" /></span>Ruleset</h1>
       <span class="muted small">How the rules work in this world. Every character plays by one preset; the default is what new characters get.</span>
     </header>
+    <nav class="tabs">
+      <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
+      <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
+      <a href="#/lists"><AppIcon ui="lists" /> Lists</a>
+    </nav>
+    </div>
 
     <div class="card rs-presets">
       <label>Preset
@@ -114,7 +124,7 @@ onMounted(() => {
         <button v-if="presets.length > 1" class="link-btn small danger" :disabled="!!whyNot" :title="whyNot ?? 'Remove this preset'" @click="remove">Remove</button>
       </span>
       <span class="rs-actions rs-files">
-        <button class="link-btn small" :title="`A file with this preset's rules and conditions${tagged ? ` and the ${tagged} entries tagged with it (with what they point at)` : ''}, for another world`" @click="exportPreset">Export preset</button>
+        <button class="link-btn small" :title="`A file with this preset's rules and conditions${tagged ? ` and the ${tagged} entries tagged with it (with what they point at)` : ''}, for another world`" :class="{ 'is-busy': isBusy('export-preset') }" :disabled="isBusy('export-preset')" @click="exportPreset">Export preset</button>
         <button class="link-btn small" title="A preset's file from another world: the preset is added if this world doesn't have it, and its entries this world lacks" @click="pickImport">Import preset…</button>
       </span>
       </div>
@@ -127,13 +137,7 @@ onMounted(() => {
       <p v-if="!ro && whyNot && presets.length > 1" class="muted small rs-why">Can't be removed: {{ whyNot }}</p>
     </div>
 
-    <nav class="tabs">
-      <a href="#/rules" :class="{ on: props.tab !== 'conditions' }"><AppIcon ui="scales" /> Rules</a>
-      <a href="#/rules/conditions" :class="{ on: props.tab === 'conditions' }"><AppIcon ui="skull" /> Conditions <span v-if="conditionsChanged" class="rs-mark small">changed</span></a>
-      <a href="#/lists"><AppIcon ui="lists" /> Lists</a>
-    </nav>
-
-    <input v-model="q" class="rs-search" type="search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :aria-label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
+    <FilterBar v-model="q" input-class="rs-search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
 
     <ConditionsEditor v-if="props.tab === 'conditions'" :ro="ro" :q="q" />
     <template v-else>

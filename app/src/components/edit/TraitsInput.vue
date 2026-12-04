@@ -3,15 +3,15 @@
 // each, a class's grouped under its levels, with a level's "+ Feature here". Folded, a card shows its level, name and
 // what it does in chips; opened, it's a TraitCard. This component keeps the list: adding, ordering (a class's within its
 // level), copying and removing features.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { computed, ref } from 'vue'
 import type { Trait } from '../../model/types'
-import { newTraitId } from '../../species'
-import { choiceSummary } from '../../traitEditing'
+import { newTraitId } from '../../character/species'
+import { choiceSummary } from '../../character/traitEditing'
 import TraitCard from './TraitCard.vue'
-import TraitChips from '../TraitChips.vue'
-import TraitSpellTable from '../TraitSpellTable.vue'
-import { wantsSpellTable } from '../../traitSpells'
+import TraitChips from '../sheet/TraitChips.vue'
+import TraitSpellTable from '../spells/TraitSpellTable.vue'
+import { wantsSpellTable } from '../../character/traitSpells'
 
 const model = defineModel<Trait[] | undefined>()
 const props = defineProps<{ /** The entry's type: a class's or subclass's features are grouped by level. */ entryType?: string; /** Its class, for "Warlock level". */ className?: string; /** A subclass's levels to expect features at (its class's other subclasses'): shown even while empty. */ expectedLevels?: number[]; /** A subrace's: its main races' traits, one of which a trait may replace. */ parentTraits?: { id: string; name: string }[]; /** The entry's name: a feat's feature starts with it. */ entryName?: string }>()

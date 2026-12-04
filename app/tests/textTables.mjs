@@ -1,6 +1,6 @@
 // Tables inside a text, split for editing and put back: npx jiti tests/textTables.mjs
 import assert from 'node:assert'
-import { splitTables, joinTables, editParts, tableText, cells } from '../src/textTables.ts'
+import { splitTables, joinTables, editParts, tableText, cells } from '../src/text/textTables.ts'
 
 const text = 'Intro line.\n\n| 1d6 | Gift |\n|:-:|:--|\n| 1 | Butterflies |\n| 2 | Flowers |\n\nAfter the table.'
 let p = splitTables(text)

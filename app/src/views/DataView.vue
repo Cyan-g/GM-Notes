@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { errorText } from '../errors'
-import { dateTimeText } from '../dates'
-import { ask, tell } from '../ask'
-import AppIcon from '../components/AppIcon.vue'
+import { errorText } from '../app/errors'
+import { dateTimeText } from '../app/dates'
+import { ask, tell } from '../app/ask'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { TYPES } from '../model/schema'
-import { hrefEntry } from '../router'
+import { hrefEntry } from '../app/router'
 // Where the data lives, copying it somewhere safe, and going back to an earlier version.
 import { computed, onMounted, ref } from 'vue'
-import { db, entries, save, state, touch } from '../store'
+import { db, entries, save, state, touch } from '../data/store'
 import type { Entry } from '../model/types'
-import { checkDatabase } from '../validate'
-import EntryLink from '../components/EntryLink.vue'
-import { backupTo, daysSince, listBackups, restoreBackup } from '../backup'
+import { checkDatabase } from '../data/validate'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { backupTo, daysSince, listBackups, restoreBackup } from '../data/backup'
 import { DesktopStorage, desktop, folderName } from '../storage/desktop'
-import { loadWorlds, moveWorld, worlds } from '../worlds'
+import { loadWorlds, moveWorld, worlds } from '../data/worlds'
+import { busy, isBusy } from '../app/busy'
 
 const progress = ref<{ done: number; total: number } | null>(null)
 const message = ref('')
@@ -30,13 +31,15 @@ const destName = computed(() => (destPath.value ? folderName(destPath.value) : '
 const deleted = ref<{ saved: string; entry: Entry }[]>([])
 async function loadDeleted() { try { deleted.value = await state.backend!.deleted() } catch { deleted.value = [] } }
 const broughtBack = ref<Entry | null>(null)
-async function bringBack(d: { entry: Entry }) {
+const bringBack = (d: { entry: Entry }) => busy(`bring:${d.entry.id}`, `Bringing back ${d.entry.name}`, async () => {
   db().entries[d.entry.id] = { ...JSON.parse(JSON.stringify(d.entry)), updated: new Date().toISOString() }
   touch()
   await save()
   await loadDeleted()
   broughtBack.value = db().entries[d.entry.id] ?? null
-}
+})
+/** Until the earlier versions are listed. */
+const backupsLoaded = ref(false)
 
 onMounted(async () => {
   if (desktop) void loadWorlds()
@@ -46,7 +49,7 @@ onMounted(async () => {
     dataPath.value = await desktop.getFolder('data')
     version.value = (await desktop.info()).version
   }
-  backups.value = await listBackups()
+  try { backups.value = await listBackups() } finally { backupsLoaded.value = true }
 })
 
 /** The open world in the list of worlds: whether it's in the app's own folder. */
@@ -59,10 +62,10 @@ async function moveHere() {
   try { await moveWorld(w) } catch (e) { moving.value = ''; void tell(`“${w.title}” couldn't be moved`, errorText(e)) }
 }
 /** Desktop: open another data folder (the app starts over with it). */
-async function changeDataFolder() {
+const changeDataFolder = () => busy('data-folder', 'Opening another folder', async () => {
   if (state.dirty) await save()
   if (await desktop!.pickFolder('data')) location.reload()
-}
+})
 
 // The data check, run again whenever the data changes while this page is open.
 const problems = computed(() => checkDatabase(db()).sort((a, b) => Number(!!b.serious) - Number(!!a.serious)))
@@ -71,7 +74,8 @@ const last = computed(() => db().meta.externalBackup)
 const age = computed(() => daysSince(last.value))
 const edited = computed(() => db().meta.edited)
 
-async function run(choose: boolean) {
+const run = (choose: boolean) => busy('backup', 'Making a backup copy', () => copyOut(choose))
+async function copyOut(choose: boolean) {
   error.value = ''
   message.value = ''
   try {
@@ -89,6 +93,9 @@ async function run(choose: boolean) {
 
 async function restore(name: string) {
   if (!(await ask({ title: `Go back to ${name}?`, text: 'Everything changed since then is replaced. The current state is kept as a backup first, so this can be undone.', yes: 'Go back to it', danger: true }))) return
+  await busy(`restore:${name}`, `Going back to ${pretty(name)}`, () => restoreTo(name))
+}
+async function restoreTo(name: string) {
   error.value = ''
   try {
     await restoreBackup(name)
@@ -116,12 +123,12 @@ const when = (t: string | number | Date) => dateTimeText(t)
         <h3>Your data</h3>
         <dl>
           <dt>Folder</dt>
-          <dd v-if="desktop"><code class="data-path" :title="dataPath ?? undefined">{{ dataPath }}</code><span class="data-path-actions"><button class="chip-btn" @click="desktop.showFolder('data')">Show in Explorer</button><button class="chip-btn" @click="changeDataFolder">Open another…</button></span>
-            <template v-if="here && !here.inApp"><br /><button class="link-btn" title="Copy it into GM Notes' own folder, where new worlds go; the old folder is renamed, not deleted" @click="moveHere">Move into GM Notes' folder</button>
-              <span class="muted small">{{ moving }}</span></template></dd>
+          <dd v-if="desktop"><code class="data-path" :title="dataPath ?? undefined">{{ dataPath }}</code><span class="data-path-actions"><button class="chip-btn" @click="desktop.showFolder('data')">Show in Explorer</button><button class="chip-btn" :class="{ 'is-busy': isBusy('data-folder') }" :disabled="isBusy('data-folder')" @click="changeDataFolder">Open another…</button></span>
+            <template v-if="here && !here.inApp"><br /><button class="link-btn" title="Copy it into GM Notes' own folder, where new worlds go; the old folder is renamed, not deleted" :class="{ 'is-busy': !!moving }" :disabled="!!moving" @click="moveHere">Move into GM Notes' folder</button>
+              <span class="muted small" role="status">{{ moving }}</span></template></dd>
           <dd v-else>{{ state.storage?.label }}</dd>
           <dt>Entries</dt><dd>{{ entries.length }}, with {{ db().relations.length }} relations</dd>
-          <dt>Saved</dt><dd>{{ state.saving ? 'saving…' : state.dirty ? 'unsaved changes' : state.savedAt ? `all saved, ${when(state.savedAt)}` : 'all saved' }} <button v-if="state.dirty" class="link-btn" @click="save()">Save now</button></dd>
+          <dt>Saved</dt><dd><span v-if="state.saving" class="spinner" aria-hidden="true" />{{ state.saving ? 'saving…' : state.dirty ? 'unsaved changes' : state.savedAt ? `all saved, ${when(state.savedAt)}` : 'all saved' }} <button v-if="state.dirty && !state.saving" class="link-btn" @click="save()">Save now</button></dd>
           <dt v-if="version">App</dt><dd v-if="version">GM Notes {{ version }}</dd>
           <dt>Last edit</dt><dd>{{ edited ? when(edited) : 'none yet' }}</dd>
         </dl>
@@ -133,10 +140,11 @@ const when = (t: string | number | Date) => dateTimeText(t)
         <p><b>Last backup copy:</b> {{ last ? `${when(last)} (${age === 0 ? 'today' : age + ' days ago'})` : 'never' }}</p>
         <template v-if="desktop">
           <div class="row-btns">
-            <button class="primary" :disabled="!!progress" @click="run(false)">{{ destName ? `Make a backup copy in “${destName}”` : 'Make a backup copy…' }}</button>
-            <button v-if="destName" :disabled="!!progress" @click="run(true)">Other folder…</button>
+            <button class="primary" :class="{ 'is-busy': isBusy('backup') }" :disabled="isBusy('backup')" @click="run(false)">{{ destName ? `Make a backup copy in “${destName}”` : 'Make a backup copy…' }}</button>
+            <button v-if="destName" :disabled="isBusy('backup')" @click="run(true)">Other folder…</button>
           </div>
-          <p v-if="progress" class="small">Copying {{ progress.done }} of {{ progress.total }} files…</p>
+          <p v-if="progress" class="small" role="status"><span class="spinner" aria-hidden="true" />Copying {{ progress.done }} of {{ progress.total }} files…</p>
+          <p v-else-if="isBusy('backup')" class="small muted" role="status"><span class="spinner" aria-hidden="true" />Saving and getting ready…</p>
         </template>
         <p v-else class="small muted">Copying to another folder works in the desktop app.</p>
         <p v-if="message" class="small ok">{{ message }}</p>
@@ -164,7 +172,7 @@ const when = (t: string | number | Date) => dateTimeText(t)
       <ul class="rel deleted-list">
         <li v-for="d in deleted" :key="d.entry.id + d.saved">
           <span>{{ d.entry.name }}</span><span class="role">{{ TYPES[d.entry.type]?.label ?? d.entry.type }}, deleted {{ when(d.saved) }}</span>
-          <button class="link-btn" :disabled="!!state.readOnly || !!db().entries[d.entry.id]" @click="bringBack(d)">Bring back</button>
+          <button class="link-btn" :class="{ 'is-busy': isBusy(`bring:${d.entry.id}`) }" :disabled="!!state.readOnly || !!db().entries[d.entry.id] || isBusy(`bring:${d.entry.id}`)" @click="bringBack(d)">Bring back</button>
         </li>
       </ul>
     </section>
@@ -173,8 +181,9 @@ const when = (t: string | number | Date) => dateTimeText(t)
       <h3>Earlier versions</h3>
       <p class="small muted">Copies of the whole database, made automatically at most every 10 minutes while you edit. Thinned out over time: everything from the last 2 hours, then one per hour for 2 days, one per day for 2 months, and one per month after that.</p>
       <ul v-if="backups.length" class="rel">
-        <li v-for="b in backups" :key="b"><span>{{ pretty(b) }}</span><button class="link-btn" :disabled="!!progress" @click="restore(b)">Go back to this</button></li>
+        <li v-for="b in backups" :key="b"><span>{{ pretty(b) }}</span><button class="link-btn" :class="{ 'is-busy': isBusy(`restore:${b}`) }" :disabled="isBusy('backup') || backups.some(x => isBusy(`restore:${x}`))" @click="restore(b)">Go back to this</button></li>
       </ul>
+      <p v-else-if="!backupsLoaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for earlier versions…</p>
       <p v-else class="muted small">None yet. They appear once you've edited something.</p>
     </section>
 

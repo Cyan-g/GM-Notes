@@ -2,7 +2,9 @@
 // An organization's ranks as rows, highest first: title, renown needed, and what the rank means.
 import { computed } from 'vue'
 import type { RankLine } from '../../model/types'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
+import EditTable from '../ui/EditTable.vue'
+import MoveButtons from '../ui/MoveButtons.vue'
 
 const props = defineProps<{ modelValue?: RankLine[] }>()
 const emit = defineEmits<{ 'update:modelValue': [RankLine[]] }>()
@@ -29,21 +31,15 @@ const add = () => emit('update:modelValue', [...ranks.value, { title: '', renown
 </script>
 
 <template>
-  <table class="mini edit-table ranks-edit">
-    <thead><tr><th class="num">Rank</th><th>Title</th><th class="num" title="Renown needed; empty for a rank that is appointed">Renown</th><th>Station</th><th /></tr></thead>
-    <tbody>
-      <tr v-for="(k, i) in ranks" :key="i">
-        <td class="num rank-n">{{ i + 1 }}</td>
-        <td><input :value="k.title" placeholder="Title" @change="update(i, { title: val($event).trim() })" /></td>
-        <td class="num"><input type="number" class="short" :value="k.renown ?? ''" placeholder="—" @change="update(i, { renown: val($event) === '' ? undefined : Number(val($event)) })" /></td>
-        <td><input :value="k.station ?? ''" placeholder="What this rank means" @change="update(i, { station: val($event).trim() })" /></td>
-        <td class="ranks-actions">
-          <button type="button" class="link-btn" title="Higher" :disabled="i === 0" @click="move(i, -1)">↑</button>
-          <button type="button" class="link-btn" title="Lower" :disabled="i === ranks.length - 1" @click="move(i, 1)">↓</button>
-          <button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button>
-        </td>
-      </tr>
-      <tr><td colspan="5"><button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Add a rank</button> <span class="muted small">Highest first. Members whose role is a rank's title show up next to it.</span></td></tr>
-    </tbody>
-  </table>
+  <EditTable class="ranks-edit" :rows="ranks" :cols="5" actions-class="ranks-actions" @remove="remove">
+    <template #head><th class="num">Rank</th><th>Title</th><th class="num" title="Renown needed; empty for a rank that is appointed">Renown</th><th>Station</th></template>
+    <template #row="{ row: k, i }">
+      <td class="num rank-n">{{ i + 1 }}</td>
+      <td><input :value="k.title" placeholder="Title" @change="update(i, { title: val($event).trim() })" /></td>
+      <td class="num"><input type="number" class="short" :value="k.renown ?? ''" placeholder="—" @change="update(i, { renown: val($event) === '' ? undefined : Number(val($event)) })" /></td>
+      <td><input :value="k.station ?? ''" placeholder="What this rank means" @change="update(i, { station: val($event).trim() })" /></td>
+    </template>
+    <template #actions="{ i }"><MoveButtons :up="i > 0" :down="i < ranks.length - 1" up-title="Higher" down-title="Lower" @move="by => move(i, by)" /></template>
+    <template #add><button type="button" class="chip-btn" @click="add"><Ico n="plus" /> Add a rank</button> <span class="muted small">Highest first. Members whose role is a rank's title show up next to it.</span></template>
+  </EditTable>
 </template>

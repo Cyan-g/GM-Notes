@@ -3,14 +3,14 @@
 // points), the dice and whether the spellcasting modifier is added; then how it grows — a cantrip's dice or beams at
 // character levels 5, 11 and 17, or more dice or more of them (darts, arrows) per slot level above the spell's — and a note on when or to whom. Underneath, the
 // roll as it reads in the Spellbook.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { Entry, SpellRoll } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { fieldOptions } from '../../store'
-import { growthText, rollText } from '../../spells'
+import { fieldOptions } from '../../data/store'
+import { growthText, rollText } from '../../spells/spells'
 import { ORD } from '../../model/dnd'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const model = defineModel<SpellRoll[] | undefined>()
 const props = defineProps<{ cantrip?: boolean; /** The spell (for its level, in the growth and preview). */ spell: Entry }>()

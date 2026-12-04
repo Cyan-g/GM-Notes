@@ -30,7 +30,7 @@ export interface FieldDef {
   /** Only show when another field has one of these values, e.g. weapon fields when kind = Weapon. */
   when?: { readonly field: string; readonly is: readonly string[] }
   group?: string
-  /** Only for the DM: left out of exports and publishes without DM-only text, and kept on import when a file has none. */
+  /** Only for the GM: left out of exports and publishes without GM-only text, and kept on import when a file has none. */
   dmOnly?: true
 }
 

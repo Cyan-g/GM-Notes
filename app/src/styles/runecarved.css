@@ -115,6 +115,11 @@
 .fx[data-fx="runecarved"] :is(.md h1, .md h2, .entry-main h2) { letter-spacing: .06em; }
 .fx[data-fx="runecarved"] .tabs a { border-radius: 0; }
 :where(.fx[data-fx="runecarved"]) :where(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual) { padding-left: .8em; padding-right: .8em; }
+/* a toggle (ToggleChip): a gem at its start, dark when off, lit in the accent when on */
+:where(.fx[data-fx="runecarved"]) .tgl { padding-left: .75em; padding-right: .85em; }
+.fx[data-fx="runecarved"] .tgl-mark { width: .7em; height: 1em; border: none; border-radius: 0; -webkit-mask: url(./ornaments/gem.svg) center / contain no-repeat; mask: url(./ornaments/gem.svg) center / contain no-repeat;
+  background: color-mix(in srgb, var(--ink) 30%, var(--panel)); }
+.fx[data-fx="runecarved"] .tgl.on .tgl-mark { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 50%, #fff), var(--accent) 45%, color-mix(in srgb, var(--accent) 65%, #000)); }
 /* charges and spell slots: hexagons; death saves too */
 /* the portrait: set in stone, cut corners, a bevel inside, a small gem at each corner */
 .fx[data-fx="runecarved"] .pc-portrait:has(> .pc-portrait-img) { --frame: 9px; border: none; border-radius: 0; box-shadow: none;
@@ -137,4 +142,4 @@
 :where(.fx[data-fx="runecarved"]) :where(.menu-panel, .settings-list, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }
 :where(.fx[data-fx="runecarved"]) :where(.menu-row, .settings-list button, .picker-list li, .qs li) { border-radius: 0; }
 /* buttons: square corners to match */
-:where(.fx[data-fx="runecarved"]) :where(button, a.button):not(.pip, .ds-box, .chip-btn, .chip-toggle, .x, .link-btn) { border-radius: 2px; }
+:where(.fx[data-fx="runecarved"]) :where(button, a.button):not(.pip, .ds-box, .chip-btn, .chip-toggle, .tgl, .x, .link-btn) { border-radius: 2px; }

@@ -3,8 +3,8 @@
 // later step follows it (the classes, species and backgrounds of that preset, its score methods, feats, hit points),
 // and the character keeps it for good. Picking another preset starts the draft over, keeping the name and story.
 import { computed } from 'vue'
-import { RULES, activePreset, changedFromDefault, charactersOn, presets } from '../../rules'
-import { draftRules, newDraft, wizard } from '../../wizard'
+import { RULES, activePreset, changedFromDefault, charactersOn, presets } from '../../rules/rules'
+import { draftRules, newDraft, wizard } from '../../character/wizard'
 
 const picked = computed(() => draftRules().id)
 /** How a preset differs from the standard rules, in a few words. */

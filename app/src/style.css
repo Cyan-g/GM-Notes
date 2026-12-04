@@ -1,13 +1,16 @@
-/* The app's own styles, one file per area under styles/app, imported in this order (the order is the cascade: a later
+/* The app's own styles, one file per feature under styles/app, imported in this order (the order is the cascade: a later
    rule wins over an earlier one of the same weight). The decorative styles (Theme → Style) are in styles/ too. */
 @import './styles/app/base.css';
-@import './styles/app/editing.css';
-@import './styles/app/world.css';
-@import './styles/app/tracker.css';
+@import './styles/app/layout.css';
+@import './styles/app/ui.css';
+@import './styles/app/entry.css';
+@import './styles/app/spells.css';
+@import './styles/app/edit.css';
+@import './styles/app/combat.css';
 @import './styles/app/sheet.css';
+@import './styles/app/world.css';
+@import './styles/app/items.css';
 @import './styles/app/print.css';
-@import './styles/app/wizard.css';
-@import './styles/app/entries.css';
 @import './styles/app/dialogs.css';
-@import './styles/app/later.css';
+@import './styles/app/wizard.css';
 @import './styles/app/journal.css';

@@ -3,15 +3,14 @@
 // Attitude list). Clicking the one picked clears it.
 import { computed } from 'vue'
 import { TYPES } from '../../model/schema'
-import { fieldOptions } from '../../store'
+import { fieldOptions } from '../../data/store'
+import SegButtons from '../ui/SegButtons.vue'
 
 const props = defineProps<{ type: 'npc' | 'organization' }>()
 const model = defineModel<string>()
-const options = computed(() => fieldOptions(TYPES[props.type].fields.find(x => x.key === 'attitude')))
+const options = computed(() => fieldOptions(TYPES[props.type].fields.find(x => x.key === 'attitude')).map(o => ({ value: o.id, label: o.label, class: 'att-' + o.id.toLowerCase() })))
 </script>
 
 <template>
-  <div class="seg">
-    <button v-for="o in options" :key="o.id" type="button" :class="['att-' + o.id.toLowerCase(), { on: model === o.id }]" @click="model = model === o.id ? undefined : o.id">{{ o.label }}</button>
-  </div>
+  <SegButtons v-model="model" :options="options" toggle label="Attitude" />
 </template>

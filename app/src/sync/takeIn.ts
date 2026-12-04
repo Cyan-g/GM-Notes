@@ -1,5 +1,5 @@
-// The part of taking a DM's publish into a player's world (sync/follow.ts, syncNow) that decides what happens to the
-// player's own entries: one with the id of a newly shared entry, and one they had before it was shared when the DM
+// The part of taking a GM's publish into a player's world (sync/follow.ts, syncNow) that decides what happens to the
+// player's own entries: one with the id of a newly shared entry, and one they had before it was shared when the GM
 // stops sharing it. Plain data in and out, nothing read from the store or the files, so tests/followAdopt.mjs checks it.
 import type { Database, Entry, Id } from '../model/types'
 import { mapRefs } from '../model/refs'
@@ -34,7 +34,7 @@ export function makeRoomForShared(d: Database, shared: Entry[], oldIds: Set<Id>,
 }
 
 /**
- * When the DM stops sharing entries: one the player had before it was shared (adopted) stays, as theirs again, so it
+ * When the GM stops sharing entries: one the player had before it was shared (adopted) stays, as theirs again, so it
  * leaves `oldIds` (what's removed as no longer shared) and `adopted`. Shared ones that were never the player's stay.
  */
 export function releaseAdopted(oldIds: Set<Id>, newIds: Set<Id>, adopted: Set<Id>) {

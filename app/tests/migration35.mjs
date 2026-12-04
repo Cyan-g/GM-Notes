@@ -1,6 +1,6 @@
 // Data version 35: an item with a focus that can't be held or worn becomes a Spellcasting focus. npx jiti tests/migration35.mjs
 import assert from 'node:assert/strict'
-import { upgrade } from '../src/migrations.ts'
+import { upgrade } from '../src/data/migrations.ts'
 
 const item = (id, fields) => ({ id, type: 'item', name: id, fields, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '' })
 const d = {

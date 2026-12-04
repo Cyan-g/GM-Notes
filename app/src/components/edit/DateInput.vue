@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // An in-world date: year, month and day in that order (a day needs its month and year: typing one fills them in from
 // today in the world); "Today" sets today's date.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { WorldDate } from '../../model/types'
-import { db } from '../../store'
+import { db } from '../../data/store'
 
 const props = defineProps<{ modelValue?: WorldDate | null }>()
 const emit = defineEmits<{ 'update:modelValue': [WorldDate | undefined] }>()

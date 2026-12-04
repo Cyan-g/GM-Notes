@@ -4,15 +4,16 @@
 // changes. Dates follow their month when months are moved or one before them is removed. Dates in a removed last
 // month keep its number (adding a month back brings them back), dates in another removed month keep only their
 // year, and days past a shortened month's end stay as they are; saving lists those first.
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+import MoveButtons from '../components/ui/MoveButtons.vue'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
 import type { Calendar, Database, WorldDate } from '../model/types'
 import { SCHEMA, byKey } from '../model/schema'
-import { db, entries, formatDate, listOptions, state, touch } from '../store'
-import { ERA_START, dayNumber, eraShort, monthDays, moonPhase, PHASE_NAMES } from '../calendar'
-import { go, hrefEntry } from '../router'
-import { clone } from '../transfer'
+import { db, entries, formatDate, listOptions, state, touch } from '../data/store'
+import { ERA_START, dayNumber, eraShort, monthDays, moonPhase, PHASE_NAMES } from '../world/calendar'
+import { go, hrefEntry } from '../app/router'
+import { clone } from '../data/transfer'
 
 type Category = Database['meta']['eventCategories'][number]
 const ro = computed(() => !!state.readOnly)
@@ -192,8 +193,7 @@ function save() {
           <tbody>
             <tr v-for="(m, i) in cal.months" :key="i">
               <td class="lists-move">
-                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="moveMonth(i, -1); mark()"><Ico n="up" /></button>
-                <button type="button" class="link-btn" :disabled="ro || i === cal.months.length - 1" title="Move down" @click="moveMonth(i, 1); mark()"><Ico n="down" /></button>
+                <MoveButtons :up="i > 0" :down="i < cal.months.length - 1" :disabled="ro" @move="by => { moveMonth(i, by); mark() }" />
               </td>
               <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of month ${i + 1}`" /></td>
               <td><input v-model.number="m.days" class="num" type="number" min="1" :disabled="ro" :aria-label="`Days in ${m.name}`" /></td>
@@ -218,8 +218,7 @@ function save() {
           <tbody>
             <tr v-for="(_w, i) in cal.weekdays" :key="i">
               <td class="lists-move">
-                <button type="button" class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(cal.weekdays, i, -1); mark()"><Ico n="up" /></button>
-                <button type="button" class="link-btn" :disabled="ro || i === cal.weekdays.length - 1" title="Move down" @click="move(cal.weekdays, i, 1); mark()"><Ico n="down" /></button>
+                <MoveButtons :up="i > 0" :down="i < cal.weekdays.length - 1" :disabled="ro" @move="by => { move(cal.weekdays, i, by); mark() }" />
               </td>
               <td><input v-model="cal.weekdays[i]" :disabled="ro" :aria-label="`Weekday ${i + 1}`" /></td>
               <td><button type="button" class="link-btn x" :disabled="ro || cal.weekdays.length < 2" title="Remove this weekday" @click="removeWeekday(i); mark()"><Ico n="close" /></button></td>

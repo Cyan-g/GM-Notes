@@ -3,9 +3,10 @@
 // fields, HP bars, chips, charges, death saves, a checkbox, tabs, stat boxes, a list table, a menu, a tooltip — in
 // every style (styles/), side by side, in a light and a dark theme. One look (or one screenshot) checks a change to a
 // style everywhere. Each box carries its own theme colours and style, so the page doesn't change the window's.
-import Dropdown from '../components/Dropdown.vue'
+import Dropdown from '../components/ui/Dropdown.vue'
+import ScrollTable from '../components/ui/ScrollTable.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { FLOURISHES, PRESETS, applyTheme, effectiveColors, setTheme, settings, tokens } from '../theme'
+import { FLOURISHES, PRESETS, applyTheme, effectiveColors, setTheme, settings, tokens } from '../app/theme'
 
 const light = ref(PRESETS.find(p => !p.dark)?.id ?? 'parchment')
 const dark = ref(PRESETS.find(p => p.dark)?.id ?? 'candlelight')
@@ -54,7 +55,7 @@ onUnmounted(applyTheme)
             <div class="sg-stats"><div class="cs-stat"><span>Armor class</span><b>17</b></div><div class="cs-stat"><span>Speed</span><b>30 ft</b></div></div>
             <div class="md"><hr /></div>
           </div>
-          <div class="table-wrap sg-table"><table class="grid"><thead><tr><th>Name</th><th>Level</th></tr></thead><tbody><tr><td>Fire Bolt</td><td>Cantrip</td></tr><tr><td>Shield</td><td>1</td></tr></tbody></table></div>
+          <ScrollTable framed class="sg-table"><table class="grid"><thead><tr><th>Name</th><th>Level</th></tr></thead><tbody><tr><td>Fire Bolt</td><td>Cantrip</td></tr><tr><td>Shield</td><td>1</td></tr></tbody></table></ScrollTable>
           <div class="sg-line sg-pop">
             <div class="menu-panel sg-static"><button type="button" class="menu-row"><span class="menu-label">Spells</span></button><button type="button" class="menu-row open"><span class="menu-label">Armory</span></button><hr /><button type="button" class="menu-row"><span class="menu-label">Crafting</span></button></div>
             <div class="tip-layer sg-static">+1 Ring of Protection</div>

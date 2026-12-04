@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // An item's requirements (requirements.ts): minimum scores, classes or any spellcaster, races, skill
 // proficiencies and a note. Empty parts are left out, and nothing at all clears the field.
-import { term } from '../../rules'
-import { classOptions } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { term } from '../../rules/rules'
+import { classOptions } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { Requirements } from '../../model/types'
 import { ABILITIES, SKILLS } from '../../model/dnd'
-import { featureNames } from '../../species'
-import ProfChips from '../ProfChips.vue'
+import { featureNames } from '../../character/species'
+import ProfChips from '../sheet/ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
+import EntryLink from '../entry/EntryLink.vue'
 
 const model = defineModel<Requirements | undefined>()
 const props = defineProps<{ /** Offer "has feature" (a feat's prerequisites). */ features?: boolean }>()

@@ -1,6 +1,6 @@
 // Data version 34: an item with room of its own (Holds in slots or pounds) becomes a Container. npx jiti tests/migration34.mjs
 import assert from 'node:assert/strict'
-import { upgrade } from '../src/migrations.ts'
+import { upgrade } from '../src/data/migrations.ts'
 
 const item = (id, fields) => ({ id, type: 'item', name: id, fields, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '' })
 const d = {

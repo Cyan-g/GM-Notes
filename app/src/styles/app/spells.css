@@ -1,0 +1,226 @@
+/* Spells: spell cards, the spellbook (slots, lists, columns), the spell form, Cast, slot helpers, summoning. Part of style.css, in its order. */
+/* ---------- spell cards: facts in a grid, rolls, classes ---------- */
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sc-grid div { display: flex; flex-direction: column; }
+.sc-data { display: grid; gap: .25rem; padding: .5rem 0; border-top: 1px solid var(--line); margin-top: .4rem; }
+.roll-dice { width: 5rem; }
+.roll-count { width: 3.5rem; }
+.sbk-rolls { font-size: var(--fs-small); color: var(--muted); }
+.sc-grid b { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.sc-classes { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+
+/* a spell's level: as wide as "Cantrip", not the row */
+.sf-level { width: auto !important; min-width: 8rem; }
+
+/* ---------- spellbook ---------- */
+/* The top cards sit on the same columns as the lists below, and are as tall as each other. */
+.sbk-top { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); gap: 1rem; margin-bottom: 1rem; align-items: stretch; }
+.sbk-top > .card { margin: 0; }
+@media (max-width: 1000px) { .sbk-top { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .sbk-top { grid-template-columns: 1fr; } }
+/* the casting numbers in the Prepared (or a check caster's Known) spells header */
+.sbk-head-stats { margin-left: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; color: var(--ink-2); }
+.sbk-head-stats b { color: var(--ink); font-size: var(--fs-body, 1rem); }
+.sbk-head-stats label { display: flex; align-items: baseline; gap: .35rem; }
+.sbk-head-stats input { width: 4em; text-align: center; padding: .1rem .3rem; }
+.sbk-head-stats + .sbk-find { margin-left: 0; }
+.sbk-check-line { margin: 0 0 .6rem; }
+.sbk-focus-line { margin: .5rem 0 0; }
+.sbk-focus-line b { font-weight: 500; }
+.sbk-slots h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.sbk-slots h3 .link-btn { font: var(--fs-small) var(--sans); font-variant: normal; letter-spacing: 0; }
+.slot-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: .5rem; }
+/* One column per level: level on top, its slots as a stack of diamonds, what's left underneath. */
+.slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
+.slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
+.pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
+/* three, five or six slots in rows of three (3 was 2+1); four stay 2+2 */
+.pips:has(> :nth-child(3):last-child, > :nth-child(5):last-child, > :nth-child(6):last-child) { grid-template-columns: repeat(3, 22px); gap: .3rem .1rem; }
+.pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: var(--r-xs); }
+.pip.on { background: var(--accent); }
+.pip:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.slot-left { font-size: var(--fs-small); color: var(--muted); }
+.slot-max { width: 4em; text-align: center; padding: .2em; }
+/* the spell tables: squeezed, they drop their least important columns first; a spell's name stays whole (it wraps
+ * between words only) and the details wrap, so the actions are never cut off (at the very narrowest it scrolls) */
+.sbk-list { margin-bottom: 1rem; overflow-x: auto; container-type: inline-size; }
+.sbk-list .grid { width: 100%; }
+.sbk-list .grid td:first-child { white-space: normal; overflow-wrap: break-word; min-width: 9rem; }
+.sbk-list .grid td.sbk-actions { white-space: nowrap; }
+@container (max-width: 860px) { .sbk-t-prep :is(th, td):nth-child(6), .sbk-t-inn :is(th, td):nth-child(6) { display: none; } }
+@container (max-width: 760px) { .sbk-t-prep :is(th, td):nth-child(4), .sbk-t-inn :is(th, td):nth-child(5) { display: none; } }
+@container (max-width: 660px) { .sbk-t-prep :is(th, td):nth-child(3), .sbk-t-inn :is(th, td):nth-child(3) { display: none; } }
+@container (max-width: 560px) { .sbk-t-prep :is(th, td):nth-child(2), .sbk-t-inn :is(th, td):nth-child(2) { display: none; } }
+@container (max-width: 440px) { .sbk-t-prep :is(th, td):nth-child(5), .sbk-t-inn :is(th, td):nth-child(7) { display: none; } }
+@container (max-width: 300px) { .sbk-t-short :is(th, td):nth-child(2) { display: none; } }
+.sbk-list table { margin-bottom: .6rem; }
+/* a spell's name and its range stay on one line (the table scrolls sideways when narrow) */
+.sbk-list .grid td.sbk-range { white-space: nowrap; }
+.sbk-check { min-width: 6.5rem; color: var(--ink); font-weight: 500; }
+.sbk-actions { white-space: nowrap; text-align: right; }
+/* a prepared spell's states (Concentrate, On): their own column before Cast's */
+.sbk-actions.sbk-states { text-align: left; }
+.sbk-actions .chip-btn { font-size: var(--fs-small); padding: .15em .7em; }
+/* a locked spell (Shadowdark penance): why, typed beside its state */
+.sbk-why { width: 8em; font-size: var(--fs-small); padding: .1em .4em; margin-right: .3em; }
+.sbk-actions .chip-btn.locked { border-style: dashed; }
+.sbk-actions .chip-btn:disabled { opacity: .4; cursor: default; }
+.sbk-actions .link-btn { margin-left: .5rem; }
+/* what sits side by side in a row's actions (a source, a state, buttons): a gap between each (the template's line
+   breaks between them don't leave a space) */
+.sbk-actions > :not(:first-child) { margin-left: .4rem; }
+/* a row's remove button: a narrow column of its own, so the actions before it line up */
+table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; padding-right: .4rem; text-align: center; }
+:is(.sbk-x, .wb-x) .link-btn { margin-left: 0; }
+
+/* ---------- spell form ---------- */
+.spell-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; }
+@media (max-width: 700px) { .spell-form { grid-template-columns: 1fr; } }
+.sf-cell { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.sf-cell.full { grid-column: 1 / -1; }
+.sf-cell > select, .sf-cell > input { max-width: 22rem; }
+.sf-label { font-size: var(--fs-small); color: var(--muted); }
+
+/* a spell form's inline rows (components, material) */
+.sf-inline { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.sf-material { flex: 1; min-width: 10rem; }
+
+/* ---------- spellbook: known / prepared columns ---------- */
+/* Known spells only need names; the prepared ones get the room for the details. */
+/* prepared spells (the wide column) on the left, the side column (spellcasting, slots, the book) on the right */
+.sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
+.sbk-columns > .sbk-side { order: 2; }
+@media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
+/* the side column (the slots) stays in view while the prepared spells scroll, under the menu bar and a sticky header
+   (--stick-h). It's no taller than the room between them and the page's foot (main's 4rem padding: the column ends with
+   the prepared spells, so a taller one would be pushed up under the header at the bottom); taller, it scrolls. */
+@media (min-width: 1001px) {
+  .sbk-columns:not(.solo):not(.checks) > .sbk-side { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+/* a check caster (Shadowdark): no prepared spells, so the Known spells take the wide column (the whole page alone) */
+.sbk-columns.checks:not(.solo) > .sbk-side { order: 0; }
+/* the Known spells: on a check caster's page, in place; else a dialog like the class list's */
+.sbk-book-modal .sbk-scroll { max-height: min(60vh, 34rem); }
+.sbk-list tr.dim td:not(.sbk-actions) { opacity: .72; }
+.sbk-list .over { color: var(--accent-text); font-weight: 600; }
+.spell-link { font-weight: 500; }
+.link-btn.always { color: var(--line); font-size: var(--fs-list); margin-right: .3rem; }
+.link-btn.always.on { color: var(--accent-text); }
+
+/* spellbook drag and drop */
+.drop-zone.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+
+.drop-hint { border: 2px dashed var(--line); border-radius: var(--r-md); padding: 1rem; text-align: center; }
+
+/* the spellbook: a side column (spellcasting, slots, the book) and the wide one (prepared spells, then the others) */
+.sbk-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.sbk-side > .card { margin: 0; }
+.sbk-side .slot-cols { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+/* the class list as a dialog */
+.modal.sbk-class-modal { width: min(640px, 100%); }
+.sbk-class-modal .sbk-classlist .sbk-scroll { max-height: min(60vh, 34rem); }
+.sbk-class-modal .sbk-classlist h3, .sbk-book-modal .sbk-list h3 { font: var(--fs-small) var(--sans); color: var(--muted); font-variant: normal; letter-spacing: 0; }
+
+/* the spellbook's search in a list's heading */
+.sbk-find { margin-left: auto; }
+.sbk-search { width: 9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; padding: .15rem .4rem; }
+.sbk-list h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+
+/* the spellbook's columns; spells from items */
+.sbk-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.sbk-col > .sbk-list { margin: 0; }
+.sbk-items tr.dim td { opacity: .72; }
+
+/* pact slots and Mystic Arcanum stand apart from the levelled slots; ✎ marks a typed count */
+.slot-row.pact { background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); }
+.slot-row.arcanum { background: color-mix(in srgb, var(--info) 9%, var(--panel-2)); }
+/* "Pact" / "Arcanum" on a small line of its own over the level, so it fits the narrow box */
+.slot-kind { display: block; text-align: center; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.slot-lvl { text-align: center; }
+.slot-own { font-size: var(--fs-small); color: var(--accent-text); }
+.slot-src { margin: .5rem 0 0; }
+.book-col { width: 1%; white-space: nowrap; text-align: right; }
+
+/* narrow windows: the Spells table leaves out casting time and duration (quick view and the page still show them) */
+@media (max-width: 800px) { .grid .col-castingTime, .grid .col-duration { display: none; } }
+
+/* Arcane Recovery: what it gives back */
+.ar-what { margin: -.3rem 0 .5rem; }
+
+/* a Summoning spell's creatures in its editor (SpellForm) */
+.sf-summons .sf-inline { flex-wrap: wrap; gap: .6rem 1rem; margin-top: .3rem; }
+.sf-summons .sf-inline input[type=number] { width: 4em; }
+
+/* a spell's form in parts; its rolls as short sentences; the upcast table */
+.spell-form-sections { display: grid; gap: .8rem; }
+.sf-part { border: 1px solid var(--line); border-radius: var(--r-lg); padding: .5rem .8rem .7rem; }
+.sf-part > h4 { margin: 0 0 .5rem; font-size: var(--fs-list); }
+
+.sf-quick .chip-btn { font-size: var(--fs-small); padding: .05rem .45rem; }
+.spell-rolls { display: grid; gap: .5rem; }
+.roll-card { border: 1px solid var(--line); border-radius: var(--r-md); padding: .4rem .6rem; display: grid; gap: .3rem; }
+.roll-line { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.roll-line select { width: auto; }
+.roll-line .effect-text { flex: 1; min-width: 10rem; }
+.roll-x { margin-left: auto; }
+.upcast { margin: .8rem 0; }
+.upcast h3 { margin: 0 0 .3rem; font-size: var(--fs-body); }
+.upcast table { width: auto; min-width: 18rem; }
+/* inside the spell's card, under its rolls: small, plain cells, not a second heading */
+.sc-data .upcast { margin: .5rem 0 0; }
+.sc-data .upcast h3 { font: inherit; font-size: .85em; color: var(--muted); margin: 0 0 .2rem; letter-spacing: 0; text-transform: none; }
+.upcast-table { border-collapse: collapse; font-size: .9em; }
+.upcast-table td { padding: .12rem .8rem .12rem 0; border-bottom: 1px solid var(--line); }
+.upcast-table td.up-at { color: var(--muted); white-space: nowrap; }
+.spell-rolls > .chip-btn { justify-self: start; }
+
+/* Cast, its ▾ for a higher slot and Free: one group, joined; only its outer corners are rounded (as the style rounds
+   them), the joins are square. The higher slots open in a small menu under it. */
+.cast-wrap { position: relative; display: inline-flex; vertical-align: middle; }
+.cast-split { display: inline-flex; vertical-align: middle; }
+.cast-split > .chip-btn:not(:first-of-type) { margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cast-split > .chip-btn:not(:last-of-type) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cast-split > .chip-btn:hover, .cast-split > .chip-btn:focus-visible { position: relative; z-index: 1; }
+.cast-wrap + .chip-btn, .cast-split + .chip-btn, .chip-btn + .cast-split { margin-left: .35rem; }
+.cast-more { padding: 0 .35rem; }
+/* a style that cuts a chip's ends (Runecarved's points, Wax's notch) cuts the group's, not each button's */
+.fx[data-fx] .cast-split { clip-path: var(--fx-chip-clip, none); }
+.fx[data-fx] .cast-split > .chip-btn { clip-path: none; }
+.cast-menu { position: absolute; right: 0; top: 100%; z-index: 30; min-width: 16rem; padding: .25rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
+
+/* slot helpers under the slots (SlotHelpers: Font of Magic and the like) */
+.slot-helpers { display: grid; gap: .35rem; margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.sh-line { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.sh-line .chip-btn, .sh-line .link-btn { margin-left: auto; }
+.sh-font { display: grid; gap: .3rem; }
+.sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.sh-row > .small:first-child { min-width: 6.5rem; }
+.arcane-recovery { margin-top: .8rem; }
+.ar-pick { display: inline-flex; align-items: center; gap: .25rem; margin-right: .5rem; }
+.ar-n { min-width: 1.2em; text-align: center; font-weight: 600; }
+.cast-menu .menu-row { display: block; width: 100%; text-align: left; white-space: nowrap; }
+
+/* the spellbook: School and Range under a prepared spell's name; a spell's type (not an attack or save) dimmed */
+.sbk-sub { line-height: 1.25; }
+.sbk-check.sbk-type { color: var(--muted); }
+.sbk-columns.solo { grid-template-columns: 1fr; }
+.sbk-classlist tr.on td:first-child a { font-weight: 600; }
+
+/* the spellbook's M mark: materials a carried focus covers (muted), that it doesn't have yet (accent), with a cost (bold) */
+.sbk-m { margin-left: .3rem; font-size: var(--fs-small); font-weight: 600; padding: 0 .25rem; border-radius: var(--r-xs); border: 1px solid var(--line); }
+.sbk-m.covered { color: var(--muted); }
+.sbk-m.needed { color: var(--accent-text); border-color: var(--accent); }
+.sbk-m.cost { color: var(--ink); border-color: var(--ink-2); }
+
+/* casting a summoning spell (SummonDialog): the creatures on the left, the shown one's stat block at this level */
+.modal.summon-modal { width: min(860px, 100%); display: grid; gap: .6rem; }
+.summon-modal .modal-head h2 .small { font-weight: normal; margin-left: .3rem; }
+.summon-body { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr); gap: 1rem; align-items: start; max-height: 65vh; }
+.summon-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.summon-list li { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.summon-list li label { display: flex; align-items: center; gap: .5rem; cursor: pointer; flex: 1; }
+.summon-list li.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.summon-list li.shown { box-shadow: inset 3px 0 0 var(--accent); }
+.summon-n { width: 4rem; }
+.summon-stats { overflow: auto; max-height: 65vh; }
+@media (max-width: 640px) { .summon-body { grid-template-columns: 1fr; max-height: none; } }

@@ -3,23 +3,24 @@
 // Origin feat" rule), the feats a trait gives (a Human's Versatile), and a feat at each level that gives one (an
 // Ability Score Improvement is a feat too). Each tab: its feats as a list, the one looked at beside it as its card,
 // and for the picked one what it asks to choose (Magic Initiate's spell list and spells) and the scores it raises.
-import { term } from '../../rules'
-import { draftRules } from '../../wizard'
+import SegButtons from '../ui/SegButtons.vue'
+import { term } from '../../rules/rules'
+import { draftRules } from '../../character/wizard'
 import { computed } from 'vue'
-import { bonusAdds, casts, dieOfDraft, draftPc, draftSheet, featLevels, finalScores, originOf, pickOrigin, wizard } from '../../wizard'
+import { bonusAdds, casts, dieOfDraft, draftPc, draftSheet, featLevels, finalScores, originOf, pickOrigin, wizard } from '../../character/wizard'
 import type { Entry } from '../../model/types'
-import { unmet } from '../../requirements'
-import { choiceCandidates, choiceOpen, featBonusFor, isClassOrigin, speciesTraits, type ActiveTrait } from '../../species'
+import { unmet } from '../../character/requirements'
+import { choiceCandidates, choiceOpen, featBonusFor, isClassOrigin, speciesTraits, type ActiveTrait } from '../../character/species'
 import { ABILITY_KEYS, ABILITY_NAME, signed, type Ability } from '../../model/dnd'
-import { entries, get, optionLabel } from '../../store'
+import { entries, get, optionLabel } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import { featsAllowed, isAsiFeat } from '../../rules'
-import FeatScoreTable from '../FeatScoreTable.vue'
+import { featsAllowed, isAsiFeat } from '../../rules/rules'
+import FeatScoreTable from '../sheet/FeatScoreTable.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import FeatCard from '../FeatCard.vue'
+import FeatCard from '../world/FeatCard.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 import WzTraitChoices from './WzTraitChoices.vue'
-import EntryLink from '../EntryLink.vue'
+import EntryLink from '../entry/EntryLink.vue'
 
 const { d, r } = useDraft()
 const draftNow = useDraftSheet()
@@ -101,11 +102,10 @@ function beforeTip(lv: number, a: Ability) {
 </script>
 
 <template>
-  <div v-if="tabs.length > 1" class="seg wz-feat-levels" role="tablist" :aria-label="term('feat', draftRules(), 'Plural')">
-    <button v-for="x in tabs" :key="x.key" type="button" role="tab" :class="{ on: tab?.key === x.key, 'wz-todo': x.open }" :aria-selected="tab?.key === x.key" @click="wizard.featTab = x.key">
-      {{ x.label }}<span v-if="x.open" class="wz-need small"> to choose</span>
-    </button>
-  </div>
+  <SegButtons v-if="tabs.length > 1" class="wz-feat-levels" tabs :model-value="tab?.key" :options="tabs.map(x => ({ value: x.key, label: x.label, class: { 'wz-todo': x.open } }))"
+              :label="term('feat', draftRules(), 'Plural')" @update:model-value="k => (wizard.featTab = k!)">
+    <template #default="{ option, i }">{{ option.label }}<span v-if="tabs[i].open" class="wz-need small"> to choose</span></template>
+  </SegButtons>
 
   <!-- the Origin feat -->
   <template v-if="tab?.key === 'origin'">

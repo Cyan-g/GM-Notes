@@ -4,20 +4,23 @@
 // proficiencies, spells), then the parts only a feature has, each shown only when used — the player's choice
 // (TraitChoiceSection), limited uses (TraitUsesSection), a scaling value, a switch, how it's listed on the sheet, its
 // casting ability, extra spell lists — and an Add chip for each one it doesn't use.
-import { ask } from '../../ask'
-import { classOptions } from '../../classRules'
+import { ask } from '../../app/ask'
+import { classOptions } from '../../character/classRules'
 import { computed, ref } from 'vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
+import PresetToggles from './PresetToggles.vue'
 import StepsInput from './StepsInput.vue'
-import ProfChips from '../ProfChips.vue'
+import ProfChips from '../sheet/ProfChips.vue'
 import TraitChoiceSection from './TraitChoiceSection.vue'
 import TraitOptionFields from './TraitOptionFields.vue'
 import TraitSection from './TraitSection.vue'
 import TraitUsesSection from './TraitUsesSection.vue'
 import type { Trait } from '../../model/types'
-import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../traitEditing'
-import { ABILITY_KEYS, ABILITY_UPPER } from '../../model/dnd'
-import { inputValue as val } from '../../dom'
+import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../character/traitEditing'
+import AbilityPicker from '../ui/AbilityPicker.vue'
+import MoveButtons from '../ui/MoveButtons.vue'
+import { inputValue as val } from '../../app/dom'
+import { presets } from '../../rules/rules'
 
 const props = defineProps<{
   trait: Trait
@@ -42,14 +45,8 @@ const setScale = (label: string, steps: [number, string][] | undefined) =>
 async function dropScale() { if (await ask({ title: `Take the scaling value off “${t.value.name || 'this'}”?`, yes: 'Take it off', danger: true })) patch({ scale: undefined }) }
 
 // ---- the ability its spells are cast with ----
-type Ab = typeof ABILITY_KEYS[number]
 const castMode = computed(() => (t.value.castWith?.sameAs != null ? 'same' : t.value.castWith ? 'pick' : ''))
 const setCastMode = (mode: string) => patch({ castWith: mode === 'pick' ? { among: ['int', 'wis', 'cha'] } : mode === 'same' ? { sameAs: props.others[0]?.id ?? '' } : undefined })
-function toggleCast(ab: Ab) {
-  const s = new Set(t.value.castWith?.among ?? [])
-  if (s.has(ab)) s.delete(ab); else s.add(ab)
-  patch({ castWith: { among: ABILITY_KEYS.filter(a => s.has(a)) } })
-}
 const castSummary = computed(() => (t.value.castWith?.sameAs != null ? `as ${props.others.find(x => x.id === t.value.castWith!.sameAs)?.name ?? 'another'}` : `the player picks: ${(t.value.castWith?.among ?? []).map(a => a.toUpperCase()).join(', ')}`))
 
 // ---- more spell lists for its class (Magical Secrets) ----
@@ -70,9 +67,9 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
         <option value="">nothing (adds to them)</option>
         <option v-for="p in parentTraits" :key="p.id" :value="p.id">{{ p.name }}</option>
       </Dropdown></label>
+    <span v-if="presets.length > 1 || t.presets?.length" class="fhead-presets small" :title="`The rule presets this ${word} counts under: characters of other presets don't get it. None picked: every preset.`">For <PresetToggles :model-value="t.presets" :label="t.name" @update:model-value="v => patch({ presets: v })" /></span>
     <span class="fhead-actions">
-      <button type="button" class="link-btn" :disabled="!canUp" :title="`Move up${grouped ? ' (within its level)' : ''}`" aria-label="Move up" @click="emit('up')">↑</button>
-      <button type="button" class="link-btn" :disabled="!canDown" :title="`Move down${grouped ? ' (within its level)' : ''}`" aria-label="Move down" @click="emit('down')">↓</button>
+      <MoveButtons :up="canUp" :down="canDown" :up-title="`Move up${grouped ? ' (within its level)' : ''}`" :down-title="`Move down${grouped ? ' (within its level)' : ''}`" @move="by => by < 0 ? emit('up') : emit('down')" />
       <button type="button" class="link-btn" :title="`A copy of this ${word}, right after it`" :aria-label="`Copy this ${word}`" @click="emit('copy')"><Ico n="copy" /></button>
       <button type="button" class="link-btn danger" :title="`Remove this ${word}`" :aria-label="`Remove this ${word}`" @click="emit('remove')"><Ico n="close" /></button>
     </span>
@@ -119,9 +116,7 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
           <Dropdown :value="castMode" aria-label="Its spells are cast with" title="The ability its spells (and its picked option's) are cast with, where a spell doesn't name one" @change="setCastMode(val($event))">
             <option value="pick">the player's pick</option><option value="same">the same as another {{ word }}</option>
           </Dropdown>
-          <div v-if="castMode === 'pick'" class="chip-toggles">
-            <button class="chip-toggle" v-for="ab in ABILITY_KEYS" :key="ab" type="button" :class="{ on: t.castWith?.among?.includes(ab) }" :aria-pressed="!!(t.castWith?.among?.includes(ab))" @click="toggleCast(ab)">{{ ABILITY_UPPER[ab] }}</button>
-          </div>
+          <AbilityPicker v-if="castMode === 'pick'" :model-value="t.castWith?.among" sorted label="Cast with one of" @update:model-value="v => patch({ castWith: { among: v } })" />
           <Dropdown v-else-if="castMode === 'same'" :value="t.castWith?.sameAs" aria-label="As which" @change="patch({ castWith: { sameAs: val($event) } })">
             <option v-for="o in others" :key="o.id" :value="o.id">{{ o.name }}</option>
           </Dropdown>

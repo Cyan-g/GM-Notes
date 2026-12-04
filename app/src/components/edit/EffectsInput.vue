@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // An item's effects (effects.ts): one row each, what it changes, the number and what it applies to.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { GearEffect } from '../../model/types'
-import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../effects'
-import { ABILITIES, ABILITY_KEYS, SKILLS, SPEED_TYPES } from '../../model/dnd'
-import { conditionIds, conditionName } from '../../conditionList'
+import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../character/effects'
+import { ABILITIES, SKILLS, SPEED_TYPES } from '../../model/dnd'
+import { conditionIds, conditionName } from '../../rules/conditionList'
 import { TYPES } from '../../model/schema'
-import { fieldOptions } from '../../store'
-import { inputValue as val } from '../../dom'
+import { fieldOptions } from '../../data/store'
+import { inputValue as val } from '../../app/dom'
 import EntryPicker from './EntryPicker.vue'
+import AbilityPicker from '../ui/AbilityPicker.vue'
 
 const model = defineModel<GearEffect[] | undefined>()
 /** On a feature (not gear): an effect can take its number or dice from the feature's scaling value. */
@@ -46,12 +47,6 @@ function setMode(i: number, m: string) {
   put(i, { set: m === 'set' || undefined, force: m === 'force' || undefined, value: m === 'add' ? 1 : m === 'set' ? 19 : 8 })
 }
 const add = () => (model.value = [...list.value, { on: 'ac', value: 1 }])
-type Ab = NonNullable<GearEffect['abilities']>[number]
-function toggleAbility(i: number, a: Ab) {
-  const s = new Set(list.value[i].abilities ?? [])
-  if (s.has(a)) s.delete(a); else s.add(a)
-  put(i, { abilities: s.size ? ABILITY_KEYS.filter(x => s.has(x)) : undefined })
-}
 const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model.value = l.length ? l : undefined }
 </script>
 
@@ -102,9 +97,7 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
         <option value="force">becomes</option>
       </Dropdown>
       <input v-if="!kindOf(f)?.noValue" type="number" class="effect-value" :value="f.value ?? ''" aria-label="Value" @change="put(i, { value: Number(val($event)) || 0 })" />
-      <span v-if="needs(f, 'abilities')" class="chip-toggles" role="group" aria-label="Plus these modifiers">
-        <button class="chip-toggle" v-for="a in ABILITIES" :key="a.key" type="button" :class="{ on: f.abilities?.includes(a.key as Ab) }" :aria-pressed="!!(f.abilities?.includes(a.key as Ab))" @click="toggleAbility(i, a.key as Ab)">{{ a.short }}</button>
-      </span>
+      <AbilityPicker v-if="needs(f, 'abilities')" :model-value="f.abilities" sorted label="Plus these modifiers" @update:model-value="v => put(i, { abilities: v.length ? v : undefined })" />
       <label v-if="needs(f, 'noShield')" class="check-chip small effect-check" title="Only without a shield (a monk's Unarmored Defense)"><input type="checkbox" role="switch" :checked="!!f.noShield" @change="put(i, { noShield: ($event.target as HTMLInputElement).checked || undefined })" /> no shield</label>
       <Dropdown compact v-if="needs(f, 'when')" :value="f.when ?? ''" aria-label="Only for" @change="put(i, { when: (val($event) || undefined) as GearEffect['when'] })">
         <option value="">always</option>

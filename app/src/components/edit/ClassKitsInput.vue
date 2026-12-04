@@ -3,8 +3,8 @@
 // The SRD's kits name things by name: those the world has show as its items; the rest are marked "not in your world"
 // with "+ Create" or a pick of another item (KitLines, the same list a background's equipment has).
 import type { Equipment, EquipmentLine } from '../../model/types'
-import { get } from '../../store'
-import { itemNamed } from '../../lookup'
+import { get } from '../../data/store'
+import { itemNamed } from '../../entries/lookup'
 import KitLines from './KitLines.vue'
 import MoneyInput from './MoneyInput.vue'
 

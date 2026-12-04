@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import PrintCards from './components/PrintCards.vue'
-import AppIcon from './components/AppIcon.vue'
-import ProgressBar from './components/ProgressBar.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { get, overwrite, save, state } from './store'
-import { ui } from './ui'
+import PrintCards from './components/dialogs/PrintCards.vue'
+import AppIcon from './components/ui/AppIcon.vue'
+import ProgressBar from './components/ui/ProgressBar.vue'
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { anyBusy, busy, isBusy } from './app/busy'
+import { get, overwrite, save, state } from './data/store'
+import { ui } from './app/ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
-import { goBack, goForward, route } from './router'
-import { startFlash } from './flash'
-import { watchSummons } from './summons'
-import TopBar from './components/TopBar.vue'
-import QuickSwitcher from './components/QuickSwitcher.vue'
+import { activeTab, closeTab, cycleTab, goBack, goForward, openTab, route, tabs, tabsForWorld } from './app/router'
+import { catchTabLinks } from './app/contextMenu'
+import { dialogOpen } from './composables/useDialog'
+import TabStrip from './components/layout/TabStrip.vue'
+import ContextMenu from './components/layout/ContextMenu.vue'
+import { startFlash } from './app/flash'
+import { watchSummons } from './combat/summons'
+import TopBar from './components/layout/TopBar.vue'
+import QuickSwitcher from './components/layout/QuickSwitcher.vue'
 import HomeView from './views/HomeView.vue'
 import ListView from './views/ListView.vue'
 import EntryView from './views/EntryView.vue'
@@ -30,28 +35,31 @@ import StylesView from './views/StylesView.vue'
 import ListsView from './views/ListsView.vue'
 import RulesetView from './views/RulesetView.vue'
 import CharacterWizard from './views/CharacterWizard.vue'
-import NewEntryDialog from './components/NewEntryDialog.vue'
-import ImportDialog from './components/ImportDialog.vue'
-import ExportDialog from './components/ExportDialog.vue'
-import DevicesDialog from './components/DevicesDialog.vue'
-import SyncNotice from './components/SyncNotice.vue'
-import LinkPreview from './components/LinkPreview.vue'
-import TipLayer from './components/TipLayer.vue'
-import UndoNote from './components/UndoNote.vue'
-import AskDialog from './components/AskDialog.vue'
-import ImageViewer from './components/ImageViewer.vue'
-import { printPage } from './printPage'
-import StartScreen from './components/StartScreen.vue'
-import PublishDialog from './components/PublishDialog.vue'
-import { checkShared, isShared, syncStatus } from './sync'
-import { settleCopy } from './worlds'
-import { go, hrefEntry } from './router'
-import { toggleFavourite } from './edit'
-import { syncTitle } from './title'
-// players' characters at the DM's table: sent by a player's app, received by the DM's (live sessions)
-import './playerCharacters'
+import NewEntryDialog from './components/dialogs/NewEntryDialog.vue'
+import ImportDialog from './components/dialogs/ImportDialog.vue'
+import ExportDialog from './components/dialogs/ExportDialog.vue'
+import DevicesDialog from './components/dialogs/DevicesDialog.vue'
+import SyncNotice from './components/layout/SyncNotice.vue'
+import LinkPreview from './components/entry/LinkPreview.vue'
+import TipLayer from './components/layout/TipLayer.vue'
+import UndoNote from './components/layout/UndoNote.vue'
+import AskDialog from './components/dialogs/AskDialog.vue'
+import ImageViewer from './components/dialogs/ImageViewer.vue'
+import { printPage } from './app/printPage'
+import StartScreen from './components/layout/StartScreen.vue'
+import PublishDialog from './components/dialogs/PublishDialog.vue'
+import { checkShared, isShared, syncStatus } from './sync/sync'
+import { settleCopy } from './data/worlds'
+import { go, hrefEntry } from './app/router'
+import { toggleFavourite } from './data/edit'
+import { syncTitle } from './app/title'
+// players' characters at the GM's table: sent by a player's app, received by the GM's (live sessions)
+import './sync/playerCharacters'
 
 syncTitle()
+// tabs: each world's open tabs come back with it; the strip's height is part of the bar's (--bar-h) while it shows
+watch(() => (state.db ? state.worldId ?? state.db.meta.title ?? 'world' : ''), w => { if (w) tabsForWorld(w) }, { immediate: true })
+watchEffect(() => document.documentElement.classList.toggle('has-tabs', tabs.list.length > 1))
 startFlash()
 // summons go when their spell ends or they drop to 0 HP (summons.ts)
 watchSummons()
@@ -70,7 +78,10 @@ const entryKey = computed(() => {
 /** A new version of the desktop app: downloaded and ready to install (Windows), or out to download (Mac). */
 const update = ref<UpdateInfo | null>(null)
 desktop?.onUpdate(info => { update.value = info })
-async function installUpdate() { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() }
+const installUpdate = () => busy('update', 'Restarting to update', async () => { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() })
+// the pointer shows that something runs (busy.ts)
+watchEffect(() => document.documentElement.classList.toggle('waiting', anyBusy.value))
+const settle = (separate: boolean) => busy('settle-copy', separate ? 'Giving the world its own ID' : 'Forgetting the old folder', () => settleCopy(separate))
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
@@ -78,9 +89,15 @@ function onKey(ev: KeyboardEvent) {
   if (mod && ev.key.toLowerCase() === 'k') { ev.preventDefault(); ui.switcher = !ui.switcher }
   else if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); void saveAndClose() }
   else if (mod && ev.key.toLowerCase() === 'p' && !ui.printCards) { ev.preventDefault(); void printPage() }
-  // back and forward as in a browser, but not while typing (Alt+arrows move by word there)
+  // tabs, as in a browser: Ctrl+T a new one (Home), Ctrl+W closes the open one, Ctrl+Tab and Ctrl+Shift+Tab go round.
+  // Not while a dialog is open: the page under it would go, and what was picked in it with no question asked.
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 't') { ev.preventDefault(); if (!dialogOpen()) openTab('#/', true) }
+  else if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'w') { ev.preventDefault(); if (!dialogOpen()) closeTab(activeTab().id) }
+  else if (ev.ctrlKey && ev.key === 'Tab') { ev.preventDefault(); if (!dialogOpen()) cycleTab(ev.shiftKey ? -1 : 1) }
+  // back and forward as in a browser, but not while typing (Alt+arrows move by word there) or in a dialog
   else if (ev.altKey && !mod && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !typing(ev.target)) {
     ev.preventDefault()
+    if (dialogOpen()) return
     if (ev.key === 'ArrowLeft') goBack(); else goForward()
   }
   else if (!mod && !ev.altKey && !typing(ev.target) && route.current.name === 'entry' && !ui.switcher && !ui.newOpen) {
@@ -113,24 +130,25 @@ function beforeUnload(ev: BeforeUnloadEvent) {
 }
 /** The mouse's side buttons: back (button 3) and forward (button 4). */
 function onMouseUp(ev: MouseEvent) {
-  if (ev.button === 3) { ev.preventDefault(); goBack() }
-  else if (ev.button === 4) { ev.preventDefault(); goForward() }
+  if (ev.button === 3) { ev.preventDefault(); if (!dialogOpen()) goBack() }
+  else if (ev.button === 4) { ev.preventDefault(); if (!dialogOpen()) goForward() }
 }
-onMounted(() => { window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
+onMounted(() => { catchTabLinks(); window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('beforeunload', beforeUnload) })
 </script>
 
 <template>
   <div v-if="ready && state.db" class="shell">
+    <TabStrip />
     <TopBar @search="ui.switcher = true" />
     <div v-if="state.readOnly || state.error" class="save-banner" :class="{ err: state.conflict || !!state.error }" role="alert">
       <span><AppIcon :ui="state.readOnly ? 'padlock' : 'warning'" /> {{ state.readOnly || state.error }}
         <details v-if="!state.readOnly && state.errorDetail && state.errorDetail !== state.error" class="err-detail"><summary>Details</summary><code>{{ state.errorDetail }}</code></details></span>
       <button @click="reload">Reload</button>
-      <button v-if="state.conflict" class="danger" @click="overwrite">Overwrite with this window's version</button>
-      <button v-else-if="state.error" @click="save()">Try again</button>
+      <button v-if="state.conflict" class="danger" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="overwrite">Overwrite with this window's version</button>
+      <button v-else-if="state.error" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="save()">{{ state.saving ? 'Saving…' : 'Try again' }}</button>
       <!-- many entries going at once: the check stops it; saving anyway makes a backup first -->
-      <button v-if="state.massRemoval" class="danger" @click="save(false, true)">Save anyway</button>
+      <button v-if="state.massRemoval" class="danger" :class="{ 'is-busy': state.saving }" :disabled="state.saving" @click="save(false, true)">Save anyway</button>
     </div>
     <div v-if="state.problems.some(p => p.serious) && !state.readOnly && !state.error" class="save-banner" role="status">
       <span><AppIcon ui="warning" /> The data check found {{ state.problems.filter(p => p.serious).length }} serious problem(s) in the data. Nothing was changed.</span>
@@ -138,13 +156,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     </div>
     <div v-if="syncStatus.note || syncStatus.error" class="save-banner" :class="{ 'update-banner': !syncStatus.error }" role="status">
       <span><template v-if="syncStatus.error"><AppIcon ui="warning" /> {{ syncStatus.error }}</template><template v-else>✓ {{ syncStatus.note }}</template></span>
-      <button v-if="syncStatus.error" :disabled="syncStatus.busy" @click="checkShared(true)">Try again</button>
+      <button v-if="syncStatus.error" :class="{ 'is-busy': syncStatus.busy }" :disabled="syncStatus.busy" @click="checkShared(true)">{{ syncStatus.busy ? 'Checking…' : 'Try again' }}</button>
       <button @click="syncStatus.note = ''; syncStatus.error = ''">OK</button>
     </div>
     <div v-if="state.copyOf" class="save-banner" role="status">
       <span>This world looks like a copy of “{{ state.copyOf.title }}” ({{ state.copyOf.dir }}): both have the same world ID.</span>
-      <button title="Give this one its own ID; players following the other world won't get this one" @click="settleCopy(true)">Make it a separate world</button>
-      <button title="Forget the old folder in the list of worlds" @click="settleCopy(false)">It's the same world, moved</button>
+      <button title="Give this one its own ID; players following the other world won't get this one" :class="{ 'is-busy': isBusy('settle-copy') }" :disabled="isBusy('settle-copy')" @click="settle(true)">Make it a separate world</button>
+      <button title="Forget the old folder in the list of worlds" :disabled="isBusy('settle-copy')" @click="settle(false)">It's the same world, moved</button>
     </div>
     <div v-if="state.converted" class="save-banner update-banner" role="status">
       <span>✓ Your data moved into the database (dndesk.sqlite): {{ state.converted.entries }} entries and {{ state.converted.relations }} relations, all checked. The old eldoria.json and session.json stay in the data folder, untouched.</span>
@@ -153,7 +171,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <div v-if="update" class="save-banner update-banner" role="status">
       <template v-if="update.state === 'downloading'"><span><AppIcon ui="upgrade" /> Downloading GM Notes {{ update.version }}… {{ update.percent ?? 0 }} %</span>
         <progress class="update-progress" :value="update.percent ?? 0" max="100" /></template>
-      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.</span><button class="primary" @click="installUpdate">Restart and update</button></template>
+      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.</span><button class="primary" :class="{ 'is-busy': isBusy('update') }" :disabled="isBusy('update')" @click="installUpdate">{{ isBusy('update') ? 'Restarting…' : 'Restart and update' }}</button></template>
       <template v-else-if="update.state === 'failed'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} couldn't be downloaded; it's tried again the next time the app starts.</span></template>
       <template v-else><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is out.</span><button class="primary" @click="desktop!.open(update.url!)">Download</button></template>
       <button @click="update = null">{{ update.state === 'ready' || update.state === 'available' ? 'Later' : update.state === 'failed' ? 'OK' : 'Hide' }}</button>
@@ -189,6 +207,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <PublishDialog v-model="ui.publishOpen" />
     <LinkPreview />
     <TipLayer />
+    <ContextMenu />
     <UndoNote />
     <AskDialog />
     <ImageViewer />

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // An NPC's stats: none until asked for. Then the creature form (based on one of the world's creatures or an SRD
 // monster, or its own), with the finished statblock beside it; folded to one line once written.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
-import { changed } from '../../edit'
-import { statsOf } from '../../encounter'
-import { get } from '../../store'
-import { srdMonster } from '../../srd'
+import { changed } from '../../data/edit'
+import { statsOf } from '../../combat/encounter'
+import { get } from '../../data/store'
+import { srdMonster } from '../../combat/srd'
 import CreatureForm from './CreatureForm.vue'
-import StatblockView from '../Statblock.vue'
+import StatblockView from '../combat/Statblock.vue'
 
 const props = defineProps<{ entry: Entry }>()
 const sb = computed(() => props.entry.fields.statblock)

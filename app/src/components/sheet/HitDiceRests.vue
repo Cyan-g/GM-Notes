@@ -4,18 +4,18 @@
 // header's menu (EntryHeader: ui.rest), and happen here, with their Undo note.
 // Split out of CharacterSheet.vue.
 import { computed, ref, watch } from 'vue'
-import { ui } from '../../ui'
+import { ui } from '../../app/ui'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { useReadOnly } from '../../composables/useReadOnly'
-import { changed } from '../../edit'
-import { hitDiceOf } from '../../sheet'
-import { longRest, restSummary, shortRest } from '../../rest'
-import { sheetOrBlank, sheetToEdit } from '../../sheetData'
-import { noteUndo, restoreSheet, snapSheet } from '../../undoNote'
-import { addRolledCharges, type RegainRoll } from '../../items'
-import { oneRest } from '../../rules'
-import ConditionsBar from '../ConditionsBar.vue'
-import ShortRestModal from '../ShortRestModal.vue'
+import { changed } from '../../data/edit'
+import { hitDiceOf } from '../../character/sheet'
+import { longRest, restSummary, shortRest } from '../../character/rest'
+import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
+import { noteUndo, restoreSheet, snapSheet } from '../../app/undoNote'
+import { addRolledCharges, type RegainRoll } from '../../items/items'
+import { oneRest } from '../../rules/rules'
+import ConditionsBar from './ConditionsBar.vue'
+import ShortRestModal from './ShortRestModal.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const ro = useReadOnly()

@@ -146,11 +146,13 @@ npm run desktop    # build and open the desktop app
 npm run dist       # Windows installer, into %LOCALAPPDATA%\GM-Notes-build
 npm run seed       # rebuild the starting world from ../data (or a folder given after it)
 npm test           # run the tests in tests/ (one alone: npx jiti tests/<file>)
+npm run check:templates  # components used in a template but not imported
 ```
 
+- **Where things are:** `app/src` is in folders by feature; `CLAUDE.md` has the map and the shared components to reuse.
 - **Schema:** `app/src/model/schema.ts` describes every entry type and its fields; forms, pages, the data check
-  (`validate.ts`) and the field types (`EntryFields`, `byKey`) all come from it. Adding a field there is enough.
-- **Data versions:** changes to the data's shape are steps in `upgrade()` in `app/src/store.ts`; each raises
+  (`data/validate.ts`) and the field types (`EntryFields`, `byKey`) all come from it. Adding a field there is enough.
+- **Data versions:** changes to the data's shape are steps in `upgrade()` in `app/src/data/migrations.ts`; each raises
   `version` once, and `DATA_VERSION` must match the last.
 - **Desktop shell** (`app/electron/`): `main.cjs` (window, data folder, updates, live sessions in `live.cjs`),
   `db.cjs` (the database on Node's built-in `node:sqlite`, transactions, history), `preload.cjs` (the only bridge the

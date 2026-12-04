@@ -1,21 +1,22 @@
 <script setup lang="ts">
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
-import { ask } from '../../ask'
-import { oneRest, profFor, rule, term, formatMoney } from '../../rules'
-import { hpFirstMode, hpMode } from '../../hitPoints'
-import { draftRules } from '../../wizard'
+import { ask } from '../../app/ask'
+import { busy, isBusy } from '../../app/busy'
+import { oneRest, profFor, rule, term, formatMoney } from '../../rules/rules'
+import { hpFirstMode, hpMode } from '../../character/hitPoints'
+import { draftRules } from '../../character/wizard'
 import { computed } from 'vue'
-import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../wizard'
-import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../species'
+import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../character/wizard'
+import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../character/species'
 import { MASTERY_OF } from '../../model/schema'
 import { SKILLS } from '../../model/dnd'
 import { ABILITY_SHORT, mod, signed } from '../../model/dnd'
-import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf, speedWhy } from '../../sheet'
-import { get, listOptions, playerMode } from '../../store'
-import { go, hrefEntry } from '../../router'
+import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf, speedWhy } from '../../character/sheet'
+import { get, listOptions, playerMode } from '../../data/store'
+import { go, hrefEntry } from '../../app/router'
 import { useDraft } from '../../composables/useDraft'
-import SkillGrid from '../SkillGrid.vue'
+import SkillGrid from '../sheet/SkillGrid.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 // ---- the character as it will be: its sheet, worked out ----
@@ -53,8 +54,9 @@ const hpHow = computed(() => {
 async function create() {
   const n = props.open.length
   if (n && !(await ask({ title: 'Make the character anyway?', text: `${n} thing${n === 1 ? ' is' : 's are'} still open. What's open can be picked later on the sheet (its Edit page, or "to pick").`, yes: 'Make the character', no: 'Keep choosing' }))) return
-  const e = await makeCharacter(wizard.d)
-  // a player's new character is theirs to play; a DM's (a pre-gen) leaves the current character as it is
+  const e = await busy('make-character', 'Making the character', () => makeCharacter(wizard.d))
+  if (!e) return
+  // a player's new character is theirs to play; a GM's (a pre-gen) leaves the current character as it is
   if (playerMode.value) setCurrent(e.id)
   resetWizard()
   go(hrefEntry(e.id))
@@ -77,5 +79,5 @@ async function create() {
   <p v-if="featuresSpells" class="small"><b>From {{ term('species', draftRules(d), 'lower') }} and features</b> {{ featuresSpells }}</p>
   <p class="small"><b>Campaign</b> {{ campaignNames || 'none' }}</p>
   <p v-if="open.length" class="wz-open small">Still open: {{ open.join(', ') }}</p>
-  <button type="button" class="primary wz-make" @click="create">Make the character</button>
+  <button type="button" class="primary wz-make" :class="{ 'is-busy': isBusy('make-character') }" :disabled="isBusy('make-character')" @click="create">{{ isBusy('make-character') ? 'Making the character…' : 'Make the character' }}</button>
 </template>

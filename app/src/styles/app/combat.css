@@ -1,0 +1,262 @@
+/* The combat tracker and the encounter page: initiative, fighter cards, HP, conditions, death saves, light timers. Part of style.css, in its order. */
+/* ---------- encounters & tracker ---------- */
+.free-name { display: flex; gap: .3rem; }
+.free-name > input { flex: 1; }
+.add-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.add-row .picker { flex: 1; min-width: 180px; }
+.turn-mark { color: var(--accent-text); margin-right: .3rem; }
+input.init { width: 4em; }
+
+/* ---------- encounter: initiative strip, two sides, fighter cards ---------- */
+.tracker-view .list-head { justify-content: flex-start; align-items: center; }
+.tracker-view .list-head .spacer { flex: 1; }
+.init-strip { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem; margin-bottom: 1rem; align-items: stretch; }
+.init-chip { position: relative; display: flex; align-items: center; gap: .4rem; flex: 0 0 auto; padding: .35rem .6rem .5rem; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--bad) 7%, var(--panel)); font-size: var(--fs-small); overflow: hidden; }
+.init-chip.party { background: color-mix(in srgb, var(--link) 9%, var(--panel)); }
+.init-chip.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 600; transform: scale(1.04); margin: 0 .25rem; }
+.init-chip.sel { outline: 1px dashed var(--accent-2); }
+.init-chip.down:not(.party) { opacity: .65; text-decoration: line-through; }
+.init-chip.down.party { color: var(--bad); }
+.init-num { font-weight: 700; color: var(--accent-text); min-width: 1.4em; text-align: right; }
+.init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--muted); }
+.init-cond .cond-gi { width: 13px; height: 13px; }
+.init-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.init-hp > span { display: block; height: 100%; background: var(--good); }
+.init-chip.bloodied .init-hp > span { background: var(--caution); }
+.init-wrap { align-self: center; color: var(--muted); font-size: var(--fs-small); padding: 0 .3rem; border-left: 2px dashed var(--line); white-space: nowrap; }
+
+.sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .sides { grid-template-columns: 1fr; } }
+.side-col { display: flex; flex-direction: column; gap: .6rem; }
+.side-title { font-size: var(--fs-lead); margin: 0 0 .1rem; color: var(--accent-text); }
+.side-col.enemies .side-title { color: var(--accent-text); }
+
+.fighter { padding: .6rem .8rem; cursor: pointer; border-left: 4px solid var(--link); transition: box-shadow .12s, transform .12s; }
+.side-col.enemies .fighter { border-left-color: var(--accent); }
+.fighter.current { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.fighter.selected:not(.current) { outline: 1px dashed var(--accent-2); }
+/* a decorative style's frame only on the acting and the selected card: the others quiet, so the eye finds whose turn it is */
+.fx[data-fx] .fighter:not(.current, .selected) { border-top-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--line); outline: none; }
+.fx[data-fx] .fighter:not(.current, .selected)::before, .fx[data-fx] .fighter:not(.current, .selected)::after { content: none; }
+.fighter.down:not(.party) { opacity: .72; }
+.fighter.down:not(.party) .fighter-name { text-decoration: line-through; }
+/* a party member at 0 HP is dying, not gone: marked, still fully usable */
+.fighter.down.party { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.fighter-head { display: flex; align-items: center; gap: .5rem; }
+.fighter-head .spacer { flex: 1; }
+.fighter-name { font-weight: 600; font-size: var(--fs-list); color: var(--ink); text-align: left; }
+.fighter-name:hover { color: var(--accent-text); }
+.fighter-stat { display: inline-flex; align-items: center; gap: .25rem; font-size: var(--fs-tiny); color: var(--muted); text-transform: uppercase; }
+.fighter-stat input { width: 3.6em; height: 34px; padding: 0 .3em; text-align: center; font-size: var(--fs-lead); font-weight: 700; }
+.fighter-stat.shield input { border-radius: 6px 6px 50% 50% / 6px 6px 40% 40%; }
+
+.hp-row { display: flex; align-items: center; gap: .3rem; margin: .5rem 0 .4rem; }
+.hp-bar { position: relative; flex: 1; height: 34px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--ink) 10%, var(--panel)); border: 1px solid var(--line); overflow: hidden; }
+/* The fill says how the fighter is, in every style and theme: healthy, bloodied (half or less), down. The colours are
+ * the theme's checked status colours; the decorative styles change only the bar's edge, shape and marks. The same on
+ * the sheet's small bar (.cs-hp-bar). */
+.hp-fill, .cs-hp-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--good) 72%, #fff), var(--good)); transition: width .3s; }
+.cs-hp-bar i { position: static; }
+.cs-hp-bar { display: flex; }
+/* the sheet's temporary HP: hatched after the fill, as in the tracker */
+.cs-hp-tempbar { display: block; height: 100%;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--info) 75%, var(--panel)) 0 3px, color-mix(in srgb, var(--info) 40%, var(--panel)) 3px 6px); }
+:is(.hp-bar, .cs-hp-bar).bloodied :is(.hp-fill, i) { background: linear-gradient(180deg, color-mix(in srgb, var(--caution) 72%, #fff), var(--caution)); }
+:is(.hp-bar, .cs-hp-bar).down :is(.hp-fill, i) { background: var(--bad); }
+/* temporary HP: hatched in the theme's info colour, after the fill */
+.hp-temp { position: absolute; top: 0; bottom: 0; transition: left .3s, width .3s;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--info) 70%, var(--panel)) 0 4px, color-mix(in srgb, var(--info) 35%, var(--panel)) 4px 8px); }
+/* the numbers on a plate of the card's colour, so they read on any fill (and above a style's marks) */
+.hp-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 100%; pointer-events: none; }
+.hp-plate { display: inline-flex; align-items: baseline; gap: .2rem; padding: .05rem .55rem; border-radius: var(--r-sm); pointer-events: auto;
+  font-size: var(--fs-list); color: var(--ink); background: color-mix(in srgb, var(--panel) 90%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  font-variant-numeric: lining-nums tabular-nums; }
+.hp-plate > .hp-now { font-size: var(--fs-h3); font-weight: 700; }
+.hp-max { width: 3.6em; padding: 0 .2em; height: 26px; font-size: var(--fs-list); font-weight: 600; background: color-mix(in srgb, var(--panel) 70%, transparent); text-align: center; }
+.hp-temp-text { color: var(--info); font-weight: 600; }
+.hp-amount { width: 6.2em; height: 34px; text-align: center; font-size: var(--fs-body); }
+.hp-amount::placeholder { font-size: var(--fs-small); }
+.hp-btn { height: 34px; min-width: 38px; padding: 0 .5em; font-size: var(--fs-body); }
+.hp-btn.dmg:hover { border-color: var(--bad); }
+.hp-btn.heal { color: var(--good); }
+.hp-btn.tmp:hover { border-color: var(--info); }
+
+/* conditions in effect as chips (rounds left inside), then the add menu */
+.conds { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .35rem; }
+/* A condition's chip in its tone (conditionList.ts toneOf; Ruleset → Conditions can set it): danger red, hindered
+   amber, helpful blue, plain the card's own; its picture in the same colour, in the initiative strip too. */
+.cond-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .2rem .1rem .45rem; border-radius: var(--r-pill); font-size: var(--fs-small);
+  --tone: var(--muted); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--tone) 50%, var(--line)); color: var(--ink); }
+.cond-chip.tone-danger { --tone: var(--bad); font-weight: 600; }
+.cond-chip.tone-hindered { --tone: var(--caution); }
+.cond-chip.tone-helpful { --tone: var(--info); }
+.cond-gi { width: 1.05em; height: 1.05em; vertical-align: -.15em; flex: none; }
+.cond-chip .cond-gi { width: 17px; height: 17px; color: var(--tone); }
+.cond-gi.tone-danger { color: var(--bad); } .cond-gi.tone-hindered { color: var(--caution); } .cond-gi.tone-helpful { color: var(--info); }
+.init-cond .cond-gi { width: 15px; height: 15px; }
+.cond-word { white-space: nowrap; }
+.cond-word .cond-gi { margin-right: .2em; color: var(--sb-line, var(--accent)); }
+.cond-rounds { width: 2.6em; height: 22px; padding: 0 .2em; font-size: var(--fs-small); text-align: center; border-radius: var(--r-pill); -moz-appearance: textfield; }
+.cond-rounds::-webkit-inner-spin-button, .cond-rounds::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cond-x { border: none; background: none; padding: 0 .3rem; color: var(--muted); font-size: var(--fs-list); line-height: 1; cursor: pointer; }
+.cond-x:hover { color: var(--accent-text); }
+.cond-add { width: auto; padding: .15rem .5rem; font-size: var(--fs-small); color: var(--muted); background: transparent; border-style: dashed; border-radius: var(--r-pill); cursor: pointer; }
+.cond-add:hover, .cond-add:focus { color: var(--ink); border-color: var(--accent-2); }
+/* a PC's AC from the sheet */
+.fighter-ac { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2em; height: 34px; padding: 0 .3em; font-size: var(--fs-lead); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px 6px 50% 50% / 6px 6px 40% 40%; background: color-mix(in srgb, var(--panel) 60%, transparent); text-transform: none; }
+.fighter-stat input.unset::placeholder { color: var(--muted); font-weight: 400; font-size: var(--fs-small); }
+.hp-max-ro { min-width: 2em; text-align: left; }
+.hp-max-text { background: none; border: 0; padding: 0 .15em; font: inherit; font-weight: 700; color: inherit; cursor: text; border-radius: var(--r-xs); }
+.hp-max-text:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.hp-max-text.unset { font-weight: 400; font-size: var(--fs-small); color: var(--muted); }
+.conc-check { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; padding: .3rem .5rem; border-radius: var(--r-md); font-size: var(--fs-small);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.conc-check > span { margin-right: auto; }
+/* Kept / Lost: buttons to hit quickly, Lost in the danger colour */
+:is(.conc-check, .cs-conc-check) .chip-btn { min-height: 30px; padding: .15rem .9rem; font-size: var(--fs-ui); }
+:is(.conc-check, .cs-conc-check) .conc-lost { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+/* death saves: at 0 HP they're what matters, so a tinted band; successes green, failures red, big enough to hit */
+.death-saves { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: .45rem; padding: .4rem .6rem; font-size: var(--fs-ui);
+  border-radius: var(--r-md); background: color-mix(in srgb, var(--bad) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.ds-label { color: var(--ink-2); font-size: var(--fs-small); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.ds-row { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.ds-row.ok { color: var(--good); } .ds-row.fail { color: var(--bad); }
+.ds-box { width: 21px; height: 21px; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; cursor: pointer; }
+.ds-box:disabled { opacity: 1; cursor: default; }
+.ds-row.ok .ds-box.on { background: var(--good); border-color: var(--good); }
+.ds-row.fail .ds-box.on { background: var(--bad); border-color: var(--bad); }
+.ds-fate.stable { color: var(--good); } .ds-fate.dead { color: var(--bad); }
+
+/* encounter: adding sits in each column; big while the side is empty, slim and quiet once there are fighters */
+.init-strip.empty { min-height: 48px; align-items: center; justify-content: center; border-style: dashed; box-shadow: none; }
+.side-add { display: flex; flex-direction: column; gap: .6rem; border-style: dashed; box-shadow: none; padding: 1rem; }
+.side-add label { display: flex; flex-direction: column; gap: .2rem; font-size: var(--fs-small); color: var(--muted); }
+.side-add .row { display: flex; gap: .3rem; }
+.side-add .row select { flex: 1; min-width: 0; }
+.side-add.slim { flex-direction: row; flex-wrap: wrap; align-items: end; padding: .5rem .8rem; background: transparent; }
+.side-add.slim label { flex: 1 1 180px; }
+.tracker-view .list-head > button { align-self: center; }
+
+/* ---------- encounter page: one sheet, no read view ---------- */
+.enc-head { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.enc-head .icon { font-size: var(--fs-h2); }
+.enc-head .name-input { flex: 1 1 24rem; min-width: 0; }
+.enc-head .spacer { flex: 1; }
+.enc-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .enc-grid { grid-template-columns: 1fr; } }
+.enc-setup { display: flex; flex-direction: column; gap: .6rem; }
+.enc-setup h3, .enc-creatures h3 { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .2rem; }
+.enc-party-title { margin-top: .6rem !important; }
+.enc-creatures .edit-table { width: 100%; }
+
+/* encounter numbers: no tiny spinner arrows (arrow keys and typing still work) */
+.fighter-stat input, .hp-max { -moz-appearance: textfield; appearance: textfield; }
+.fighter-stat input::-webkit-inner-spin-button, .fighter-stat input::-webkit-outer-spin-button,
+.hp-max::-webkit-inner-spin-button, .hp-max::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fighter-stat span { font-size: var(--fs-small); }
+
+/* initiative strip: current turn in the middle; earlier turns fade out to the left, upcoming ones to the right */
+.init-strip:not(.empty) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); overflow: hidden; align-items: center; }
+/* the tracker's statblock panel: a third column beside the sides on a wide screen */
+.sides.with-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(320px, .9fr); }
+@media (max-width: 1199px) { .sides.with-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stat-panel { display: none; } }
+.stat-panel { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + .5rem); align-self: start; max-height: calc(100vh - var(--bar-h, 52px) - var(--stick-h, 0px) - 1.5rem); overflow: auto; padding: .7rem .9rem; }
+.stat-panel-head { display: flex; align-items: baseline; gap: .6rem; }
+.stat-panel-head .x { margin-left: auto; }
+/* encounters: a typed HP or AC stands out from the statblock's; how hard it is; lines that match a creature */
+.edit-table input.overridden { color: var(--accent-text); font-weight: 600; }
+.enc-difficulty { margin: -.2rem 0 .6rem; }
+.enc-difficulty.high b, .enc-difficulty.beyond-high b { color: var(--accent-text); }
+.enc-match { margin: 0 0 .4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.enc-notes { grid-column: 1 / -1; }
+.cond-on { font-size: var(--fs-small); color: var(--muted); margin-left: .25rem; }
+.cond-on-input { width: 7rem; font-size: var(--fs-small); padding: 0 .25rem; margin-left: .25rem; }
+/* compact cards: one row per fighter (name and numbers, HP, conditions) */
+.fighter.compact { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .3rem .5rem; margin-bottom: .35rem; }
+/* the name line (with the small ＋ for a condition at its end), then HP; conditions in effect on a line of their own */
+/* the name keeps room (a narrow card wraps Init, AC and the buttons onto a second line instead of squeezing it away) */
+.fighter.compact .fighter-head { flex: 1 1 0; margin: 0; min-width: 12rem; order: 1; flex-wrap: wrap; row-gap: .2rem; }
+.fighter.compact .fighter-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; min-width: 6rem; flex: 0 1 auto; }
+.fighter.compact .conds { flex: 0 0 auto; margin: 0; order: 2; }
+.fighter.compact .hp-row { flex: 1 1 15rem; margin: 0; order: 3; }
+.fighter.compact .conds:has(.cond-chip) { flex: 1 1 100%; order: 4; }
+.fighter.compact > :not(.fighter-head, .conds, .hp-row) { order: 5; }
+.fighter.compact .cond-add { width: 3.2rem; min-width: 3.2rem !important; }
+.fighter.compact .cc-legendary, .fighter.compact .conc-check { flex: 1 1 100%; margin: 0; }
+.init-side { display: flex; gap: .4rem; align-items: stretch; overflow: hidden; min-width: 0; }
+.init-side.left { justify-content: flex-end; -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem); mask-image: linear-gradient(to right, transparent, #000 3rem); }
+.init-side.right { justify-content: flex-start; -webkit-mask-image: linear-gradient(to left, transparent, #000 3rem); mask-image: linear-gradient(to left, transparent, #000 3rem); }
+.init-chip.done { opacity: .72; }
+.init-chip.done:hover { opacity: .9; }
+.init-chip.centre { margin: 0 .6rem; font-size: var(--fs-list); padding: .45rem .9rem .6rem; }
+.init-chip.centre:not(.now) { border-style: dashed; }
+
+/* copies of one creature in one card (TrackerView enemyLayout): a header, then a compact row per copy */
+.fighter-group { padding: .45rem .6rem .3rem; margin-bottom: .6rem; }
+.fighter-group.current { box-shadow: 0 0 0 2px var(--accent); }
+.fg-head { display: flex; align-items: baseline; gap: .4rem; margin: 0 0 .3rem; font-size: var(--fs-list); }
+.fighter-group .fighter { margin: 0; border: none; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; padding-left: .2rem; padding-right: .2rem; }
+.fighter-group .fighter.current { box-shadow: inset 3px 0 0 var(--accent); }
+/* defeated enemies: a line each at the end of their side */
+.down-list { display: flex; flex-direction: column; gap: .2rem; margin: 0 0 .6rem; }
+.down-row { display: flex; align-items: center; gap: .45rem; width: 100%; padding: .3rem .6rem; text-align: left; font-size: var(--fs-ui);
+  color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: var(--r-md); }
+.down-row:hover { color: var(--ink); border-style: solid; }
+.down-row.current { border-color: var(--accent); color: var(--ink); }
+/* removing a fighter: a little away from ⇄ (switch side), so one isn't hit for the other */
+.cc-remove { margin-left: .35rem; }
+/* a condition chip's rounds and "on Bless": text when set, a field only while typed, a small button on hover otherwise */
+.cond-rds { border: none; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; border-radius: var(--r-pill); padding: 0 .45em; min-height: 0; font-size: var(--fs-tiny); font-weight: 600; margin-left: .2rem; }
+.cond-more { opacity: 0; min-height: 0; padding: 0 .2em; margin-left: .15rem; font-size: var(--fs-tiny); color: inherit; transition: opacity .15s; }
+.cond-chip:is(:hover, :focus-within) .cond-more { opacity: .75; }
+button.cond-on { margin-left: .25rem; padding: 0; font-style: italic; color: var(--muted); min-height: 0; }
+/* an encounter's HP and AC from the statblock read as values (in the ink), typed ones in bold: not faint placeholders */
+.enc-creatures input.short::placeholder { color: var(--ink-2); opacity: 1; }
+.enc-creatures input.short.overridden { font-weight: 700; }
+
+/* adding a fighter: the name field takes the room */
+.side-add .row input { flex: 1; min-width: 0; }
+
+/* ---------- light timers (Shadowdark) ---------- */
+.light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
+.light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
+.lt-title { font-variant: small-caps; color: var(--accent-text); }
+/* a light: its name, a clock to read from across the table, and a bar burning down (amber for the last ten minutes,
+   red for the last one); the ones that are out fold into one quiet chip */
+.lt-chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .55rem .35rem; border: 1px solid var(--line);
+  border-radius: var(--r-md); overflow: hidden; background: var(--panel); font-size: var(--fs-small); }
+.lt-clock { font-size: var(--fs-lead); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.lt-burn { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good); transition: width 1s linear; }
+.lt-chip.warn { border-color: color-mix(in srgb, var(--caution) 60%, var(--line)); }
+.lt-chip.warn .lt-burn { background: var(--caution); } .lt-chip.warn .lt-clock { color: var(--caution); }
+.lt-chip.low { border-color: var(--bad); }
+.lt-chip.low .lt-burn { background: var(--bad); } .lt-chip.low .lt-clock { color: var(--bad); }
+.lt-chip.paused { border-style: dashed; } .lt-chip.paused .lt-burn { background: var(--muted); }
+.lt-chip.out { padding-bottom: .2rem; color: var(--muted); }
+.tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
+.tr-rules select { width: auto; }
+.short-statblock .ssb-desc { margin: .6rem 0 .2rem; font-style: italic; white-space: pre-line; color: var(--ink-2); }
+.short-statblock .ssb-line { margin: .2rem 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; }
+.ssb-part { white-space: nowrap; }
+.ssb-part b { color: var(--sb-line, var(--accent)); }
+.short-statblock .ssb-trait { margin: .35rem 0 0; }
+
+/* who carries a light */
+.light-timers .lt-who { width: 8rem; }
+
+/* the tracker's round: the number that drives durations, lights and lair actions, readable at a glance */
+h1 > .round-badge { display: inline-flex; align-items: baseline; gap: .3rem; margin-left: .6rem; padding: .05rem .6rem .1rem; vertical-align: middle;
+  font: 600 var(--fs-small) var(--sans); font-variant: normal; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-pill); }
+h1 > .round-badge b { font-size: var(--fs-h3); line-height: 1.1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Add to tracker: the copies row */
+.copy-row { margin-top: .5rem; }
+
+/* a creature's legendary actions on its card */
+.cc-legendary { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; margin-top: .4rem; color: var(--accent-text); }
+
+/* the tracker: a fight from before (TrackerView oldFight) */
+.old-fight { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .8rem; margin-bottom: .6rem; border-color: var(--accent); }

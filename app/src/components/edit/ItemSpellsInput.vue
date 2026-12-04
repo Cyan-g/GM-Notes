@@ -2,10 +2,10 @@
 // The spells an item lets its user cast (items.ts), as a table: the spell, how it's cast, what it costs in charges,
 // the level it's cast at (blank: its own), and the item's own save DC and attack bonus (blank: the caster's).
 import { newPartId } from '../../model/traits'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { ItemSpell } from '../../model/types'
-import { howCast } from '../../items'
+import { howCast } from '../../items/items'
 import EntryPicker from './EntryPicker.vue'
 import { ORD } from '../../model/dnd'
 

@@ -1,21 +1,21 @@
 <script setup lang="ts">
 // An NPC's who-they-are line (occupation, attitude to the party, status) and how to play them. The roleplay parts
 // show once added: an NPC with only a name isn't a page of empty boxes.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { isEmpty, setField } from '../../edit'
-import { playerMode } from '../../store'
-import { STATUSES, usedValues } from '../../npc'
+import { isEmpty, setField } from '../../data/edit'
+import { playerMode } from '../../data/store'
+import { STATUSES, usedValues } from '../../world/npc'
 import { useParts } from '../../composables/useParts'
 import DateInput from './DateInput.vue'
 import ListInput from './ListInput.vue'
 import AttitudePicker from './AttitudePicker.vue'
 import PartRow from './PartRow.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => props.entry.fields)
@@ -35,7 +35,7 @@ const HINT: Record<Part, string> = {
   voice: 'How they talk and move: an accent, a habit, a catchphrase', wants: 'What they are after right now', secret: 'What the players must not find out (never shown to them)',
 }
 const { shown, addable, open, close } = useParts(PARTS, k => !isEmpty(f.value[k]), {
-  // a secret is the DM's: not offered in a player's own world
+  // a secret is the GM's: not offered in a player's own world
   hidden: k => k === 'secret' && playerMode.value,
   onClose: k => set(k, undefined),
 })

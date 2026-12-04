@@ -1,6 +1,6 @@
 // Inventory slots: a stack's slots and the coins': npx jiti tests/inventorySlots.mjs
 import assert from 'node:assert'
-import { stackSlots, coinSlots } from '../src/inventorySlots.ts'
+import { stackSlots, coinSlots } from '../src/items/inventorySlots.ts'
 
 // Shadowdark's shared slots: 20 arrows, 3 rations, 10 iron spikes to a slot, rounded up per stack
 assert.equal(stackSlots(20, 0.05), 1)
@@ -35,7 +35,7 @@ assert.equal(coinSlots(301), 3)
 console.log('inventory slots: ok')
 
 // the grid: boxes in order, 8 to a row; a box past a row's end goes on at the next row
-import { layoutSlots } from '../src/inventorySlots.ts'
+import { layoutSlots } from '../src/items/inventorySlots.ts'
 {
   const g = layoutSlots([{ key: 'a', size: 2 }, { key: 'b', size: 3 }, { key: 'c', size: 4 }, { key: 'd', size: 1 }], 16, 8)
   assert.deepEqual(g.pieces.map(x => [x.key, x.row, x.col, x.span, x.first, x.last]), [

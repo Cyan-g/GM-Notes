@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import LinkTextarea from './LinkTextarea.vue'
 import TableGrid from './TableGrid.vue'
-import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../textTables'
+import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../text/textTables'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ value: string; rows?: number; placeholder?: string }>()

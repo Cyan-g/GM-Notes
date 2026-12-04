@@ -6,9 +6,11 @@
 import { ask, tell } from '../../app/ask'
 import Dropdown from '../ui/Dropdown.vue'
 import ConditionIcon from '../ui/ConditionIcon.vue'
+import SegButtons from '../ui/SegButtons.vue'
+import AbilityPicker from '../ui/AbilityPicker.vue'
 import { computed, ref } from 'vue'
 import { CONDITION_SVG } from '../../icons/conditions'
-import { ABILITY_KEYS, type Ability } from '../../model/dnd'
+import type { Ability } from '../../model/dnd'
 import { CONDITION_TONES, FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, toneOf, type ConditionDef } from '../../rules/conditionList'
 import { inputValue as val } from '../../app/dom'
 
@@ -50,11 +52,14 @@ function rename(c: ConditionDef, ev: Event) {
   if (!name || nameTaken(name, c.id)) { if (name) void tell(`There's already a condition called “${name}”.`); el.value = c.name; return }
   change(c.id, { name })
 }
-function toggleSave(c: ConditionDef, a: Ability) {
-  const list = c.saves?.abilities ?? []
-  const abilities = list.includes(a) ? list.filter(x => x !== a) : ABILITY_KEYS.filter(x => x === a || list.includes(x))
+function setSaves(c: ConditionDef, abilities: Ability[]) {
   change(c.id, { saves: abilities.length ? { abilities, mode: c.saves?.mode ?? 'dis' } : undefined })
 }
+/** The colours a condition's chips can have: Auto (from what it does) first. */
+const toneOptions = (c: ConditionDef) => [
+  { value: undefined as ConditionDef['tone'], label: 'Auto', title: `From what it does: ${CONDITION_TONES.find(t => t.id === toneOf({ ...c, tone: undefined }))?.label.toLowerCase()}` },
+  ...CONDITION_TONES.map(t => ({ value: t.id as ConditionDef['tone'], label: t.label, title: t.note, class: 'tone-' + t.id })),
+]
 // a new one: named in a box first (its name is its id from then on)
 const adding = ref(false)
 const newName = ref('')
@@ -111,10 +116,9 @@ async function resetAll() {
           </div>
           <!-- its colour on chips: worked out from what it does (auto), or picked -->
           <div class="cd-field">Colour
-            <span class="seg cd-tones" role="radiogroup" aria-label="Colour on its chips">
-              <button type="button" role="radio" :aria-checked="!c.tone" :class="{ on: !c.tone }" :disabled="ro" :title="`From what it does: ${CONDITION_TONES.find(t => t.id === toneOf({ ...c, tone: undefined }))?.label.toLowerCase()}`" @click="change(c.id, { tone: undefined })">Auto</button>
-              <button v-for="t in CONDITION_TONES" :key="t.id" type="button" role="radio" :aria-checked="c.tone === t.id" :class="['tone-' + t.id, { on: c.tone === t.id }]" :disabled="ro" :title="t.note" @click="change(c.id, { tone: t.id })"><i class="cd-tone-dot" />{{ t.label }}</button>
-            </span>
+            <SegButtons class="cd-tones" :model-value="c.tone" :options="toneOptions(c)" :disabled="ro" label="Colour on its chips" @update:model-value="v => change(c.id, { tone: v })">
+              <template #default="{ option }"><i v-if="option.value" class="cd-tone-dot" />{{ option.label }}</template>
+            </SegButtons>
           </div>
           <p v-if="c.id === 'Exhaustion'" class="muted small">Its levels work as the Ruleset's Exhaustion rule says.</p>
           <div v-else class="cd-effects">
@@ -134,7 +138,7 @@ async function resetAll() {
               </Dropdown>
             </label>
             <div class="cd-saves">Saving throws
-              <button v-for="a in ABILITY_KEYS" :key="a" type="button" class="chip-toggle" :class="{ on: c.saves?.abilities.includes(a) }" :aria-pressed="!!(c.saves?.abilities.includes(a))" :disabled="ro" @click="toggleSave(c, a)">{{ a.toUpperCase() }}</button>
+              <AbilityPicker :model-value="c.saves?.abilities" sorted :disabled="ro" label="Saving throws" @update:model-value="v => setSaves(c, v)" />
               <Dropdown v-if="c.saves" compact :value="c.saves.mode" :disabled="ro" aria-label="How those saves go" @change="change(c.id, { saves: { abilities: c.saves!.abilities, mode: val($event) === 'fail' ? 'fail' : 'dis' } })">
                 <option value="dis">at disadvantage</option><option value="fail">fail outright</option>
               </Dropdown>

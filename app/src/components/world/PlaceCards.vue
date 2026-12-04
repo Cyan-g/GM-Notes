@@ -6,6 +6,7 @@ import type { Entry, Id } from '../../model/types'
 import { byType, get, relatedIds } from '../../data/store'
 import { statusText } from '../../world/npc'
 import EntryLink from '../entry/EntryLink.vue'
+import EntryLinkList from '../entry/EntryLinkList.vue'
 import AttitudeBadge from '../ui/AttitudeBadge.vue'
 
 const props = defineProps<{ e: Entry }>()
@@ -40,14 +41,15 @@ const markup = computed(() => props.e.fields.markup as number | undefined)
   </div>
   <div v-if="residents.length || inside" class="card residents-card">
     <h3>Residents <span class="muted small">{{ living.length }}<template v-if="inside"> · {{ inside }} more in the places inside</template></span></h3>
-    <ul class="rel rel-scroll">
-      <li v-for="x in living" :key="x.id"><EntryLink :id="x.id" icon />
+    <EntryLinkList scroll :items="living">
+      <template #default="{ item: x }">
         <span v-if="note(x)" class="role">{{ note(x) }}</span>
-        <AttitudeBadge :e="x" class="small" /></li>
-    </ul>
+        <AttitudeBadge :e="x" class="small" />
+      </template>
+    </EntryLinkList>
     <details v-if="away.length">
       <summary class="muted small">Dead or missing ({{ away.length }})</summary>
-      <ul class="rel ended-list"><li v-for="x in away" :key="x.id"><EntryLink :id="x.id" icon /><span class="role">{{ statusText(x) }}</span></li></ul>
+      <EntryLinkList class="ended-list" :items="away"><template #default="{ item: x }"><span class="role">{{ statusText(x) }}</span></template></EntryLinkList>
     </details>
   </div>
 </template>

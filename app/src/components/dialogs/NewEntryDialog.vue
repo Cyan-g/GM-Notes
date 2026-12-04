@@ -3,7 +3,7 @@
 // place it belongs to. Names that already exist are pointed out. The new entry then opens in edit mode.
 import TypeIcon from '../ui/TypeIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import type { Entry, EntryType } from '../../model/types'
 import { TYPES, TYPE_PURPOSE, typeWord } from '../../model/schema'
 import { addRelation, createEntry } from '../../data/edit'
@@ -103,41 +103,35 @@ function create() {
   open.value = false
   go(hrefEntry(e.id, true))
 }
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => { open.value = false }, { dirty: () => !!name.value.trim(), ask: 'Close it without making the entry?' })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
-    <form ref="dlg" class="qs new-entry" @submit.prevent="create">
-      <header class="modal-head"><h2>New {{ typeWord(type) }}</h2><span class="spacer" /><button type="button" class="x" title="Close (Esc)" @click="requestClose"><Ico n="close" /></button></header>
-      <input ref="input" v-model="name" class="new-name" placeholder="Name" aria-label="Name" />
-      <ul v-if="similar.length" class="new-similar">
-        <li v-for="s in similar" :key="s.e.id">
-          <span class="muted">{{ s.exact ? 'Already exists:' : 'Similar:' }}</span>
-          <TypeIcon :type="s.e.type" /> <b>{{ s.e.name }}</b> <span class="muted small">{{ TYPES[s.e.type].label }}</span>
-          <button type="button" class="link-btn" :data-href="hrefEntry(s.e.id)" @click="openExisting(s.e)">Open</button>
-        </li>
-      </ul>
-      <div ref="grid" class="new-groups" role="radiogroup" aria-label="Type" @keydown="gridKey">
-        <div v-for="g in groups" :key="g.label" class="new-group">
-          <h4>{{ g.label }}</h4>
-          <div class="new-types">
-            <button v-for="t in g.types" :key="t" type="button" role="radio" :aria-checked="type === t" :tabindex="type === t ? 0 : -1"
-                    class="new-type-btn" :class="{ on: type === t }" :title="TYPE_PURPOSE[t]" @click="type = t">
-              <TypeIcon :type="t" /><span>{{ TYPES[t].label }}</span>
-            </button>
-          </div>
+  <ModalFrame v-if="open" qs form class="new-entry" :title="`New ${typeWord(type)}`" :dirty="() => !!name.trim()" ask="Close it without making the entry?" @close="open = false" @submit="create">
+    <input ref="input" v-model="name" class="new-name" placeholder="Name" aria-label="Name" />
+    <ul v-if="similar.length" class="new-similar">
+      <li v-for="s in similar" :key="s.e.id">
+        <span class="muted">{{ s.exact ? 'Already exists:' : 'Similar:' }}</span>
+        <TypeIcon :type="s.e.type" /> <b>{{ s.e.name }}</b> <span class="muted small">{{ TYPES[s.e.type].label }}</span>
+        <button type="button" class="link-btn" :data-href="hrefEntry(s.e.id)" @click="openExisting(s.e)">Open</button>
+      </li>
+    </ul>
+    <div ref="grid" class="new-groups" role="radiogroup" aria-label="Type" @keydown="gridKey">
+      <div v-for="g in groups" :key="g.label" class="new-group">
+        <h4>{{ g.label }}</h4>
+        <div class="new-types">
+          <button v-for="t in g.types" :key="t" type="button" role="radio" :aria-checked="type === t" :tabindex="type === t ? 0 : -1"
+                  class="new-type-btn" :class="{ on: type === t }" :title="TYPE_PURPOSE[t]" @click="type = t">
+            <TypeIcon :type="t" /><span>{{ TYPES[t].label }}</span>
+          </button>
         </div>
       </div>
-      <p v-if="TYPE_PURPOSE[type]" class="small muted new-hint">{{ TYPE_PURPOSE[type] }}</p>
-      <p v-if="type === 'pc' && !Object.keys(fields ?? {}).length" class="small muted new-guide">A blank sheet with this name. <button type="button" class="link-btn" @click="toGuide">Make it with the guide instead →</button></p>
-      <label v-if="place && placeText" class="new-in"><input v-model="inPlace" type="checkbox" /> {{ placeText }} <b>{{ place.name }}</b></label>
-      <div class="actions">
-        <button type="button" @click="open = false">Cancel</button>
-        <button type="submit" class="primary" :disabled="!name.trim()">Create</button>
-      </div>
-    </form>
-  </div>
+    </div>
+    <p v-if="TYPE_PURPOSE[type]" class="small muted new-hint">{{ TYPE_PURPOSE[type] }}</p>
+    <p v-if="type === 'pc' && !Object.keys(fields ?? {}).length" class="small muted new-guide">A blank sheet with this name. <button type="button" class="link-btn" @click="toGuide">Make it with the guide instead →</button></p>
+    <label v-if="place && placeText" class="new-in"><input v-model="inPlace" type="checkbox" /> {{ placeText }} <b>{{ place.name }}</b></label>
+    <div class="actions">
+      <button type="button" @click="open = false">Cancel</button>
+      <button type="submit" class="primary" :disabled="!name.trim()">Create</button>
+    </div>
+  </ModalFrame>
 </template>

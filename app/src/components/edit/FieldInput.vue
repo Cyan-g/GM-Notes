@@ -29,7 +29,7 @@ import EntryPicker from './EntryPicker.vue'
 import DateInput from './DateInput.vue'
 import ListInput from './ListInput.vue'
 import MoneyInput from './MoneyInput.vue'
-import RecipeInput from './RecipeInput.vue'
+import RecipeTable from '../items/RecipeTable.vue'
 import StockInput from './StockInput.vue'
 import EncounterInput from './EncounterInput.vue'
 import RanksInput from './RanksInput.vue'
@@ -166,7 +166,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <ProfChips v-else-if="def.kind === 'skills'" :values="value ?? []" :suggest="SKILL_OPTIONS" placeholder="Add a skill…" @change="value = $event.length ? $event : undefined" />
   <EquipmentInput v-else-if="def.kind === 'equipment'" v-model="value" />
   <RequirementsInput v-else-if="def.kind === 'requires'" v-model="value" :features="entry.type === 'feat'" />
-  <RecipeInput v-else-if="def.kind === 'recipe'" v-model="value" :item-value="entry.fields.value" />
+  <RecipeTable v-else-if="def.kind === 'recipe'" v-model="value" editable :item-value="entry.fields.value" />
   <StockInput v-else-if="def.kind === 'stock'" v-model="value" :markup="(entry.fields.markup) ?? 1" />
   <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" />
   <ImageInput v-else-if="def.kind === 'image'" :model-value="value" :hint="`${entry.name} ${def.label.toLowerCase()}`" @update:model-value="v => (value = v)" />

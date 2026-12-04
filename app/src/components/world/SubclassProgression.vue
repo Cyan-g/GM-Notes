@@ -9,6 +9,7 @@ import { traitsOf } from '../../model/traits'
 import { ORD } from '../../model/dnd'
 import { THIRD, classSlotsAt } from '../../spells/slots'
 import { srdOf } from '../../character/classRules'
+import ProgressionTable from './ProgressionTable.vue'
 
 const props = defineProps<{ e: Entry }>()
 const cls = computed(() => String(props.e.fields.class ?? ''))
@@ -42,24 +43,19 @@ const shown = computed(() => growing.value.length > 0 || slotLevels.value.length
 </script>
 
 <template>
-  <details v-if="shown" class="class-table-wrap" open>
-    <summary><h2>{{ e.name }} progression</h2></summary>
-    <div class="class-table-scroll">
-      <table class="grid class-table">
-        <thead><tr>
-          <th>{{ cls || 'Class' }} level</th><th class="ct-feat">Features</th>
-          <th v-for="g in growing" :key="g.key">{{ g.label }}</th>
-          <th v-for="i in slotLevels" :key="i">{{ ORD[i + 1] }}</th>
-        </tr></thead>
-        <tbody>
-          <tr v-for="l in levels" :key="l">
-            <td>{{ l }}</td>
-            <td class="ct-feat">{{ features(l).join(', ') }}<span v-if="!features(l).length" class="muted">—</span></td>
-            <td v-for="g in growing" :key="g.key">{{ g.value(l) }}</td>
-            <td v-for="i in slotLevels" :key="i">{{ classSlotsAt('third', l).slots[i] || '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </details>
+  <ProgressionTable v-if="shown" :title="`${e.name} progression`">
+    <thead><tr>
+      <th>{{ cls || 'Class' }} level</th><th class="ct-feat">Features</th>
+      <th v-for="g in growing" :key="g.key">{{ g.label }}</th>
+      <th v-for="i in slotLevels" :key="i">{{ ORD[i + 1] }}</th>
+    </tr></thead>
+    <tbody>
+      <tr v-for="l in levels" :key="l">
+        <td>{{ l }}</td>
+        <td class="ct-feat">{{ features(l).join(', ') }}<span v-if="!features(l).length" class="muted">—</span></td>
+        <td v-for="g in growing" :key="g.key">{{ g.value(l) }}</td>
+        <td v-for="i in slotLevels" :key="i">{{ classSlotsAt('third', l).slots[i] || '—' }}</td>
+      </tr>
+    </tbody>
+  </ProgressionTable>
 </template>

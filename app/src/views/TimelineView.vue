@@ -4,6 +4,7 @@ import { newEntry } from '../app/ui'
 import { playerMode } from '../data/store'
 import Dropdown from '../components/ui/Dropdown.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
 import { computed, reactive, watch } from 'vue'
 import { optionLabel } from '../data/store'
 import { allItems, filterItems, type TimelineFilter } from '../world/timeline'
@@ -37,7 +38,7 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
     </header>
     <p v-else class="muted small tl-count">{{ items.length }} on the timeline · today is <b>{{ formatDate(db().meta.today) }}</b></p>
 
-    <div class="tl-filters card">
+    <FilterBar no-search class="tl-filters card">
       <label><span>Show</span>
         <Dropdown v-model="f.type">
           <option value="all">Everything</option>
@@ -53,8 +54,8 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
       <label><span>Place</span><EntryPicker v-model="f.place" :types="['place']" placeholder="Anywhere" /></label>
       <label><span>From year</span><input type="number" class="short" :value="f.from ?? ''" @change="f.from = num(($event.target as HTMLInputElement).value)" /></label>
       <label><span>To year</span><input type="number" class="short" :value="f.to ?? ''" @change="f.to = num(($event.target as HTMLInputElement).value)" /></label>
-      <button @click="clear">Clear</button>
-    </div>
+      <template #actions><button @click="clear">Clear</button></template>
+    </FilterBar>
 
     <div v-if="!allItems.length" class="empty-state">
       <TypeIcon type="event" class="empty-icon" />

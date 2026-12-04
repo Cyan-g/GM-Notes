@@ -5,6 +5,7 @@
 // dragged onto the card goes into a free slot it fits, or exactly where it's dropped (the slots it fits light up while
 // it's dragged); what's there swaps to where it came from, or goes back to the pack. Rings and other accessories are
 // "other gear", unlimited.
+import SegButtons from '../ui/SegButtons.vue'
 import { ask } from '../../app/ask'
 import { ruleNumber } from '../../rules/rules'
 import { useReadOnlyShared as useReadOnly } from '../../composables/useReadOnly'
@@ -19,10 +20,16 @@ import { setInUse as rawSetInUse } from '../../character/sheetData'
 import { editSheet, lineKey, sheetOf } from '../../character/sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../../items/gear'
 import { GEAR_SLOTS, isTwoHanded, isVersatile, type GearSlot } from '../../items/gearSlots'
-import ItemModal from '../items/ItemModal.vue'
+import EntryPopup from '../entry/EntryPopup.vue'
+import ItemOwnFields from '../items/ItemOwnFields.vue'
 import GearToggles from '../items/GearToggles.vue'
 import { chargesLeft, effectsOf, focusText, itemsInUse, regainText, setCharges, spellsOf } from '../../items/items'
 import { describeEffect } from '../../character/effects'
+/** A versatile weapon's grip. */
+const GRIP = [
+  { value: false, label: '1 hand', title: 'Held in one hand: its one-handed damage, the off hand free' },
+  { value: true, label: '2 hands', title: "Held in both hands: its two-handed damage; what's in the off hand goes back to the pack" },
+]
 
 const props = defineProps<{ pc: Entry }>()
 const ATTUNE_SLOTS = computed(() => ruleNumber('attunementSlots', props.pc))
@@ -177,8 +184,8 @@ const shown = computed<number | null>({
   set: i => { shownObj.value = i != null ? invLines()[i] ?? null : null },
 })
 /** The character's own name or note for the item shown (empty: none). */
-function setOwn(key: 'label' | 'note', ev: Event) {
-  const v = (ev.target as HTMLInputElement).value.trim(), i = shown.value
+function setOwn(key: 'label' | 'note', v: string) {
+  const i = shown.value
   if (i == null || ro.value) return
   editSheet(props.pc, x => { if (v) x.inventory[i][key] = v; else delete x.inventory[i][key] })
 }
@@ -208,10 +215,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
             </span>
             <span class="gslot-foot">
               <!-- a versatile weapon's grip: one hand or both (the off hand empties), the one held lit -->
-              <span v-if="canHoldTwo(g.x)" class="seg grip" role="radiogroup" aria-label="Grip">
-                <button type="button" role="radio" :aria-checked="!g.x.l.twoHands" :class="{ on: !g.x.l.twoHands }" :disabled="ro" title="Held in one hand: its one-handed damage, the off hand free" @click="g.x.l.twoHands && holdTwo(g.x)">1 hand</button>
-                <button type="button" role="radio" :aria-checked="!!g.x.l.twoHands" :class="{ on: !!g.x.l.twoHands }" :disabled="ro" title="Held in both hands: its two-handed damage; what's in the off hand goes back to the pack" @click="!g.x.l.twoHands && holdTwo(g.x)">2 hands</button>
-              </span>
+              <SegButtons v-if="canHoldTwo(g.x)" class="grip" :model-value="!!g.x.l.twoHands" :options="GRIP" :disabled="ro" label="Grip" @update:model-value="v => v !== !!g.x!.l.twoHands && holdTwo(g.x!)" />
               <span v-else-if="twoHandsOf(g.x)" class="muted small">{{ twoHandsOf(g.x) }}</span>
               <button v-if="!ro" type="button" class="link-btn eq-off" :title="`Take off ${g.x.e!.name} (it stays in the inventory)`" :aria-label="`Take off ${g.x.e!.name}`" @click="off(g.x.i, 'equipped')"><Ico n="close" /></button>
             </span>
@@ -282,17 +286,12 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
       </ul>
     </template>
 
-    <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
+    <EntryPopup v-if="shownLine?.item" :id="shownLine.item" page @close="shown = null">
       <template #actions>
         <GearToggles :pc="pc" :i="shown!" />
       </template>
       <!-- the character's own copy: a name and a note of theirs -->
-      <template #own>
-        <div class="item-own small">
-          <label>Own name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="setOwn('label', $event)" /></label>
-          <label>Note <input :value="shownLine.note ?? ''" placeholder="engraved, a gift from…" :disabled="ro" @change="setOwn('note', $event)" /></label>
-        </div>
-      </template>
-    </ItemModal>
+      <template #own><ItemOwnFields :line="shownLine" :ro="ro" @set="setOwn" /></template>
+    </EntryPopup>
   </div>
 </template>

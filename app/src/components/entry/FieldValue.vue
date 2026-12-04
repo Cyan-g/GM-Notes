@@ -6,20 +6,19 @@ import { presetStatsText } from '../../items/items'
 import type { PresetStats } from '../../model/types'
 import { abilityBonusText } from '../../character/abilityBonus'
 // Shows one schema field of an entry, read-only.
-import AppIcon from '../ui/AppIcon.vue'
 import { computed } from 'vue'
 import type { FieldDef } from '../../model/schema'
 import type { AbilityBonus, Equipment, Entry, RecipeLine, StockLine, WorldDate, Trait } from '../../model/types'
-import { fieldLabel, formatDate, get, state } from '../../data/store'
+import { fieldLabel, formatDate, state } from '../../data/store'
 import { listKeyOf, noteIn } from '../../model/lists'
 import EntryLink from './EntryLink.vue'
 import DataImage from '../ui/DataImage.vue'
 import StockTable from '../world/StockTable.vue'
+import RecipeTable from '../items/RecipeTable.vue'
 import EncounterTable from '../combat/EncounterTable.vue'
 import RanksTable from '../world/RanksTable.vue'
 import { renderInline, renderMarkdown } from '../../text/markdown'
 import { hasSecrets } from '../../model/text'
-import { craftingRule, craftingTime } from '../../items/crafting'
 import { describeEffect } from '../../character/effects'
 import { howCast } from '../../items/items'
 import type { GearEffect, ItemSpell } from '../../model/types'
@@ -28,15 +27,6 @@ const props = defineProps<{ def: FieldDef; value: unknown; entry: Entry }>()
 
 const eq = computed(() => (props.value ?? {}) as Equipment)
 const listed = computed(() => !!listKeyOf(props.def))
-const recipe = computed(() => {
-  const lines = (props.value as RecipeLine[]) ?? []
-  const rows = lines.map(l => {
-    const each = get(l.item)?.fields.value
-    return { ...l, each, total: each != null ? each * l.amount : undefined }
-  })
-  const known = rows.every(r => r.total != null)
-  return { rows, total: rows.reduce((s, r) => s + (r.total ?? 0), 0), known }
-})
 
 </script>
 
@@ -78,18 +68,7 @@ ${entry.body ?? ''}`" />
     <span class="chips"><span v-for="(x, i) in (value as ItemSpell[])" :key="i" class="chip"><EntryLink :id="x.spell" /> <span class="muted small">{{ howCast(x) }}</span></span></span>
   </template>
   <RanksTable v-else-if="def.kind === 'ranks'" :ranks="(value as any[]) ?? []" :org="entry" />
-  <template v-else-if="def.kind === 'recipe'">
-    <table class="mini">
-      <thead><tr><th>Ingredient</th><th class="num">Amount</th><th class="num">Each</th><th class="num">Cost</th></tr></thead>
-      <tbody>
-        <tr v-for="r in recipe.rows" :key="r.item"><td><EntryLink :id="r.item" /></td><td class="num">{{ r.amount }}</td><td class="num">{{ formatMoney(r.each) }}</td><td class="num">{{ formatMoney(r.total) }}</td></tr>
-      </tbody>
-      <tfoot>
-        <tr><td colspan="3">Ingredient cost{{ recipe.known ? '' : ' (some prices unknown)' }}</td><td class="num">{{ formatMoney(recipe.total) }}</td></tr>
-        <tr class="craft-time" :title="craftingRule()"><td colspan="3"><AppIcon ui="timeline" /> Crafting time</td><td class="num">{{ craftingTime(entry.fields.value) || '—' }}</td></tr>
-      </tfoot>
-    </table>
-  </template>
+  <RecipeTable v-else-if="def.kind === 'recipe'" :model-value="(value as RecipeLine[])" :item-value="entry.fields.value" />
   <EncounterTable v-else-if="def.kind === 'combatants'" :lines="(value as any[]) ?? []" />
   <DataImage v-else-if="def.kind === 'image'" :path="String(value)" :alt="`${entry.name}: ${def.label}`" />
   <template v-else-if="def.kind === 'stock'">

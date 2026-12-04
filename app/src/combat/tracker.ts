@@ -1,7 +1,7 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
-import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from '../model/types'
+import type { Combatant, DeathSaveState, Entry, Id, LightSource, ShortStatblock, Tracker } from '../model/types'
 import { byType, db, get, touch } from '../data/store'
-import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant } from './encounter'
+import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, shortStatsOf, statsOf } from './encounter'
 import { concentrationDc, signed } from '../model/dnd'
 import { armorClass, initiative, levelOf, maxHpOf, saveBonus } from '../character/sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from '../character/effects'
@@ -108,6 +108,17 @@ export function fightPreset(t: Tracker = tracker()): RulePreset {
   const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
   const ids = new Set(pcs.map(p => presetFor(p).id))
   return ids.size === 1 ? presetFor(pcs[0]) : activePreset.value
+}
+/** A fighter's short stat block for the fight; with no 5e block either, the one it has for another preset (a
+ * Shadowdark-only creature in a 5e fight), with that preset's name. None for the party. */
+export function fighterShort(c: Combatant | null | undefined, t: Tracker = tracker()): { sb: ShortStatblock; preset: string } | undefined {
+  if (!c || isParty(c)) return undefined
+  const fight = fightPreset(t), e = get(c.entry), own = shortStatsOf(e, fight)
+  if (own) return { sb: own, preset: fight.name }
+  if (statsOf(e)) return undefined
+  const all = e?.fields.shortStats as Record<string, ShortStatblock> | undefined
+  const id = all && Object.keys(all).find(k => Object.keys(all[k] ?? {}).length)
+  return id ? { sb: all![id], preset: presets.value.find(p => p.id === id)?.name ?? 'another preset' } : undefined
 }
 /** Pick the fight's preset (none: as it follows by itself). Creatures not hurt yet take that preset's numbers (a short
  * stat block's under Shadowdark); hurt ones keep theirs. */

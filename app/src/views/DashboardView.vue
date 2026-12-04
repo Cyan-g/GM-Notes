@@ -17,7 +17,7 @@ const cols = computed(() => (view.value?.cols ?? []).filter(c => c !== '@margin'
 </script>
 
 <template>
-  <div v-if="dash && view" class="dashboard">
+  <div v-if="dash && view" class="dashboard table-page">
     <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon :ui="dash.uiIcon" :type="dash.typeIcon" :text="dash.icon" /></span>{{ dash.title }}</h1>

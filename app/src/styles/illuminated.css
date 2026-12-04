@@ -36,7 +36,7 @@
   --fx-field-focus-line: 1px solid var(--gild);
   --fx-field-focus-shadow: 0 1px 0 var(--gild);
 
-  /* hp: a gilded edge and a mark at each quarter (the fill is always the health colour: tracker.css) */
+  /* hp: a gilded edge and a mark at each quarter (the fill is always the health colour: styles/app/combat.css) */
   --fx-hp-edge: var(--gild-soft);
   --fx-hp-radius: 2px;
   --fx-hp-mini-height: 7px;

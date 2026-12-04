@@ -14,6 +14,8 @@ import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
 import EntryLink from '../entry/EntryLink.vue'
 import SpellCard from '../spells/SpellCard.vue'
+import FilterBar from '../ui/FilterBar.vue'
+import SegButtons from '../ui/SegButtons.vue'
 
 const { d } = useDraft()
 const sc = computed(() => spellChoices(d.value))
@@ -72,6 +74,7 @@ function sortOf(e: Entry): Sort {
   return 'utility'
 }
 const sortFilter = ref<Sort | ''>('')
+const SORTS = [{ value: '' as const, label: 'All' }, { value: 'damage' as const, label: 'Damage' }, { value: 'healing' as const, label: 'Healing' }, { value: 'utility' as const, label: 'Utility' }]
 /** The tile's facts: school, its dice or save, casting time when not an action, C and R. */
 function facts(e: Entry): string[] {
   const out: string[] = []
@@ -152,20 +155,12 @@ function pick(id: Id) {
       </p>
       <p v-if="full" class="small wz-need-line" role="status">{{ full }}</p>
       <!-- a tab per level -->
-      <div v-if="tabs.length" class="seg wz-sp-tabs" role="tablist" aria-label="Spell levels">
-        <button v-for="x in tabs" :key="x.key" type="button" role="tab" :class="{ on: tab?.key === x.key, 'wz-todo': x.open }" :aria-selected="tab?.key === x.key" @click="tabKey = x.key">{{ x.label }}</button>
-      </div>
+      <SegButtons v-if="tabs.length" class="wz-sp-tabs" tabs :model-value="tab?.key" :options="tabs.map(x => ({ value: x.key, label: x.label, class: { 'wz-todo': x.open } }))" label="Spell levels" @update:model-value="k => (tabKey = k ?? null)" />
       <!-- the name filter and what kind of spell -->
-      <div class="wz-sp-filters">
-        <input v-model="spellFilter" class="wz-filter" type="search" placeholder="Filter by name…" aria-label="Filter the spells by name" />
-        <div class="seg" role="group" aria-label="Kind of spell">
-          <button type="button" :class="{ on: !sortFilter }" @click="sortFilter = ''">All</button>
-          <button type="button" :class="{ on: sortFilter === 'damage' }" @click="sortFilter = sortFilter === 'damage' ? '' : 'damage'">Damage</button>
-          <button type="button" :class="{ on: sortFilter === 'healing' }" @click="sortFilter = sortFilter === 'healing' ? '' : 'healing'">Healing</button>
-          <button type="button" :class="{ on: sortFilter === 'utility' }" @click="sortFilter = sortFilter === 'utility' ? '' : 'utility'">Utility</button>
-        </div>
-        <span class="muted small">{{ tiles.length }} shown · click to read, click again to take</span>
-      </div>
+      <FilterBar v-model="spellFilter" class="wz-sp-filters" input-class="wz-filter" label="Filter the spells by name" :shown="tiles.length">
+        <SegButtons v-model="sortFilter" :options="SORTS" toggle empty="" label="Kind of spell" />
+        <template #count> · click to read, click again to take</template>
+      </FilterBar>
       <!-- the level's spells as tiles -->
       <div class="wz-sp-grid" :class="{ 'wz-todo': tab?.open }" role="listbox" :aria-label="`${tab?.label ?? ''} spells`" aria-multiselectable="true">
         <button v-for="e in tiles" :key="e.id" type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"

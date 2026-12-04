@@ -8,7 +8,8 @@
 import { stripSource } from '../../model/text'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref, watch } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
+import FilterBar from '../ui/FilterBar.vue'
 import type { TraitOption } from '../../model/types'
 import { choiceCount, choiceOffer, choiceWords, type ActiveTrait, type HaveNow } from '../../character/species'
 import { categoryOf, skillLevel } from '../../character/sheet'
@@ -154,9 +155,6 @@ function toggle(id: string) {
   if (n.value === 1) return emit('pick', [id])
   if (!full.value) emit('pick', [...now, id])
 }
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => { close() })
 </script>
 
 <template>
@@ -175,45 +173,37 @@ const { requestClose } = useDialog(dlg, () => { close() })
       <li v-for="r in pickedRows" :key="r.id"><b>{{ r.label }}</b> <span v-if="r.text" class="muted small" v-html="renderInline(lead(r.text))" /></li>
     </ul>
 
-    <Teleport v-if="listed && open" to="body">
-    <div class="modal-back" @mousedown.self="requestClose">
-    <div ref="dlg" class="modal sp-choice-modal" role="dialog" :aria-label="`${a.trait.name}: choose ${n} ${words}`">
-      <div class="sp-choice-top">
-      <header class="modal-head">
-        <h2>{{ a.trait.name }}</h2>
-        <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="close"><Ico n="close" /></button>
-      </header>
-      <div class="sp-pick-head small">
-        <span class="muted">{{ c.roll ? (n > 1 ? `Roll ${c.roll} on the table for each of ${n} picks` : `Roll ${c.roll} on the table and pick the row`) : `Choose ${n} ${words}` }}</span>
-        <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
-        <input v-if="rows.length > 6" v-model="filter" class="sp-filter" type="search" placeholder="Filter…" :aria-label="`Filter the ${words}`" />
+    <ModalFrame v-if="listed && open" teleport class="sp-choice-modal" :aria-label="`${a.trait.name}: choose ${n} ${words}`" :title="a.trait.name" top-class="sp-choice-top" foot-class="sp-choice-foot" @close="close">
+      <template #top>
+        <FilterBar v-model="filter" class="sp-pick-head small" input-class="sp-filter" placeholder="Filter…" :label="`Filter the ${words}`" :total="rows.length" :threshold="6">
+          <template #lead>
+            <span class="muted">{{ c.roll ? (n > 1 ? `Roll ${c.roll} on the table for each of ${n} picks` : `Roll ${c.roll} on the table and pick the row`) : `Choose ${n} ${words}` }}</span>
+            <b class="sp-count" :class="{ done: full }">{{ picked }} of {{ n }} picked</b>
+          </template>
+        </FilterBar>
+      </template>
+      <div class="sp-optlist" role="group" :aria-label="a.trait.name">
+        <label v-for="r in shown" :key="r.id" class="sp-opt" :class="{ on: a.picks.includes(r.id), off: !a.picks.includes(r.id) && full && n > 1, early: !!lacking(r) }" :title="lacking(r) ? `Can't be taken yet: ${lacking(r)}` : undefined">
+          <input :type="n === 1 ? 'radio' : 'checkbox'" :name="a.key" :checked="a.picks.includes(r.id)" :disabled="disabled || (!a.picks.includes(r.id) && ((full && n > 1) || !!lacking(r)))" @change="toggle(r.id)" />
+          <span class="sp-opt-body">
+            <span class="sp-opt-head"><b>{{ r.label }}</b>
+              <span v-if="r.prereq || r.needs || r.needOption" class="sp-prereq" :class="{ lacking: !!lacking(r) }" :title="lacking(r) || 'Prerequisite'">{{ r.prereq ?? [r.needs && `Level ${r.needs}+`, r.needOption && rows.find(x => x.id === r.needOption)?.label].filter(Boolean).join(', ') }}</span>
+              <TraitChips v-if="r.option" :t="r.option" no-grants />
+              <!-- taken more than once (a repeatable option): how often, and once more or once less -->
+              <span v-if="r.option?.repeatable && a.picks.includes(r.id)" class="sp-again small" @click.stop.prevent>
+                <b v-if="copiesOf(r)">× {{ copiesOf(r) + 1 }}</b>
+                <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)"><Ico n="plus" /> again</button>
+                <button v-if="copiesOf(r) && !disabled" type="button" class="link-btn" title="Take it once less" @click="dropCopy(r)">− one</button>
+              </span></span>
+            <span v-if="lacking(r) && !a.picks.includes(r.id)" class="small sp-opt-lacks">Not yet: {{ lacking(r) }}</span>
+            <span v-if="r.text" class="muted small sp-opt-lead" v-html="renderInline(lead(r.text))" />
+            <details v-if="r.text.length > lead(r.text).length + 2" class="sp-opt-more" @click.stop><summary class="small">more</summary><MarkdownView class="small" :source="r.text" /></details>
+          </span>
+        </label>
+        <p v-if="!shown.length" class="muted small">Nothing matches “{{ filter }}”.</p>
       </div>
-      </div>
-    <div class="sp-optlist" role="group" :aria-label="a.trait.name">
-      <label v-for="r in shown" :key="r.id" class="sp-opt" :class="{ on: a.picks.includes(r.id), off: !a.picks.includes(r.id) && full && n > 1, early: !!lacking(r) }" :title="lacking(r) ? `Can't be taken yet: ${lacking(r)}` : undefined">
-        <input :type="n === 1 ? 'radio' : 'checkbox'" :name="a.key" :checked="a.picks.includes(r.id)" :disabled="disabled || (!a.picks.includes(r.id) && ((full && n > 1) || !!lacking(r)))" @change="toggle(r.id)" />
-        <span class="sp-opt-body">
-          <span class="sp-opt-head"><b>{{ r.label }}</b>
-            <span v-if="r.prereq || r.needs || r.needOption" class="sp-prereq" :class="{ lacking: !!lacking(r) }" :title="lacking(r) || 'Prerequisite'">{{ r.prereq ?? [r.needs && `Level ${r.needs}+`, r.needOption && rows.find(x => x.id === r.needOption)?.label].filter(Boolean).join(', ') }}</span>
-            <TraitChips v-if="r.option" :t="r.option" no-grants />
-            <!-- taken more than once (a repeatable option): how often, and once more or once less -->
-            <span v-if="r.option?.repeatable && a.picks.includes(r.id)" class="sp-again small" @click.stop.prevent>
-              <b v-if="copiesOf(r)">× {{ copiesOf(r) + 1 }}</b>
-              <button v-if="!disabled" type="button" class="link-btn" :disabled="full" :title="full ? 'No picks left' : 'Take it once more (each time with its own choices)'" @click="takeAgain(r)"><Ico n="plus" /> again</button>
-              <button v-if="copiesOf(r) && !disabled" type="button" class="link-btn" title="Take it once less" @click="dropCopy(r)">− one</button>
-            </span></span>
-          <span v-if="lacking(r) && !a.picks.includes(r.id)" class="small sp-opt-lacks">Not yet: {{ lacking(r) }}</span>
-          <span v-if="r.text" class="muted small sp-opt-lead" v-html="renderInline(lead(r.text))" />
-          <details v-if="r.text.length > lead(r.text).length + 2" class="sp-opt-more" @click.stop><summary class="small">more</summary><MarkdownView class="small" :source="r.text" /></details>
-        </span>
-      </label>
-      <p v-if="!shown.length" class="muted small">Nothing matches “{{ filter }}”.</p>
-    </div>
-      <footer class="sp-choice-foot"><span class="spacer" /><button class="primary" @click="close">Done</button></footer>
-    </div>
-    </div>
-    </Teleport>
+      <template #foot><span class="spacer" /><button class="primary" @click="close">Done</button></template>
+    </ModalFrame>
 
     <p v-if="(grid || chipKinds) && folded && full" class="sp-picked-line small">{{ pickedRows.map(r => r.label).join(' · ') }}
       <button v-if="!disabled" type="button" class="link-btn" @click="folded = false">Change</button></p>

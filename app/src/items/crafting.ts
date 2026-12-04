@@ -1,18 +1,27 @@
 // Crafting time, by the Ruleset's "Crafting time": by value (the kit notes' rule: brewing takes 1 hour per 50 gp of
 // the item's value, counted straight through, and does not count as resting), a day of work per 10 GP (2024), or a
 // workweek per 50 GP; and what a recipe's ingredients cost.
-import type { Entry, CharacterSheet, Crafting, Id } from '../model/types'
+import type { Entry, CharacterSheet, Crafting, Id, RecipeLine } from '../model/types'
 import { get, db, touch } from '../data/store'
 import { mainCoin, rule } from '../rules/rules'
 import { profsToEdit, sheetOrBlank, sheetToEdit, stackItem } from '../character/sheetData'
 import { changed } from '../data/edit'
 import { currentPc, profsOf } from '../character/sheet'
 
+/** An ingredient's price (the item's value), in copper; undefined when it has none. */
+export const ingredientPrice = (id: Id) => get(id)?.fields.value
+/** Recipe lines with what each ingredient costs and what the line comes to (undefined for an unknown price). */
+export const recipeRows = (lines: RecipeLine[]) => lines.map(l => {
+  const each = ingredientPrice(l.item)
+  return { ...l, each, total: each != null ? each * l.amount : undefined }
+})
+/** What recipe lines are worth together, in copper (an unknown price counts as nothing). */
+export const linesCost = (lines: RecipeLine[]) => lines.reduce((s, l) => s + (ingredientPrice(l.item) ?? 0) * l.amount, 0)
 /** What a recipe's ingredients are worth together, in copper; undefined for an item without a recipe. */
 export const recipeCost = (e: Entry) => {
   const lines = e.fields.recipe
   if (!lines?.length) return undefined
-  return lines.reduce((s, l) => s + ((get(l.item)?.fields.value) ?? 0) * l.amount, 0)
+  return linesCost(lines)
 }
 
 /** Whole days of work (8 hours) or workweeks (5 such days) an item worth `valueCp` takes, by the Ruleset's pace. */

@@ -6,6 +6,7 @@ import { ask } from '../../app/ask'
 import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
 import Dropdown from '../ui/Dropdown.vue'
+import FilterBar from '../ui/FilterBar.vue'
 import ChoiceFields from './ChoiceFields.vue'
 import TraitChips from '../sheet/TraitChips.vue'
 import TraitOptionFields from './TraitOptionFields.vue'
@@ -58,10 +59,9 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
       <ChoiceFields :model-value="choice" @update:model-value="v => emit('update', v)" />
     </div>
     <div v-if="choice.kind === 'option'" class="trait-options-edit">
-      <div class="trait-row">
-        <b class="small">{{ options.length }} options</b>
-        <input v-if="options.length > 6" v-model="filter" type="search" class="sp-filter" placeholder="Filter options…" aria-label="Filter the options" />
-      </div>
+      <FilterBar v-model="filter" class="trait-row" input-class="sp-filter" placeholder="Filter options…" label="Filter the options" :total="options.length" :threshold="6">
+        <template #lead><b class="small">{{ options.length }} options</b></template>
+      </FilterBar>
       <details v-for="{ o, k } in shown" :key="o.id" class="trait-option-card" :open="openOption === o.id">
         <summary><b>{{ o.name }}</b> <span v-if="needsText(o)" class="sp-prereq">{{ needsText(o) }}</span> <TraitChips :t="o" />
           <span v-if="o.choices?.length" class="chip">+ {{ o.choices.length }} choice{{ o.choices.length > 1 ? 's' : '' }}</span></summary>

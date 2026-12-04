@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { featsGrantedBy } from '../../entries/lookup'
 import { secretText } from '../../world/npc'
-import EntryLink from '../entry/EntryLink.vue'
+import EntryLinkList from '../entry/EntryLinkList.vue'
 import SecretNote from '../entry/SecretNote.vue'
 
 const props = defineProps<{ e: Entry }>()
@@ -24,6 +24,6 @@ const offers = computed(() => [...teaches.value, ...feats.value.map(f => f.id).f
   </div>
   <div v-if="offers.length" class="card">
     <h3>Membership offers</h3>
-    <ul class="rel"><li v-for="id in offers" :key="id"><EntryLink :id="id" icon /></li></ul>
+    <EntryLinkList :items="offers" />
   </div>
 </template>

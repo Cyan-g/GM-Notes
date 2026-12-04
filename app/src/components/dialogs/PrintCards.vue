@@ -16,6 +16,7 @@ import { finish, stage, tick } from '../../app/progress'
 import { FONTS, TEXT_FONTS } from '../../app/theme'
 import AppIcon from '../ui/AppIcon.vue'
 import DataImage from '../ui/DataImage.vue'
+import SegButtons from '../ui/SegButtons.vue'
 
 /** A printed card: a card's text, or the part of it that continues; `joins`: its first paragraph goes on from the card before. */
 interface Piece { card: Card; paras: string[]; font: number; cont: boolean; joins: boolean }
@@ -42,6 +43,10 @@ const pages = computed(() => {
 const style = computed(() => cardStyle())
 const showStyle = ref(false)
 const set_ = (patch: Partial<CardStyle>) => setCardStyle(patch)
+const PAPERS = [{ value: 'A4' as const, label: 'A4' }, { value: 'Letter' as const, label: 'Letter' }]
+const SIZES = [{ value: 7.5, label: 'Small' }, { value: 8.5, label: 'Normal' }, { value: 9.5, label: 'Large' }]
+const PAPER_STYLES = [{ value: 'white' as const, label: 'White' }, { value: 'parchment' as const, label: 'Parchment' }]
+const CORNERS = [{ value: 'square' as const, label: 'Square' }, { value: 'rounded' as const, label: 'Rounded' }]
 const setShow = (k: keyof CardStyle['show'], v: boolean) => setCardStyle({ show: { ...style.value.show, [k]: v } })
 const fontCss = (list: { id: string; css: string }[], id: string, theme: string) => (id === 'theme' ? theme : list.find(f => f.id === id)?.css ?? theme)
 /** The style as CSS variables on the pages. */
@@ -181,13 +186,8 @@ const count = computed(() => pieces.value.length)
     <div ref="root" class="print-root" :class="['paper-' + paper.toLowerCase(), { 'no-cut': !style.show.cutLines }]">
       <div class="print-chrome">
         <h2><AppIcon ui="cards" /> Print cards <span class="muted small">{{ ui.printCards?.name }}</span></h2>
-        <div v-if="(ui.printCards?.sets.length ?? 0) > 1" class="seg">
-          <button v-for="(s, i) in ui.printCards!.sets" :key="s.label" type="button" :class="{ on: pick === i }" @click="pick = i">{{ s.label }} <span class="muted small">{{ s.ids.length }}</span></button>
-        </div>
-        <div class="seg" role="radiogroup" aria-label="Paper">
-          <button type="button" :class="{ on: paper === 'A4' }" @click="paper = 'A4'">A4</button>
-          <button type="button" :class="{ on: paper === 'Letter' }" @click="paper = 'Letter'">Letter</button>
-        </div>
+        <SegButtons v-if="(ui.printCards?.sets.length ?? 0) > 1" v-model="pick" :options="ui.printCards!.sets.map((s, i) => ({ value: i, label: s.label, count: s.ids.length }))" label="Which cards" />
+        <SegButtons v-model="paper" :options="PAPERS" label="Paper" />
         <div class="print-zoom" aria-label="Zoom">
           <button type="button" title="Smaller" @click="zoomBy(-0.1)">−</button>
           <span>{{ Math.round(zoom * 100) }} %</span>
@@ -246,21 +246,13 @@ const count = computed(() => pieces.value.length)
             </Dropdown>
           </label>
           <div class="ps-row"><span>Text size</span>
-            <div class="seg">
-              <button v-for="[v, l] in [[7.5, 'Small'], [8.5, 'Normal'], [9.5, 'Large']] as const" :key="v" type="button" :class="{ on: style.size === v }" @click="set_({ size: v })">{{ l }}</button>
-            </div>
+            <SegButtons :model-value="style.size" :options="SIZES" label="Text size" @update:model-value="v => set_({ size: v })" />
           </div>
           <div class="ps-row"><span>Paper</span>
-            <div class="seg">
-              <button type="button" :class="{ on: style.paper === 'white' }" @click="set_({ paper: 'white' })">White</button>
-              <button type="button" :class="{ on: style.paper === 'parchment' }" @click="set_({ paper: 'parchment' })">Parchment</button>
-            </div>
+            <SegButtons :model-value="style.paper" :options="PAPER_STYLES" label="Paper" @update:model-value="v => set_({ paper: v })" />
           </div>
           <div class="ps-row"><span>Corners</span>
-            <div class="seg">
-              <button type="button" :class="{ on: style.corners === 'square' }" @click="set_({ corners: 'square' })">Square</button>
-              <button type="button" :class="{ on: style.corners === 'rounded' }" @click="set_({ corners: 'rounded' })">Rounded</button>
-            </div>
+            <SegButtons :model-value="style.corners" :options="CORNERS" label="Corners" @update:model-value="v => set_({ corners: v })" />
           </div>
           <label class="ps-check"><input type="checkbox" :checked="style.frame" @change="set_({ frame: ($event.target as HTMLInputElement).checked })" /> Coloured frame</label>
           <h4>Show</h4>

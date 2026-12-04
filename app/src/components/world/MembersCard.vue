@@ -6,7 +6,7 @@ import type { Entry, Relation } from '../../model/types'
 import { db, formatDate, get, playerMode, relationsWith, state } from '../../data/store'
 import { addRelation, relationChanged } from '../../data/edit'
 import { ranksOf } from '../../world/org'
-import EntryLink from '../entry/EntryLink.vue'
+import EntryLinkList from '../entry/EntryLinkList.vue'
 import EntryPicker from '../edit/EntryPicker.vue'
 
 const props = defineProps<{ org: Entry }>()
@@ -34,6 +34,8 @@ function addMember(id: string) {
   const r = addRelation(id, props.org.id, 'member')
   if (newRank.value.trim()) { r.role = newRank.value.trim(); relationChanged(r) }
 }
+/** Member relations as list rows: the member's link, keyed by the relation. */
+const rows = (l: Relation[]) => l.map(r => ({ id: r.a, key: r.id, r }))
 const range = (r: Relation) => (r.from || r.to) ? `${r.from ? formatDate(r.from) : '?'} – ${r.to ? formatDate(r.to) : 'now'}` : ''
 /** The add-a-member fields are open. */
 const adding = ref(false)
@@ -44,9 +46,7 @@ const adding = ref(false)
     <h3>Members <span class="muted small">as of</span>
       <input type="number" class="short" :value="year" @change="year = Number(($event.target as HTMLInputElement).value) || db().meta.today.year" />
     </h3>
-    <ul class="rel">
-      <li v-for="r in split.now" :key="r.id"><EntryLink :id="r.a" icon /><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></li>
-    </ul>
+    <EntryLinkList :items="rows(split.now)"><template #default="{ item: { r } }"><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></template></EntryLinkList>
     <p v-if="!split.now.length" class="muted small">Nobody known in {{ year }}.</p>
     <!-- adding a member: a button while reading; the fields once it's pressed -->
     <button v-if="canEdit && !adding" type="button" class="chip-btn" @click="adding = true"><Ico n="plus" /> Member</button>
@@ -57,15 +57,11 @@ const adding = ref(false)
     </div>
     <details v-if="split.before.length">
       <summary class="muted small">Earlier members ({{ split.before.length }})</summary>
-      <ul class="rel ended-list">
-        <li v-for="r in split.before" :key="r.id"><EntryLink :id="r.a" icon /><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></li>
-      </ul>
+      <EntryLinkList class="ended-list" :items="rows(split.before)"><template #default="{ item: { r } }"><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></template></EntryLinkList>
     </details>
     <details v-if="split.later.length">
       <summary class="muted small">Joined later ({{ split.later.length }})</summary>
-      <ul class="rel ended-list">
-        <li v-for="r in split.later" :key="r.id"><EntryLink :id="r.a" icon /><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></li>
-      </ul>
+      <EntryLinkList class="ended-list" :items="rows(split.later)"><template #default="{ item: { r } }"><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></template></EntryLinkList>
     </details>
   </div>
 </template>

@@ -4,14 +4,12 @@
 // many of each instead, its count at this level said as a guide, not enforced.
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import { summonCount, summonStats, summonsOf, type SummonPick } from '../../combat/summons'
 import Statblock from '../combat/Statblock.vue'
 
 const props = defineProps<{ spell: Entry; level: number; attack?: number; dc?: number; inFight?: boolean }>()
 const emit = defineEmits<{ close: []; summon: [picks: SummonPick[]] }>()
-const dlg = ref<HTMLElement>()
-useDialog(dlg, () => emit('close'))
 
 const list = computed(() => summonsOf(props.spell))
 const count = computed(() => summonCount(props.spell, props.level))
@@ -34,41 +32,33 @@ function go() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="modal-back" @mousedown.self="emit('close')">
-      <div ref="dlg" class="modal summon-modal" role="dialog" :aria-label="`Cast ${spell.name}`">
-        <header class="modal-head">
-          <h2>{{ spell.name }} <span class="muted small">at {{ ord(level) }} level</span></h2>
-          <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
-        </header>
-        <p class="muted small">
-          <template v-if="count != null">How many of each? At this level the spell calls {{ count }}.</template>
-          <template v-else>Which one answers the call?</template>
-          It joins the Companions tab<template v-if="inFight"> and the fight, right after you</template>.
-        </p>
-        <div class="summon-body">
-          <ul class="summon-list">
-            <li v-for="e in list" :key="e.id" :class="{ on: count == null ? picked === e.id : !!many[e.id], shown: shown === e.id }">
-              <label v-if="count == null"><input type="radio" name="summon-pick" :checked="picked === e.id" @change="pick(e)" /> {{ e.name }}</label>
-              <template v-else>
-                <input v-model.number="many[e.id]" type="number" min="0" class="summon-n" :aria-label="`How many ${e.name}`" @focus="shown = e.id" />
-                <button type="button" class="link-btn" @click="shown = e.id">{{ e.name }}</button>
-              </template>
-            </li>
-          </ul>
-          <div class="summon-stats">
-            <Statblock v-if="stats && shownEntry" :sb="stats" :name="shownEntry.name" />
-            <p v-else class="muted small">This creature has no stat block yet.</p>
-          </div>
-        </div>
-        <footer class="lu-foot">
-          <span v-if="count != null && total !== count" class="muted small">{{ total }} picked; the spell calls {{ count }}.</span>
-          <span class="spacer" />
-          <button @click="emit('close')">Cancel</button>
-          <button class="primary" :disabled="count != null ? !total : !picked" @click="go">Cast and summon</button>
-        </footer>
+  <ModalFrame teleport class="summon-modal" :aria-label="`Cast ${spell.name}`" @close="emit('close')">
+    <template #title>{{ spell.name }} <span class="muted small">at {{ ord(level) }} level</span></template>
+    <p class="muted small">
+      <template v-if="count != null">How many of each? At this level the spell calls {{ count }}.</template>
+      <template v-else>Which one answers the call?</template>
+      It joins the Companions tab<template v-if="inFight"> and the fight, right after you</template>.
+    </p>
+    <div class="summon-body">
+      <ul class="summon-list">
+        <li v-for="e in list" :key="e.id" :class="{ on: count == null ? picked === e.id : !!many[e.id], shown: shown === e.id }">
+          <label v-if="count == null"><input type="radio" name="summon-pick" :checked="picked === e.id" @change="pick(e)" /> {{ e.name }}</label>
+          <template v-else>
+            <input v-model.number="many[e.id]" type="number" min="0" class="summon-n" :aria-label="`How many ${e.name}`" @focus="shown = e.id" />
+            <button type="button" class="link-btn" @click="shown = e.id">{{ e.name }}</button>
+          </template>
+        </li>
+      </ul>
+      <div class="summon-stats">
+        <Statblock v-if="stats && shownEntry" :sb="stats" :name="shownEntry.name" />
+        <p v-else class="muted small">This creature has no stat block yet.</p>
       </div>
     </div>
-  </Teleport>
+    <template #foot>
+      <span v-if="count != null && total !== count" class="muted small">{{ total }} picked; the spell calls {{ count }}.</span>
+      <span class="spacer" />
+      <button @click="emit('close')">Cancel</button>
+      <button class="primary" :disabled="count != null ? !total : !picked" @click="go">Cast and summon</button>
+    </template>
+  </ModalFrame>
 </template>

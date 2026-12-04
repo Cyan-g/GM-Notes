@@ -14,6 +14,8 @@ import { statsOf, xpFor } from '../../combat/encounter'
 import TokenField from './TokenField.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../entry/EntryLink.vue'
+import SegButtons from '../ui/SegButtons.vue'
+import MoveButtons from '../ui/MoveButtons.vue'
 import { attackText, statProblems } from '../../combat/creatures'
 import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
@@ -208,6 +210,12 @@ const DMG_TYPES = DAMAGE
 
 // ---- what to start from: its own stats, one of the world's creatures, or an SRD monster ----
 const source = ref<'own' | 'world' | 'srd'>(sb.value.base ? 'world' : sb.value.srd ? 'srd' : 'own')
+const SOURCES = [
+  { value: 'own' as const, label: 'its own stats' },
+  { value: 'world' as const, label: 'one of your creatures', title: "One of this world's creatures: its stats, kept up to date, with what you set here on top" },
+  { value: 'srd' as const, label: 'an SRD monster' },
+]
+const ATTACK_KINDS = [{ value: 'melee' as const, label: 'Melee' }, { value: 'ranged' as const, label: 'Ranged' }, { value: 'both' as const, label: 'Melee or ranged' }]
 function setSource(s: 'own' | 'world' | 'srd') {
   source.value = s
   const next: Statblock = { ...sb.value }
@@ -268,11 +276,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
     <section class="card cf-card cf-start">
       <div class="cf-row">
         <span class="sf-label">Start from</span>
-        <div class="seg">
-          <button type="button" :class="{ on: source === 'own' }" @click="setSource('own')">its own stats</button>
-          <button type="button" :class="{ on: source === 'world' }" title="One of this world's creatures: its stats, kept up to date, with what you set here on top" @click="setSource('world')">one of your creatures</button>
-          <button type="button" :class="{ on: source === 'srd' }" @click="setSource('srd')">an SRD monster</button>
-        </div>
+        <SegButtons :model-value="source" :options="SOURCES" label="Start from" @update:model-value="setSource" />
       </div>
       <template v-if="source === 'world'">
         <div class="cf-row">
@@ -447,16 +451,13 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
       <div v-for="(f, i) in feats(tab)" :key="tab + i" class="cf-feat">
         <div class="cf-feat-head">
           <input class="cf-feat-name" :value="f.name" placeholder="Name" @change="setFeat(i, { name: val($event) })" />
-          <button type="button" class="link-btn" title="Move up" :disabled="i === 0" @click="moveFeat(i, -1)">↑</button>
-          <button type="button" class="link-btn" title="Move down" :disabled="i === feats(tab).length - 1" @click="moveFeat(i, 1)">↓</button>
+          <MoveButtons :up="i > 0" :down="i < feats(tab).length - 1" @move="by => moveFeat(i, by)" />
           <button v-if="ATTACK_TABS.includes(tab)" type="button" class="chip-btn" :class="{ on: !!f.attack }" :title="f.attack ? 'Back to free text (keeps the line as written now)' : 'Write the attack line from its ability, dice and the proficiency bonus'" @click="toggleAttack(i)"><Ico n="attack" /> Attack</button>
           <button type="button" class="x" title="Remove" @click="removeFeat(i)"><Ico n="close" /></button>
         </div>
         <template v-if="f.attack">
           <div class="cf-attack small">
-            <div class="seg">
-              <button v-for="k in (['melee', 'ranged', 'both'] as const)" :key="k" type="button" :class="{ on: f.attack.kind === k }" @click="setAttack(i, { kind: k })">{{ k === 'both' ? 'Melee or ranged' : k[0].toUpperCase() + k.slice(1) }}</button>
-            </div>
+            <SegButtons :model-value="f.attack.kind" :options="ATTACK_KINDS" label="Attack" @update:model-value="k => setAttack(i, { kind: k })" />
             <label>with <Dropdown :value="f.attack.ability" @change="setAttack(i, { ability: val($event) as StatAttack['ability'] })"><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown> <span class="muted">({{ signedText(modOf(f.attack.ability)) }})</span></label>
             <label v-if="f.attack.kind !== 'ranged'">reach <input type="number" min="5" step="5" class="effect-value" :value="f.attack.reach ?? 5" @change="setAttack(i, { reach: num(val($event)) ?? 5 })" /> ft</label>
             <label v-if="f.attack.kind !== 'melee'">range <input class="effect-value cf-range" :value="f.attack.range ?? ''" placeholder="30/120" @change="setAttack(i, { range: val($event).trim() })" /> ft</label>

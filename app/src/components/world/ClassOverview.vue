@@ -13,6 +13,7 @@ import { traitsOf } from '../../model/traits'
 import { ABILITY_SHORT, ORD, profBonus } from '../../model/dnd'
 import { newBlankEntry } from '../../app/ui'
 import EntryLink from '../entry/EntryLink.vue'
+import ProgressionTable from './ProgressionTable.vue'
 
 const props = defineProps<{ e: Entry }>()
 const cls = computed(() => props.e.id)
@@ -76,32 +77,27 @@ const canAdd = computed(() => !state.readOnly && !playerMode.value)
   <section class="class-overview">
     <p class="small cb-summary">{{ basicsLine.join(' · ') }}<template v-if="ownBasics(cls)"> <span class="cb-tag changed" title="Some basics are set on this class's Edit page">changed</span></template></p>
 
-    <details class="class-table-wrap" open>
-      <summary><h2>{{ e.name }} progression</h2></summary>
-      <div class="class-table-scroll">
-        <table class="grid class-table">
-          <thead><tr>
-            <th>Level</th><th v-if="!noPb">PB</th><th class="ct-feat">Features</th>
-            <th v-for="g in growing" :key="g.key">{{ g.label }}</th>
-            <template v-if="casts && !byCheck"><th v-if="b.cantrips">Cantrips</th><th v-if="b.prepared">Prepared</th></template>
-            <th v-for="t in tierCols" :key="'t' + t" title="Spells known of this tier">Tier {{ t }}</th>
-            <template v-if="pact"><th>Slots</th><th>Slot level</th></template>
-            <th v-for="i in slotLevels" :key="i">{{ ORD[i + 1] }}</th>
-          </tr></thead>
-          <tbody>
-            <tr v-for="l in LEVELS" :key="l">
-              <td>{{ l }}</td><td v-if="!noPb">+{{ profBonus(l) }}</td>
-              <td class="ct-feat">{{ features(l).join(', ') }}<span v-if="subLevels.has(l) && !namesSubclass(l)" class="muted">{{ features(l).length ? ', ' : '' }}subclass feature</span><span v-if="!features(l).length && !subLevels.has(l)" class="muted">—</span></td>
-              <td v-for="g in growing" :key="g.key">{{ g.value(l) }}</td>
-              <template v-if="casts && !byCheck"><td v-if="b.cantrips">{{ b.cantrips[l - 1] ?? '' }}</td><td v-if="b.prepared">{{ b.prepared[l - 1] ?? '' }}</td></template>
-              <td v-for="t in tierCols" :key="'t' + t">{{ b.knownByTier?.[l - 1]?.[t - 1] || '—' }}</td>
-              <template v-if="pact"><td>{{ classSlotsAt('pact', l).pact!.count }}</td><td>{{ ORD[classSlotsAt('pact', l).pact!.level] }}</td></template>
-              <td v-for="i in slotLevels" :key="i">{{ classSlotsAt(b.caster!, l, e).slots[i] || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <ProgressionTable :title="`${e.name} progression`">
+      <thead><tr>
+        <th>Level</th><th v-if="!noPb">PB</th><th class="ct-feat">Features</th>
+        <th v-for="g in growing" :key="g.key">{{ g.label }}</th>
+        <template v-if="casts && !byCheck"><th v-if="b.cantrips">Cantrips</th><th v-if="b.prepared">Prepared</th></template>
+        <th v-for="t in tierCols" :key="'t' + t" title="Spells known of this tier">Tier {{ t }}</th>
+        <template v-if="pact"><th>Slots</th><th>Slot level</th></template>
+        <th v-for="i in slotLevels" :key="i">{{ ORD[i + 1] }}</th>
+      </tr></thead>
+      <tbody>
+        <tr v-for="l in LEVELS" :key="l">
+          <td>{{ l }}</td><td v-if="!noPb">+{{ profBonus(l) }}</td>
+          <td class="ct-feat">{{ features(l).join(', ') }}<span v-if="subLevels.has(l) && !namesSubclass(l)" class="muted">{{ features(l).length ? ', ' : '' }}subclass feature</span><span v-if="!features(l).length && !subLevels.has(l)" class="muted">—</span></td>
+          <td v-for="g in growing" :key="g.key">{{ g.value(l) }}</td>
+          <template v-if="casts && !byCheck"><td v-if="b.cantrips">{{ b.cantrips[l - 1] ?? '' }}</td><td v-if="b.prepared">{{ b.prepared[l - 1] ?? '' }}</td></template>
+          <td v-for="t in tierCols" :key="'t' + t">{{ b.knownByTier?.[l - 1]?.[t - 1] || '—' }}</td>
+          <template v-if="pact"><td>{{ classSlotsAt('pact', l).pact!.count }}</td><td>{{ ORD[classSlotsAt('pact', l).pact!.level] }}</td></template>
+          <td v-for="i in slotLevels" :key="i">{{ classSlotsAt(b.caster!, l, e).slots[i] || '—' }}</td>
+        </tr>
+      </tbody>
+    </ProgressionTable>
 
     <h2>{{ term('subclass', who, 'Plural') }} <span class="muted small">{{ subclasses.length }}</span></h2>
     <ul v-if="subclasses.length" class="class-subs">

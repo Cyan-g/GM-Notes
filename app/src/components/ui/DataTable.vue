@@ -3,11 +3,13 @@
 // and GM only, one by one or every row shown at once (asking first when that's many).
 import { ask } from '../../app/ask'
 import Dropdown from './Dropdown.vue'
+import FilterBar from './FilterBar.vue'
+import ScrollTable from './ScrollTable.vue'
 import { printable } from '../../entries/cards'
 import AppIcon from './AppIcon.vue'
 import { activeSpellbook, currentPc } from '../../character/sheet'
 import { get, playerMode, state as store, touch } from '../../data/store'
-import SpellModal from '../spells/SpellModal.vue'
+import EntryPopup from '../entry/EntryPopup.vue'
 import { computed, ref, watch } from 'vue'
 import type { Entry, EntryType } from '../../model/types'
 import { column, facet } from '../../entries/columns'
@@ -187,9 +189,8 @@ defineExpose({ count: computed(() => shown.value.length) })
 </script>
 
 <template>
-  <div>
-    <div v-if="base.length" class="filters table-filters">
-      <input v-model="q" type="search" placeholder="Filter by name…" />
+  <div class="data-table">
+    <FilterBar v-if="base.length" v-model="q" class="table-filters" :shown="shown.length" :total="base.length">
       <label v-for="{ f, values } in facetDefs" :key="f.key" class="facet">
         <span>{{ f.label }}</span>
         <Dropdown v-model="chosen[f.key]">
@@ -204,11 +205,12 @@ defineExpose({ count: computed(() => shown.value.length) })
           <option v-for="c in groupCols" :key="c.key" :value="c.key">{{ c.label }}</option>
         </Dropdown>
       </label>
-      <span class="muted small">{{ shown.length === base.length ? `${shown.length} shown` : `${shown.length} of ${base.length} shown` }}</span>
+      <template #actions>
       <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (GM-only rows are marked GM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown GM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
       <button v-if="cardRows.length" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
-    </div>
-    <div v-if="base.length" class="table-wrap">
+      </template>
+    </FilterBar>
+    <ScrollTable v-if="base.length" framed>
       <table class="grid">
         <thead>
           <tr>
@@ -243,7 +245,7 @@ defineExpose({ count: computed(() => shown.value.length) })
         </tbody>
       </table>
       <p v-if="!shown.length" class="muted pad">Nothing matches the filters.</p>
-    </div>
+    </ScrollTable>
     <!-- nothing at all yet: what the list is for and one button, instead of filters and headers over nothing -->
     <div v-else class="empty-state">
       <TypeIcon v-if="creates ?? type" :type="(creates ?? type)!" class="empty-icon" />
@@ -251,11 +253,11 @@ defineExpose({ count: computed(() => shown.value.length) })
       <p v-if="(creates ?? type) && TYPE_PURPOSE[(creates ?? type)!]" class="muted">{{ TYPE_PURPOSE[(creates ?? type)!] }}</p>
       <button v-if="(creates ?? type) && !playerMode" type="button" class="primary" @click="newEntry((creates ?? type)!)"><Ico n="plus" /> New {{ typeWord((creates ?? type)!) }}</button>
     </div>
-    <SpellModal v-if="quick" :id="quick" @close="quick = null">
+    <EntryPopup v-if="quick" :id="quick" page edit @close="quick = null">
       <template v-if="spells" #actions>
         <span v-if="inBook(quick)" class="muted small">in {{ bookName }}</span>
         <button v-else class="chip-btn" :title="`Add to ${bookName}`" @click="addToBook(quick!)"><Ico n="plus" /> Book</button>
       </template>
-    </SpellModal>
+    </EntryPopup>
   </div>
 </template>

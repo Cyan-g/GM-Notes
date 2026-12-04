@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SegButtons from '../components/ui/SegButtons.vue'
 import ShortStatblockView from '../components/combat/ShortStatblock.vue'
 import { abilitiesBeside, presets } from '../rules/rules'
 import type { ShortStatblock } from '../model/types'
@@ -305,7 +306,7 @@ const journalOf = computed(() => {
         <SubraceCards v-if="e.type === 'race'" :race="e" />
         <div v-if="children.length && e.type !== 'race'" class="card subregions">
           <h3>{{ e.type === 'place' ? 'Subregions' : 'Part of this' }}
-            <span class="seg small-seg"><button type="button" :class="{ on: !ui.treeAsList }" @click="ui.treeAsList = false">◎ Rings</button><button type="button" :class="{ on: ui.treeAsList }" @click="ui.treeAsList = true">☰ List</button></span></h3>
+            <SegButtons class="small-seg" :model-value="!!ui.treeAsList" :options="[{ value: false, label: '◎ Rings' }, { value: true, label: '☰ List' }]" label="Show as" @update:model-value="v => (ui.treeAsList = v)" /></h3>
           <SubTree v-if="ui.treeAsList" :id="e.id" />
           <Sunburst v-else :id="e.id" :key="'sb-' + e.id" />
         </div>

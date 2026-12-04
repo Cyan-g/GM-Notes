@@ -5,7 +5,7 @@
 // rest (Song of Rest, Arcane Recovery) with their uses to spend; and, where the preset tracks them, a ration to eat on
 // a long rest.
 import { computed, ref } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import type { RegainRoll } from '../../items/items'
 import { hitDiceOf, maxHpOf, score } from '../../character/sheet'
@@ -73,59 +73,47 @@ function eat() {
   })
   ate.value = true
 }
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => Object.values(rolled.value).some(v => v != null), ask: 'Close it? The Hit Dice rolls typed here aren\u2019t spent.' })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="modal-back" @mousedown.self="requestClose">
-      <div ref="dlg" class="modal short-rest" role="dialog" :aria-label="title">
-        <header class="modal-head">
-          <h2>{{ title }}</h2>
-          <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
-        </header>
-        <p class="small">{{ summary }}</p>
-        <p v-if="kind === 'long' && !longRestHeals(pc)" class="small muted">This world's rules: a long rest heals no hit points by itself; spend Hit Dice below.</p>
-        <!-- a ration for the long rest -->
-        <p v-if="rations" class="small sr-ration" :class="{ warn: !rationLeft && !ate }">
-          <template v-if="ate">Ate a ration: {{ rationLeft }} left.</template>
-          <template v-else-if="rationLeft">A {{ restWord('long', pc) }} takes a ration: {{ rationLeft }} carried. <button type="button" class="chip-btn primary" @click="eat">Eat one</button></template>
-          <template v-else>A {{ restWord('long', pc) }} takes a ration, and none is carried.</template>
-        </p>
-        <!-- the features used during this rest: what they say, and their uses -->
-        <template v-if="features.length">
-          <h3>Used during the rest</h3>
-          <div v-for="a in features" :key="a.key" class="sr-feature">
-            <b>{{ a.trait.name }}</b> <span class="muted small">{{ a.race.name }}</span>
-            <template v-if="a.trait.uses"> <span class="small" :class="{ muted: !left(a) }">{{ left(a) }} / {{ most(a) }}</span>
-              <button type="button" class="chip-btn" :disabled="left(a) <= 0" :title="left(a) > 0 ? 'Spend a use' : 'No use left'" @click="useIt(a)">Use</button></template>
-            <p v-if="a.trait.text" class="small muted sr-text" v-html="renderInline(String(a.trait.text).split(/\n\n/)[0])" />
-          </div>
-          <p v-if="used.length" class="small">Used: {{ used.join(' · ') }}</p>
-        </template>
-        <!-- item charges that come back by a roll -->
-        <div v-if="rolls?.length" class="sr-charges">
-          <p v-for="r in rolls" :key="r.i" class="small">{{ r.name }} regains <b>{{ r.dice }}</b> charges: roll and type it
-            <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, typed($event))" @change="emit('charges', r, typed($event))" /></p>
-        </div>
-        <template v-if="hitDice">
-        <h3>Spend Hit Dice <span class="muted small">HP {{ hp }} / {{ max ?? '?' }}</span></h3>
-        <p class="small muted">Roll the dice you spend and type what they show together; each die adds CON {{ signed(con) }}.</p>
-        <div v-for="p in pools" :key="p.die" class="sr-pool">
-          <b>{{ p.die }}</b> <span class="muted small">{{ p.left }} of {{ p.total }} left</span>
-          <label class="small">Dice <input v-model.number="count[p.die]" type="number" min="0" :max="p.left" class="wz-small" :disabled="!p.left" /></label>
-          <label class="small">Rolled <input v-model.number="rolled[p.die]" type="number" min="0" class="wz-small" :disabled="!count[p.die]" placeholder="?" @keydown.enter="spend(p.die)" /></label>
-          <span v-if="gain(p.die) != null" class="small">= +{{ gain(p.die) }} HP</span>
-          <button type="button" class="chip-btn" :class="{ primary: gain(p.die) != null }" :disabled="gain(p.die) == null || (count[p.die] ?? 0) > p.left" @click="spend(p.die)">Heal</button>
-        </div>
-        <p v-if="healed.length" class="small">Healed: {{ healed.join(' · ') }}</p>
-        </template>
-        <ArcaneRecovery v-if="kind !== 'long'" :pc="pc" :s="s" />
-        <footer class="lu-foot"><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></footer>
+  <ModalFrame teleport class="short-rest" :aria-label="title" :title="title" :dirty="() => Object.values(rolled).some(v => v != null)" ask="Close it? The Hit Dice rolls typed here aren’t spent." @close="emit('close')">
+    <p class="small">{{ summary }}</p>
+    <p v-if="kind === 'long' && !longRestHeals(pc)" class="small muted">This world's rules: a long rest heals no hit points by itself; spend Hit Dice below.</p>
+    <!-- a ration for the long rest -->
+    <p v-if="rations" class="small sr-ration" :class="{ warn: !rationLeft && !ate }">
+      <template v-if="ate">Ate a ration: {{ rationLeft }} left.</template>
+      <template v-else-if="rationLeft">A {{ restWord('long', pc) }} takes a ration: {{ rationLeft }} carried. <button type="button" class="chip-btn primary" @click="eat">Eat one</button></template>
+      <template v-else>A {{ restWord('long', pc) }} takes a ration, and none is carried.</template>
+    </p>
+    <!-- the features used during this rest: what they say, and their uses -->
+    <template v-if="features.length">
+      <h3>Used during the rest</h3>
+      <div v-for="a in features" :key="a.key" class="sr-feature">
+        <b>{{ a.trait.name }}</b> <span class="muted small">{{ a.race.name }}</span>
+        <template v-if="a.trait.uses"> <span class="small" :class="{ muted: !left(a) }">{{ left(a) }} / {{ most(a) }}</span>
+          <button type="button" class="chip-btn" :disabled="left(a) <= 0" :title="left(a) > 0 ? 'Spend a use' : 'No use left'" @click="useIt(a)">Use</button></template>
+        <p v-if="a.trait.text" class="small muted sr-text" v-html="renderInline(String(a.trait.text).split(/\n\n/)[0])" />
       </div>
+      <p v-if="used.length" class="small">Used: {{ used.join(' · ') }}</p>
+    </template>
+    <!-- item charges that come back by a roll -->
+    <div v-if="rolls?.length" class="sr-charges">
+      <p v-for="r in rolls" :key="r.i" class="small">{{ r.name }} regains <b>{{ r.dice }}</b> charges: roll and type it
+        <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, typed($event))" @change="emit('charges', r, typed($event))" /></p>
     </div>
-  </Teleport>
+    <template v-if="hitDice">
+    <h3>Spend Hit Dice <span class="muted small">HP {{ hp }} / {{ max ?? '?' }}</span></h3>
+    <p class="small muted">Roll the dice you spend and type what they show together; each die adds CON {{ signed(con) }}.</p>
+    <div v-for="p in pools" :key="p.die" class="sr-pool">
+      <b>{{ p.die }}</b> <span class="muted small">{{ p.left }} of {{ p.total }} left</span>
+      <label class="small">Dice <input v-model.number="count[p.die]" type="number" min="0" :max="p.left" class="wz-small" :disabled="!p.left" /></label>
+      <label class="small">Rolled <input v-model.number="rolled[p.die]" type="number" min="0" class="wz-small" :disabled="!count[p.die]" placeholder="?" @keydown.enter="spend(p.die)" /></label>
+      <span v-if="gain(p.die) != null" class="small">= +{{ gain(p.die) }} HP</span>
+      <button type="button" class="chip-btn" :class="{ primary: gain(p.die) != null }" :disabled="gain(p.die) == null || (count[p.die] ?? 0) > p.left" @click="spend(p.die)">Heal</button>
+    </div>
+    <p v-if="healed.length" class="small">Healed: {{ healed.join(' · ') }}</p>
+    </template>
+    <ArcaneRecovery v-if="kind !== 'long'" :pc="pc" :s="s" />
+    <template #foot><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></template>
+  </ModalFrame>
 </template>

@@ -13,7 +13,8 @@ import { fromTreasury, toTreasury } from '../../items/gear'
 import { noteUndo } from '../../app/undoNote'
 import EntryPicker from '../edit/EntryPicker.vue'
 import MoneyInput from '../edit/MoneyInput.vue'
-import ItemModal from './ItemModal.vue'
+import EntryPopup from '../entry/EntryPopup.vue'
+import ItemRow from './ItemRow.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const ro = useReadOnly()
@@ -22,7 +23,6 @@ const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
 const lines = computed(() => (s.value.treasury ?? []).map((l, i) => ({ l, i, e: get(l.item) })))
 /** The container a treasury line is in (kept there with it), by name. */
 const inOf = (l: InventoryLine) => { const c = l.inside ? s.value.treasury?.find(x => x.id === l.inside && x !== l) : undefined; return c ? c.label || get(c.item)?.name || c.name || 'a container' : '' }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
 /** Store an item: the character's carried one moves (a crowbar they have), else a new one is put in. */
 function add(id: string) {
@@ -66,18 +66,15 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
   <section class="cs-inventory cs-treasury card" :class="{ 'drop-over': over }" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <h3>Treasury <span class="muted small" title="Kept elsewhere: not carried, weighed or worn">not carried</span></h3>
     <table v-if="lines.length" class="cs-inv">
-      <tr v-for="{ l, i, e } in lines" :key="i" :draggable="!ro && !!e" @dragstart="startDrag($event, pc, i, 'treasury')" @dragend="endDrag">
-        <td class="cs-qty"><input type="number" min="0" :value="l.qty" :disabled="ro" aria-label="How many" @change="setQty(i, num($event))" /></td>
-        <td class="cs-iname">
-          <button v-if="e" class="link-btn cs-item" :title="l.note || undefined" @click="shown = i">{{ l.label || e.name }}<span v-if="l.label" class="muted small"> ({{ e.name }})</span></button>
-          <span v-else>{{ l.name }}</span>
+      <ItemRow v-for="{ l, i, e } in lines" :key="i" :line="l" :e="e" :ro="ro" :draggable="!ro && !!e" @dragstart="startDrag($event, pc, i, 'treasury')" @dragend="endDrag"
+               @qty="n => setQty(i, n)" @open="shown = i" @remove="remove(i)">
+        <template #extra>
           <span v-if="e?.fields.kind" class="muted small cs-kind">{{ optionLabel('item.kind', e.fields.kind) }}</span>
           <span v-if="inOf(l)" class="muted small cs-in">in {{ inOf(l) }}</span>
           <span v-if="l.money" class="muted small cs-in">{{ formatMoney(l.money) }} in it</span>
-        </td>
+        </template>
         <td class="cs-toggles"><button v-if="!ro" class="chip-toggle" title="Into the inventory (carried)" @click="takeOut(i)">Take out</button></td>
-        <td><button class="link-btn" title="Remove" :disabled="ro" @click="remove(i)"><Ico n="close" /></button></td>
-      </tr>
+      </ItemRow>
     </table>
     <p v-else class="muted small">Nothing kept elsewhere. Drag items here from the inventory or Equipped to store them; they're not carried or weighed.</p>
     <div v-if="!ro" class="cs-inv-add">
@@ -85,11 +82,11 @@ const shownLine = computed(() => (shown.value != null ? s.value.treasury?.[shown
     </div>
     <label class="cs-money"><span>Coins</span><MoneyInput :model-value="s.treasuryMoney" :disabled="ro" @update:model-value="v => edit(x => { if (v) x.treasuryMoney = v; else delete x.treasuryMoney })" /><span class="muted small">{{ formatMoney(s.treasuryMoney) }}</span></label>
 
-    <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
+    <EntryPopup v-if="shownLine?.item" :id="shownLine.item" page @close="shown = null">
       <template #actions>
         <span class="muted small">× {{ shownLine.qty }} in the treasury</span>
         <button v-if="!ro" class="chip-toggle" @click="takeOut(shown!)">Take out</button>
       </template>
-    </ItemModal>
+    </EntryPopup>
   </section>
 </template>

@@ -22,7 +22,7 @@ import { hrefTab } from '../../app/router'
 import ProfChips from './ProfChips.vue'
 import { casterOf, castsByCheck } from '../../character/classRules'
 import { classesOf } from '../../model/classes'
-import ItemModal from '../items/ItemModal.vue'
+import EntryPopup from '../entry/EntryPopup.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
@@ -165,6 +165,6 @@ const none = (k: 'armor' | 'weapons' | 'tools' | 'languages') => !profs.value[k]
       <p v-if="profs.other" class="cs-other">{{ profs.other }}</p>
       <p v-if="none('armor') && none('weapons') && none('tools') && none('languages') && !profs.other" class="muted small">Set them on the character's <Ico n="edit" /> Edit page.</p>
     </div>
-    <ItemModal v-if="shown" :id="shown" @close="shown = null" />
+    <EntryPopup v-if="shown" :id="shown" page @close="shown = null" />
   </div>
 </template>

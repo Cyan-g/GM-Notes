@@ -12,6 +12,7 @@ import { raceMembers } from '../../character/species'
 import { dateRange, factRelations, relationEnded as ended } from '../../entries/entryFacts'
 import AppIcon from '../ui/AppIcon.vue'
 import EntryLink from './EntryLink.vue'
+import EntryLinkList from './EntryLinkList.vue'
 import ItemWhere from '../items/ItemWhere.vue'
 import UnlinkedMentions from './UnlinkedMentions.vue'
 import { membersOf, sessionsOf } from '../../world/sessions'
@@ -69,18 +70,17 @@ const mentions = computed(() => {
 <template>
   <div v-for="[label, list] in ['pc', 'spell', 'feat'].includes(e.type) ? [] : relGroups" :key="label" class="card">
     <h3>{{ label[0].toUpperCase() + label.slice(1) }}</h3>
-    <ul class="rel rel-scroll">
-      <li v-for="{ other, r } in list" :key="r.id" :class="{ ended: ended(r) }">
-        <EntryLink :id="other" icon />
+    <EntryLinkList scroll :items="list.map(({ other, r }) => ({ id: other, key: r.id, r }))" :row-class="x => ({ ended: ended(x.r) })">
+      <template #default="{ item: { r } }">
         <span v-if="r.role" class="role">{{ r.role }}</span>
         <span v-if="r.from || r.to" class="when">{{ dateRange(r.from, r.to) }}</span>
-      </li>
-    </ul>
+      </template>
+    </EntryLinkList>
   </div>
 
   <div v-if="usedIn.length" class="card">
     <h3>Used in</h3>
-    <ul class="rel"><li v-for="c in usedIn" :key="c.id"><EntryLink :id="c.id" icon /></li></ul>
+    <EntryLinkList :items="usedIn" />
   </div>
   <ItemWhere v-if="e.type === 'item'" :item="e" />
 
@@ -97,7 +97,7 @@ const mentions = computed(() => {
   <div v-if="e.type !== 'pc' && mentions.length" class="card">
     <h3>Mentioned in <span class="muted small">{{ mentions.length }}</span></h3>
     <!-- the first ten, the rest behind "show all" (no scroll box inside the page's scroll) -->
-    <ul class="rel mentions-list"><li v-for="m in (allMentions ? mentions : mentions.slice(0, MENTIONS_SHOWN))" :key="m.id"><EntryLink :id="m.id" icon /></li></ul>
+    <EntryLinkList class="mentions-list" :items="allMentions ? mentions : mentions.slice(0, MENTIONS_SHOWN)" />
     <button v-if="mentions.length > MENTIONS_SHOWN" type="button" class="link-btn small" @click="allMentions = !allMentions">{{ allMentions ? 'Show fewer' : `Show all ${mentions.length}` }}</button>
   </div>
   <!-- the entries that name it without a link, found in the background -->

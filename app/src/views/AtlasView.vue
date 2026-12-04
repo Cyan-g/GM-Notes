@@ -15,6 +15,7 @@ import { dayNumber } from '../world/calendar'
 import Sunburst from '../components/world/Sunburst.vue'
 import DataImage from '../components/ui/DataImage.vue'
 import EntryLink from '../components/entry/EntryLink.vue'
+import EntryLinkList from '../components/entry/EntryLinkList.vue'
 import TimelineView from './TimelineView.vue'
 import { holidayGods } from '../world/deity'
 import PartyAt from '../components/world/PartyAt.vue'
@@ -120,13 +121,12 @@ const seat = (o: Entry) => o.fields.seat
         </section>
         <section class="card">
           <h3>Factions <span class="muted small">{{ factions.length }}</span></h3>
-          <ul class="rel">
-            <li v-for="f in factions" :key="f.o.id">
-              <EntryLink :id="f.o.id" icon />
+          <EntryLinkList :items="factions.map(f => ({ id: f.o.id, f }))">
+            <template #default="{ item: { f } }">
               <span v-if="seat(f.o)" class="role">· <EntryLink :id="seat(f.o)!" /></span>
               <span class="when">{{ f.members }} {{ f.members === 1 ? 'member' : 'members' }}</span>
-            </li>
-          </ul>
+            </template>
+          </EntryLinkList>
         </section>
       </aside>
       <!-- the maps below both columns, the whole width -->

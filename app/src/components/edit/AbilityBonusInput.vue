@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import type { AbilityBonus, AbilityPick } from '../../model/types'
 import { abilityBonusText, cleanBonus } from '../../character/abilityBonus'
 import { ABILITY_KEYS, ABILITY_SHORT, ABILITY_UPPER } from '../../model/dnd'
+import AbilityPicker from '../ui/AbilityPicker.vue'
 
 const model = defineModel<AbilityBonus | undefined>()
 const b = computed<AbilityBonus>(() => model.value ?? {})
@@ -22,11 +23,6 @@ function setPick(side: Side, i: number, p: Partial<AbilityPick>) {
 }
 const addPick = (side: Side) => putSide(side, [...list(side), { amount: 1 }])
 const removePick = (side: Side, i: number) => putSide(side, list(side).filter((_, k) => k !== i))
-function toggleAmong(side: Side, i: number, a: keyof typeof ABILITY_SHORT) {
-  const among = new Set(list(side)[i].among ?? [])
-  if (among.has(a)) among.delete(a); else among.add(a)
-  setPick(side, i, { among: [...among] })
-}
 const text = computed(() => abilityBonusText(model.value))
 </script>
 
@@ -44,9 +40,7 @@ const text = computed(() => abilityBonusText(model.value))
         <div v-for="(p, i) in list(side)" :key="i" class="effect-row ab-pick">
           <label class="small">+<input type="number" min="1" max="5" class="effect-value" :value="p.amount" aria-label="Bonus" @change="setPick(side, i, { amount: num($event) || 1 })" /></label>
           <label class="small">to <input type="number" min="1" max="6" class="effect-value" :value="p.count ?? 1" aria-label="How many scores" @change="setPick(side, i, { count: num($event) || 1 })" /> {{ (p.count ?? 1) === 1 ? 'score' : 'scores' }}</label>
-          <span class="chip-toggles" :title="p.among?.length ? 'Only from these' : 'From any score (pick some to narrow it)'">
-            <button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: p.among?.includes(a) }" :aria-pressed="!!(p.among?.includes(a))" @click="toggleAmong(side, i, a)">{{ ABILITY_UPPER[a] }}</button>
-          </span>
+          <AbilityPicker :model-value="p.among" :title="p.among?.length ? 'Only from these' : 'From any score (pick some to narrow it)'" label="From these" @update:model-value="v => setPick(side, i, { among: v })" />
           <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)"><Ico n="close" /></button>
         </div>
         <button type="button" class="chip-btn" @click="addPick(side)">{{ side === 'pick' ? '+ Pick' : '+ Alternative pick' }}</button>

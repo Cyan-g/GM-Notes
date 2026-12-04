@@ -9,6 +9,7 @@ import { errorText } from '../app/errors'
 import { ask, tell } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
 import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
 import { conditionDefs, conditionsChanged } from '../rules/conditionList'
@@ -136,7 +137,7 @@ onMounted(() => {
       <p v-if="!ro && whyNot && presets.length > 1" class="muted small rs-why">Can't be removed: {{ whyNot }}</p>
     </div>
 
-    <input v-model="q" class="rs-search" type="search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :aria-label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
+    <FilterBar v-model="q" input-class="rs-search" :placeholder="props.tab === 'conditions' ? 'Find a condition… (e.g. prone, speed)' : 'Find a rule… (e.g. weight, XP, exhaustion)'" :label="props.tab === 'conditions' ? 'Find a condition' : 'Find a rule'" />
 
     <ConditionsEditor v-if="props.tab === 'conditions'" :ro="ro" :q="q" />
     <template v-else>

@@ -16,6 +16,7 @@ import FieldInput from './FieldInput.vue'
 import ProfChips from '../sheet/ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../entry/EntryLink.vue'
+import SegButtons from '../ui/SegButtons.vue'
 
 const props = defineProps<{ e: Entry }>()
 const f = computed(() => props.e.fields)
@@ -49,6 +50,11 @@ async function setMode(m: 'written' | 'checked') {
   }
   mode.value = m
 }
+const MODES = [
+  { value: 'written' as const, label: 'Written only', title: "Shown on the card; the app doesn't check them" },
+  { value: 'checked' as const, label: 'Checked by the app', title: "Level-up greys the feat out for characters who don't meet them" },
+]
+const ANY_SCORE = [{ value: false, label: 'all of them' }, { value: true, label: 'one of them is enough' }]
 function setText(v: string) { if (v.trim()) f.value.prerequisite = v.trim(); else delete f.value.prerequisite; changed(props.e) }
 
 // ---- the checks ----
@@ -97,10 +103,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
     <label class="check-chip fp-switch"><input type="checkbox" role="switch" :checked="has" @change="setOn(($event.target as HTMLInputElement).checked)" /> <b>This feat has prerequisites</b></label>
 
     <template v-if="has">
-      <div class="seg fp-mode">
-        <button type="button" :class="{ on: mode === 'written' }" title="Shown on the card; the app doesn't check them" @click="setMode('written')">Written only</button>
-        <button type="button" :class="{ on: mode === 'checked' }" title="Level-up greys the feat out for characters who don't meet them" @click="setMode('checked')">Checked by the app</button>
-      </div>
+      <SegButtons class="fp-mode" :model-value="mode" :options="MODES" label="Prerequisites" @update:model-value="setMode" />
 
       <label v-if="mode === 'written'" class="fp-text">Prerequisite <input :value="String(f.prerequisite ?? '')" placeholder="e.g. Level 4+, Strength 13+" @change="setText(($event.target as HTMLInputElement).value)" />
         <small class="muted">Shown on the card as written; not checked.</small></label>
@@ -118,10 +121,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
                 <button type="button" class="link-btn" title="Remove" @click="putReq({ scores: scores.filter((_, k) => k !== i) })"><Ico n="close" /></button>
               </span>
               <button type="button" class="chip-btn" @click="putReq({ scores: [...scores, { ability: 'dex', min: 13 }] })"><Ico n="plus" /> Score</button>
-              <div v-if="scores.length > 1" class="seg">
-                <button type="button" :class="{ on: !req.anyScore }" @click="putReq({ anyScore: undefined })">all of them</button>
-                <button type="button" :class="{ on: !!req.anyScore }" @click="putReq({ anyScore: true })">one of them is enough</button>
-              </div>
+              <SegButtons v-if="scores.length > 1" :model-value="!!req.anyScore" :options="ANY_SCORE" label="Which scores" @update:model-value="v => putReq({ anyScore: v || undefined })" />
             </template>
             <span v-else-if="c.id === 'spellcaster'" class="small">The character can cast spells (a Spellcasting or Pact Magic feature).</span>
             <ProfChips v-else-if="c.id === 'features'" :values="req.features ?? []" :suggest="featureNames()" :create="(x: string) => x" placeholder="e.g. Fighting Style…" @change="v => putReq({ features: v })" />

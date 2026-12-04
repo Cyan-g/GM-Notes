@@ -5,9 +5,11 @@ import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { AbilityBonus } from '../../model/types'
 import type { BonusChoice } from '../../character/abilityBonus'
-import { ABILITY_KEYS, type Ability, ABILITY_UPPER } from '../../model/dnd'
+import { ABILITY_KEYS, type Ability } from '../../model/dnd'
 import AbilityBonusInput from './AbilityBonusInput.vue'
 import SpreadPicker from '../ui/SpreadPicker.vue'
+import SegButtons from '../ui/SegButtons.vue'
+import AbilityPicker from '../ui/AbilityPicker.vue'
 
 const model = defineModel<AbilityBonus | undefined>()
 /** "+1 to one of these": its abilities (empty: any), if the increase is that. */
@@ -29,20 +31,17 @@ function setMode(m: 'one' | 'custom' | 'none') {
   if (m === 'none') model.value = undefined
   else if (m === 'one' && !simple.value) save()
 }
-function toggle(a: Ability) { among.value = ABILITY_KEYS.filter(x => (x === a ? !among.value.includes(a) : among.value.includes(x))); save() }
+function setAmong(l: Ability[]) { among.value = l; save() }
+const MODES = [{ value: 'none' as const, label: 'None' }, { value: 'one' as const, label: '+1 to one of these' }, { value: 'custom' as const, label: 'Custom' }]
 const TEN = Object.fromEntries(ABILITY_KEYS.map(a => [a, 10])) as Record<Ability, number>
 const preview = ref<BonusChoice>({ picks: [] })
 </script>
 
 <template>
   <div class="feat-bonus">
-    <div class="seg">
-      <button type="button" :class="{ on: mode === 'none' }" @click="setMode('none')">None</button>
-      <button type="button" :class="{ on: mode === 'one' }" @click="setMode('one')">+1 to one of these</button>
-      <button type="button" :class="{ on: mode === 'custom' }" @click="setMode('custom')">Custom</button>
-    </div>
+    <SegButtons :model-value="mode" :options="MODES" label="Ability score increase" @update:model-value="setMode" />
     <div v-if="mode === 'one'" class="cb-line">
-      <div class="chip-toggles"><button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: among.includes(a) }" :aria-pressed="!!(among.includes(a))" @click="toggle(a)">{{ ABILITY_UPPER[a] }}</button></div>
+      <AbilityPicker :model-value="among" sorted label="The abilities" @update:model-value="setAmong" />
       <span class="muted small">{{ among.length ? '' : 'none ticked: any ability' }}</span>
       <label class="small">max <Dropdown :value="max" @change="max = Number(($event.target as HTMLSelectElement).value); save()"><option :value="20">20</option><option :value="30">30 (Epic Boon)</option></Dropdown></label>
     </div>

@@ -6,6 +6,7 @@ import type { StockLine } from '../../model/types'
 import { get } from '../../data/store'
 import EntryPicker from './EntryPicker.vue'
 import MoneyInput from './MoneyInput.vue'
+import EditTable from '../ui/EditTable.vue'
 
 const props = defineProps<{ modelValue?: StockLine[]; markup: number }>()
 const emit = defineEmits<{ 'update:modelValue': [StockLine[]] }>()
@@ -27,17 +28,14 @@ function add(id: string) { emit('update:modelValue', [...lines.value, { item: id
 </script>
 
 <template>
-  <table class="mini edit-table">
-    <thead><tr><th>Item</th><th class="num">Price</th><th class="num">Own price</th><th class="num">In stock</th><th /></tr></thead>
-    <tbody>
-      <tr v-for="(l, i) in lines" :key="l.item + i">
-        <td><EntryPicker :model-value="l.item" :types="['item']" @update:model-value="v => v ? update(i, { item: v }) : remove(i)" /></td>
-        <td class="num">{{ formatMoney(l.price ?? listPrice(l.item)) }}</td>
-        <td class="num"><MoneyInput :model-value="l.price" placeholder="auto" @update:model-value="v => update(i, { price: v })" /></td>
-        <td class="num"><input type="number" min="0" class="short" :value="l.stock ?? ''" placeholder="∞" @change="update(i, { stock: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value) })" /></td>
-        <td><button type="button" class="x" title="Remove" @click="remove(i)"><Ico n="close" /></button></td>
-      </tr>
-      <tr><td colspan="5"><EntryPicker add :types="['item']" :exclude="lines.map(l => l.item)" placeholder="Add item…" @pick="add" /></td></tr>
-    </tbody>
-  </table>
+  <EditTable :rows="lines" :cols="5" :row-key="(l, i) => l.item + i" @remove="remove">
+    <template #head><th>Item</th><th class="num">Price</th><th class="num">Own price</th><th class="num">In stock</th></template>
+    <template #row="{ row: l, i }">
+      <td><EntryPicker :model-value="l.item" :types="['item']" @update:model-value="v => v ? update(i, { item: v }) : remove(i)" /></td>
+      <td class="num">{{ formatMoney(l.price ?? listPrice(l.item)) }}</td>
+      <td class="num"><MoneyInput :model-value="l.price" placeholder="auto" @update:model-value="v => update(i, { price: v })" /></td>
+      <td class="num"><input type="number" min="0" class="short" :value="l.stock ?? ''" placeholder="∞" @change="update(i, { stock: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value) })" /></td>
+    </template>
+    <template #add><EntryPicker add :types="['item']" :exclude="lines.map(l => l.item)" placeholder="Add item…" @pick="add" /></template>
+  </EditTable>
 </template>

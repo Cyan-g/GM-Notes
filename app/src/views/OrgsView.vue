@@ -4,6 +4,8 @@
 import { playerMode } from '../data/store'
 import AppIcon from '../components/ui/AppIcon.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
+import SegButtons from '../components/ui/SegButtons.vue'
 import { computed, ref } from 'vue'
 import { optionLabel, listOptions } from '../data/store'
 import type { Entry, Id } from '../model/types'
@@ -78,17 +80,15 @@ const people = computed(() => [
 
     <div class="orgs-grid">
       <div class="orgs-main">
-        <div class="orgs-filter">
-          <input v-model="q" placeholder="Find an organization…" />
-        </div>
+        <FilterBar v-model="q" class="orgs-filter" placeholder="Find an organization…" />
 
         <h2 class="people-orgs-head">Organizations <span class="muted small">{{ shown.length }}</span></h2>
         <div class="orgs-filter">
-          <div class="seg wrap">
-            <button :class="{ on: !typeFilter }" @click="typeFilter = ''">All</button>
-            <button v-for="t in types" :key="t" :class="{ on: typeFilter === t }" @click="typeFilter = typeFilter === t ? '' : t">{{ optionLabel('organization.orgType', t) }}</button>
-            <button v-if="orgs.some(o => !o.fields.orgType)" :class="{ on: typeFilter === '—' }" title="Organizations without a type" @click="typeFilter = typeFilter === '—' ? '' : '—'">No type</button>
-          </div>
+          <SegButtons v-model="typeFilter" wrap toggle empty="" label="Kind of organization" :options="[
+            { value: '', label: 'All' },
+            ...types.map(t => ({ value: t, label: optionLabel('organization.orgType', t) })),
+            ...(orgs.some(o => !o.fields.orgType) ? [{ value: '—', label: 'No type', title: 'Organizations without a type' }] : []),
+          ]" />
         </div>
 
         <section v-for="g in groups" :key="g.region?.id ?? '~'" class="org-group">

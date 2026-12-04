@@ -7,7 +7,7 @@ import WzChooser, { type ChooserItem } from '../wizard/WzChooser.vue'
 import FeatCard from '../world/FeatCard.vue'
 import FeatScoreTable from './FeatScoreTable.vue'
 import { computed, ref } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { byType, get } from '../../data/store'
 import { totalLevel } from '../../model/classes'
@@ -49,35 +49,23 @@ function take() {
   editSheet(props.pc, s => applyFeat(s, f, add, f.fields.category === 'Epic Boon'))
   emit('close')
 }
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => !!feat.value, ask: 'Close it? The feat picked here isn\u2019t added.' })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="modal-back" @mousedown.self="requestClose">
-      <div ref="dlg" class="modal add-feat-modal" role="dialog" :aria-label="`Add ${term('feat', pc, 'a')}`">
-        <header class="modal-head">
-          <h2>Add {{ term('feat', pc, 'a') }}</h2>
-          <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
-        </header>
-        <p v-if="asiOnly" class="small muted">This world's Ruleset allows the Ability Score Improvement only at level-up; here any feat can be added.</p>
-        <WzChooser :items="items" :picked="feat || null" :label="term('feat', pc, 'Plural')" intro="Click one on the left to see what it does; clicking picks it." @pick="pick">
-          <template #detail="{ item }">
-            <FeatCard v-if="get(item.id)" :e="get(item.id)!" title />
-          </template>
-        </WzChooser>
-        <template v-if="picked">
-          <!-- what it still needs: said, not enforced -->
-          <p v-if="lacks(picked)" class="small warn-text">Doesn't fit yet: {{ lacks(picked) }}. It can be added anyway.</p>
-          <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :s="s" :prof="profBonus(level)" :level="level"
-                          :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" />
-          <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>
-        </template>
-        <footer class="lu-foot"><span class="spacer" /><button @click="emit('close')">Cancel</button><button class="primary" :disabled="!picked" @click="take">Add {{ picked?.name ?? 'feat' }}</button></footer>
-      </div>
-    </div>
-  </Teleport>
+  <ModalFrame teleport class="add-feat-modal" :aria-label="`Add ${term('feat', pc, 'a')}`" :title="`Add ${term('feat', pc, 'a')}`" :dirty="() => !!feat" ask="Close it? The feat picked here isn’t added." @close="emit('close')">
+    <p v-if="asiOnly" class="small muted">This world's Ruleset allows the Ability Score Improvement only at level-up; here any feat can be added.</p>
+    <WzChooser :items="items" :picked="feat || null" :label="term('feat', pc, 'Plural')" intro="Click one on the left to see what it does; clicking picks it." @pick="pick">
+      <template #detail="{ item }">
+        <FeatCard v-if="get(item.id)" :e="get(item.id)!" title />
+      </template>
+    </WzChooser>
+    <template v-if="picked">
+      <!-- what it still needs: said, not enforced -->
+      <p v-if="lacks(picked)" class="small warn-text">Doesn't fit yet: {{ lacks(picked) }}. It can be added anyway.</p>
+      <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :s="s" :prof="profBonus(level)" :level="level"
+                      :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" />
+      <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>
+    </template>
+    <template #foot><span class="spacer" /><button @click="emit('close')">Cancel</button><button class="primary" :disabled="!picked" @click="take">Add {{ picked?.name ?? 'feat' }}</button></template>
+  </ModalFrame>
 </template>

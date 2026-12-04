@@ -12,7 +12,7 @@ function on(el: HTMLElement) {
   if (observers.has(el)) return
   el.classList.add('page-stick')
   const ro = new ResizeObserver(() => {
-    // a narrow window: the block isn't sticky there (editing.css), so nothing has to clear it
+    // a narrow window: the block isn't sticky there (styles/app/layout.css), so nothing has to clear it
     const sticky = getComputedStyle(el).position === 'sticky'
     current = el
     root().setProperty('--stick-h', sticky ? `${Math.ceil(el.getBoundingClientRect().height)}px` : '0px')

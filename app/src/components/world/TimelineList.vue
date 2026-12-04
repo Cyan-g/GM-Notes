@@ -5,6 +5,7 @@ import type { Id } from '../../model/types'
 import { RELATION_KINDS } from '../../model/schema'
 import { formatDate, get } from '../../data/store'
 import EntryLink from '../entry/EntryLink.vue'
+import ScrollTable from '../ui/ScrollTable.vue'
 
 defineProps<{ items: TItem[] }>()
 
@@ -21,7 +22,7 @@ const typeLabel = (it: TItem) => it.kind === 'relation' ? RELATION_KINDS[it.rel!
 </script>
 
 <template>
-  <div class="table-wrap">
+  <ScrollTable framed>
     <table class="grid timeline-list">
       <thead><tr><th>When</th><th>What</th><th>Type</th><th>Who</th><th>Where</th></tr></thead>
       <tbody>
@@ -41,5 +42,5 @@ const typeLabel = (it: TItem) => it.kind === 'relation' ? RELATION_KINDS[it.rel!
       </tbody>
     </table>
     <p v-if="!items.length" class="muted pad">Nothing matches the filters above.</p>
-  </div>
+  </ScrollTable>
 </template>

@@ -11,7 +11,7 @@ import { hpGain, hpMode } from '../../character/hitPoints'
 import SkillGrid from './SkillGrid.vue'
 import { pickFrame } from '../../character/skillFrames'
 import { computed, ref, watch } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../../model/types'
 import { classesOf, totalLevel } from '../../model/classes'
 import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../../character/classRules'
@@ -249,118 +249,109 @@ async function apply() {
   if (pending) phase.value = 'choices'
   else emit('close')
 }
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => { emit('close') }, { dirty: () => roll.value != null || !!sub.value || !!feat.value || mcSkills.value.length > 0 || !!mcInstrument.value || choice.value.picks.length > 0 || cls.value !== (main.value?.class ?? ''), ask: 'Close the level-up? The picks made here are lost.' })
+/** Picks made here that closing would lose. */
+const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkills.value.length > 0 || !!mcInstrument.value || choice.value.picks.length > 0 || cls.value !== (main.value?.class ?? '')
 </script>
 
 <template>
-  <div class="modal-back" @mousedown.self="requestClose">
-    <div ref="dlg" class="modal levelup" role="dialog" aria-label="Level up">
-      <header class="modal-head">
-        <h2>{{ phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}` }}</h2>
-        <span class="spacer" />
-        <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
-      </header>
-
-      <template v-if="phase === 'choices'">
-        <FeatureChoices :pc="pc" :s="s" />
-        <footer class="lu-foot"><span class="muted small">These can also be made later, from "to pick" on the sheet.</span><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></footer>
+  <ModalFrame class="levelup" aria-label="Level up" :title="phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}`" :dirty="dirty" ask="Close the level-up? The picks made here are lost." @close="emit('close')">
+    <FeatureChoices v-if="phase === 'choices'" :pc="pc" :s="s" />
+    <template v-else>
+    <section>
+      <h3>Class</h3>
+      <Dropdown v-model="cls" aria-label="Class gaining the level" @change="sub = ''; feat = ''">
+        <option v-for="l in lines" :key="l.class" :value="l.class">{{ label(l.class) }} {{ l.level }} → {{ l.level + 1 }}</option>
+        <optgroup v-if="others.length" label="A new class (multiclassing)">
+          <option v-for="o in others" :key="o.id" :value="o.id">{{ o.label }} 1</option>
+        </optgroup>
+      </Dropdown>
+      <template v-if="isNew">
+        <div v-if="prereqs.length" class="lu-warn small">
+          <b>Multiclassing needs 13 in each class's main score:</b>
+          <ul><li v-for="p in prereqs" :key="p">{{ p }}</li></ul>
+          <label><input v-model="allowAnyway" type="checkbox" /> The GM allows it anyway</label>
+        </div>
+        <p v-else-if="rule('multiclassing', pc) !== 'free'" class="small muted">Meets the multiclassing scores ({{ [cls, ...lines.map(l => l.class)].map(needText).filter(Boolean).join(', ') }}).</p>
+        <p v-if="!multiclassOf(cls)" class="small muted">{{ label(cls) }} has no multiclassing rules here; add its proficiencies on the Edit page.</p>
+        <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
+        <div v-if="mc?.skills" class="lu-pick">
+          <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
+          <SkillGrid compact no-saves :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
+        </div>
+        <div v-if="mc?.instruments" class="lu-pick">
+          <span class="small">Musical instrument:</span>
+          <Dropdown v-model="mcInstrument" aria-label="Musical instrument">
+            <option value="">Pick one…</option>
+            <option v-for="e in instruments" :key="e.id" :value="e.id">{{ e.name }}</option>
+          </Dropdown>
+        </div>
       </template>
+    </section>
+
+    <section>
+      <h3>Hit points</h3>
+      <HitDieChoice v-model="roll" :die="die" :con="conAdds" :no-con="rule('hpCon', pc) === 'first'" :mode="hpMode(pc)" :adv="hpAdv" />
+    </section>
+
+    <section v-if="needsSub">
+      <h3>{{ term('subclass', pc) }}</h3>
+      <Dropdown v-model="sub" :aria-label="term('subclass', pc)">
+        <option value="">Pick {{ term('subclass', pc, 'a') }}…</option>
+        <option v-for="e in subclasses" :key="e.id" :value="e.id">{{ e.name }}</option>
+      </Dropdown>
+    </section>
+
+    <section>
+      <h3>New features</h3>
+      <ul v-if="features.length" class="lu-feats">
+        <li v-for="f in features" :key="f.from.id + f.t.name"><b>{{ f.t.name }}</b> <span class="muted small">· {{ f.from.name }}</span>
+          <div v-if="f.t.text" class="small lu-text"><MarkdownView :source="firstPara(String(f.t.text))" />
+            <details v-if="restOf(String(f.t.text))" class="lu-more"><summary class="small">more</summary><MarkdownView :source="restOf(String(f.t.text))" /></details></div></li>
+      </ul>
+      <p v-else-if="!grows.length" class="muted small">None listed for {{ label(cls) }} {{ newLevel }}<template v-if="!classEntry(cls)"> (the world has no class entry for it)</template>.</p>
+      <ul v-if="grows.length" class="plain small lu-grows"><li v-for="g in grows" :key="g">{{ g }}</li></ul>
+      <p class="muted small">Choices they ask for come right after Level up.</p>
+    </section>
+
+    <section v-if="featDue">
+      <h3>{{ boon ? 'Epic Boon' : featsAllowed(pc) ? `${term('feat', pc)} or Ability Score Improvement` : 'Ability Score Improvement' }}</h3>
+      <p v-if="!boon && !featsAllowed(pc)" class="muted small">This world's Ruleset allows only the Ability Score Improvement here, not other {{ term('feat', pc, 'plural') }}.</p>
+      <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pickFeat(($event.target as HTMLSelectElement).value)">
+        <option value="">Pick one…</option>
+        <optgroup v-for="g in featGroups" :key="g.kind" :label="g.label">
+          <option v-for="f in g.list" :key="f.id" :value="f.id" :disabled="!!lacks(f)">{{ f.name }}{{ featNote(f) }}</option>
+        </optgroup>
+      </Dropdown>
+      <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
+      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :s="s" :prof="profBonus(total)" :level="total"
+                      :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
+    </section>
+
+    <section v-if="tierGains.length">
+      <h3>Spells</h3>
+      <ul class="plain small">
+        <li v-for="g in tierGains" :key="g.tier">Tier {{ g.tier }} spells known: {{ g.was }} → <b>{{ g.now }}</b> (learn {{ g.now - g.was }} in the Spellbook)</li>
+      </ul>
+    </section>
+    <section v-if="spells">
+      <h3>Spells</h3>
+      <ul class="plain small">
+        <li v-if="spells.cantrips[1] !== spells.cantrips[0]">Cantrips: {{ spells.cantrips[0] }} → <b>{{ spells.cantrips[1] }}</b> (learn {{ spells.cantrips[1] - spells.cantrips[0] }} in the Spellbook)</li>
+        <li v-if="spells.prepared[1] !== spells.prepared[0]">Prepared spells: {{ spells.prepared[0] }} → <b>{{ spells.prepared[1] }}</b></li>
+        <li v-if="spells.book">Spellbook: add {{ spells.book }} spells</li>
+        <li class="muted">Spell slots follow the class levels by themselves.</li>
+      </ul>
+    </section>
+
+    </template>
+    <template #foot>
+      <template v-if="phase === 'choices'"><span class="muted small">These can also be made later, from "to pick" on the sheet.</span><span class="spacer" /><button class="primary" @click="emit('close')">Done</button></template>
       <template v-else>
-      <section>
-        <h3>Class</h3>
-        <Dropdown v-model="cls" aria-label="Class gaining the level" @change="sub = ''; feat = ''">
-          <option v-for="l in lines" :key="l.class" :value="l.class">{{ label(l.class) }} {{ l.level }} → {{ l.level + 1 }}</option>
-          <optgroup v-if="others.length" label="A new class (multiclassing)">
-            <option v-for="o in others" :key="o.id" :value="o.id">{{ o.label }} 1</option>
-          </optgroup>
-        </Dropdown>
-        <template v-if="isNew">
-          <div v-if="prereqs.length" class="lu-warn small">
-            <b>Multiclassing needs 13 in each class's main score:</b>
-            <ul><li v-for="p in prereqs" :key="p">{{ p }}</li></ul>
-            <label><input v-model="allowAnyway" type="checkbox" /> The GM allows it anyway</label>
-          </div>
-          <p v-else-if="rule('multiclassing', pc) !== 'free'" class="small muted">Meets the multiclassing scores ({{ [cls, ...lines.map(l => l.class)].map(needText).filter(Boolean).join(', ') }}).</p>
-          <p v-if="!multiclassOf(cls)" class="small muted">{{ label(cls) }} has no multiclassing rules here; add its proficiencies on the Edit page.</p>
-          <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
-          <div v-if="mc?.skills" class="lu-pick">
-            <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
-            <SkillGrid compact no-saves :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
-          </div>
-          <div v-if="mc?.instruments" class="lu-pick">
-            <span class="small">Musical instrument:</span>
-            <Dropdown v-model="mcInstrument" aria-label="Musical instrument">
-              <option value="">Pick one…</option>
-              <option v-for="e in instruments" :key="e.id" :value="e.id">{{ e.name }}</option>
-            </Dropdown>
-          </div>
-        </template>
-      </section>
-
-      <section>
-        <h3>Hit points</h3>
-        <HitDieChoice v-model="roll" :die="die" :con="conAdds" :no-con="rule('hpCon', pc) === 'first'" :mode="hpMode(pc)" :adv="hpAdv" />
-      </section>
-
-      <section v-if="needsSub">
-        <h3>{{ term('subclass', pc) }}</h3>
-        <Dropdown v-model="sub" :aria-label="term('subclass', pc)">
-          <option value="">Pick {{ term('subclass', pc, 'a') }}…</option>
-          <option v-for="e in subclasses" :key="e.id" :value="e.id">{{ e.name }}</option>
-        </Dropdown>
-      </section>
-
-      <section>
-        <h3>New features</h3>
-        <ul v-if="features.length" class="lu-feats">
-          <li v-for="f in features" :key="f.from.id + f.t.name"><b>{{ f.t.name }}</b> <span class="muted small">· {{ f.from.name }}</span>
-            <div v-if="f.t.text" class="small lu-text"><MarkdownView :source="firstPara(String(f.t.text))" />
-              <details v-if="restOf(String(f.t.text))" class="lu-more"><summary class="small">more</summary><MarkdownView :source="restOf(String(f.t.text))" /></details></div></li>
-        </ul>
-        <p v-else-if="!grows.length" class="muted small">None listed for {{ label(cls) }} {{ newLevel }}<template v-if="!classEntry(cls)"> (the world has no class entry for it)</template>.</p>
-        <ul v-if="grows.length" class="plain small lu-grows"><li v-for="g in grows" :key="g">{{ g }}</li></ul>
-        <p class="muted small">Choices they ask for come right after Level up.</p>
-      </section>
-
-      <section v-if="featDue">
-        <h3>{{ boon ? 'Epic Boon' : featsAllowed(pc) ? `${term('feat', pc)} or Ability Score Improvement` : 'Ability Score Improvement' }}</h3>
-        <p v-if="!boon && !featsAllowed(pc)" class="muted small">This world's Ruleset allows only the Ability Score Improvement here, not other {{ term('feat', pc, 'plural') }}.</p>
-        <Dropdown :value="feat" :aria-label="term('feat', pc)" @change="pickFeat(($event.target as HTMLSelectElement).value)">
-          <option value="">Pick one…</option>
-          <optgroup v-for="g in featGroups" :key="g.kind" :label="g.label">
-            <option v-for="f in g.list" :key="f.id" :value="f.id" :disabled="!!lacks(f)">{{ f.name }}{{ featNote(f) }}</option>
-          </optgroup>
-        </Dropdown>
-        <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
-        <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :s="s" :prof="profBonus(total)" :level="total"
-                        :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
-      </section>
-
-      <section v-if="tierGains.length">
-        <h3>Spells</h3>
-        <ul class="plain small">
-          <li v-for="g in tierGains" :key="g.tier">Tier {{ g.tier }} spells known: {{ g.was }} → <b>{{ g.now }}</b> (learn {{ g.now - g.was }} in the Spellbook)</li>
-        </ul>
-      </section>
-      <section v-if="spells">
-        <h3>Spells</h3>
-        <ul class="plain small">
-          <li v-if="spells.cantrips[1] !== spells.cantrips[0]">Cantrips: {{ spells.cantrips[0] }} → <b>{{ spells.cantrips[1] }}</b> (learn {{ spells.cantrips[1] - spells.cantrips[0] }} in the Spellbook)</li>
-          <li v-if="spells.prepared[1] !== spells.prepared[0]">Prepared spells: {{ spells.prepared[0] }} → <b>{{ spells.prepared[1] }}</b></li>
-          <li v-if="spells.book">Spellbook: add {{ spells.book }} spells</li>
-          <li class="muted">Spell slots follow the class levels by themselves.</li>
-        </ul>
-      </section>
-
-      <footer class="lu-foot">
         <span v-if="open.length" class="muted small">Still to pick: {{ open.join(', ') }}</span>
         <span class="spacer" />
         <button @click="emit('close')">Cancel</button>
         <button class="primary" :disabled="needed.length > 0" :title="needed.length ? `Needs ${needed.join(' and ')}` : open.length ? 'Some picks are still open: asks first' : undefined" @click="apply">Level up</button>
-      </footer>
       </template>
-    </div>
-  </div>
+    </template>
+  </ModalFrame>
 </template>

@@ -17,6 +17,7 @@ import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import SuggestInput from '../ui/SuggestInput.vue'
+import ChipPicker from '../ui/ChipPicker.vue'
 import ProfChips from '../sheet/ProfChips.vue'
 import { inputValue as val } from '../../app/dom'
 import FieldInput from './FieldInput.vue'
@@ -62,6 +63,10 @@ const durationText = computed(() => [f.value.concentration && (/^\s*up to/i.tes
 const hasM = computed(() => !!f.value.material)
 const materialText = computed(() => (f.value.material === 'yes' ? '' : f.value.material ?? ''))
 const lastMaterial = ref('yes')
+/** The components it has (V, S, M), each a field of its own. */
+const COMPONENTS = [{ value: 'V', label: 'V', title: 'Verbal' }, { value: 'S', label: 'S', title: 'Somatic' }, { value: 'M', label: 'M', title: 'Material' }]
+const components = computed(() => [f.value.verbal && 'V', f.value.somatic && 'S', hasM.value && 'M'].filter((x): x is string => !!x))
+function toggleComponent(x: string) { if (x === 'M') toggleM(); else toggle(x === 'V' ? 'verbal' : 'somatic') }
 function toggleM() {
   if (hasM.value) { lastMaterial.value = f.value.material ?? 'yes'; set('material', undefined) }
   else set('material', lastMaterial.value)
@@ -115,11 +120,7 @@ function addCondition(ev: Event) {
         <div class="sf-cell">
           <span class="sf-label">Components</span>
           <div class="sf-inline">
-            <div class="chip-toggles" role="group" aria-label="Components">
-              <button class="chip-toggle" type="button" :class="{ on: f.verbal }" :aria-pressed="!!(f.verbal)" title="Verbal" @click="toggle('verbal')">V</button>
-              <button class="chip-toggle" type="button" :class="{ on: f.somatic }" :aria-pressed="!!(f.somatic)" title="Somatic" @click="toggle('somatic')">S</button>
-              <button class="chip-toggle" type="button" :class="{ on: hasM }" :aria-pressed="!!(hasM)" title="Material" @click="toggleM">M</button>
-            </div>
+            <ChipPicker :model-value="components" :options="COMPONENTS" label="Components" @toggle="toggleComponent" />
             <input v-if="hasM" class="sf-material" :value="materialText" placeholder="Which materials (optional)" @change="setMaterial(($event.target as HTMLInputElement).value)" />
           </div>
         </div>

@@ -5,6 +5,7 @@
 // With the Ruleset's inventory slots (Shadowdark's gear slots) the gear is a grid of slots instead (SlotGrid): each item
 // a box over the slots it takes; a box opens the pop-up, which holds the quantity the rows had.
 import ToggleChip from '../ui/ToggleChip.vue'
+import AppIcon from '../ui/AppIcon.vue'
 import { ask } from '../../app/ask'
 import Dropdown from '../ui/Dropdown.vue'
 import { useReadOnlyShared as useReadOnly } from '../../composables/useReadOnly'
@@ -22,9 +23,11 @@ import { capacityOf, gearTotals, loadOf } from '../../character/effects'
 import { changeMoney, containerLoad, containerOf, contentsOf, focusText, holdRefusal, holdsLbOf, holdsOf, isContainer, itemFor, lineSlots, slotsOfItem, weightOf } from '../../items/items'
 import ContainerModal from './ContainerModal.vue'
 import MoneyInput from '../edit/MoneyInput.vue'
-import ItemModal from './ItemModal.vue'
+import EntryPopup from '../entry/EntryPopup.vue'
+import ItemOwnFields from './ItemOwnFields.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../../app/undoNote'
 import GearToggles from './GearToggles.vue'
+import ItemRow from './ItemRow.vue'
 import SlotGrid from '../sheet/SlotGrid.vue'
 
 const props = defineProps<{ pc: Entry; side?: boolean }>()
@@ -64,7 +67,6 @@ const round = (n: number) => Math.round(n * 10) / 10
 /** The grid of gear slots instead of the rows (the Ruleset counts inventory slots). */
 const slotMode = computed(() => load.value?.unit === 'slots')
 const loadTip = computed(() => (load.value?.unit === 'slots' ? 'Inventory slots: as many as the Strength score, at least 10; each item takes 1 unless its page says otherwise' : load.value?.light != null ? `Encumbered over ${round(load.value.light)} lb, heavily over ${round(load.value.heavy!)} lb (Strength × 5 and × 10)` : 'Carrying capacity: Strength × 15 lb'))
-const itemOf = (i: number) => get(s.value.inventory[i]?.item)
 // Ingredients are the crafting pouch: listed apart, under the gear.
 const lines = computed(() => s.value.inventory.map((l, i) => ({ l, i, e: get(l.item) })))
 // What's equipped or attuned is on the Equipped card instead, so it's never listed twice.
@@ -106,6 +108,8 @@ const shown = computed<number | null>({
   set: i => { shownObj.value = i != null ? s.value.inventory[i] ?? null : null },
 })
 const shownLine = computed(() => (shown.value != null ? s.value.inventory[shown.value] : undefined))
+/** The character's own name or note for the item shown (empty: none). */
+function setOwn(key: 'label' | 'note', v: string) { const i = shown.value; if (i != null) edit(x => { if (v) x.inventory[i][key] = v; else delete x.inventory[i][key] }) }
 // ---- the pop-up's moves in slot mode, for the keyboard (the grid's drag and drop does the same) ----
 /** The containers the shown line can go in (its own id as the value; why not, for one that refuses it). */
 const putTargets = computed(() => {
@@ -219,35 +223,28 @@ function onDrop(ev: DragEvent) {
       </div>
     </template>
     <table v-else class="cs-inv">
-      <tr v-for="{ l, i, e } in gear" :key="lineKey(l)" :draggable="!ro && !!e" :class="{ 'drop-into': bagOver === l }"
-          @dragstart="startDrag($event, pc, i, 'inventory')" @dragend="endDrag"
-          @dragover="isContainer(s, l) && !ro && overBag($event, l)" @dragleave="bagOver = null" @drop="isContainer(s, l) && !ro && dropInBag($event, l)">
-        <td class="cs-qty"><input v-flash="l.qty" type="number" min="0" :value="l.qty" aria-label="How many" :disabled="ro" @change="edit(x => x.inventory[i].qty = num($event) ?? 0)" /></td>
-        <td class="cs-iname">
-          <button v-if="e" class="link-btn cs-item" :title="l.note || undefined" @click="shown = i">{{ l.label || e.name }}<span v-if="l.label" class="muted small"> ({{ e.name }})</span></button>
-          <input v-else :data-line="i" :value="l.name ?? ''" placeholder="Name" aria-label="The line's name" :disabled="ro" @change="nameOther(i, $event)" @blur="dropEmpty(i)" />
+      <ItemRow v-for="{ l, i, e } in gear" :key="lineKey(l)" :line="l" :e="e" :ro="ro" flash :draggable="!ro && !!e" :class="{ 'drop-into': bagOver === l }"
+               @dragstart="startDrag($event, pc, i, 'inventory')" @dragend="endDrag"
+               @dragover="isContainer(s, l) && !ro && overBag($event, l)" @dragleave="bagOver = null" @drop="isContainer(s, l) && !ro && dropInBag($event, l)"
+               @qty="n => edit(x => x.inventory[i].qty = n ?? 0)" @open="shown = i" @remove="removeLine(i)">
+        <template #free><input :data-line="i" :value="l.name ?? ''" placeholder="Name" aria-label="The line's name" :disabled="ro" @change="nameOther(i, $event)" @blur="dropEmpty(i)" /></template>
+        <template #extra>
           <span v-if="e?.fields.kind && !side" class="muted small cs-kind">{{ optionLabel('item.kind', e.fields.kind) }}<template v-if="focusText(e)"> · {{ focusText(e) }}</template></span>
           <!-- a container: what it holds, and its contents in a pop-up (drag a row onto it to put that in) -->
           <button v-if="isContainer(s, l)" type="button" class="chip-toggle small cs-bag" :class="{ over: bagFill(l).over }" :title="`What's in it; drag an item onto this row to put it in${bagFill(l).over ? ' (more than it holds)' : ''}`" @click="bagOpen = l"><AppIcon ui="otherItems" /> {{ bagFill(l).text }}</button>
           <!-- a line of its own as a container (a mule's saddlebags): its room in pounds -->
           <label v-if="!e && !side" class="small muted cs-holds" title="A container of its own (a mule, saddlebags): what's put in it is listed in it">holds <input type="number" min="0" :value="l.holdsLb ?? ''" placeholder="–" :disabled="ro" @change="edit(x => { const v = num($event); if (v) x.inventory[i].holdsLb = v; else delete x.inventory[i].holdsLb })" /> lb</label>
-        </td>
-        <template v-if="!side">
-          <td class="cs-toggles"><GearToggles :pc="pc" :i="i" /><button v-if="e && usedUp(e)" class="chip-toggle" :disabled="ro || !l.qty" :title="`Use one (drink, read, throw): one less`" @click="useOne(i)">Use</button></td>
         </template>
-        <td><button class="link-btn" title="Remove" :disabled="ro" @click="removeLine(i)"><Ico n="close" /></button></td>
-      </tr>
+        <td v-if="!side" class="cs-toggles"><GearToggles :pc="pc" :i="i" /><button v-if="e && usedUp(e)" class="chip-toggle" :disabled="ro || !l.qty" :title="`Use one (drink, read, throw): one less`" @click="useOne(i)">Use</button></td>
+      </ItemRow>
     </table>
     <p v-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; open a weapon or armor for its Equip button, or drag it onto Equipped.</p>
     <p v-else-if="!slotMode && !gear.length && !pouch.length" class="muted small">Nothing carried yet: add items below. Weapons, armor and other gear go onto Equipped with their Equip and Attune buttons, or by dragging.</p>
     <template v-if="pouch.length">
       <h5 class="cs-sub">Ingredient pouch</h5>
       <table class="cs-inv">
-        <tr v-for="{ l, i } in pouch" :key="lineKey(l)">
-          <td class="cs-qty"><input v-flash="l.qty" type="number" min="0" :value="l.qty" aria-label="How many" :disabled="ro" @change="edit(x => x.inventory[i].qty = num($event) ?? 0)" /></td>
-          <td class="cs-iname"><button class="link-btn cs-item" @click="shown = i">{{ itemOf(i)!.name }}</button></td>
-          <td><button class="link-btn" title="Remove" :disabled="ro" @click="edit(x => x.inventory.splice(i, 1))"><Ico n="close" /></button></td>
-        </tr>
+        <ItemRow v-for="{ l, i, e } in pouch" :key="lineKey(l)" :line="l" :e="e" :ro="ro" flash
+                 @qty="n => edit(x => x.inventory[i].qty = n ?? 0)" @open="shown = i" @remove="edit(x => x.inventory.splice(i, 1))" />
       </table>
     </template>
     <div v-if="!ro" class="cs-inv-add">
@@ -272,7 +269,7 @@ function onDrop(ev: DragEvent) {
 
     <!-- a container's contents (weight inventory), under an item opened from it -->
     <ContainerModal v-if="bagOpen && !slotMode && bagLine" :pc="pc" :s="s" :line="bagLine" :ro="ro" @close="bagOpen = null" @open="i => shown = i" />
-    <ItemModal v-if="shownLine?.item" :id="shownLine.item" @close="shown = null">
+    <EntryPopup v-if="shownLine?.item" :id="shownLine.item" page @close="shown = null">
       <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
            pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->
       <template v-if="slotMode" #actions>
@@ -294,12 +291,7 @@ function onDrop(ev: DragEvent) {
         </template>
       </template>
       <!-- the character's own copy: a name and a note of theirs (the world's item stays as it is) -->
-      <template #own>
-        <div class="item-own small">
-          <label>Own name for it <input :value="shownLine.label ?? ''" :placeholder="get(shownLine.item)?.name" :disabled="ro" @change="edit(x => { const v = text($event); if (v) x.inventory[shown!].label = v; else delete x.inventory[shown!].label })" /></label>
-          <label>Note <input :value="shownLine.note ?? ''" placeholder="engraved, a gift from…" :disabled="ro" @change="edit(x => { const v = text($event); if (v) x.inventory[shown!].note = v; else delete x.inventory[shown!].note })" /></label>
-        </div>
-      </template>
-    </ItemModal>
+      <template #own><ItemOwnFields :line="shownLine" :ro="ro" @set="setOwn" /></template>
+    </EntryPopup>
   </section>
 </template>

@@ -32,7 +32,7 @@ import WzSpellsStep from '../components/wizard/WzSpellsStep.vue'
 import WzStoryStep from '../components/wizard/WzStoryStep.vue'
 import WzSummaryStep from '../components/wizard/WzSummaryStep.vue'
 import WzStats from '../components/wizard/WzStats.vue'
-import EntryModal from '../components/entry/EntryModal.vue'
+import EntryPopup from '../components/entry/EntryPopup.vue'
 
 const d = computed(() => wizard.d)
 const all = computed(() => steps(d.value))
@@ -104,7 +104,7 @@ function makeBlank() {
 
 <template>
   <div class="wizard-page" @click="linkClick">
-    <EntryModal v-if="popup" :id="popup" @close="popup = null" />
+    <EntryPopup v-if="popup" :id="popup" follow teleport class="entry-modal" @close="popup = null" />
     <header class="list-head">
       <h1><span class="icon"><AppIcon type="pc" /></span>New character</h1>
       <span v-if="!starting" class="muted small">Step by step; every step can be changed until the character is made.

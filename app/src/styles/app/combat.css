@@ -1,4 +1,12 @@
-/* The combat tracker, the encounter page, the creature form, the GM desk, the family tree, organizations, feats, export and import. Part of style.css, in its order. */
+/* The combat tracker and the encounter page: initiative, fighter cards, HP, conditions, death saves, light timers. Part of style.css, in its order. */
+/* ---------- encounters & tracker ---------- */
+.free-name { display: flex; gap: .3rem; }
+.free-name > input { flex: 1; }
+.add-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.add-row .picker { flex: 1; min-width: 180px; }
+.turn-mark { color: var(--accent-text); margin-right: .3rem; }
+input.init { width: 4em; }
+
 /* ---------- encounter: initiative strip, two sides, fighter cards ---------- */
 .tracker-view .list-head { justify-content: flex-start; align-items: center; }
 .tracker-view .list-head .spacer { flex: 1; }
@@ -143,155 +151,6 @@
 .enc-party-title { margin-top: .6rem !important; }
 .enc-creatures .edit-table { width: 100%; }
 
-/* ---------- creature form ---------- */
-.creature-form { display: flex; flex-direction: column; gap: .8rem; }
-.cf-card { display: flex; flex-direction: column; gap: .7rem; margin: 0; }
-.cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
-.cf-wide { grid-column: 1 / -1; }
-@media (max-width: 700px) { .cf-grid { grid-template-columns: 1fr; } }
-.creature-form .sf-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
-.cf-row { display: flex; gap: .4rem; align-items: center; }
-.cf-row > input:not(.cf-num), .cf-row > select { flex: 1; min-width: 0; }
-.cf-num { width: 4.5em; text-align: center; }
-.cf-num.big { font-size: var(--fs-lead); font-weight: 700; }
-.cf-dists { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: end; }
-.cf-dist { display: flex; flex-direction: column; gap: .15rem; font-size: var(--fs-small); color: var(--muted); }
-.cf-dist input { width: 5em; text-align: center; }
-.cf-abilities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
-@media (max-width: 700px) { .cf-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.cf-ability { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .5rem .3rem; border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--accent) 4%, var(--panel)); }
-.cf-ability b { color: var(--accent-text); font-size: var(--fs-small); letter-spacing: .05em; }
-.cf-ability input { width: 3.6em; text-align: center; font-size: var(--fs-lead); font-weight: 700; }
-.cf-mod { font-size: var(--fs-small); color: var(--ink-2); }
-.cf-save { font-size: var(--fs-small); padding: 0 .5em; border-radius: var(--r-pill); opacity: .72; }
-.cf-save.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--panel); }
-.cf-save-n { width: 3.4em !important; font-size: var(--fs-small) !important; font-weight: 600 !important; padding: 0 .2em; }
-.cf-skills { display: flex; flex-wrap: wrap; gap: .3rem; }
-.cf-skill { display: inline-flex; align-items: center; gap: 2px; }
-.cf-skill input { width: 3.4em; padding: .1em .2em; text-align: center; font-size: var(--fs-small); }
-.cf-tabs { margin: -.2rem 0 .2rem; }
-.cf-feat { border: 1px solid var(--line); border-radius: var(--r-md); padding: .4rem .5rem; display: flex; flex-direction: column; gap: .3rem; }
-.cf-feat-head { display: flex; gap: .3rem; align-items: center; }
-.cf-feat-name { flex: 1; font-weight: 600; font-style: italic; }
-.cf-feat textarea { width: 100%; resize: vertical; min-height: 2.6em; overflow: hidden; font: inherit; }
-.cf-preview { position: sticky; top: calc(var(--bar-h) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h) - var(--stick-h, 0px) - 2rem); overflow-y: auto; columns: auto !important; display: block; }
-
-/* chip toggles (damage types, conditions, skills) */
-.token-field { display: flex; flex-direction: column; gap: .35rem; }
-.token-opts, .token-free { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
-.token-opt { font-size: var(--fs-small); padding: .1em .55em; border-radius: var(--r-pill); color: var(--muted); background: transparent; }
-.token-opt.on { color: var(--panel); background: var(--accent); border-color: var(--accent); }
-.token-free input { flex: 1 1 10rem; min-width: 8rem; padding: .15em .4em; font-size: var(--fs-small); }
-.token-free .chip { display: inline-flex; align-items: center; gap: .2rem; }
-
-/* recipe blocks: the crafting time under the cost */
-tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
-
-/* ---------- home: the GM desk ---------- */
-.home-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-top: 1.5rem; align-items: start; }
-.home-lore { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-/* player mode has four cards on the desk (character, campaign, tools, favourites): two by two */
-.home-desk.four { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-/* the GM's home: the campaign down the left, the desk and the favourites stacked beside it (side by side, the short
-   desk card left a 340 px hole under it) */
-@media (min-width: 1101px) {
-  .home-desk:not(.four) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-areas: "camp tools" "camp fav"; }
-  .home-desk:not(.four) > .home-campaign { grid-area: camp; }
-  .home-desk:not(.four) > .home-tools { grid-area: tools; }
-  .home-desk:not(.four) > .favourites { grid-area: fav; }
-}
-@media (max-width: 1100px) { .home-desk, .home-lore { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 700px) { .home-desk, .home-lore { grid-template-columns: 1fr; } }
-.home h3 { display: flex; align-items: baseline; gap: .5rem; }
-.home h3 > a.muted, .home h3 > .link-btn { margin-left: auto; font-weight: 400; }
-.home h4 { display: flex; align-items: baseline; gap: .5rem; margin: .8rem 0 .3rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.home h4 > a { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
-.home-current { font-size: var(--fs-lead); font-weight: 600; margin: 0 0 .3rem; }
-.home ul.rel.compact li { padding: .15rem 0; }
-/* as many small tiles a row as fit (five in the Home card on a wide window); labels break between words only */
-.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .35rem; }
-.tool { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .45rem .15rem; border: 1px solid var(--line); border-radius: var(--r-lg); text-align: center;
-  text-decoration: none; color: var(--ink); font-size: var(--fs-small); line-height: 1.2; overflow-wrap: normal; hyphens: manual; background: color-mix(in srgb, var(--accent) 3%, var(--panel)); transition: border-color .12s, transform .12s; }
-.tool > span { font-size: var(--fs-lead); }
-.tool:hover { border-color: var(--accent); transform: translateY(-1px); }
-.home-regions { margin: 1rem 0; }
-.home-regions td { vertical-align: top; }
-.home-region { font-weight: 600; white-space: nowrap; }
-.home-tag { display: inline-block; margin: 0 .7rem .2rem 0; }
-.home-tag > .muted { margin-left: .3em; }
-.home-inline { margin: 0; line-height: 1.8; }
-.home-link-form { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
-.home-link-form input { flex: 1 1 8rem; min-width: 0; }
-
-/* ---------- family tree ---------- */
-.entry-tabs { margin-top: .5rem; }
-.family-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .8rem; }
-.family-tools .chip-btn.on { background: var(--accent); border-color: var(--accent); color: var(--panel); }
-.family-tools > div:last-child { min-width: 16rem; }
-.family-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--r-card); background:
-  radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--panel-2); max-height: calc(100vh - 220px); }
-.family-canvas { position: relative; margin: 0 auto; }
-.family-lines { position: absolute; inset: 0; pointer-events: none; }
-.family-lines path { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linejoin: round; opacity: .7; }
-.family-lines path.couple { stroke: var(--accent); stroke-width: 2.4; opacity: .9; }
-.family-lines path.sibling { stroke-dasharray: 4 4; }
-.kin { position: absolute; display: flex; align-items: center; gap: .5rem; padding: .4rem .55rem; box-sizing: border-box; border-radius: var(--r-lg); border: 1px solid var(--line);
-  background: var(--panel); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; overflow: hidden; transition: border-color .12s, transform .12s; }
-.kin:hover { border-color: var(--accent-2); transform: translateY(-1px); text-decoration: none; }
-.kin.focus { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
-.kin-pic { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; }
-.kin-initial { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--accent-text); font-weight: 700; font-size: var(--fs-lead); }
-.kin-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.kin-text b, .kin-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kin-text b { font-size: var(--fs-ui); }
-.family-empty { border: 2px dashed var(--line); border-radius: var(--r-card); padding: 2rem; text-align: center; }
-
-/* organization ranks */
-table.ranks { width: 100%; }
-table.ranks .rank-n, .ranks-edit .rank-n { color: var(--accent-text); font-weight: 700; width: 3em; }
-table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
-.ranks-edit { width: 100%; }
-.ranks-edit input:not(.short) { width: 100%; }
-.ranks-edit td:nth-child(2) { width: 22%; }
-.ranks-actions { white-space: nowrap; }
-
-/* ---------- organizations front page ---------- */
-.orgs-page .list-head { justify-content: flex-start; align-items: center; }
-.orgs-page .list-head .spacer { flex: 1; }
-.orgs-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; align-items: start; }
-@media (max-width: 1000px) { .orgs-grid { grid-template-columns: 1fr; } }
-.orgs-side { position: sticky; top: calc(var(--bar-h) + var(--stick-h, 0px) + 1rem); }
-.orgs-filter { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: .5rem; }
-.orgs-filter > input { flex: 0 1 16rem; }
-.org-group h2 { font-size: var(--fs-lead); margin: 1.2rem 0 .5rem; display: flex; align-items: baseline; gap: .4rem; }
-.people-orgs-head { font-size: var(--fs-h3); margin: 1.6rem 0 .4rem; display: flex; align-items: baseline; gap: .4rem; }
-.org-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .8rem; }
-.org-card { display: flex; flex-direction: column; gap: .3rem; margin: 0; border-top: 3px solid var(--accent); }
-.org-card header { display: flex; align-items: baseline; gap: .5rem; justify-content: space-between; }
-.org-name { font-weight: 700; font-size: var(--fs-lead); color: var(--ink); }
-.org-name:hover { color: var(--accent-text); }
-.org-line { margin: 0; font-size: var(--fs-ui); }
-.org-ranks { display: flex; flex-wrap: wrap; gap: .2rem; margin-top: .2rem; }
-.org-rank { font-size: var(--fs-small); padding: 0 .45em; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--ink-2); }
-.org-rank:first-child { border-color: var(--accent); color: var(--accent-text); }
-.org-subs { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: var(--fs-small); border-top: 1px dashed var(--line); padding-top: .3rem; }
-
-/* ---------- feats ---------- */
-.feat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; margin: .6rem 0 1rem; }
-.feat-card { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-lg); padding: .6rem .9rem; background: var(--panel); }
-.entry-main > .feat-card { margin-bottom: 1rem; box-shadow: var(--shadow); }
-.feat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .25rem; }
-.feat-name { font-weight: 700; font-size: var(--fs-lead); color: var(--ink); }
-.feat-name:hover { color: var(--accent-text); }
-.feat-line { margin: .15rem 0; font-size: var(--fs-ui); }
-.feat-text { margin-top: .35rem; }
-.feat-text p:first-child { margin-top: 0; }
-.feat-text p:last-child { margin-bottom: 0; }
-
-/* timeline inside the Atlas */
-.tl-count { margin: -.4rem 0 .6rem; }
-
 /* encounter numbers: no tiny spinner arrows (arrow keys and typing still work) */
 .fighter-stat input, .hp-max { -moz-appearance: textfield; appearance: textfield; }
 .fighter-stat input::-webkit-inner-spin-button, .fighter-stat input::-webkit-outer-spin-button,
@@ -334,45 +193,6 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .init-chip.centre { margin: 0 .6rem; font-size: var(--fs-list); padding: .45rem .9rem .6rem; }
 .init-chip.centre:not(.now) { border-style: dashed; }
 
-/* saving stopped: say why, right under the menu bar */
-.save-banner { position: sticky; top: var(--bar-h); z-index: 25; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .55rem 1rem;
-  background: color-mix(in srgb, var(--caution) 18%, var(--panel)); border-bottom: 1px solid var(--caution); font-size: var(--fs-ui); }
-.save-banner.err { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-bottom-color: var(--bad); }
-.save-banner > span { flex: 1 1 30rem; }
-.err-detail { margin-top: .2rem; font-size: var(--fs-small); color: var(--ink-2); }
-.err-detail summary { cursor: pointer; width: max-content; }
-.err-detail code { display: block; margin-top: .2rem; white-space: pre-wrap; word-break: break-word; }
-/* an update downloading in the background */
-.update-progress { flex: 0 1 12rem; height: .5rem; accent-color: var(--accent); }
-
-/* ---------- export / import ---------- */
-.transfer { padding: 1.2rem; display: flex; flex-direction: column; gap: .55rem; max-height: 80vh; overflow-y: auto; }
-.transfer > * { flex-shrink: 0; }
-.transfer h3 { margin: 0; }
-.transfer h4 { margin: .5rem 0 0; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.transfer p { margin: 0; }
-.transfer-list { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
-.transfer ul.transfer-items { padding: 0; max-height: none; }
-.transfer-items li { display: flex; align-items: center; gap: .6rem; padding: .35rem .2rem; cursor: default; border-bottom: 1px solid var(--line); }
-.transfer-items li .name { flex: 1; font-weight: 500; }
-.transfer .check { display: flex; align-items: center; gap: .5rem; font-size: var(--fs-ui); }
-.transfer .check input { width: auto; border: none; padding: 0; }
-.transfer .error { color: var(--bad); font-size: var(--fs-ui); }
-.transfer .chip-btn.on .muted { color: inherit; opacity: .8; }
-.transfer-table { font-size: var(--fs-ui); }
-.transfer-table td:not(:first-child), .transfer-table th:not(:first-child) { text-align: right; }
-.transfer ul.transfer-notes { list-style: disc; padding-left: 1.2rem; max-height: none; }
-.transfer ul.transfer-notes li { display: list-item; padding: 0; cursor: default; }
-.transfer .check.inline { display: inline-flex; font-size: var(--fs-small); text-transform: none; letter-spacing: 0; margin-left: .6rem; }
-.transfer-items li input { width: auto; border: none; padding: 0; }
-.transfer .actions, .new-entry .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .4rem; }
-
-/* the GM mode switch in the ⚙ menu */
-.settings-switch { display: flex; align-items: center; gap: .55rem; padding: .5rem .6rem; border-radius: var(--r-md); font-size: var(--fs-ui); cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
-.settings-switch:hover { background: var(--chip); }
-.settings-switch > span:first-child { width: 1.3em; text-align: center; }
-.settings-switch > input[type=checkbox] { margin-left: auto; }
-
 /* copies of one creature in one card (TrackerView enemyLayout): a header, then a compact row per copy */
 .fighter-group { padding: .45rem .6rem .3rem; margin-bottom: .6rem; }
 .fighter-group.current { box-shadow: 0 0 0 2px var(--accent); }
@@ -395,3 +215,48 @@ button.cond-on { margin-left: .25rem; padding: 0; font-style: italic; color: var
 /* an encounter's HP and AC from the statblock read as values (in the ink), typed ones in bold: not faint placeholders */
 .enc-creatures input.short::placeholder { color: var(--ink-2); opacity: 1; }
 .enc-creatures input.short.overridden { font-weight: 700; }
+
+/* adding a fighter: the name field takes the room */
+.side-add .row input { flex: 1; min-width: 0; }
+
+/* ---------- light timers (Shadowdark) ---------- */
+.light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }
+.light-timers.empty .lt-title { color: var(--muted, var(--ink-2)); }
+.lt-title { font-variant: small-caps; color: var(--accent-text); }
+/* a light: its name, a clock to read from across the table, and a bar burning down (amber for the last ten minutes,
+   red for the last one); the ones that are out fold into one quiet chip */
+.lt-chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .55rem .35rem; border: 1px solid var(--line);
+  border-radius: var(--r-md); overflow: hidden; background: var(--panel); font-size: var(--fs-small); }
+.lt-clock { font-size: var(--fs-lead); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.lt-burn { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good); transition: width 1s linear; }
+.lt-chip.warn { border-color: color-mix(in srgb, var(--caution) 60%, var(--line)); }
+.lt-chip.warn .lt-burn { background: var(--caution); } .lt-chip.warn .lt-clock { color: var(--caution); }
+.lt-chip.low { border-color: var(--bad); }
+.lt-chip.low .lt-burn { background: var(--bad); } .lt-chip.low .lt-clock { color: var(--bad); }
+.lt-chip.paused { border-style: dashed; } .lt-chip.paused .lt-burn { background: var(--muted); }
+.lt-chip.out { padding-bottom: .2rem; color: var(--muted); }
+.tr-rules { display: inline-flex; align-items: center; gap: .35rem; }
+.tr-rules select { width: auto; }
+.short-statblock .ssb-desc { margin: .6rem 0 .2rem; font-style: italic; white-space: pre-line; color: var(--ink-2); }
+.short-statblock .ssb-line { margin: .2rem 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; }
+.ssb-part { white-space: nowrap; }
+.ssb-part b { color: var(--sb-line, var(--accent)); }
+.short-statblock .ssb-trait { margin: .35rem 0 0; }
+
+/* who carries a light */
+.light-timers .lt-who { width: 8rem; }
+
+/* the tracker's round: the number that drives durations, lights and lair actions, readable at a glance */
+h1 > .round-badge { display: inline-flex; align-items: baseline; gap: .3rem; margin-left: .6rem; padding: .05rem .6rem .1rem; vertical-align: middle;
+  font: 600 var(--fs-small) var(--sans); font-variant: normal; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-pill); }
+h1 > .round-badge b { font-size: var(--fs-h3); line-height: 1.1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Add to tracker: the copies row */
+.copy-row { margin-top: .5rem; }
+
+/* a creature's legendary actions on its card */
+.cc-legendary { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; margin-top: .4rem; color: var(--accent-text); }
+
+/* the tracker: a fight from before (TrackerView oldFight) */
+.old-fight { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .8rem; margin-bottom: .6rem; border-color: var(--accent); }

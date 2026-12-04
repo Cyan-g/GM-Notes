@@ -2,7 +2,9 @@
 // Archive → Lists: every dropdown's options (model/lists.ts). Entries store an option's id, so renaming an
 // option here renames it everywhere at once. An option in use can't be removed, and the ones the app relies on
 // (🔒) can be renamed but never removed.
+import MoveButtons from '../components/ui/MoveButtons.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
 import { MASTERY_OF, byKey } from '../model/schema'
@@ -103,7 +105,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
 
     <div class="lists-grid">
       <aside class="card lists-nav">
-        <input v-model="q" class="lists-search" placeholder="Find a list…" />
+        <FilterBar v-model="q" input-class="lists-search" placeholder="Find a list…" />
         <ul>
           <li v-for="l in shownLists" :key="l.key">
             <button class="link-btn" :class="{ on: l.key === pickedKey }" @click="pickedKey = l.key; shownUsers = null; message = ''">
@@ -122,8 +124,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
           <tbody>
             <tr v-for="(o, i) in options" :key="o.id">
               <td class="lists-move">
-                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)"><Ico n="up" /></button>
-                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)"><Ico n="down" /></button>
+                <MoveButtons :up="i > 0" :down="i < options.length - 1" :disabled="ro" @move="by => move(i, by)" />
               </td>
               <td>
                 <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />

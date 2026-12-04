@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { orgsAt } from '../../world/org'
-import EntryLink from '../entry/EntryLink.vue'
+import EntryLinkList from '../entry/EntryLinkList.vue'
 
 const props = defineProps<{ place: Entry }>()
 const list = computed(() => orgsAt(props.place.id).sort((a, b) => a.name.localeCompare(b.name)))
@@ -12,6 +12,6 @@ const list = computed(() => orgsAt(props.place.id).sort((a, b) => a.name.localeC
 <template>
   <div v-if="list.length" class="card">
     <h3>Organizations here</h3>
-    <ul class="rel"><li v-for="o in list" :key="o.id"><EntryLink :id="o.id" icon /><span class="role">{{ o.fields.seat === place.id ? 'seat' : 'present' }}</span></li></ul>
+    <EntryLinkList :items="list"><template #default="{ item: o }"><span class="role">{{ o.fields.seat === place.id ? 'seat' : 'present' }}</span></template></EntryLinkList>
   </div>
 </template>

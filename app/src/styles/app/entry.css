@@ -1,0 +1,319 @@
+/* Entry pages: the header and crumbs, relations, unlinked mentions, rich pages, NPCs, deities, organizations, places, classes, subclasses, races, feats, sessions, campaigns. Part of style.css, in its order. */
+/* ---------- entry ---------- */
+/* Where the entry sits (Places › Eldoria › Ardenvale › …): the only place the hierarchy is spelled out, so it reads clearly. */
+.crumbs { font: 500 var(--fs-list) var(--sans); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: .2rem .45rem; align-items: center; }
+.crumbs a { color: var(--link); }
+.crumbs .crumb-root { color: var(--muted); }
+.crumbs .sep { color: var(--accent-text); opacity: .7; font-size: 1.1em; }
+.entry-head h1 { font-size: var(--fs-h1); margin: 0; }
+/* Title, type badge, aliases and tags on one line; room on the right for the Edit button. */
+.title-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin: .2rem 0 .25rem; padding-right: 9rem; }
+.entry-head .sub { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; color: var(--muted); font-size: var(--fs-small); }
+.entry-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 2rem; margin-top: 1.25rem; align-items: start; }
+.entry-side { columns: 320px; column-gap: 1rem; }
+.entry-side > * { break-inside: avoid; margin: 0 0 1rem; }
+.entry-main > section { margin-top: 2rem; }
+/* Both columns start at the same height. */
+.entry-main > :first-child { margin-top: 0; }
+/* a page's sections (Timeline, Traits) look like the text's own top headings (.md h1): one style for that level */
+.entry-main h2:not(.md *) { font-size: var(--fs-h3); color: var(--accent-text); font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); padding-bottom: .2rem; }
+.pager { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: var(--fs-ui); }
+
+/* a narrow window: the side column goes under the text */
+@media (max-width: 1100px) { .entry-grid { grid-template-columns: 1fr; } }
+
+/* the header holds its actions (absolute, at its top right) */
+.entry-head { position: relative; }
+
+/* the header's actions (Edit, favourite) at the top right */
+.head-actions { position: absolute; right: 0; top: 0; display: flex; gap: .4rem; }
+@media (max-width: 1200px) {
+  .head-actions { position: static; justify-content: flex-end; flex-wrap: wrap; margin-bottom: .4rem; }
+  .title-line { padding-right: 0; }
+}
+.fav-btn { font-size: var(--fs-lead); line-height: 1; padding: .35em .55em; color: var(--muted); }
+.fav-btn.on { color: var(--accent-text); border-color: var(--accent); }
+
+/* ---------- relations (RelationsEditor) and unlinked mentions ---------- */
+.rel-edit { display: flex; flex-direction: column; gap: .6rem; }
+/* Long relation lists scroll inside their card instead of stretching the page. */
+/* the list grows with the page (an inner scroll box caught the mouse wheel) */
+.rel-rows { display: flex; flex-direction: column; gap: .2rem; }
+ul.rel-scroll { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
+/* Unlinked mentions (UnlinkedMentions.vue): each entry with its Link button, and the words around its first mention */
+.unlinked h3 { display: flex; align-items: baseline; gap: .4rem; }
+.unlinked h3 .link-btn { margin-left: auto; }
+ul.unlinked-list li { flex-direction: column; gap: .1rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+ul.unlinked-list li:last-child { border-bottom: 0; }
+.unlinked-head { display: flex; align-items: baseline; gap: .4rem; width: 100%; }
+.unlinked-head .chip-btn { margin-left: auto; }
+.unlinked-ctx { line-height: 1.35; }
+.unlinked-ctx mark { background: none; color: var(--ink); font-weight: 600; }
+.rel-group h4 { margin: .2rem 0 .3rem; font: 600 var(--fs-small) var(--serif); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); }
+.rel-group h4 .muted { font-weight: 400; }
+.rel-group + .rel-group { margin-top: .4rem; }
+.rel-row { padding: .15rem 0; border-radius: var(--r-md); }
+.rel-row.open { background: var(--panel-2); padding: .3rem; }
+/* a relation in two lines: who, across the whole width; then role, when, GM only and remove */
+.rel-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .3rem; align-items: center; }
+.rel-line > .rel-who { grid-column: 1 / -1; }
+.rel-row + .rel-row { border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-top: .35rem; }
+.rel-line .rel-role { padding: .3em .5em; font-size: var(--fs-small); }
+.rel-more { padding: .25em .5em; font-size: var(--fs-small); color: var(--muted); white-space: nowrap; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.rel-more.dated { color: var(--ink-2); }
+.rel-details { display: grid; gap: .4rem; margin: .4rem .2rem .2rem; }
+.rel-details label { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: .5rem; font-size: var(--fs-small); color: var(--muted); }
+.rel-add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem; }
+
+/* ---------- rich pages ---------- */
+.entry-head.has-portrait { display: flex; flex-wrap: wrap; gap: 0 1.2rem; align-items: flex-start; }
+.head-text { min-width: 0; flex: 1; }
+.portrait { display: block; max-width: 100%; border-radius: var(--r-card); object-fit: cover; box-shadow: var(--shadow); }
+.head-portrait { width: 140px; height: 140px; flex: none; margin-top: .4rem; }
+.lead { margin: -.1rem 0 .5rem; font-size: var(--fs-lead); color: var(--ink-2); font-style: italic; }
+.facts { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-bottom: .6rem; font-size: var(--fs-ui); }
+.fact-label { color: var(--muted); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .05em; margin-right: .4rem; }
+.image-input { display: flex; flex-direction: column; gap: .5rem; outline: none; }
+.image-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-md); }
+.image-input .portrait { max-height: 260px; width: 100%; }
+.image-input .row { display: flex; gap: .4rem; }
+/* a creature page's statblock: not stretched across a wide page (its six scores were 145 px apart) */
+.statblock.wide { margin-bottom: 1.5rem; max-width: 46rem; }
+.md.map { margin-bottom: 1rem; }
+
+/* a narrow window: a smaller portrait */
+@media (max-width: 760px) { .head-portrait { width: 90px; height: 90px; } }
+
+/* ---------- nested sub-places / sub-organizations ---------- */
+.sub-tree { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 1px solid var(--line); }
+.sub-tree.top { padding-left: 0; border-left: none; }
+.sub-tree li { margin: .15rem 0; }
+.sub-tree summary { cursor: pointer; list-style: none; }
+.sub-tree summary::-webkit-details-marker { display: none; }
+.sub-tree summary::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .2em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); rotate: -90deg; transition: rotate .15s; }
+.sub-tree details[open] > summary::before { rotate: 0deg; }
+.sub-tree .tree-leaf { padding-left: 1em; display: inline-block; }
+.sub-tree .tree-count { margin-left: .4rem; font-size: var(--fs-small); color: var(--muted); background: var(--chip); border-radius: var(--r-pill); padding: 0 .45em; }
+
+/* ---------- subregions as rings ---------- */
+/* The rings need room: first on the right, spanning every side column. */
+.entry-side > .subregions { column-span: all; }
+.subregions h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.subregions h3 .link-btn { font: var(--fs-small) var(--sans); font-variant: normal; letter-spacing: 0; }
+.sunburst { display: flex; flex-direction: column; align-items: center; gap: .6rem; width: 100%; }
+.sunburst.wide { flex-direction: row; align-items: center; justify-content: center; gap: 24px; }
+.sb-side { width: 100%; max-width: 250px; display: flex; flex-direction: column; gap: .6rem; }
+.sunburst:not(.wide) .sb-side { max-width: none; }
+.sb-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sunburst:not(.wide) .sb-legend { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.sb-legend li { display: flex; align-items: center; gap: .5rem; padding: 3px 6px; border-radius: var(--r-sm); font-size: var(--fs-ui); }
+.sb-legend li.on { background: var(--chip); }
+.sb-legend a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-swatch { width: 12px; height: 12px; border-radius: var(--r-xs); flex: none; }
+.sb-count { font-size: var(--fs-small); color: var(--muted); }
+.sb-slice { cursor: pointer; stroke: var(--panel); stroke-width: .5; transition: filter .12s; }
+.sb-slice:hover { filter: brightness(1.18); }
+.sb-labels text { font: var(--fs-small) var(--sans); text-anchor: middle; }
+.sb-centre { fill: var(--panel-2); }
+.sb-centre.up { cursor: pointer; }
+.sb-centre.up:hover { fill: var(--chip); }
+.sb-centre-label { font: 600 var(--fs-small) var(--serif); fill: var(--ink); text-anchor: middle; }
+.sb-info { min-height: 2.6em; font-size: var(--fs-small); color: var(--ink-2); }
+.sunburst:not(.wide) .sb-info { text-align: center; }
+
+/* an entry's tabs under its header (EntryView) */
+.entry-tabs { margin-top: .5rem; }
+
+/* organization ranks */
+table.ranks { width: 100%; }
+table.ranks .rank-n, .ranks-edit .rank-n { color: var(--accent-text); font-weight: 700; width: 3em; }
+table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
+.ranks-edit { width: 100%; }
+.ranks-edit input:not(.short) { width: 100%; }
+.ranks-edit td:nth-child(2) { width: 22%; }
+.ranks-actions { white-space: nowrap; }
+
+/* ---------- feats ---------- */
+.feat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; margin: .6rem 0 1rem; }
+.feat-card { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-lg); padding: .6rem .9rem; background: var(--panel); }
+.entry-main > .feat-card { margin-bottom: 1rem; box-shadow: var(--shadow); }
+.feat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .25rem; }
+.feat-name { font-weight: 700; font-size: var(--fs-lead); color: var(--ink); }
+.feat-name:hover { color: var(--accent-text); }
+.feat-line { margin: .15rem 0; font-size: var(--fs-ui); }
+.feat-text { margin-top: .35rem; }
+.feat-text p:first-child { margin-top: 0; }
+.feat-text p:last-child { margin-bottom: 0; }
+
+/* "Spellbook of Aria": whose it is, in the page title */
+.head-of { font-variant: normal; letter-spacing: 0; font-size: .6em; font-weight: 500; color: var(--muted); }
+.head-of a { font-weight: 600; }
+
+/* the header's Current toggle (EntryHeader) */
+.current-toggle { padding-top: .05rem; padding-bottom: .05rem; }
+
+/* the session side column */
+.session-facts dl { margin: 0; }
+.session-pager { margin: .7rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); gap: .8rem; font-size: var(--fs-ui); }
+.session-linked h4 { margin: .8rem 0 .2rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.session-linked h4:first-of-type { margin-top: .2rem; }
+
+/* a class's page: basics, progression table, subclasses; its features under level headings */
+.class-overview { margin-bottom: 1rem; }
+.cb-summary { color: var(--ink-2, var(--muted)); }
+.class-table-wrap > summary { list-style: none; cursor: pointer; }
+.class-table-wrap > summary::-webkit-details-marker { display: none; }
+.class-table-wrap > summary h2 { display: inline; }
+.class-table-scroll { margin: .4rem 0 1rem; }
+.class-table { font-size: var(--fs-small); }
+.class-table th, .class-table td { padding: .3rem .5rem; white-space: nowrap; text-align: center; }
+.class-table .ct-feat { text-align: left; white-space: normal; min-width: 16rem; }
+.class-subs { margin: .2rem 0 .5rem; padding-left: 1.1rem; display: grid; gap: .2rem; }
+.trait-level { font-size: var(--fs-body); margin: 1rem 0 .3rem; padding-bottom: .15rem; border-bottom: 1px solid var(--line); color: var(--accent-text); }
+.trait-group:first-child .trait-level { margin-top: .3rem; }
+
+/* a subclass's class, levels, tagline and fixes at the top of its page */
+.subclass-info { margin-bottom: .8rem; }
+.si-line { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; font-size: var(--fs-ui); color: var(--ink-2, var(--ink)); }
+.si-line .spacer { flex: 1; }
+.si-class { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; }
+.si-class select { width: auto; }
+.si-tagline { display: flex; gap: .5rem; align-items: center; margin: .4rem 0; font-size: var(--fs-ui); }
+.si-tagline input { flex: 1; }
+.si-tag { margin: .3rem 0 0; font-size: var(--fs-lead); }
+.si-warn { margin-top: .5rem; }
+.si-fix { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+
+/* a race at a glance, at the top of its page */
+.race-glance { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-start; justify-content: space-between; padding: .6rem .9rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+.race-glance dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0; font-size: var(--fs-ui); }
+.race-glance dt { color: var(--muted); }
+.race-glance dd { margin: 0; }
+
+/* ---- NPCs: who they are, how to play them, stats on demand ---- */
+.npc-form { display: grid; gap: .8rem; }
+.npc-who { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.npc-who .sf-field { display: flex; flex-direction: column; gap: .2rem; }
+.npc-who .npc-occ { flex: 1 1 14rem; }
+.npc-who .npc-status input { width: 9rem; }
+.npc-roleplay { display: grid; gap: .5rem; }
+.npc-part { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: start; }
+.npc-part .sf-label { padding-top: .45rem; display: flex; gap: .4rem; align-items: center; }
+.npc-part textarea { resize: none; overflow: hidden; min-height: 2.2rem; }
+.npc-part.npc-secret textarea { background: var(--secret-bg); border: 1px dashed var(--secret-line); }
+.npc-add { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.npc-add .chip-btn { font-size: var(--fs-small); }
+.body-sections { margin-top: .5rem; }
+/* an NPC's attitude in the theme's own good and bad colours (tinted, so the text stays the ink) */
+.seg button.att-friendly.on, .badge.att-friendly { background: color-mix(in srgb, var(--good) 22%, var(--panel)); border-color: var(--good); color: var(--ink); }
+.seg button.att-hostile.on, .badge.att-hostile { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); border-color: var(--bad); color: var(--ink); }
+.seg button.att-indifferent.on, .badge.att-indifferent { background: var(--ink-2); border-color: var(--ink-2); color: var(--bg); }
+.npc-status-badge { border: 1px solid var(--line); }
+.npc-status-badge.st-dead, .npc-status-badge.st-undead { background: var(--ink); color: var(--bg); border-color: var(--ink-2); }
+.npc-stats { margin-top: 1rem; }
+.npc-stats-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
+.npc-stats-head h3 { margin: 0; }
+.npc-stats-head .spacer { flex: 1; }
+.npc-stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; margin-top: .8rem; align-items: start; }
+.npc-stats-preview { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 4rem); }
+@media (max-width: 1100px) { .npc-stats-body { grid-template-columns: 1fr; } .npc-stats-preview { position: static; } }
+.npc-looks .npc-look { display: flex; gap: .3rem; align-items: center; }
+.npc-looks .npc-look input { flex: 1; min-width: 0; }
+.npc-born { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; }
+.npc-play .npc-traits { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
+.npc-play dl { margin: 0; }
+.npc-play dd { white-space: pre-line; }
+.npc-secret-view { margin: .6rem 0 0; font-size: var(--fs-ui); white-space: pre-line; }
+
+.rel-edit > .rel-add { grid-template-columns: minmax(0, 1fr); margin-bottom: .8rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+
+/* the text's label under an NPC's form */
+.npc-form + .field-label { margin-top: 1.2rem; }
+
+/* ---- deities: facts in the form and at a glance, links the text names ---- */
+.deity-form { display: grid; gap: .7rem; }
+.deity-form + .field-label { margin-top: 1.2rem; }
+.deity-symbol { display: grid; gap: .4rem; }
+.deity-glance { margin-bottom: 1.2rem; }
+.deity-glance dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+.deity-glance dt { color: var(--muted); font-size: var(--fs-small); padding-top: .15rem; }
+.deity-glance dd { margin: 0; }
+.deity-glance .chips { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.deity-symbol-view { display: flex; align-items: center; gap: .6rem; }
+.deity-symbol-img { width: 3rem; height: 3rem; object-fit: contain; border-radius: var(--r-sm); }
+.deity-link-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; padding: .35rem 0; border-top: 1px solid var(--line); }
+.deity-link-btns { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
+.deity-link-btns .chip-btn { font-size: var(--fs-small); }
+.si-patron { margin: .2rem 0 .6rem; }
+/* ---- organizations: members by rank, the party's renown, a character's standing ---- */
+.org-form + .field-label { margin-top: 1.2rem; }
+.members-add { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.members-add > :first-child { flex: 1 1 10rem; min-width: 0; }
+.members-add input.short { width: 7rem; }
+.renown-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.renown-row:last-of-type { border-bottom: 0; }
+.renown-row input.short { width: 4rem; }
+.party-renown > :last-child { margin-top: .5rem; }
+.org-goals { margin: 0; white-space: pre-line; }
+/* ---- places: roll tables, the outline, the party, residents, shops ---- */
+.roll-pick { display: flex; justify-content: flex-end; margin: .4rem 0 -.2rem; }
+.roll-pick label { font-size: var(--fs-small); color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+.roll-pick input { width: 4.5rem; padding: .15rem .4rem; }
+.md tr.rolled td { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); }
+.md table.roll-table td:first-child { white-space: nowrap; }
+.outline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; max-height: 22rem; overflow: auto; }
+.outline-list li.sub { padding-left: 1rem; font-size: var(--fs-small); }
+.outline-list .link-btn { text-align: left; }
+.outline-list li.at > .link-btn { color: var(--accent-text); font-weight: 700; }
+.outline-list li.at { box-shadow: inset 2px 0 0 var(--accent); padding-left: .4rem; }
+.outline-list li.sub.at { padding-left: 1rem; }
+.outline-card h3 { display: flex; align-items: baseline; }
+.outline-top { margin-left: auto; font-variant: normal; letter-spacing: 0; }
+/* On a wide window the outline goes to the end of the side column and stays in view while the page scrolls (a long
+   place's side column used to end 17,000 px before its text did) */
+@media (min-width: 1101px) {
+  .entry-grid:has(.outline-card) { align-items: stretch; }
+  .entry-side:has(> .outline-card) { columns: auto; display: flex; flex-direction: column; }
+  .entry-side > .outline-card { order: 99; position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 1rem); }
+  .entry-side > .outline-card .outline-list { max-height: calc(100vh - var(--bar-h, 52px) - 7rem); }
+}
+.party-here.on { border-color: var(--accent); }
+.party-here select { width: 100%; margin-top: .4rem; }
+.party-at { margin: .3rem 0; }
+.sub-places .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .5rem; }
+.residents-card .badge.small { font-size: var(--fs-small); margin-left: .3rem; }
+.stock-table tr.sold-out td { opacity: .72; }
+.stock-table .chip-btn { font-size: var(--fs-small); white-space: nowrap; }
+
+/* ---------- an entry's Edit button with its menu (EntryHeader): level up, history, export, copy to ---------- */
+.split-btn { position: relative; display: inline-flex; }
+.split-btn .edit-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-more { position: relative; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; padding-left: .5em; padding-right: .55em; }
+.split-more.alone { border-radius: var(--r-md); margin-left: 0; display: inline-flex; gap: .35em; align-items: center; }
+.split-arrow { color: var(--muted); font-size: .85em; }
+.split-more[aria-expanded="true"] .split-arrow { color: var(--accent-text); }
+/* enough XP to level up: a dot on the menu button */
+.split-more.ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.head-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 12rem; }
+.head-menu .menu-row { gap: .5rem; }
+
+/* the party at the top of a campaign's page */
+.campaign-party { margin-bottom: 1.2rem; }
+.cp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem; }
+.cp-card { padding: .55rem .7rem; margin: 0; }
+.cp-head { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+.cp-head .x { margin-left: auto; }
+.cp-stats { display: flex; gap: .8rem; margin: .4rem 0 0; }
+.cp-stats div { display: flex; flex-direction: column; align-items: center; }
+.cp-stats dt { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.cp-stats dd { margin: 0; font: 700 var(--fs-lead) var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+.cp-add { display: flex; align-items: center; }
+.cp-add .picker { width: 100%; }
+
+/* Shown is the usual state: a quiet line; hidden is the one to notice, a dashed chip like the GM-only parts. */
+.cp-card .cp-party-toggle { margin-top: .4rem; align-self: flex-start; }
+/* A field's text with a GM-only block (FieldValue): paragraphs without the outer gaps. */
+.field-md > :first-child { margin-top: 0; }
+.field-md > :last-child { margin-bottom: 0; }
+.field-md .secret { margin: .9rem 0 .3rem; }
+.campaign-join .join-btn { margin: 0 .4rem .4rem 0; }

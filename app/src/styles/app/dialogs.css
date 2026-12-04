@@ -1,4 +1,102 @@
-/* Dialogs and shared controls: theme, devices, the style gallery, dropdowns, pickers, the Edit menu. Part of style.css, in its order. */
+/* The dialogs: New, the theme and saved themes, the style gallery, devices, export and import, history, live sessions, ask. Part of style.css, in its order. */
+/* ---------- the New dialog ---------- */
+.new-entry { padding: 1.2rem; display: flex; flex-direction: column; gap: .7rem; }
+.new-entry h3 { margin: 0; }
+.new-entry .new-name { font-size: var(--fs-lead); padding: .55rem .75rem; }
+/* the types as a grid of icon buttons */
+.new-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .3rem; }
+.new-type-btn { display: flex; align-items: center; gap: .4rem; padding: .35rem .55rem; font-size: var(--fs-small); text-align: left; border-radius: var(--r-md); background: transparent; }
+.new-type-btn svg.gi { width: 1.25em; height: 1.25em; color: var(--accent-text); flex: none; }
+.new-type-btn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--ink); font-weight: 600; }
+.new-similar { list-style: none; margin: -.2rem 0 0; padding: .4rem .6rem; border-radius: var(--r-md); font-size: var(--fs-small); background: var(--secret-bg); border: 1px solid var(--secret-line); }
+.new-similar li { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.new-similar svg.gi { width: 1.1em; height: 1.1em; color: var(--accent-text); }
+.new-in { display: flex; align-items: center; gap: .45rem; font-size: var(--fs-ui); }
+
+/* the New dialog's types in groups, like the menus, with what the picked one is for under them */
+.new-groups { display: grid; gap: .5rem; }
+.new-group h4 { margin: 0 0 .2rem; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.new-hint { margin: 0; min-height: 1.4em; }
+
+/* ---------- the theme: tiles, colours, fonts ---------- */
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.preset { position: relative; display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: .5rem; text-align: left; padding: .4rem 1.6rem .4rem .4rem; border-radius: var(--r-md); }
+/* a theme's tile is a little card in its own colours */
+.preset.own { background: var(--p-panel); border-color: color-mix(in srgb, var(--p-ink) 22%, var(--p-panel)); }
+.preset.own .preset-name { color: var(--p-ink); }
+.preset.own .preset-note { color: color-mix(in srgb, var(--p-ink) 68%, var(--p-panel)); }
+.preset.own .preset-prev { background: var(--p-bg); }
+/* the one picked: a thick edge and a tick in the corner */
+.preset.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.preset.own.on { border-color: var(--p-accent); box-shadow: 0 0 0 2px var(--accent); }
+.preset-tick { position: absolute; top: .35rem; right: .35rem; width: 1.15em; height: 1.15em; padding: .15em; border-radius: 50%; background: var(--accent); color: var(--on-accent); stroke-width: 3; }
+.preset-prev { grid-row: span 2; position: relative; width: 34px; height: 34px; border-radius: var(--r-sm); overflow: hidden; background: var(--p-bg); border: 1px solid rgb(128 128 128 / .35); }
+.preset-prev b { position: absolute; left: 5px; right: 5px; top: 5px; height: 12px; border-radius: var(--r-xs); background: var(--p-panel); box-shadow: inset 0 -2px 0 var(--p-ink); }
+.preset-prev i { position: absolute; left: 5px; bottom: 5px; width: 14px; height: 5px; background: var(--p-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.preset-prev.split { background: linear-gradient(135deg, var(--p-a) 50%, var(--p-b) 50%); }
+.preset-name { font: 600 var(--fs-small) var(--sans); color: var(--ink); align-self: end; }
+.preset-note { font-size: var(--fs-small); color: var(--muted); line-height: 1.25; }
+.color-rows { display: grid; gap: .25rem; }
+.color-row { display: flex; align-items: center; gap: .6rem; font-size: var(--fs-ui); }
+.color-row input[type=color] { width: 34px; height: 26px; padding: 1px; border-radius: var(--r-sm); cursor: pointer; }
+.color-row span { flex: 1; }
+.color-row code { font-size: var(--fs-small); color: var(--muted); }
+/* the fonts: an even grid, each a sample "Aa 11" in the font over its name in the text font */
+.font-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+.font-pick { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .35rem .3rem; min-width: 0; }
+.font-aa { font-size: var(--fs-h3); line-height: 1.1; font-variant-numeric: normal; }
+.font-name { font: var(--fs-small) var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.font-pick.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.font-pick.on .font-name { color: var(--ink); font-weight: 600; }
+/* a colour's contrast: quiet when it reads well, in the danger colour when it doesn't */
+.contrast { font: 600 var(--fs-small) var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
+.contrast.low { color: var(--bad); }
+.look-offer { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: .5rem 0 0; color: var(--ink-2); }
+
+/* ---------- export / import ---------- */
+.transfer { padding: 1.2rem; display: flex; flex-direction: column; gap: .55rem; max-height: 80vh; overflow-y: auto; }
+.transfer > * { flex-shrink: 0; }
+.transfer h3 { margin: 0; }
+.transfer h4 { margin: .5rem 0 0; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.transfer p { margin: 0; }
+.transfer-list { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.transfer ul.transfer-items { padding: 0; max-height: none; }
+.transfer-items li { display: flex; align-items: center; gap: .6rem; padding: .35rem .2rem; cursor: default; border-bottom: 1px solid var(--line); }
+.transfer-items li .name { flex: 1; font-weight: 500; }
+.transfer .check { display: flex; align-items: center; gap: .5rem; font-size: var(--fs-ui); }
+.transfer .check input { width: auto; border: none; padding: 0; }
+.transfer .error { color: var(--bad); font-size: var(--fs-ui); }
+.transfer .chip-btn.on .muted { color: inherit; opacity: .8; }
+.transfer-table { font-size: var(--fs-ui); }
+.transfer-table td:not(:first-child), .transfer-table th:not(:first-child) { text-align: right; }
+.transfer ul.transfer-notes { list-style: disc; padding-left: 1.2rem; max-height: none; }
+.transfer ul.transfer-notes li { display: list-item; padding: 0; cursor: default; }
+.transfer .check.inline { display: inline-flex; font-size: var(--fs-small); text-transform: none; letter-spacing: 0; margin-left: .6rem; }
+.transfer-items li input { width: auto; border: none; padding: 0; }
+.transfer .actions, .new-entry .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .4rem; }
+
+/* an entry's earlier versions */
+.history-modal { width: min(900px, calc(100vw - 32px)); }
+.history-grid { display: grid; grid-template-columns: 13rem 1fr; gap: 1rem; min-height: 14rem; }
+.history-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; border-right: 1px solid var(--line); }
+.history-list li { padding: .2rem .4rem; border-radius: var(--r-sm); font-size: var(--fs-ui); }
+.history-list li.on { background: var(--chip); }
+.history-show h3 { margin: .3rem 0; }
+.history-text { white-space: pre-wrap; font-size: var(--fs-ui); max-height: 40vh; overflow-y: auto; }
+.deleted-list li { display: flex; gap: .6rem; align-items: baseline; }
+
+/* live sessions: the host box in Share with players, the code, the join form, the top bar tag */
+.live-box { border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .8rem; margin: .6rem 0; background: var(--panel-2); }
+.live-box.on { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.live-box h4 { margin: .2rem 0 .3rem; }
+.live-box .actions { margin-top: .3rem; }
+.live-dot, .live-tag { color: var(--good); font: 600 var(--fs-small) var(--sans); }
+.live-code code { font-size: var(--fs-h3); letter-spacing: .12em; padding: .1rem .5rem; border-radius: var(--r-sm); background: var(--panel); user-select: all; }
+.live-join .live-found { list-style: none; margin: .3rem 0; padding: 0; }
+.live-join .live-found li { margin: .2rem 0; }
+.live-address { width: 11em; }
+.live-code-input { width: 8em; text-transform: uppercase; letter-spacing: .08em; }
+
 /* ---------- the theme dialog: the big choices left, fine-tuning and a preview right ---------- */
 .theme-dialog-back { background: rgb(0 0 0 / .18); }
 /* it fits the window: the frame stays put and its middle scrolls, so the rounded corners never scroll away */
@@ -62,57 +160,6 @@
 .sg-pop { align-items: flex-start; }
 .sg-pop .menu-panel { min-width: 9rem; }
 .sg-table { box-shadow: none; }
-
-/* ---------- the dropdown (components/Dropdown.vue): one look for every list to choose from ----------
-   The same text, height, arrow and open list everywhere; `compact` for dense rows. The list is drawn by the page
-   (customizable select) in Plain too, so it matches the search pickers' lists; the styles add their touches
-   (styles/base.css: field and picker). styles/selects.ts keeps each one as wide as its longest option. */
-select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 var(--fs-list)/1.35 var(--sans); min-height: var(--ctl-h); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
-select.dd.compact { font-size: var(--fs-small); padding: .2em .4em .2em .5em; border-radius: var(--r-sm); }
-select.dd::picker-icon { content: ''; width: .8em; height: .8em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); transition: rotate .15s; }
-select.dd:open::picker-icon { rotate: 180deg; }
-select.dd:disabled { cursor: default; }
-select.dd::picker(select) {
-  /* a long list scrolls inside it, and it never runs off a small window */
-  appearance: base-select; margin: 2px 0; padding: 4px; max-height: min(320px, 60vh); overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: var(--panel);
-  /* below the field, above only when it doesn't fit there (not wherever there's more room) */
-  position-area: block-end span-inline-end; position-try-order: normal; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-  border: 1px solid var(--fx-panel-edge, var(--line)); border-radius: var(--fx-panel-radius, 10px);
-  outline: var(--fx-panel-outline, none); outline-offset: var(--fx-panel-outline-offset, 0);
-  box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .22);
-}
-select.dd option { position: relative; padding: .32rem .6rem .32rem .5rem; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-size: var(--fs-ui); }
-select.dd.compact option { font-size: var(--fs-small); padding: .25rem .5rem .25rem .45rem; }
-select.dd option::checkmark { color: var(--accent-text); }
-select.dd option:checked { color: var(--ink); font-weight: 600; }
-select.dd option:disabled { color: var(--muted); }
-select.dd optgroup { font-weight: 600; color: var(--muted); font-size: var(--fs-small); }
-select.dd option:is(:hover, :focus-visible) { background: var(--fx-row-paint, var(--chip)); box-shadow: var(--fx-row-shadow, none); color: var(--ink); outline: none; }
-select.dd option:is(:hover, :focus-visible)::before {
-  content: var(--fx-row-mark, none); position: absolute; left: var(--fx-row-mark-left, 0); top: var(--fx-row-mark-top, 4px); bottom: var(--fx-row-mark-bottom, auto);
-  width: var(--fx-row-mark-width, 4px); height: var(--fx-row-mark-height, auto); margin-top: var(--fx-row-mark-shift, 0); background: var(--fx-row-mark-paint, var(--accent)); clip-path: var(--fx-row-mark-clip, none);
-}
-
-/* ---------- the search pickers (EntryPicker): typed into, but they look like the dropdown ---------- */
-.picker-value, .picker input { font: 400 var(--fs-list)/1.35 var(--sans); }
-.picker-value { display: inline-flex; align-items: center; gap: .4em; min-height: var(--ctl-h); }
-.picker-value::after { content: ''; flex: none; width: .8em; height: .8em; margin-left: auto; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); }
-.picker-list li { font-size: var(--fs-ui); }
-
-/* ---------- an entry's Edit button with its menu (EntryHeader): level up, history, export, copy to ---------- */
-.split-btn { position: relative; display: inline-flex; }
-.split-btn .edit-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.split-more { position: relative; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; padding-left: .5em; padding-right: .55em; }
-.split-more.alone { border-radius: var(--r-md); margin-left: 0; display: inline-flex; gap: .35em; align-items: center; }
-.split-arrow { color: var(--muted); font-size: .85em; }
-.split-more[aria-expanded="true"] .split-arrow { color: var(--accent-text); }
-/* enough XP to level up: a dot on the menu button */
-.split-more.ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.head-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 12rem; }
-.head-menu .menu-row { gap: .5rem; }
-/* the conditions sit in the Hit dice card, on a row of their own */
-.cs-dice .cs-dice-conds { flex-basis: 100%; margin: 0; }
-.cs-dice .cs-dice-conds.empty { margin: 0; }
 
 /* ---------- saved themes in the theme dialog ---------- */
 .saved-theme { position: relative; cursor: pointer; }

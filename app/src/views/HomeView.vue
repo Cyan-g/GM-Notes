@@ -4,6 +4,7 @@
 import { term } from '../rules/rules'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
+import ScrollTable from '../components/ui/ScrollTable.vue'
 import { classText, classesOf, totalLevel } from '../model/classes'
 import { computed, ref } from 'vue'
 import { optionLabel } from '../data/store'
@@ -17,6 +18,7 @@ import { describe } from '../entries/describe'
 import { armorClass, maxHpOf } from '../character/sheet'
 import { sheetOf } from '../character/sheetData'
 import EntryLink from '../components/entry/EntryLink.vue'
+import EntryLinkList from '../components/entry/EntryLinkList.vue'
 import { createSession, currentCampaign, nextSessionNo, sessionsOf } from '../world/sessions'
 import PartyAt from '../components/world/PartyAt.vue'
 
@@ -185,25 +187,22 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
         <template v-if="current">
           <p class="home-current"><EntryLink :id="current.c.id" /> <span v-if="current.sessions.length" class="muted small">{{ current.sessions.length }} session{{ current.sessions.length === 1 ? '' : 's' }}</span></p>
           <PartyAt :campaign="current.c" />
-          <ul class="rel">
-            <li v-for="s in current.sessions.slice(0, 3)" :key="s.id"><EntryLink :id="s.id" /><span class="when">{{ sessionDate(s) }}</span></li>
-          </ul>
+          <EntryLinkList :items="current.sessions.slice(0, 3)" :icon="false"><template #default="{ item: s }"><span class="when">{{ sessionDate(s) }}</span></template></EntryLinkList>
           <button class="chip-btn" :title="notesOnly ? 'Your own notes for a session: they stay in your world' : undefined" @click="newSession"><Ico n="plus" /> {{ notesOnly ? 'My session notes' : `Session ${nextNumber}` }}</button>
         </template>
         <h4 v-if="others.length">Others</h4>
-        <ul class="rel compact">
-          <li v-for="{ c, sessions } in others" :key="c.id">
-            <EntryLink :id="c.id" />
+        <EntryLinkList compact :icon="false" :items="others.map(o => ({ ...o, id: o.c.id }))">
+          <template #default="{ item: { c, sessions } }">
             <span class="when">{{ optionLabel('campaign.status', c.fields.status) || (sessions.length ? sessions.length + (sessions.length === 1 ? ' session' : ' sessions') : '') }}</span>
-          </li>
-        </ul>
+          </template>
+        </EntryLinkList>
         <template v-if="!current && !others.length">
           <p class="muted small">A campaign holds its sessions, the party and its encounters; Home follows the one being played.</p>
           <button class="chip-btn" @click="newEntry('campaign')"><Ico n="plus" /> Campaign</button>
         </template>
         <template v-if="notes.length">
           <h4>Notes</h4>
-          <ul class="rel compact"><li v-for="n in notes" :key="n.id"><EntryLink :id="n.id" icon /></li></ul>
+          <EntryLinkList compact :items="notes" />
         </template>
       </section>
 
@@ -221,24 +220,19 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
 
       <section class="card favourites">
         <h3><AppIcon ui="star" /> Favourites</h3>
-        <ul v-if="favourites.length" class="rel">
-          <li v-for="e in favourites" :key="e.id">
-            <EntryLink :id="e.id" icon />
+        <EntryLinkList v-if="favourites.length" :items="favourites">
+          <template #default="{ item: e }">
             <span class="role">{{ describe(e, { parent: false }) }}</span>
             <button class="link-btn unfav" title="Remove from favourites" @click="toggleFavourite(e.id)"><Ico n="close" /></button>
-          </li>
-        </ul>
+          </template>
+        </EntryLinkList>
         <p v-else class="muted small">Star an entry with <AppIcon ui="star" /> next to its Edit button (or press F on its page) to keep it here.</p>
         <h4><AppIcon ui="history" /> Recently edited <a class="muted small" :href="hrefDashboard('recent')">more →</a></h4>
-        <ul class="rel compact">
-          <li v-for="e in recent" :key="e.id"><EntryLink :id="e.id" icon /><span class="when">{{ ago(e.updated) }}</span></li>
-        </ul>
+        <EntryLinkList compact :items="recent"><template #default="{ item: e }"><span class="when">{{ ago(e.updated) }}</span></template></EntryLinkList>
         <p v-if="!recent.length" class="muted small">Nothing of yours yet.</p>
         <template v-if="fromDm.length">
           <h4><AppIcon ui="history" /> New from {{ dmTitle }}</h4>
-          <ul class="rel compact">
-            <li v-for="e in fromDm" :key="e.id"><EntryLink :id="e.id" icon /><span class="when">{{ ago(e.updated) }}</span></li>
-          </ul>
+          <EntryLinkList compact :items="fromDm"><template #default="{ item: e }"><span class="when">{{ ago(e.updated) }}</span></template></EntryLinkList>
         </template>
       </section>
     </div>
@@ -246,7 +240,7 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
     <!-- the world -->
     <section v-if="world" class="card home-regions">
       <h3><AppIcon ui="world" /> Regions of <EntryLink :id="world.id" /> <a class="muted small" href="#/atlas">Atlas →</a></h3>
-      <div class="table-wrap">
+      <ScrollTable framed>
         <table class="grid">
           <thead><tr><th>Region</th><th>Subregions</th><th>Organizations</th><th>Mapped places</th></tr></thead>
           <tbody>
@@ -262,16 +256,14 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
             </tr>
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
     </section>
 
     <!-- lore at hand -->
     <div class="home-lore">
       <section v-if="!playerMode" class="card">
         <h3><TypeIcon type="deity" /> Major deities <a v-if="pantheon" class="muted small" :href="`#/e/${pantheon.id}`">{{ pantheon.name }} →</a></h3>
-        <ul class="rel compact">
-          <li v-for="d in greater" :key="d.id"><EntryLink :id="d.id" /><span class="role">{{ epithet(d) }}</span></li>
-        </ul>
+        <EntryLinkList compact :icon="false" :items="greater"><template #default="{ item: d }"><span class="role">{{ epithet(d) }}</span></template></EntryLinkList>
         <template v-if="!greater.length && !lesser.length">
           <p class="muted small">The world's gods: for clerics and paladins, temples and oaths. A greater deity shows here.</p>
           <button class="chip-btn" @click="newEntry('deity')"><Ico n="plus" /> Deity</button>

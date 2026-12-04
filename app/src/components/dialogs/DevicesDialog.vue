@@ -7,7 +7,7 @@ import { errorText } from '../../app/errors'
 import { agoText } from '../../app/dates'
 import { ask } from '../../app/ask'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useDialog } from '../../composables/useDialog'
+import ModalFrame from '../ui/ModalFrame.vue'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../../devicesync/devices'
 import { state } from '../../data/store'
 import AppIcon from '../ui/AppIcon.vue'
@@ -26,9 +26,6 @@ onMounted(async () => {
   timer = window.setInterval(() => { now.value = Date.now() }, 1000)
 })
 onUnmounted(() => { clearInterval(timer) })
-// the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
-const dlg = ref<HTMLElement>()
-const { requestClose } = useDialog(dlg, () => emit('close'))
 
 const left = computed(() => {
   const u = s.value?.pairing?.until
@@ -52,49 +49,40 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="modal-back" @mousedown.self="requestClose">
-      <div ref="dlg" class="modal devices-dialog" role="dialog" aria-label="My devices">
-        <header class="modal-head">
-          <h2>My devices</h2>
-          <span class="spacer" />
-          <button class="x" title="Close (Esc)" @click="emit('close')"><Ico n="close" /></button>
-        </header>
-        <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins, and the other one is kept in the entry's History.</p>
+  <ModalFrame teleport class="devices-dialog" aria-label="My devices" title="My devices" @close="emit('close')">
+    <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins, and the other one is kept in the entry's History.</p>
 
-        <label class="dev-me small">This device is called <input v-model="name" maxlength="60" aria-label="This device's name" @change="rename" /><span v-if="isBusy('dev-name')" class="spinner" aria-label="Saving the name" /></label>
+    <label class="dev-me small">This device is called <input v-model="name" maxlength="60" aria-label="This device's name" @change="rename" /><span v-if="isBusy('dev-name')" class="spinner" aria-label="Saving the name" /></label>
 
-        <h4>Paired devices</h4>
-        <ul v-if="s?.devices.length" class="dev-list">
-          <li v-for="d in s.devices" :key="d.id">
-            <span class="dev-dot" :class="d.state" :title="STATE[d.state]" />
-            <span class="dev-name"><b>{{ d.name }}</b>
-              <span class="muted small">{{ STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
-              <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time, or the wrong change may win.</span>
-            </span>
-            <button type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
-            <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>
-          </li>
-        </ul>
-        <p v-else-if="loading" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking up your devices…</p>
-        <p v-else class="muted small">None yet.</p>
-        <p v-if="devices.busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Syncing…</p>
-        <p v-if="devices.error" class="warn-text small">Last sync: {{ devices.error }}</p>
+    <h4>Paired devices</h4>
+    <ul v-if="s?.devices.length" class="dev-list">
+      <li v-for="d in s.devices" :key="d.id">
+        <span class="dev-dot" :class="d.state" :title="STATE[d.state]" />
+        <span class="dev-name"><b>{{ d.name }}</b>
+          <span class="muted small">{{ STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
+          <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time, or the wrong change may win.</span>
+        </span>
+        <button type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
+        <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>
+      </li>
+    </ul>
+    <p v-else-if="loading" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking up your devices…</p>
+    <p v-else class="muted small">None yet.</p>
+    <p v-if="devices.busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Syncing…</p>
+    <p v-if="devices.error" class="warn-text small">Last sync: {{ devices.error }}</p>
 
-        <h4>Add a device</h4>
-        <div v-if="s?.pairing" class="dev-pairing">
-          <p class="small">On the other computer, in GM Notes: click the world's name at the top left, then <b>Join from my other device…</b>, and enter this code:</p>
-          <p class="dev-code">{{ s.pairing.code }}</p>
-          <p class="muted small">Open for {{ left }}. If it isn't found by itself, enter this computer's address there: {{ s.addresses.map(a => s!.port && s!.port !== 47110 ? `${a}:${s!.port}` : a).join(' or ') }}.</p>
-          <button type="button" :class="{ 'is-busy': isBusy('dev-stop') }" :disabled="isBusy('dev-stop')" @click="run('dev-stop', 'Stopping pairing', stopPairing)">Stop</button>
-        </div>
-        <template v-else>
-          <p class="small">Both computers need GM Notes, on the same network (or connected through something like Tailscale). The other one gets a full copy of this world, pictures included.</p>
-          <button type="button" class="primary" :class="{ 'is-busy': isBusy('dev-pair') }" :disabled="isBusy('dev-pair')" @click="pair"><AppIcon v-if="!isBusy('dev-pair')" ui="link" /> Add a device…</button>
-        </template>
-        <p v-if="error" class="warn-text small">{{ error }}</p>
-        <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>
-      </div>
+    <h4>Add a device</h4>
+    <div v-if="s?.pairing" class="dev-pairing">
+      <p class="small">On the other computer, in GM Notes: click the world's name at the top left, then <b>Join from my other device…</b>, and enter this code:</p>
+      <p class="dev-code">{{ s.pairing.code }}</p>
+      <p class="muted small">Open for {{ left }}. If it isn't found by itself, enter this computer's address there: {{ s.addresses.map(a => s!.port && s!.port !== 47110 ? `${a}:${s!.port}` : a).join(' or ') }}.</p>
+      <button type="button" :class="{ 'is-busy': isBusy('dev-stop') }" :disabled="isBusy('dev-stop')" @click="run('dev-stop', 'Stopping pairing', stopPairing)">Stop</button>
     </div>
-  </Teleport>
+    <template v-else>
+      <p class="small">Both computers need GM Notes, on the same network (or connected through something like Tailscale). The other one gets a full copy of this world, pictures included.</p>
+      <button type="button" class="primary" :class="{ 'is-busy': isBusy('dev-pair') }" :disabled="isBusy('dev-pair')" @click="pair"><AppIcon v-if="!isBusy('dev-pair')" ui="link" /> Add a device…</button>
+    </template>
+    <p v-if="error" class="warn-text small">{{ error }}</p>
+    <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>
+  </ModalFrame>
 </template>

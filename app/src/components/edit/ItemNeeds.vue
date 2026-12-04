@@ -14,6 +14,7 @@ import { describeRequirements } from '../../character/requirements'
 import ProfChips from '../sheet/ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../entry/EntryLink.vue'
+import SegButtons from '../ui/SegButtons.vue'
 
 // noAttune: the shown rule preset has no attunement (Shadowdark): its switch isn't shown
 const props = defineProps<{ e: Entry; noAttune?: boolean }>()
@@ -40,6 +41,7 @@ async function setRestricted(on: boolean) {
   }
   restricted.value = on
 }
+const WHO = [{ value: false, label: 'Anyone' }, { value: true, label: 'Only some characters' }]
 function toggleAttune() { if (f.value.attunement) delete f.value.attunement; else f.value.attunement = true; changed(props.e) }
 
 type Check = 'classes' | 'spellcaster' | 'races' | 'scores' | 'skills' | 'note'
@@ -75,10 +77,7 @@ const skillOptions = SKILLS.map(s => ({ id: s.name, label: s.name }))
   <div v-else class="feat-prereqs item-needs">
     <label v-if="!noAttune" class="check-chip fp-switch"><input type="checkbox" role="switch" :checked="!!f.attunement" @change="toggleAttune" /> <b>Requires attunement</b></label>
     <span class="muted small">Who can use it{{ f.attunement && !noAttune ? ' (attune to it)' : ' (equip it)' }}:</span>
-    <div class="seg fp-mode">
-      <button type="button" :class="{ on: !restricted }" @click="setRestricted(false)">Anyone</button>
-      <button type="button" :class="{ on: restricted }" @click="setRestricted(true)">Only some characters</button>
-    </div>
+    <SegButtons class="fp-mode" :model-value="restricted" :options="WHO" label="Who can use it" @update:model-value="setRestricted" />
     <template v-if="restricted">
       <div v-for="c in shown" :key="c.id" class="fp-row">
         <span class="fp-label">{{ c.label }}</span>

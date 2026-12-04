@@ -67,6 +67,7 @@ const seat = (o: Entry) => o.fields.seat
 
 <template>
   <div class="atlas">
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="atlas" /></span>Atlas</h1>
       <span class="muted">{{ places.length }} places · {{ maps.length }} maps</span>
@@ -76,6 +77,7 @@ const seat = (o: Entry) => o.fields.seat
       <a href="#/atlas/timeline" :class="{ on: tab === 'timeline' }"><AppIcon ui="timeline" /> Timeline</a>
       <a href="#/calendar"><AppIcon ui="calendar" /> Calendar</a>
     </nav>
+    </div>
 
     <TimelineView v-if="tab === 'timeline'" embedded />
     <div v-else-if="!places.length" class="empty-state">

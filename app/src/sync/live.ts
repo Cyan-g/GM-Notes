@@ -1,9 +1,9 @@
 // Live sessions on the local network: hosting as the GM, joining as a player, and who this player is to the GM.
 // Split out of sync.ts.
-import { errorText } from '../errors'
+import { errorText } from '../app/errors'
 import { reactive } from 'vue'
 import type { Database } from '../model/types'
-import { db, state, touch } from '../store'
+import { db, state, touch } from '../data/store'
 import { desktop, type HostStatus, type PlayerStatus } from '../storage/desktop'
 import { sendChanges } from './publish'
 import { checkShared } from './follow'

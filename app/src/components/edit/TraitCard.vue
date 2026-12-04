@@ -4,22 +4,22 @@
 // proficiencies, spells), then the parts only a feature has, each shown only when used — the player's choice
 // (TraitChoiceSection), limited uses (TraitUsesSection), a scaling value, a switch, how it's listed on the sheet, its
 // casting ability, extra spell lists — and an Add chip for each one it doesn't use.
-import { ask } from '../../ask'
-import { classOptions } from '../../classRules'
+import { ask } from '../../app/ask'
+import { classOptions } from '../../character/classRules'
 import { computed, ref } from 'vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import PresetToggles from './PresetToggles.vue'
 import StepsInput from './StepsInput.vue'
-import ProfChips from '../ProfChips.vue'
+import ProfChips from '../sheet/ProfChips.vue'
 import TraitChoiceSection from './TraitChoiceSection.vue'
 import TraitOptionFields from './TraitOptionFields.vue'
 import TraitSection from './TraitSection.vue'
 import TraitUsesSection from './TraitUsesSection.vue'
 import type { Trait } from '../../model/types'
-import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../traitEditing'
+import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../character/traitEditing'
 import { ABILITY_KEYS, ABILITY_UPPER } from '../../model/dnd'
-import { inputValue as val } from '../../dom'
-import { presets } from '../../rules'
+import { inputValue as val } from '../../app/dom'
+import { presets } from '../../rules/rules'
 
 const props = defineProps<{
   trait: Trait

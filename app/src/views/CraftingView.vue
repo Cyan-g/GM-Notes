@@ -3,19 +3,19 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
-import { ask } from '../ask'
-import { formatMoney } from '../rules'
-import AppIcon from '../components/AppIcon.vue'
+import { ask } from '../app/ask'
+import { formatMoney } from '../rules/rules'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import type { Entry, Id } from '../model/types'
-import { byType, get } from '../store'
-import { currentPc } from '../sheet'
-import { activeBench } from '../crafting'
+import { byType, get } from '../data/store'
+import { currentPc } from '../character/sheet'
+import { activeBench } from '../items/crafting'
 import { useReadOnly } from '../composables/useReadOnly'
 import type { Entry as PcEntry } from '../model/types'
-import { craftingRule, craftingTime, recipeCost } from '../crafting'
-import EntryLink from '../components/EntryLink.vue'
-import { noteUndo } from '../undoNote'
+import { craftingRule, craftingTime, recipeCost } from '../items/crafting'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { noteUndo } from '../app/undoNote'
 import EntryPicker from '../components/edit/EntryPicker.vue'
 
 /** On a character's page (their tab) it's theirs; on its own page, the current character's or the world's. */

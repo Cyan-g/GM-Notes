@@ -4,15 +4,15 @@
 // changes. Dates follow their month when months are moved or one before them is removed. Dates in a removed last
 // month keep its number (adding a month back brings them back), dates in another removed month keep only their
 // year, and days past a shortened month's end stay as they are; saving lists those first.
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
 import type { Calendar, Database, WorldDate } from '../model/types'
 import { SCHEMA, byKey } from '../model/schema'
-import { db, entries, formatDate, listOptions, state, touch } from '../store'
-import { ERA_START, dayNumber, eraShort, monthDays, moonPhase, PHASE_NAMES } from '../calendar'
-import { go, hrefEntry } from '../router'
-import { clone } from '../transfer'
+import { db, entries, formatDate, listOptions, state, touch } from '../data/store'
+import { ERA_START, dayNumber, eraShort, monthDays, moonPhase, PHASE_NAMES } from '../world/calendar'
+import { go, hrefEntry } from '../app/router'
+import { clone } from '../data/transfer'
 
 type Category = Database['meta']['eventCategories'][number]
 const ro = computed(() => !!state.readOnly)

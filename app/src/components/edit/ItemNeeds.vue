@@ -3,17 +3,17 @@
 // or only some characters, each check added on its own (a class or any spellcaster, a species, minimum scores, a
 // skill) with a note for anything else. A character who doesn't fit can't equip it, or attune to it if it needs
 // attunement (requirements.ts); heavy armor's Strength only slows (it's set with the armor).
-import { ask } from '../../ask'
-import { classOptions } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { ask } from '../../app/ask'
+import { classOptions } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Requirements } from '../../model/types'
 import { ABILITIES, SKILLS } from '../../model/dnd'
-import { changed } from '../../edit'
-import { describeRequirements } from '../../requirements'
-import ProfChips from '../ProfChips.vue'
+import { changed } from '../../data/edit'
+import { describeRequirements } from '../../character/requirements'
+import ProfChips from '../sheet/ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
+import EntryLink from '../entry/EntryLink.vue'
 
 // noAttune: the shown rule preset has no attunement (Shadowdark): its switch isn't shown
 const props = defineProps<{ e: Entry; noAttune?: boolean }>()

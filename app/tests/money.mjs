@@ -1,6 +1,6 @@
 // The money field's reading of what's typed: npx jiti tests/money.mjs
 import assert from 'node:assert'
-import { parseMoney } from '../src/money.ts'
+import { parseMoney } from '../src/rules/money.ts'
 const cp = (t, cur) => { const r = parseMoney(t, cur); return 'cp' in r ? r.cp : r.error }
 assert.equal(cp('12'), 1200)
 assert.equal(cp('12.5'), 1250)
@@ -25,7 +25,7 @@ assert.equal(cp('1.255,3 gp'), 125530)
 assert.equal(cp('12.73 gp'), 1273)
 assert.match(cp('1.2.3'), /isn't a number/)
 console.log('money (separators): ok')
-import { formatCoins, coinCount, cleanCurrency, mainWorth, STANDARD_CURRENCY as STD } from '../src/money.ts'
+import { formatCoins, coinCount, cleanCurrency, mainWorth, STANDARD_CURRENCY as STD } from '../src/rules/money.ts'
 assert.equal(formatCoins(1273, STD), '12 gp 7 sp 3 cp')
 assert.equal(formatCoins(150000, STD), '1,500 gp')
 assert.equal(formatCoins(0, STD), '0 cp')
@@ -40,7 +40,7 @@ assert.equal(sd('1 gp 3 sp 2 cp 1 bit'), 800 + 120 + 8 + 1)
 assert.equal(formatCoins(929, SD), '1 gp 3 sp 2 cp 1 bit')
 assert.match(sd('5 ep'), /coins: bit, cp, sp, gp/)
 console.log('money (currency): ok')
-import { pursePay, purseAdd, purseTake, purseWorth, purseOf } from '../src/money.ts'
+import { pursePay, purseAdd, purseTake, purseWorth, purseOf } from '../src/rules/money.ts'
 // counted coins: the smallest first, one larger coin broken, the change as the fewest coins
 assert.deepEqual(pursePay({ gp: 3, sp: 15, cp: 2 }, 350, STD), { gp: 1, cp: 2 })
 assert.deepEqual(pursePay({ gp: 2 }, 35, STD), { gp: 1, sp: 6, cp: 5 })

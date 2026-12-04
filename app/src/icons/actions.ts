@@ -1,5 +1,5 @@
 // The action icons on buttons (edit, done, close, swap, …): simple line drawings of our own on a 24 x 24 grid, drawn by
-// <Ico n="…"> (components/Ico.vue) in the text colour, the same in every font. Stroked parts are drawn by the icon's
+// <Ico n="…"> (components/ui/Ico.vue) in the text colour, the same in every font. Stroked parts are drawn by the icon's
 // line (styles/app/base.css .ai); parts with class "f" are filled. The page and table icons are game-icons.net (ui.ts).
 
 const f = (d: string) => `<path class="f" d="${d}"/>`

@@ -2,7 +2,7 @@
 // Encounter lines: how many of which creature. A creature can be an entry or just a name.
 import { computed } from 'vue'
 import type { EncounterLine } from '../../model/types'
-import { creatureByName, lineInfo } from '../../encounter'
+import { creatureByName, lineInfo } from '../../combat/encounter'
 import EntryPicker from './EntryPicker.vue'
 
 const props = defineProps<{ modelValue?: EncounterLine[] }>()

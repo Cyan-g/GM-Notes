@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // Markdown editor: typing [[ suggests entries, pasted or dropped pictures are saved to data/images. Tables in the text are
 // edited as grids (TableGrid): the text around them stays text boxes, the toolbar works in the one the caret was last in.
-import { playerMode } from '../../store'
+import { playerMode } from '../../data/store'
 import LinkTextarea from './LinkTextarea.vue'
-import AppIcon from '../AppIcon.vue'
-import TypeIcon from '../TypeIcon.vue'
+import AppIcon from '../ui/AppIcon.vue'
+import TypeIcon from '../ui/TypeIcon.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
-import { search } from '../../search'
-import { saveImage } from '../../edit'
-import MarkdownView from '../MarkdownView.vue'
+import { search } from '../../app/search'
+import { saveImage } from '../../data/edit'
+import MarkdownView from '../entry/MarkdownView.vue'
 import TableGrid from './TableGrid.vue'
-import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../textTables'
+import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../text/textTables'
 
 /** `compact`: start a few lines tall and grow with the text (short descriptions), instead of a tall page. */
 /** `narrow`: it sits in a narrow column (a journal's page). Every editor starts in Write; Split and Preview are a click away. */

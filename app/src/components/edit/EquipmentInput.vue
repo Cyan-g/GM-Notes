@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import type { Equipment } from '../../model/types'
 import KitLines from './KitLines.vue'
 import MoneyInput from './MoneyInput.vue'
-import { itemNamed } from '../../lookup'
+import { itemNamed } from '../../entries/lookup'
 
 const model = defineModel<Equipment | undefined>()
 const eq = computed<Equipment>(() => model.value ?? {})

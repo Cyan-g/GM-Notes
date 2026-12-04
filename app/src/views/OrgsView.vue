@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // The People menu's front page: every organization as a card, grouped by the region its seat is in, with its leader,
 // members and ranks at a glance; and the people tables beside it (All NPCs among them).
-import { playerMode } from '../store'
-import AppIcon from '../components/AppIcon.vue'
-import TypeIcon from '../components/TypeIcon.vue'
+import { playerMode } from '../data/store'
+import AppIcon from '../components/ui/AppIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
 import { computed, ref } from 'vue'
-import { optionLabel, listOptions } from '../store'
+import { optionLabel, listOptions } from '../data/store'
 import type { Entry, Id } from '../model/types'
-import { byType, childrenOf, placePath } from '../store'
-import { hrefDashboard, hrefEntry } from '../router'
-import { newEntry } from '../ui'
-import EntryLink from '../components/EntryLink.vue'
-import { leadersOf, leads, membersOf } from '../org'
+import { byType, childrenOf, placePath } from '../data/store'
+import { hrefDashboard, hrefEntry } from '../app/router'
+import { newEntry } from '../app/ui'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { leadersOf, leads, membersOf } from '../world/org'
 
 const orgs = computed(() => byType.value.get('organization') ?? [])
 const npcs = computed(() => byType.value.get('npc') ?? [])

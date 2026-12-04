@@ -2,13 +2,13 @@
 // The wizard's hit points step: level 1 (the die's maximum, or rolled), then each level after as the Ruleset counts
 // it (HitDieChoice, as in the level-up dialog: average or a roll, or only one of them), each with the CON modifier.
 import { computed } from 'vue'
-import { dieOfDraft, draftPc, draftRules, hpOf, hpOpen, wizard } from '../../wizard'
+import { dieOfDraft, draftPc, draftRules, hpOf, hpOpen, wizard } from '../../character/wizard'
 import { dieSize, mod, signed } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
-import HitDieChoice from '../HitDieChoice.vue'
-import { hpFirstMode, hpMode } from '../../hitPoints'
-import { rule, termOf } from '../../rules'
-import { speciesEffects } from '../../species'
+import HitDieChoice from '../sheet/HitDieChoice.vue'
+import { hpFirstMode, hpMode } from '../../character/hitPoints'
+import { rule, termOf } from '../../rules/rules'
+import { speciesEffects } from '../../character/species'
 
 const { d, scores } = useDraft()
 const hitDie = computed(() => dieSize(dieOfDraft(d.value)) || 8)

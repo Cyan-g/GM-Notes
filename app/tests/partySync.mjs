@@ -1,6 +1,6 @@
 // The party between GM and players: npx jiti tests/partySync.mjs
 import assert from 'node:assert'
-import { partyNpc, pendingRemovals, relinked, toCarryOut } from '../src/partySync.ts'
+import { partyNpc, pendingRemovals, relinked, toCarryOut } from '../src/sync/partySync.ts'
 
 const t1 = '2026-11-24T10:00:00.000Z', t2 = '2026-11-25T10:00:00.000Z'
 const removed = { stormwatch: t1 }

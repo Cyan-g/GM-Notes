@@ -2,7 +2,7 @@
 // A toggle per rule preset of the world, for a list of preset ids (an entry's, a trait's, a subrace's on its race's
 // page). None picked: every preset. Shown once the world has two presets, or when the list already names one.
 import { computed } from 'vue'
-import { presets } from '../../rules'
+import { presets } from '../../rules/rules'
 
 const props = defineProps<{ modelValue?: string[]; disabled?: boolean; /** What it's for, read by screen readers ("High Elf"). */ label?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [string[] | undefined] }>()

@@ -5,8 +5,8 @@
 // use (`unused`). One choice per item, kept while the app runs.
 import { reactive } from 'vue'
 import type { Entry, PresetStats } from '../model/types'
-import { activePreset, presets, rule, ruleNumber, type RulesFor } from '../rules'
-import { changed } from '../edit'
+import { activePreset, presets, rule, ruleNumber, type RulesFor } from '../rules/rules'
+import { changed } from '../data/edit'
 
 /** The values a preset can have its own of (PresetStats). */
 export const OWN_KEYS = ['value', 'weight', 'slots', 'perSlot', 'holds', 'holdsLb', 'armorClass', 'armorType', 'stealthDis', 'damage', 'range', 'properties', 'summary'] as const

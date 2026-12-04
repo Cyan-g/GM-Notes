@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { errorText } from '../errors'
-import { dateTimeText } from '../dates'
-import { ask, tell } from '../ask'
-import AppIcon from '../components/AppIcon.vue'
+import { errorText } from '../app/errors'
+import { dateTimeText } from '../app/dates'
+import { ask, tell } from '../app/ask'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { TYPES } from '../model/schema'
-import { hrefEntry } from '../router'
+import { hrefEntry } from '../app/router'
 // Where the data lives, copying it somewhere safe, and going back to an earlier version.
 import { computed, onMounted, ref } from 'vue'
-import { db, entries, save, state, touch } from '../store'
+import { db, entries, save, state, touch } from '../data/store'
 import type { Entry } from '../model/types'
-import { checkDatabase } from '../validate'
-import EntryLink from '../components/EntryLink.vue'
-import { backupTo, daysSince, listBackups, restoreBackup } from '../backup'
+import { checkDatabase } from '../data/validate'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { backupTo, daysSince, listBackups, restoreBackup } from '../data/backup'
 import { DesktopStorage, desktop, folderName } from '../storage/desktop'
-import { loadWorlds, moveWorld, worlds } from '../worlds'
-import { busy, isBusy } from '../busy'
+import { loadWorlds, moveWorld, worlds } from '../data/worlds'
+import { busy, isBusy } from '../app/busy'
 
 const progress = ref<{ done: number; total: number } | null>(null)
 const message = ref('')

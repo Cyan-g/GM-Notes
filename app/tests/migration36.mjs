@@ -1,6 +1,6 @@
 // Data version 36: values an item's kind doesn't use are removed (app kinds only). npx jiti tests/migration36.mjs
 import assert from 'node:assert/strict'
-import { upgrade } from '../src/migrations.ts'
+import { upgrade } from '../src/data/migrations.ts'
 import { staleItemFields } from '../src/model/schema.ts'
 
 const item = (id, fields) => ({ id, type: 'item', name: id, fields, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '' })

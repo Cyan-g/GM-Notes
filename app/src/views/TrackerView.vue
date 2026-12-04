@@ -1,28 +1,28 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
-import ToggleChip from '../components/ToggleChip.vue'
-import { ask } from '../ask'
-import Dropdown from '../components/Dropdown.vue'
-import ConditionIcon from '../components/ConditionIcon.vue'
-import AppIcon from '../components/AppIcon.vue'
+import ToggleChip from '../components/ui/ToggleChip.vue'
+import { ask } from '../app/ask'
+import Dropdown from '../components/ui/Dropdown.vue'
+import ConditionIcon from '../components/ui/ConditionIcon.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import type { Combatant, Id, ShortStatblock, Statblock } from '../model/types'
-import { byType, get, playerMode, touch } from '../store'
-import { newCombatantId, statsOf } from '../encounter'
-import { combatantStats } from '../summons'
-import { currentCampaign } from '../sessions'
-import { rule } from '../rules'
-import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../tracker'
-import { hrefEntry } from '../router'
-import EntryLink from '../components/EntryLink.vue'
+import { byType, get, playerMode, touch } from '../data/store'
+import { newCombatantId, statsOf } from '../combat/encounter'
+import { combatantStats } from '../combat/summons'
+import { currentCampaign } from '../world/sessions'
+import { rule } from '../rules/rules'
+import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
+import { hrefEntry } from '../app/router'
+import EntryLink from '../components/entry/EntryLink.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
-import StatblockView from '../components/Statblock.vue'
-import ShortStatblockView from '../components/ShortStatblock.vue'
-import LightTimers from '../components/LightTimers.vue'
-import { presets } from '../rules'
-import { shortStatsOf } from '../encounter'
-import CombatantCard from '../components/CombatantCard.vue'
+import StatblockView from '../components/combat/Statblock.vue'
+import ShortStatblockView from '../components/combat/ShortStatblock.vue'
+import LightTimers from '../components/sheet/LightTimers.vue'
+import { presets } from '../rules/rules'
+import { shortStatsOf } from '../combat/encounter'
+import CombatantCard from '../components/combat/CombatantCard.vue'
 
 const t = computed(() => tracker())
 /** What Roll for monsters does, by the Ruleset's initiative. */
@@ -214,7 +214,7 @@ function startFresh() {
   if (currentCampaign.value) { addPlayers(partyOf(currentCampaign.value.id)); partyCampaign.value = currentCampaign.value.id }
 }
 async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: 'The monsters go; player characters stay, keeping the HP on their sheets.', yes: 'Clear it', danger: true })) clearTracker() }
-import { conditionName } from '../conditionList'
+import { conditionName } from '../rules/conditionList'
 // the dialog frame: focus in and back, Tab kept inside, Esc and a click beside it (composables/useDialog)
 const dlg = ref<HTMLElement>()
 const { requestClose } = useDialog(dlg, () => { shown.value = null })

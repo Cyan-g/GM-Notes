@@ -3,23 +3,23 @@
 // background, the species or typed by hand, and what the feats add. With guidance: what each method means, which
 // scores the class leans on, and beside each score what it feeds now (ScoreTable: its save and skills, HP, AC,
 // initiative, the spell DC), worked out as the sheet will.
-import { draftRules } from '../../wizard'
-import { className } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { draftRules } from '../../character/wizard'
+import { className } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, watchEffect } from 'vue'
-import { POINT_COST, STANDARD_ARRAY, bonusAdds, bonusOf, featLevels, pointBudget, pointMax, pointsSpent, wizard } from '../../wizard'
-import { abilityBonusText } from '../../abilityBonus'
+import { POINT_COST, STANDARD_ARRAY, bonusAdds, bonusOf, featLevels, pointBudget, pointMax, pointsSpent, wizard } from '../../character/wizard'
+import { abilityBonusText } from '../../character/abilityBonus'
 import { ABILITY_KEYS, ABILITY_NAME, signed } from '../../model/dnd'
-import { bonusSources, rule, scoreMethods, term, termOf } from '../../rules'
-import { raceChain } from '../../species'
-import { get } from '../../store'
+import { bonusSources, rule, scoreMethods, term, termOf } from '../../rules/rules'
+import { raceChain } from '../../character/species'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num, inputValue as val } from '../../dom'
+import { inputNumber as num, inputValue as val } from '../../app/dom'
 import { useSpread } from '../../composables/useSpread'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import ScoreTable from '../ScoreTable.vue'
-import { bonusOpen } from '../../abilityBonus'
-import { dieOfDraft } from '../../wizard'
+import ScoreTable from '../sheet/ScoreTable.vue'
+import { bonusOpen } from '../../character/abilityBonus'
+import { dieOfDraft } from '../../character/wizard'
 
 const { d, scores } = useDraft()
 const bonus = computed(() => bonusOf(d.value))

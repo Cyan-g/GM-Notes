@@ -7,13 +7,13 @@
 // Spellbook does it later as well.
 import { computed, ref } from 'vue'
 import type { Entry, Id } from '../../model/types'
-import { extraKnown, ownedSpells, spellChoices, spellCounts, wizard } from '../../wizard'
+import { extraKnown, ownedSpells, spellChoices, spellCounts, wizard } from '../../character/wizard'
 import { ORD } from '../../model/dnd'
-import { rollsOf, saveText } from '../../spells'
-import { get } from '../../store'
+import { rollsOf, saveText } from '../../spells/spells'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import EntryLink from '../EntryLink.vue'
-import SpellCard from '../SpellCard.vue'
+import EntryLink from '../entry/EntryLink.vue'
+import SpellCard from '../spells/SpellCard.vue'
 
 const { d } = useDraft()
 const sc = computed(() => spellChoices(d.value))

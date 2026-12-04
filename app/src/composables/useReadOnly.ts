@@ -1,7 +1,7 @@
 // Whether what's shown can be changed: not when the world is read-only, nor on an entry that's read-only here (shared
 // by the GM, or a player's character the GM has). The entry's page provides the latter for every card on it.
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { state } from '../store'
+import { state } from '../data/store'
 
 const LOCKED: InjectionKey<ComputedRef<boolean>> = Symbol('locked')
 const SHARED_OK: InjectionKey<ComputedRef<boolean>> = Symbol('sharedOk')

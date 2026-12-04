@@ -3,7 +3,7 @@
 // Attitude list). Clicking the one picked clears it.
 import { computed } from 'vue'
 import { TYPES } from '../../model/schema'
-import { fieldOptions } from '../../store'
+import { fieldOptions } from '../../data/store'
 
 const props = defineProps<{ type: 'npc' | 'organization' }>()
 const model = defineModel<string>()

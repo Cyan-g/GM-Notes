@@ -85,7 +85,7 @@ interface Bridge {
     onShared(cb: (msg: string) => void): void
   }
   worlds: {
-    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../worlds').KnownWorld[] }>
+    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../data/worlds').KnownWorld[] }>
     switch(dir: string): Promise<boolean>
     forget(dir: string): Promise<boolean>
     create(name: string): Promise<string | null>

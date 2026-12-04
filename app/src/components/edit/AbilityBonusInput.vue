@@ -3,7 +3,7 @@
 // alternative set of picks), a cap and a note. Stored only; nothing is added to a sheet on its own.
 import { computed } from 'vue'
 import type { AbilityBonus, AbilityPick } from '../../model/types'
-import { abilityBonusText, cleanBonus } from '../../abilityBonus'
+import { abilityBonusText, cleanBonus } from '../../character/abilityBonus'
 import { ABILITY_KEYS, ABILITY_SHORT, ABILITY_UPPER } from '../../model/dnd'
 
 const model = defineModel<AbilityBonus | undefined>()

@@ -2,13 +2,13 @@
 // Archive → Lists: every dropdown's options (model/lists.ts). Entries store an option's id, so renaming an
 // option here renames it everywhere at once. An option in use can't be removed, and the ones the app relies on
 // (🔒) can be renamed but never removed.
-import AppIcon from '../components/AppIcon.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
 import { MASTERY_OF, byKey } from '../model/schema'
 import { LISTS, type ListDef, type ListOption } from '../model/lists'
-import { entries, listOptions, setList, state } from '../store'
-import { hrefEntry } from '../router'
+import { entries, listOptions, setList, state } from '../data/store'
+import { hrefEntry } from '../app/router'
 
 const ro = computed(() => !!state.readOnly)
 const q = ref('')

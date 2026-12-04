@@ -2,10 +2,10 @@
 // (a player's) and sync/live.ts (live sessions). Split out of sync.ts.
 import type { Entry, Id, Relation } from '../model/types'
 import { type ListOption } from '../model/lists'
-import { state } from '../store'
-import type { RulesMeta } from '../rules'
-import type { TravelMode } from '../travel'
-import { type Removals } from '../partySync'
+import { state } from '../data/store'
+import type { RulesMeta } from '../rules/rules'
+import type { TravelMode } from '../world/travel'
+import { type Removals } from './partySync'
 
 export const PUBLISH_FORMAT = 'dndesk-publish'
 /** Entry types players can keep their own notes on (people and places). */

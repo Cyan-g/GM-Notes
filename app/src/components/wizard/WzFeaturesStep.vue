@@ -2,15 +2,15 @@
 // The wizard's class features step: what the class and subclass give at the chosen level, by where they come from,
 // with the choices they ask for. Levelling bookkeeping (the Spellcasting rules) is one line at the end.
 import { computed } from 'vue'
-import { draftHave, ownedSpells, wizard } from '../../wizard'
-import { choiceOpen, isClassOrigin, scaleAt, setPicks as setTraitPicks, speciesTraits, subLabel, subsOf, type ActiveTrait } from '../../species'
+import { draftHave, ownedSpells, wizard } from '../../character/wizard'
+import { choiceOpen, isClassOrigin, scaleAt, setPicks as setTraitPicks, speciesTraits, subLabel, subsOf, type ActiveTrait } from '../../character/species'
 import { useDraft } from '../../composables/useDraft'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import { skillSources } from '../../species'
-import { get } from '../../store'
-import EntryLink from '../EntryLink.vue'
-import TraitChoicePicker from '../TraitChoicePicker.vue'
-import MarkdownView from '../MarkdownView.vue'
+import { skillSources } from '../../character/species'
+import { get } from '../../data/store'
+import EntryLink from '../entry/EntryLink.vue'
+import TraitChoicePicker from '../sheet/TraitChoicePicker.vue'
+import MarkdownView from '../entry/MarkdownView.vue'
 
 const { d, pc } = useDraft()
 // the skill grid of a skill choice: the character as the sheet will be, and where its skills come from

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import TypeIcon from '../components/TypeIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
 import { computed } from 'vue'
 import type { EntryType } from '../model/types'
 import { TYPES, typeWord } from '../model/schema'
-import { byType } from '../store'
-import { column } from '../columns'
-import { newEntry } from '../ui'
-import DataTable from '../components/DataTable.vue'
+import { byType } from '../data/store'
+import { column } from '../entries/columns'
+import { newEntry } from '../app/ui'
+import DataTable from '../components/ui/DataTable.vue'
 
 const props = defineProps<{ type: EntryType }>()
 const def = computed(() => TYPES[props.type])

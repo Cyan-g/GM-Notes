@@ -5,14 +5,14 @@ import LinkTextarea from './LinkTextarea.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES, byKey } from '../../model/schema'
-import { isEmpty, setField } from '../../edit'
-import { playerMode } from '../../store'
+import { isEmpty, setField } from '../../data/edit'
+import { playerMode } from '../../data/store'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
 import AttitudePicker from './AttitudePicker.vue'
 import PartRow from './PartRow.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => props.entry.fields)

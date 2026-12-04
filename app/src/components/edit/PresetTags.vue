@@ -5,8 +5,8 @@
 // when the entry already names one.
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { presets } from '../../rules'
-import { changed } from '../../edit'
+import { presets } from '../../rules/rules'
+import { changed } from '../../data/edit'
 import PresetToggles from './PresetToggles.vue'
 
 const props = defineProps<{ e: Entry; disabled?: boolean }>()

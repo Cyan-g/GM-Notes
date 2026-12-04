@@ -353,7 +353,7 @@ export interface CharacterSheet {
   /** Known recipes for the Workbench; the tools are in the proficiencies, the ingredients in the inventory. */
   crafting?: { known: Id[] }
   /** When the parts the GM and the player both change last changed, and on which side (sharedParts.ts). */
-  sync?: import('../sharedParts').SheetSync
+  sync?: import('../sync/sharedParts').SheetSync
   /** Wild Shape (wildShape.ts): the Beasts the Druid knows as forms, and the one they're in now. */
   wildShape?: { forms?: Id[]; form?: Id }
   /** What the player chose in their species' traits and the uses spent (species.ts), by trait key. */
@@ -817,13 +817,13 @@ export interface Database {
      */
     campaignRemovals?: Record<Id, Record<Id, string>>
     /** Paces and vehicles added for travel on maps (travel.ts); the 5e ones are built in. */
-    travelModes?: import('../travel').TravelMode[]
+    travelModes?: import('../world/travel').TravelMode[]
     /** Colour theme and heading font (see theme.ts). */
-    theme?: import('../theme').ThemeSettings
+    theme?: import('../app/theme').ThemeSettings
     /** How printed cards look (see cards.ts); not part of a publish, so players keep their own. */
-    cardStyle?: import('../cards').CardStyle
+    cardStyle?: import('../entries/cards').CardStyle
     /** The ruleset: presets of how rules work, one the default (rules.ts; the Ruleset page). */
-    rules?: import('../rules').RulesMeta
+    rules?: import('../rules/rules').RulesMeta
     /** The world's coins as JSON (money.ts; none: the standard ones). Before data v32 each preset had its own. */
     currency?: string
   }

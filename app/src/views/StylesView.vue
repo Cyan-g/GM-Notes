@@ -3,9 +3,9 @@
 // fields, HP bars, chips, charges, death saves, a checkbox, tabs, stat boxes, a list table, a menu, a tooltip — in
 // every style (styles/), side by side, in a light and a dark theme. One look (or one screenshot) checks a change to a
 // style everywhere. Each box carries its own theme colours and style, so the page doesn't change the window's.
-import Dropdown from '../components/Dropdown.vue'
+import Dropdown from '../components/ui/Dropdown.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { FLOURISHES, PRESETS, applyTheme, effectiveColors, setTheme, settings, tokens } from '../theme'
+import { FLOURISHES, PRESETS, applyTheme, effectiveColors, setTheme, settings, tokens } from '../app/theme'
 
 const light = ref(PRESETS.find(p => !p.dark)?.id ?? 'parchment')
 const dark = ref(PRESETS.find(p => p.dark)?.id ?? 'candlelight')

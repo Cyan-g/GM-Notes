@@ -1,23 +1,23 @@
 <script setup lang="ts">
 // The World menu's dashboard: the whole world as rings, every map, what's coming up in the calendar,
 // and the factions at a glance.
-import TypeIcon from '../components/TypeIcon.vue'
-import { newEntry } from '../ui'
-import { playerMode } from '../store'
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
+import { newEntry } from '../app/ui'
+import { playerMode } from '../data/store'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, WorldDate } from '../model/types'
-import { byType, db, formatDate, placePath } from '../store'
-import { membersOf } from '../org'
-import { hrefMap } from '../router'
-import { dayNumber } from '../calendar'
-import Sunburst from '../components/Sunburst.vue'
-import DataImage from '../components/DataImage.vue'
-import EntryLink from '../components/EntryLink.vue'
+import { byType, db, formatDate, placePath } from '../data/store'
+import { membersOf } from '../world/org'
+import { hrefMap } from '../app/router'
+import { dayNumber } from '../world/calendar'
+import Sunburst from '../components/world/Sunburst.vue'
+import DataImage from '../components/ui/DataImage.vue'
+import EntryLink from '../components/entry/EntryLink.vue'
 import TimelineView from './TimelineView.vue'
-import { holidayGods } from '../deity'
-import PartyAt from '../components/PartyAt.vue'
+import { holidayGods } from '../world/deity'
+import PartyAt from '../components/world/PartyAt.vue'
 
 /** The World menu's dashboard has two tabs: the atlas itself and the timeline. */
 defineProps<{ tab?: 'timeline' }>()

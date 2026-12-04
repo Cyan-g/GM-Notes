@@ -2,20 +2,20 @@
 // An encounter is something you prepare and then run, so it has one page that is both view and editor:
 // where and when, who fights on the party's side, the creatures (with how hard they are for the party), and notes
 // (tactics, terrain, treasure). No picture or relations.
-import { ask } from '../ask'
-import { presets } from '../rules'
-import TypeIcon from '../components/TypeIcon.vue'
-import AppIcon from '../components/AppIcon.vue'
+import { ask } from '../app/ask'
+import { presets } from '../rules/rules'
+import TypeIcon from '../components/ui/TypeIcon.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { TYPES } from '../model/schema'
-import { get } from '../store'
-import { changed, deleteEntry, isFavourite, toggleFavourite } from '../edit'
-import HistoryDialog from '../components/HistoryDialog.vue'
-import { go, hrefEntry, hrefList } from '../router'
-import { noteUndo } from '../undoNote'
-import { difficulty, lineInfo } from '../encounter'
-import { levelOf } from '../sheet'
-import { loadEncounter, partyOf } from '../tracker'
+import { get } from '../data/store'
+import { changed, deleteEntry, isFavourite, toggleFavourite } from '../data/edit'
+import HistoryDialog from '../components/dialogs/HistoryDialog.vue'
+import { go, hrefEntry, hrefList } from '../app/router'
+import { noteUndo } from '../app/undoNote'
+import { difficulty, lineInfo } from '../combat/encounter'
+import { levelOf } from '../character/sheet'
+import { loadEncounter, partyOf } from '../combat/tracker'
 import FieldInput from '../components/edit/FieldInput.vue'
 
 const props = defineProps<{ id: string }>()

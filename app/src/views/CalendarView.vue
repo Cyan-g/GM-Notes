@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // A month of the world calendar: holidays, events, sessions and moon phases, plus moving "today".
-import MoonPhase from '../components/MoonPhase.vue'
-import AppIcon from '../components/AppIcon.vue'
+import MoonPhase from '../components/ui/MoonPhase.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import type { Entry, WorldDate } from '../model/types'
-import { db, entries, formatDate, get, touch } from '../store'
-import { campaignColor, createSession, currentCampaign } from '../sessions'
-import { addDays, eraOf, eraShort, monthDays, moonMark, weekday } from '../calendar'
-import { go } from '../router'
-import { newEntry } from '../ui'
-import EntryLink from '../components/EntryLink.vue'
-import { holidayGods } from '../deity'
+import { db, entries, formatDate, get, touch } from '../data/store'
+import { campaignColor, createSession, currentCampaign } from '../world/sessions'
+import { addDays, eraOf, eraShort, monthDays, moonMark, weekday } from '../world/calendar'
+import { go } from '../app/router'
+import { newEntry } from '../app/ui'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { holidayGods } from '../world/deity'
 
 const props = defineProps<{ year?: number; month?: number }>()
 /** "Holy day of Waukeen", for a holiday's tooltip. */

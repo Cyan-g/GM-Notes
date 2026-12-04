@@ -7,15 +7,15 @@
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
-import { ask } from '../ask'
+import { ask } from '../app/ask'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../wizard'
-import { subclassLevelOf } from '../classRules'
-import { levelCap } from '../rules'
-import { playerMode } from '../store'
-import { setCurrent } from '../sheet'
-import { go, hrefEntry } from '../router'
-import AppIcon from '../components/AppIcon.vue'
+import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../character/wizard'
+import { subclassLevelOf } from '../character/classRules'
+import { levelCap } from '../rules/rules'
+import { playerMode } from '../data/store'
+import { setCurrent } from '../character/sheet'
+import { go, hrefEntry } from '../app/router'
+import AppIcon from '../components/ui/AppIcon.vue'
 import WzRulesStep from '../components/wizard/WzRulesStep.vue'
 import WzClassStep from '../components/wizard/WzClassStep.vue'
 import WzSubclassStep from '../components/wizard/WzSubclassStep.vue'
@@ -32,7 +32,7 @@ import WzSpellsStep from '../components/wizard/WzSpellsStep.vue'
 import WzStoryStep from '../components/wizard/WzStoryStep.vue'
 import WzSummaryStep from '../components/wizard/WzSummaryStep.vue'
 import WzStats from '../components/wizard/WzStats.vue'
-import EntryModal from '../components/EntryModal.vue'
+import EntryModal from '../components/entry/EntryModal.vue'
 
 const d = computed(() => wizard.d)
 const all = computed(() => steps(d.value))

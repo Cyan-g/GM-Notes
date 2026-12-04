@@ -3,22 +3,22 @@
 // and how many skills), what the species and background give, then the skills, tools and languages to pick. The
 // skills sit under their abilities with the numbers they come to (as the sheet works them out), and what picking one
 // would make it.
-import { draftRules } from '../../wizard'
-import { rule, term } from '../../rules'
+import { draftRules } from '../../character/wizard'
+import { rule, term } from '../../rules/rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { languageRule, pickedLanguages, wizard } from '../../wizard'
+import { languageRule, pickedLanguages, wizard } from '../../character/wizard'
 import { ABILITY_KEYS, ABILITY_NAME, SKILLS, ABILITY_UPPER } from '../../model/dnd'
-import { grantOptions, isToolKind } from '../../species'
-import { entries, listOptions } from '../../store'
-import { armorTrainingLabel } from '../../items'
+import { grantOptions, isToolKind } from '../../character/species'
+import { entries, listOptions } from '../../data/store'
+import { armorTrainingLabel } from '../../items/items'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num } from '../../dom'
-import ProfChips from '../ProfChips.vue'
+import { inputNumber as num } from '../../app/dom'
+import ProfChips from '../sheet/ProfChips.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import SkillGrid from '../SkillGrid.vue'
-import { pickFrame } from '../../skillFrames'
-import { skillLevel } from '../../sheet'
+import SkillGrid from '../sheet/SkillGrid.vue'
+import { pickFrame } from '../../character/skillFrames'
+import { skillLevel } from '../../character/sheet'
 import { signed } from '../../model/dnd'
 
 const { d, r, granted, grantedSkills } = useDraft()

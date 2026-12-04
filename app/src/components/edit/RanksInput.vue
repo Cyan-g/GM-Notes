@@ -2,7 +2,7 @@
 // An organization's ranks as rows, highest first: title, renown needed, and what the rank means.
 import { computed } from 'vue'
 import type { RankLine } from '../../model/types'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ modelValue?: RankLine[] }>()
 const emit = defineEmits<{ 'update:modelValue': [RankLine[]] }>()

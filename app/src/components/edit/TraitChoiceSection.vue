@@ -2,18 +2,18 @@
 // The choice a feature asks of the player, on its Edit page: what's picked (skills, a language, feats, spells, one of
 // several options) and how many (ChoiceFields). Options (invocations, maneuvers) fold to one row each, filterable when
 // there are many; each is edited like a feature (TraitOptionFields), with what it needs first and choices of its own.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import ChoiceFields from './ChoiceFields.vue'
-import TraitChips from '../TraitChips.vue'
+import TraitChips from '../sheet/TraitChips.vue'
 import TraitOptionFields from './TraitOptionFields.vue'
 import TraitSection from './TraitSection.vue'
 import type { TraitChoice, TraitOption } from '../../model/types'
-import { CHOICE_KINDS, choiceSummary, newChoice } from '../../traitEditing'
-import { newTraitId } from '../../species'
-import { inputValue as val } from '../../dom'
+import { CHOICE_KINDS, choiceSummary, newChoice } from '../../character/traitEditing'
+import { newTraitId } from '../../character/species'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string; /** What it's on, for the questions asked ("Eldritch Invocations"). */ name: string }>()
 const emit = defineEmits<{ update: [TraitChoice | undefined] }>()

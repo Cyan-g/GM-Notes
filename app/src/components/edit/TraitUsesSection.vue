@@ -3,14 +3,14 @@
 // back on a short rest", with "Pool ×…" (points spent a few at a time) and "Changes by level…" added on demand, and
 // what it comes to on the sheet by level (traitEditing.ts).
 import { computed, ref } from 'vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import StepsInput from './StepsInput.vue'
 import TraitSection from './TraitSection.vue'
-import { cleanUses, countKind, countKinds, usesPreview, type Uses } from '../../traitEditing'
-import { usesLabel } from '../../species'
-import { inputValue as val } from '../../dom'
+import { cleanUses, countKind, countKinds, usesPreview, type Uses } from '../../character/traitEditing'
+import { usesLabel } from '../../character/species'
+import { inputValue as val } from '../../app/dom'
 import type { Id } from '../../model/types'
-import { get } from '../../store'
+import { get } from '../../data/store'
 
 const props = defineProps<{ uses: Uses; /** The level the feature comes at (the preview starts there). */ traitLevel: number; /** What "level" counts ("Warlock level"). */ levelLabel: string
   /** The feature's spells, and which of them a use casts without a slot (Faithful Steed's Find Steed). */ spells?: Id[]; freeCast?: Id[] }>()

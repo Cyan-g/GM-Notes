@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url'
 import type { Abilities, Database, Entry, EntryType, Equipment, Trait, TraitOption } from '../src/model/types'
 import { LISTS, optionsIn } from '../src/model/lists'
 import { mapRefs } from '../src/model/refs'
-import { defaultCalendar } from '../src/calendar'
-import { cleanBonus, parseAbilityBonus } from '../src/abilityBonus'
+import { defaultCalendar } from '../src/world/calendar'
+import { cleanBonus, parseAbilityBonus } from '../src/character/abilityBonus'
 import { norm, slug, stripSecrets } from '../src/model/text'
 
 const here = dirname(fileURLToPath(import.meta.url))

@@ -3,22 +3,22 @@
 // range and area, duration, components, concentration and ritual), what it does (attack or save, its rolls, the
 // conditions it causes, its effects while active) and who learns it (classes). Casting time, range and duration take
 // any text, with the usual wordings one click away.
-import { usesTiers } from '../../rules'
-import { classOptions } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { usesTiers } from '../../rules/rules'
+import { classOptions } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
-import { fieldOptions } from '../../store'
+import { fieldOptions } from '../../data/store'
 import type { Entry, SpellArea } from '../../model/types'
 import { TYPES, type FieldKey } from '../../model/schema'
-import { setField, toggleField } from '../../edit'
-import { conditionIds, conditionName, conditionText, conditionTone } from '../../conditionList'
-import { areaText } from '../../spells'
+import { setField, toggleField } from '../../data/edit'
+import { conditionIds, conditionName, conditionText, conditionTone } from '../../rules/conditionList'
+import { areaText } from '../../spells/spells'
 import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
-import ConditionIcon from '../ConditionIcon.vue'
-import SuggestInput from '../SuggestInput.vue'
-import ProfChips from '../ProfChips.vue'
-import { inputValue as val } from '../../dom'
+import ConditionIcon from '../ui/ConditionIcon.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
+import ProfChips from '../sheet/ProfChips.vue'
+import { inputValue as val } from '../../app/dom'
 import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()

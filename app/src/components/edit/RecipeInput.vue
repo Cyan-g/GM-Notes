@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Recipe lines: any number of ingredient + amount, with live cost.
-import { formatMoney } from '../../rules'
-import AppIcon from '../AppIcon.vue'
+import { formatMoney } from '../../rules/rules'
+import AppIcon from '../ui/AppIcon.vue'
 import { computed } from 'vue'
 import type { RecipeLine } from '../../model/types'
-import { get } from '../../store'
+import { get } from '../../data/store'
 import EntryPicker from './EntryPicker.vue'
-import { craftingRule, craftingTime } from '../../crafting'
+import { craftingRule, craftingTime } from '../../items/crafting'
 
 const props = defineProps<{ modelValue?: RecipeLine[]; itemValue?: number }>()
 const emit = defineEmits<{ 'update:modelValue': [RecipeLine[]] }>()

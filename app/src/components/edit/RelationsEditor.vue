@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // Edit every relation of one entry. A change shows up on the other entry's page too.
-import SuggestInput from '../SuggestInput.vue'
-import Dropdown from '../Dropdown.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, EntryType, Relation, RelationKind } from '../../model/types'
 import { RELATION_KINDS } from '../../model/schema'
-import { formatDate, get, relationsOf, state } from '../../store'
-import { addRelation, relationChanged, removeRelation } from '../../edit'
+import { formatDate, get, relationsOf, state } from '../../data/store'
+import { addRelation, relationChanged, removeRelation } from '../../data/edit'
 import EntryPicker from './EntryPicker.vue'
 import DateInput from './DateInput.vue'
-import GmOnlyToggle from '../GmOnlyToggle.vue'
+import GmOnlyToggle from '../ui/GmOnlyToggle.vue'
 
 const props = defineProps<{ entry: Entry }>()
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The Ruleset's "Currency": the world's coins from the smallest up, each worth some of the one below it, one of them the
 // main coin (rules.ts, money.ts). Each change is saved when it makes a usable currency; what's wrong is said below.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { computed, ref, watch } from 'vue'
-import { STANDARD_CURRENCY, formatCoins, mainWorth, worths, type Coin, type Currency } from '../../money'
-import { currency, setCurrency, withoutCoin } from '../../rules'
+import { STANDARD_CURRENCY, formatCoins, mainWorth, worths, type Coin, type Currency } from '../../rules/money'
+import { currency, setCurrency, withoutCoin } from '../../rules/rules'
 
 const props = defineProps<{ disabled?: boolean }>()
 const copy = (c: Currency): Currency => ({ coins: c.coins.map(x => ({ ...x })), main: c.main })

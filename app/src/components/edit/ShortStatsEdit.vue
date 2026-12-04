@@ -4,10 +4,10 @@
 // traits; a preview beside it. Shown once a preset uses short stat blocks, or when the entry already has one.
 import { computed } from 'vue'
 import type { Entry, ShortStatblock } from '../../model/types'
-import { presets, rule } from '../../rules'
-import { changed } from '../../edit'
+import { presets, rule } from '../../rules/rules'
+import { changed } from '../../data/edit'
 import { ABILITY_KEYS, ABILITY_UPPER, type Ability } from '../../model/dnd'
-import ShortStatblockView from '../ShortStatblock.vue'
+import ShortStatblockView from '../combat/ShortStatblock.vue'
 
 const props = defineProps<{ e: Entry }>()
 const blocks = computed<Record<string, ShortStatblock>>(() => (props.e.fields.shortStats ?? {}) as Record<string, ShortStatblock>)

@@ -3,20 +3,20 @@
 // ("feat": the feat `feat`, taken by `via`) ask the player to choose in the wizard: a skill, a language, a cantrip,
 // the ability their spells use. A feat's choices, and a trait's choice of a feat (Versatile), are made in the Feats
 // step: the other steps point there.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
-import { draftHave, draftRules, ownedSpells, wizard } from '../../wizard'
-import { term } from '../../rules'
+import { draftHave, draftRules, ownedSpells, wizard } from '../../character/wizard'
+import { term } from '../../rules/rules'
 import { ABILITY_NAME } from '../../model/dnd'
-import { get } from '../../store'
-import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../species'
-import { renderInline } from '../../markdown'
+import { get } from '../../data/store'
+import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
+import { renderInline } from '../../text/markdown'
 import { useDraft } from '../../composables/useDraft'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import { skillSources } from '../../species'
-import { inputValue as val } from '../../dom'
-import TraitChoicePicker from '../TraitChoicePicker.vue'
-import MarkdownView from '../MarkdownView.vue'
+import { skillSources } from '../../character/species'
+import { inputValue as val } from '../../app/dom'
+import TraitChoicePicker from '../sheet/TraitChoicePicker.vue'
+import MarkdownView from '../entry/MarkdownView.vue'
 
 const props = defineProps<{ which: 'species' | 'subrace' | 'background' | 'feat'; feat?: string; via?: string }>()
 const { d, pc } = useDraft()

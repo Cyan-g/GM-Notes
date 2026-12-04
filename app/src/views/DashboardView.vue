@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import AppIcon from '../components/AppIcon.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed } from 'vue'
-import { DASHBOARDS } from '../dashboards'
-import { column } from '../columns'
-import { entries } from '../store'
-import { hrefDashboard } from '../router'
-import { newEntry } from '../ui'
-import DataTable from '../components/DataTable.vue'
+import { DASHBOARDS } from '../entries/dashboards'
+import { column } from '../entries/columns'
+import { entries } from '../data/store'
+import { hrefDashboard } from '../app/router'
+import { newEntry } from '../app/ui'
+import DataTable from '../components/ui/DataTable.vue'
 
 const props = defineProps<{ id: string; view?: string }>()
 const dash = computed(() => DASHBOARDS.find(d => d.id === props.id))

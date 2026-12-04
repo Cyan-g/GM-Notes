@@ -2,20 +2,20 @@
 // A feat's prerequisites on its Edit page, step by step: first whether it has any; then whether they're only written
 // (shown on the card, not checked) or checked by the app (level-up greys the feat out); then, when checked, each
 // check added on its own — a level, feats it needs, minimum scores, spellcasting, a feature, a class, a race, a skill.
-import { ask } from '../../ask'
-import { classOptions } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { ask } from '../../app/ask'
+import { classOptions } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { Entry, Requirements } from '../../model/types'
 import { TYPES } from '../../model/schema'
 import { ABILITIES, SKILLS } from '../../model/dnd'
-import { featureNames } from '../../species'
-import { changed } from '../../edit'
-import { describeRequirements } from '../../requirements'
+import { featureNames } from '../../character/species'
+import { changed } from '../../data/edit'
+import { describeRequirements } from '../../character/requirements'
 import FieldInput from './FieldInput.vue'
-import ProfChips from '../ProfChips.vue'
+import ProfChips from '../sheet/ProfChips.vue'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
+import EntryLink from '../entry/EntryLink.vue'
 
 const props = defineProps<{ e: Entry }>()
 const f = computed(() => props.e.fields)

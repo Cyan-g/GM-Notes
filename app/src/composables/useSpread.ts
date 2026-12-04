@@ -3,7 +3,7 @@
 // Fills in a BonusChoice once every point is placed, so the rest of the app reads it like any other pick.
 import { computed, ref, watch, type Ref } from 'vue'
 import type { AbilityBonus } from '../model/types'
-import { bonusApplied, pickable, type BonusChoice } from '../abilityBonus'
+import { bonusApplied, pickable, type BonusChoice } from '../character/abilityBonus'
 import { ABILITY_KEYS, type Ability } from '../model/dnd'
 
 interface Slot { group: number; amount: number; among: Ability[] }

@@ -2,7 +2,7 @@
 // A feat's Edit form: what it is on top; what it gives on the left, what it takes to get it on the right.
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { toggleField } from '../../edit'
+import { toggleField } from '../../data/edit'
 import FieldInput from './FieldInput.vue'
 import FeatPrereqs from './FeatPrereqs.vue'
 

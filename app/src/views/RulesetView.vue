@@ -5,23 +5,23 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the GM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
-import { errorText } from '../errors'
-import { ask, tell } from '../ask'
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+import { errorText } from '../app/errors'
+import { ask, tell } from '../app/ask'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
 import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
-import { conditionDefs, conditionsChanged } from '../conditionList'
+import { conditionDefs, conditionsChanged } from '../rules/conditionList'
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { playerMode, state, touch } from '../store'
-import { buildExport, download, planPresetExport } from '../transfer'
-import { withProgress } from '../progress'
-import { busy, isBusy } from '../busy'
-import { pickImport } from '../ui'
+import { playerMode, state, touch } from '../data/store'
+import { buildExport, download, planPresetExport } from '../data/transfer'
+import { withProgress } from '../app/progress'
+import { busy, isBusy } from '../app/busy'
+import { pickImport } from '../app/ui'
 import {
   RULES, activePreset, addPreset, cannotDelete, presetRefs, changedFromDefault, charactersOn, deletePreset, editPreset, editedPreset, presets, renamePreset,
   rule, setActivePreset, setRule, type RuleDef,
-} from '../rules'
+} from '../rules/rules'
 
 const props = defineProps<{ tab?: 'conditions' }>()
 const ro = computed(() => !!state.readOnly || playerMode.value || !!state.db?.follow)

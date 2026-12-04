@@ -2,9 +2,9 @@
 // character, and what several steps show (the classes, the scores, the skills already given, the kits taken).
 // Each is worked out only when a step reads it.
 import { computed } from 'vue'
-import { draftPc, draftRules, finalScores, kitsOf, rules, wizard } from '../wizard'
-import { classEntry, classOptionsFor } from '../classRules'
-import { speciesGrants } from '../species'
+import { draftPc, draftRules, finalScores, kitsOf, rules, wizard } from '../character/wizard'
+import { classEntry, classOptionsFor } from '../character/classRules'
+import { speciesGrants } from '../character/species'
 
 export function useDraft() {
   const d = computed(() => wizard.d)

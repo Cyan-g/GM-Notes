@@ -2,23 +2,23 @@
 // The play sheet's hit points card: current, maximum and temporary HP, the damage / heal box (the tracker's amounts),
 // what the character resists, the dying timer or death saves at 0 HP, and the concentration save after damage.
 // Split out of CharacterSheet.vue.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, DeathSaveState, Entry } from '../../model/types'
 import { useReadOnly, useReadOnlyShared } from '../../composables/useReadOnly'
-import { changed } from '../../edit'
-import { hrefEntry } from '../../router'
-import { conHpPart, maxHpOf, saveBonus, setMaxHp } from '../../sheet'
-import { sheetOrBlank, sheetToEdit } from '../../sheetData'
+import { changed } from '../../data/edit'
+import { hrefEntry } from '../../app/router'
+import { conHpPart, maxHpOf, saveBonus, setMaxHp } from '../../character/sheet'
+import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { classesOf } from '../../model/classes'
 import { concentrationDc, signed } from '../../model/dnd'
-import { breakdown, concentrationAdv, deathSaveAdv, gearTotals, partsDown } from '../../effects'
-import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../../conditions'
-import { parseHpInput } from '../../tracker'
-import { profFor, rule } from '../../rules'
-import { noteUndo } from '../../undoNote'
+import { breakdown, concentrationAdv, deathSaveAdv, gearTotals, partsDown } from '../../character/effects'
+import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../../character/conditions'
+import { parseHpInput } from '../../combat/tracker'
+import { profFor, rule } from '../../rules/rules'
+import { noteUndo } from '../../app/undoNote'
 import { totalLevel } from '../../model/classes'
-import DeathSaves from '../DeathSaves.vue'
+import DeathSaves from './DeathSaves.vue'
 
 const props = defineProps<{ pc: Entry }>()
 const ro = useReadOnly()

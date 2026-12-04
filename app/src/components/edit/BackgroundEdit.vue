@@ -3,18 +3,18 @@
 // +2/+1 or +1/+1/+1; anything else in the full editor) with a preview of the player's + buttons, its Origin feat with
 // the version it takes (a dropdown when the feat has versions), its skills and tools (all of them, or one for the
 // player to pick) and its starting equipment.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { AbilityBonus, Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import type { BonusChoice } from '../../abilityBonus'
+import type { BonusChoice } from '../../character/abilityBonus'
 import { ABILITY_KEYS, type Ability, ABILITY_UPPER } from '../../model/dnd'
-import { get } from '../../store'
-import { changed } from '../../edit'
+import { get } from '../../data/store'
+import { changed } from '../../data/edit'
 import { traitsOf } from '../../model/traits'
 import FieldInput from './FieldInput.vue'
-import SpreadPicker from '../SpreadPicker.vue'
-import FeatCard from '../FeatCard.vue'
+import SpreadPicker from '../ui/SpreadPicker.vue'
+import FeatCard from '../world/FeatCard.vue'
 
 const props = defineProps<{ e: Entry }>()
 const def = (k: string) => TYPES.background.fields.find(f => f.key === k)!

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // An item's effects (effects.ts): one row each, what it changes, the number and what it applies to.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { GearEffect } from '../../model/types'
-import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../effects'
+import { EFFECT_KINDS, SENSES, describeEffect, type EffectNeed } from '../../character/effects'
 import { ABILITIES, ABILITY_KEYS, SKILLS, SPEED_TYPES } from '../../model/dnd'
-import { conditionIds, conditionName } from '../../conditionList'
+import { conditionIds, conditionName } from '../../rules/conditionList'
 import { TYPES } from '../../model/schema'
-import { fieldOptions } from '../../store'
-import { inputValue as val } from '../../dom'
+import { fieldOptions } from '../../data/store'
+import { inputValue as val } from '../../app/dom'
 import EntryPicker from './EntryPicker.vue'
 
 const model = defineModel<GearEffect[] | undefined>()

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // The wizard's background step: the backgrounds as a list (its Origin feat beside each), and the one looked at
 // beside it: what it gives (Origin feat, skills), for the picked one what its traits ask to choose, then its page.
-import { term } from '../../rules'
-import { draftRules } from '../../wizard'
+import { term } from '../../rules/rules'
+import { draftRules } from '../../character/wizard'
 import { computed } from 'vue'
-import { backgrounds, pickOrigin, wizard } from '../../wizard'
-import { get } from '../../store'
+import { backgrounds, pickOrigin, wizard } from '../../character/wizard'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import EntryLink from '../EntryLink.vue'
-import WizardPage from '../WizardPage.vue'
+import EntryLink from '../entry/EntryLink.vue'
+import WizardPage from '../world/WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 import WzTraitChoices from './WzTraitChoices.vue'
 

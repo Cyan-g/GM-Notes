@@ -2,7 +2,7 @@
 // One part of a form added on demand (see useParts): its label, the input (the default slot) and a × that removes
 // it. A GM-only part (a secret) gets the badge and the secret's look; a fixed one keeps the layout without the ×.
 // Given `labelFor`, the label and the input are two cells of the form grid around it, as its other rows are.
-import GmOnlyBadge from '../GmOnlyBadge.vue'
+import GmOnlyBadge from '../ui/GmOnlyBadge.vue'
 import { nextTick, onMounted, ref } from 'vue'
 import { partAdded } from '../../composables/useParts'
 

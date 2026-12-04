@@ -1,7 +1,7 @@
 // Dropdowns keep the width of their longest option. Their open list is drawn by the page (style.css, ".dd"), and in
 // that mode the browser sizes the field to its current choice instead: a filter showing "All" would shrink, and move
 // what follows whenever the choice changes. So each dropdown that sizes itself (not one stretched to fill a row) is
-// measured once the system's way and kept at least that wide. Every dropdown (components/Dropdown.vue), every style.
+// measured once the system's way and kept at least that wide. Every dropdown (components/ui/Dropdown.vue), every style.
 const MARK = 'fxWidth'
 
 /** Whether a dropdown's list is open: measuring it then would close it (it switches the field's mode for a moment). */

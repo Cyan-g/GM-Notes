@@ -1,23 +1,23 @@
 <script setup lang="ts">
 // A creature's statblock as a form: buttons and boxes instead of statblock text. The free-text parts of the
 // stored statblock ("30 ft., fly 30 ft. (hover)", "perception +5") are read into fields and written back the same way.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, onMounted, ref } from 'vue'
-import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady, withSrd } from '../../srd'
-import { fieldOptions, get, listOptions, optionLabel } from '../../store'
+import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady, withSrd } from '../../combat/srd'
+import { fieldOptions, get, listOptions, optionLabel } from '../../data/store'
 import type { Abilities, Entry, Feature, Statblock } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { changed, isEmpty } from '../../edit'
-import { statsOf, xpFor } from '../../encounter'
+import { changed, isEmpty } from '../../data/edit'
+import { statsOf, xpFor } from '../../combat/encounter'
 import TokenField from './TokenField.vue'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
-import { attackText, statProblems } from '../../creatures'
+import EntryLink from '../entry/EntryLink.vue'
+import { attackText, statProblems } from '../../combat/creatures'
 import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const sb = computed<Statblock>(() => (props.entry.fields.statblock) ?? {})
@@ -254,7 +254,7 @@ function setSc(p: Partial<NonNullable<Statblock['spellcasting']>> | null) {
 function setList(i: number, p: Partial<{ label: string; spells: string[] }>) { setSc({ lists: sc.value!.lists.map((l, k) => (k === i ? { ...l, ...p } : l)) }) }
 const addList = () => setSc({ lists: [...(sc.value?.lists ?? []), { label: '1/Day Each', spells: [] }] })
 const removeList = (i: number) => setSc({ lists: sc.value!.lists.filter((_, k) => k !== i) })
-import { conditionIds, conditionName } from '../../conditionList'
+import { conditionIds, conditionName } from '../../rules/conditionList'
 </script>
 
 <template>

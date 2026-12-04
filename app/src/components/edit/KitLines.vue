@@ -5,10 +5,10 @@
 // player picks in the creator (a gaming set of their choice).
 import type { EquipmentLine } from '../../model/types'
 import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from '../../model/schema'
-import { createEntry, changed } from '../../edit'
-import { get } from '../../store'
-import { itemNamed } from '../../lookup'
-import { UNCHOSEN } from '../../wizard'
+import { createEntry, changed } from '../../data/edit'
+import { get } from '../../data/store'
+import { itemNamed } from '../../entries/lookup'
+import { UNCHOSEN } from '../../character/wizard'
 import EntryPicker from './EntryPicker.vue'
 
 const props = defineProps<{ lines: EquipmentLine[]; among?: boolean }>()

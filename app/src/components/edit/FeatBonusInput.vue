@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // A feat's ability score increase: most are "+1 to one of these" (Grappler: Strength or Dexterity; an Epic Boon: any,
 // up to 30), set here in one row; anything else in the full editor. A preview shows the player's + buttons.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { AbilityBonus } from '../../model/types'
-import type { BonusChoice } from '../../abilityBonus'
+import type { BonusChoice } from '../../character/abilityBonus'
 import { ABILITY_KEYS, type Ability, ABILITY_UPPER } from '../../model/dnd'
 import AbilityBonusInput from './AbilityBonusInput.vue'
-import SpreadPicker from '../SpreadPicker.vue'
+import SpreadPicker from '../ui/SpreadPicker.vue'
 
 const model = defineModel<AbilityBonus | undefined>()
 /** "+1 to one of these": its abilities (empty: any), if the increase is that. */

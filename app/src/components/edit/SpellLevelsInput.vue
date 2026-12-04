@@ -4,15 +4,15 @@
 // How the whole list is gained (always prepared, on the spell list, in the spellbook…) and cast is set once above it;
 // each spell's own settings (swappable, a different way) stay in the fold below it (TraitOptionFields).
 import { newPartId } from '../../model/traits'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitSpell } from '../../model/types'
-import { HOW_SPECIES, howText } from '../../species'
+import { HOW_SPECIES, howText } from '../../character/species'
 import { ABILITY_NAME } from '../../model/dnd'
-import { sharedOf, spellLevelOf, spellsByLevel } from '../../traitSpells'
+import { sharedOf, spellLevelOf, spellsByLevel } from '../../character/traitSpells'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
-import { inputValue as val } from '../../dom'
+import EntryLink from '../entry/EntryLink.vue'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ traitLevel: number; levelWord: string }>()
 const model = defineModel<TraitSpell[] | undefined>()

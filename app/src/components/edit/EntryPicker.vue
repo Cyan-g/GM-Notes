@@ -3,14 +3,14 @@
 // limited to a few entries (`only`: the Tool items for a recipe's "Crafted with") lists them all, before anything is typed too.
 // Enter takes the highlighted entry; it never creates one or adds typed text unless that row was chosen on purpose
 // (arrow keys or the mouse), so a typo can't make a new world entry. `noCreate`: no "＋ Create" row at all.
-import EntryIcon from '../EntryIcon.vue'
+import EntryIcon from '../ui/EntryIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Entry, EntryType } from '../../model/types'
-import { forPreset, presetNames, presets } from '../../rules'
+import { forPreset, presetNames, presets } from '../../rules/rules'
 import { TYPES, typeWord } from '../../model/schema'
-import { search } from '../../search'
-import { entries, get } from '../../store'
-import { createEntry } from '../../edit'
+import { search } from '../../app/search'
+import { entries, get } from '../../data/store'
+import { createEntry } from '../../data/edit'
 
 const props = withDefaults(defineProps<{
   modelValue?: string | null

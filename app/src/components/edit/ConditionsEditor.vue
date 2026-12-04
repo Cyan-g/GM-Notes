@@ -3,14 +3,14 @@
 // and what it does on the sheet; open a row to change its name, rule text, icon and effects. New ones are added at the
 // end; the ones the app itself works with (exhaustion, 0 HP, concentration) can be changed but not removed. A removed
 // condition stays on whoever has it, as plain text.
-import { ask, tell } from '../../ask'
-import Dropdown from '../Dropdown.vue'
-import ConditionIcon from '../ConditionIcon.vue'
+import { ask, tell } from '../../app/ask'
+import Dropdown from '../ui/Dropdown.vue'
+import ConditionIcon from '../ui/ConditionIcon.vue'
 import { computed, ref } from 'vue'
 import { CONDITION_SVG } from '../../icons/conditions'
 import { ABILITY_KEYS, type Ability } from '../../model/dnd'
-import { CONDITION_TONES, FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, toneOf, type ConditionDef } from '../../conditionList'
-import { inputValue as val } from '../../dom'
+import { CONDITION_TONES, FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, toneOf, type ConditionDef } from '../../rules/conditionList'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ ro: boolean; q?: string }>()
 const open = ref<string | null>(null)

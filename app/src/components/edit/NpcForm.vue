@@ -1,21 +1,21 @@
 <script setup lang="ts">
 // An NPC's who-they-are line (occupation, attitude to the party, status) and how to play them. The roleplay parts
 // show once added: an NPC with only a name isn't a page of empty boxes.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { isEmpty, setField } from '../../edit'
-import { playerMode } from '../../store'
-import { STATUSES, usedValues } from '../../npc'
+import { isEmpty, setField } from '../../data/edit'
+import { playerMode } from '../../data/store'
+import { STATUSES, usedValues } from '../../world/npc'
 import { useParts } from '../../composables/useParts'
 import DateInput from './DateInput.vue'
 import ListInput from './ListInput.vue'
 import AttitudePicker from './AttitudePicker.vue'
 import PartRow from './PartRow.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => props.entry.fields)

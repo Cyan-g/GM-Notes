@@ -3,12 +3,12 @@
 // and beside it the one looked at: for the picked one, first what its traits ask to choose (a lineage's casting
 // ability), then its description and traits. One is needed; clicking the picked one again leaves it unpicked.
 import { computed } from 'vue'
-import { draftRules, mainRace, subracesOf, wizard } from '../../wizard'
-import { term } from '../../rules'
-import { traitsFor } from '../../species'
-import { get } from '../../store'
+import { draftRules, mainRace, subracesOf, wizard } from '../../character/wizard'
+import { term } from '../../rules/rules'
+import { traitsFor } from '../../character/species'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import WizardPage from '../WizardPage.vue'
+import WizardPage from '../world/WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 import WzTraitChoices from './WzTraitChoices.vue'
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Choose, replace or remove an entry's main picture. Paste works too while the box is focused.
 import { ref } from 'vue'
-import { saveImage } from '../../edit'
-import DataImage from '../DataImage.vue'
+import { saveImage } from '../../data/edit'
+import DataImage from '../ui/DataImage.vue'
 
 /** `noPreview`: the picture shows elsewhere already (a map shown as the map), so just the buttons. */
 const props = defineProps<{ modelValue?: string | null; hint?: string; noPreview?: boolean }>()

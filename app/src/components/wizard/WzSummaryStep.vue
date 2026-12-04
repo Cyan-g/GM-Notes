@@ -1,22 +1,22 @@
 <script setup lang="ts">
 // The wizard's summary: the character as it will be made, what's still open in the other steps, and the button
 // that makes it (asking first while something is open).
-import { ask } from '../../ask'
-import { busy, isBusy } from '../../busy'
-import { oneRest, profFor, rule, term, formatMoney } from '../../rules'
-import { hpFirstMode, hpMode } from '../../hitPoints'
-import { draftRules } from '../../wizard'
+import { ask } from '../../app/ask'
+import { busy, isBusy } from '../../app/busy'
+import { oneRest, profFor, rule, term, formatMoney } from '../../rules/rules'
+import { hpFirstMode, hpMode } from '../../character/hitPoints'
+import { draftRules } from '../../character/wizard'
 import { computed } from 'vue'
-import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../wizard'
-import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../species'
+import { casts, defaultCampaigns, dieOfDraft, draftPc, draftSheet, featLevels, hpOf, makeCharacter, originOf, resetWizard, wizard } from '../../character/wizard'
+import { grantLabel, speciesGrants, speciesSpells, speciesTraits } from '../../character/species'
 import { MASTERY_OF } from '../../model/schema'
 import { SKILLS } from '../../model/dnd'
 import { ABILITY_SHORT, mod, signed } from '../../model/dnd'
-import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf, speedWhy } from '../../sheet'
-import { get, listOptions, playerMode } from '../../store'
-import { go, hrefEntry } from '../../router'
+import { armorClass, initiative, passivePerception, setCurrent, skillLevel, speedOf, speedWhy } from '../../character/sheet'
+import { get, listOptions, playerMode } from '../../data/store'
+import { go, hrefEntry } from '../../app/router'
 import { useDraft } from '../../composables/useDraft'
-import SkillGrid from '../SkillGrid.vue'
+import SkillGrid from '../sheet/SkillGrid.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 
 // ---- the character as it will be: its sheet, worked out ----

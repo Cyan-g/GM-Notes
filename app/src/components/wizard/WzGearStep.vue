@@ -3,16 +3,16 @@
 // the inventory. With rolled gold (Shadowdark): the 2d6 roll typed in (× 5 gp), the Crawling Kit in one click, and the
 // gear slots it all takes. What the world has no item for comes from the SRD's gear (or is made as a plain item) when the
 // character is made, and the step says so.
-import { formatMoney } from '../../rules'
-import Dropdown from '../Dropdown.vue'
+import { formatMoney } from '../../rules/rules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, onMounted } from 'vue'
-import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, srdGearReady, wizard } from '../../wizard'
-import { loadOf } from '../../effects'
-import { itemNamed } from '../../lookup'
-import { get } from '../../store'
-import { inputValue as val } from '../../dom'
+import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, srdGearReady, wizard } from '../../character/wizard'
+import { loadOf } from '../../character/effects'
+import { itemNamed } from '../../entries/lookup'
+import { get } from '../../data/store'
+import { inputValue as val } from '../../app/dom'
 import { useDraft } from '../../composables/useDraft'
-import EntryLink from '../EntryLink.vue'
+import EntryLink from '../entry/EntryLink.vue'
 
 const { d, taken } = useDraft()
 const kits = computed(() => classKitsOf(d.value.cls))

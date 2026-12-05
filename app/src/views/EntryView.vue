@@ -64,6 +64,7 @@ import PartyRenown from '../components/world/PartyRenown.vue'
 import StandingCard from '../components/world/StandingCard.vue'
 import OrgsHere from '../components/world/OrgsHere.vue'
 import PlaceCards from '../components/world/PlaceCards.vue'
+import ShopSection from '../components/items/ShopSection.vue'
 import PartyHere from '../components/world/PartyHere.vue'
 import OutlineCard from '../components/entry/OutlineCard.vue'
 import { featsGrantedBy } from '../entries/lookup'
@@ -116,8 +117,8 @@ const groups = computed(() => {
     if (x.type === 'npc' && (NPC_ELSEWHERE.includes(f.key) || f.group === 'Roleplay')) continue
     // a deity's facts are in its glance card above the text (the rank and epithet under its name)
     if (x.type === 'deity') continue
-    // a shop's keeper, prices and what it buys are in its own card (PlaceCards)
-    if (x.type === 'place' && ['markup', 'shopkeeper', 'buys'].includes(f.key)) continue
+    // a shop is its own section (ShopSection)
+    if (f.group === 'Shop') continue
     if (x.type === 'campaign' && f.key === 'partyAt') continue
     // an organization's attitude is by its name, its aims and offers in their own cards
     if (x.type === 'organization' && ['attitude', 'goals', 'secret', 'teaches'].includes(f.key)) continue
@@ -131,7 +132,7 @@ const groups = computed(() => {
 const bigFields = computed(() => {
   const x = e.value
   if (!x || !def.value) return []
-  return def.value.fields.filter(f => ['recipe', 'stock', 'combatants', 'ranks', 'speciesTraits'].includes(f.kind) && shown(f, x) && !isEmpty(byKey(x.fields)[f.key]))
+  return def.value.fields.filter(f => ['recipe', 'combatants', 'ranks', 'speciesTraits'].includes(f.kind) && shown(f, x) && !isEmpty(byKey(x.fields)[f.key]))
 })
 /** On a subrace's page: the traits of the races it's a subrace of, which its characters have too (nearest first). */
 const inherited = computed(() => {
@@ -273,6 +274,8 @@ const journalOf = computed(() => {
           <h2>{{ e.type === 'feat' && f.kind === 'speciesTraits' ? 'On the sheet' : f.label }}</h2>
           <FieldValue :def="f" :value="byKey(e.fields)[f.key]" :entry="e" />
         </section>
+
+        <ShopSection v-if="e.type === 'place' || e.type === 'npc'" :e="e" />
 
         <section v-for="r in inherited" :key="'from-' + r.id">
           <h2>From <EntryLink :id="r.id" /></h2>

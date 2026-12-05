@@ -8,12 +8,13 @@ import { abilityBonusText } from '../../character/abilityBonus'
 // Shows one schema field of an entry, read-only.
 import { computed } from 'vue'
 import type { FieldDef } from '../../model/schema'
-import type { AbilityBonus, Equipment, Entry, RecipeLine, StockLine, WorldDate, Trait } from '../../model/types'
+import type { AbilityBonus, Equipment, Entry, RecipeLine, WorldDate, Trait } from '../../model/types'
 import { fieldLabel, formatDate, state } from '../../data/store'
 import { listKeyOf, noteIn } from '../../model/lists'
 import EntryLink from './EntryLink.vue'
 import DataImage from '../ui/DataImage.vue'
-import StockTable from '../world/StockTable.vue'
+import ShopTable from '../items/ShopTable.vue'
+import { stockRows } from '../../items/shop'
 import RecipeTable from '../items/RecipeTable.vue'
 import EncounterTable from '../combat/EncounterTable.vue'
 import RanksTable from '../world/RanksTable.vue'
@@ -71,8 +72,6 @@ ${entry.body ?? ''}`" />
   <RecipeTable v-else-if="def.kind === 'recipe'" :model-value="(value as RecipeLine[])" :item-value="entry.fields.value" />
   <EncounterTable v-else-if="def.kind === 'combatants'" :lines="(value as any[]) ?? []" />
   <DataImage v-else-if="def.kind === 'image'" :path="String(value)" :alt="`${entry.name}: ${def.label}`" />
-  <template v-else-if="def.kind === 'stock'">
-    <StockTable :shop="entry" :lines="(value as StockLine[]) ?? []" />
-  </template>
+  <ShopTable v-else-if="def.kind === 'stock'" :rows="stockRows(entry)" />
   <template v-else>{{ value }}</template>
 </template>

@@ -14,13 +14,12 @@ import { shareCharactersSoon } from '../sync/playerCharacters'
 import { noteUndo, undoNote } from '../app/undoNote'
 import { editSheet, sheetOf } from '../character/sheetData'
 import { buyFromShop, sellToShop } from '../items/shop'
-import { buyPriceOf, sellPriceOf, shopBuys, validMarkup } from '../items/shopPrices'
+import { buyPriceOf, hasShop, sellPriceOf, shopBuys, validMarkup } from '../items/shopPrices'
 import { readTrade, type Board, type BoardShop, type TradeAnswer, type TradeRequest } from './protocol'
 
-const isShop = (e: Entry | undefined): e is Entry => e?.type === 'place' && ['Shop', 'Tavern'].includes(String(e.fields.placeType ?? ''))
 
 /** The shop on the board, if the board shows one that's still a shop. */
-export const boardShop = computed(() => { const b = state.db?.meta.board; return b?.kind === 'shop' && isShop(get(b.id)) ? get(b.id)! : undefined })
+export const boardShop = computed(() => { const b = state.db?.meta.board; return b?.kind === 'shop' && hasShop(get(b.id)) ? get(b.id)! : undefined })
 /** Whether this shop is the one on the board. */
 export const onBoard = (shop: Entry) => boardShop.value?.id === shop.id
 

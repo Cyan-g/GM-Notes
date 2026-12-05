@@ -3,6 +3,7 @@
 // the GM's app has done it or said why not). Plain data, read with care on the receiving side: a board from an older or
 // newer app may have parts this one doesn't know.
 import type { Copper, Id } from '../model/types'
+import type { ShopRow } from '../items/shop'
 
 /** An item as the board shows it: enough for its row and card, even before the player's world has the entry. */
 export interface BoardItem {
@@ -34,6 +35,9 @@ export interface BoardShop {
   /** Counts up with every change, so an app keeps only the newest. */
   rev: number
 }
+
+/** A shop on the board as its table's rows (components/items/ShopTable.vue), in the order of its lines. */
+export const boardRows = (b: BoardShop): ShopRow[] => b.lines.map(l => ({ item: l.item.id, name: l.item.name, kind: l.item.kind, summary: l.item.summary, price: l.price, stock: l.stock }))
 
 /** What the board can show. Only shops so far; more kinds join this union. */
 export type Board = BoardShop

@@ -85,6 +85,16 @@ const ING = { field: 'kind', is: ['Ingredient'] }
 const CRAFT = { field: 'kind', is: ['Potion', 'Poison', 'Scroll', 'Other'] }
 const SUMMONING = { field: 'spellType', is: ['Summoning'] }
 
+/** A shop's fields, on a place or an NPC (items/shopPrices.ts hasShop). They're changed in the shop's section of the
+ * page (ShopSection), never in the edit form. `shop`: there's a shop, even before it has stock. */
+const SHOP = [
+  { key: 'shop', label: 'Shop', kind: 'bool', group: 'Shop' },
+  { key: 'markup', label: 'Price markup', kind: 'number', group: 'Shop' },
+  // The item kinds it buys from the party, at their value ÷ the markup (items/shopPrices.ts); none: it doesn't buy.
+  { key: 'buys', label: 'Buys', kind: 'list', options: ITEM_KINDS, group: 'Shop' },
+] as const
+const STOCK = { key: 'stock', label: 'Stock', kind: 'stock', group: 'Shop' } as const
+
 export const SCHEMA = [
   {
     type: 'npc', label: 'NPC', plural: 'NPCs', icon: '👤', fields: [
@@ -113,6 +123,8 @@ export const SCHEMA = [
       { key: 'statblock', label: 'Stats', kind: 'statblock', group: 'Stats' },
       // Short stat blocks (Shadowdark's) by rule preset id, beside the 5e one (creatures.ts shortStatsOf).
       { key: 'shortStats', label: 'Short stat blocks', kind: 'shortStats', group: 'Stats' },
+      // a merchant's own shop (ShopSection)
+      ...SHOP, STOCK,
     ],
   },
   {
@@ -154,14 +166,13 @@ export const SCHEMA = [
   {
     type: 'place', label: 'Place', plural: 'Places', icon: '📍', fields: [
       // No size categories (world, region, city…): places nest freely, "Located in" is what matters.
-      // A kind is only for places that behave differently (shops have stock) or are worth filtering by.
+      // A kind is only for places worth filtering by (a Shop's stock is its shop, which any place may have).
       { key: 'placeType', label: 'Kind', kind: 'select', options: PLACE_KINDS, fixed: ['Shop', 'Tavern'] },
       { key: 'parent', label: 'Located in', kind: 'ref', to: ['place'] },
-      { key: 'markup', label: 'Price markup', kind: 'number', when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
-      // The item kinds it buys from the party, at their value ÷ the markup (items/shopPrices.ts); none: it doesn't buy.
-      { key: 'buys', label: 'Buys', kind: 'list', options: ITEM_KINDS, when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
-      { key: 'shopkeeper', label: 'Keeper', kind: 'ref', to: ['npc'], when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
-      { key: 'stock', label: 'Stock', kind: 'stock', when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
+      // any place may have a shop (ShopSection), whatever its kind
+      ...SHOP,
+      { key: 'shopkeeper', label: 'Keeper', kind: 'ref', to: ['npc'], group: 'Shop' },
+      STOCK,
       { key: 'map', label: 'Map image', kind: 'image', group: 'Map' },
       { key: 'pins', label: 'Pins', kind: 'pins', group: 'Map' },
       // Set and drawn on the map itself (travel.ts), not in the form.

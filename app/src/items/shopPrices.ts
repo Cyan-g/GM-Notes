@@ -4,6 +4,17 @@
 // more, buying and selling back can't make money. Without a valid markup it buys nothing.
 import type { Entry, StockLine } from '../model/types'
 
+/** The entry types that may have a shop. */
+export const SHOP_TYPES = ['place', 'npc'] as const
+
+/** Whether an entry has a shop: added with "Add a shop" (the `shop` field), or from before that, a place with stock,
+ * prices, a keeper or kinds it buys. */
+export function hasShop(e: Entry | undefined): e is Entry {
+  if (!e || !(SHOP_TYPES as readonly string[]).includes(e.type)) return false
+  const f = e.fields
+  return f.shop === true || (Array.isArray(f.stock) && f.stock.length > 0) || f.markup != null || !!f.shopkeeper || shopBuys(e).length > 0
+}
+
 /** The markup a shop that starts buying gets when it has none. */
 export const DEFAULT_MARKUP = 1.5
 

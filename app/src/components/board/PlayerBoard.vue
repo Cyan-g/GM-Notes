@@ -11,8 +11,9 @@ import { linkedCharacters } from '../../sync/playerCharacters'
 import { formatMoney } from '../../rules/rules'
 import { noteUndo } from '../../app/undoNote'
 import { buyHere, cantBuyHere, playerBoard, sellHere, sellOffer } from '../../board/playerBoard'
-import type { BoardLine } from '../../board/protocol'
-import BoardShopTable from './BoardShopTable.vue'
+import { boardRows, type BoardLine } from '../../board/protocol'
+import ShopTable from '../items/ShopTable.vue'
+import ScrollTable from '../ui/ScrollTable.vue'
 import InventoryCard from '../items/InventoryCard.vue'
 import SegButtons from '../ui/SegButtons.vue'
 
@@ -38,13 +39,15 @@ const offer = (i: number) => (pc.value ? sellOffer(pc.value, i) : { why: 'No cha
     <p v-if="!pc" class="muted">Link a character to the GM's campaign to buy and sell here.</p>
     <div class="board-split">
       <div class="board-shop-side">
-        <BoardShopTable :board="board">
+        <ScrollTable capped><ShopTable class="board-shop" :rows="boardRows(board)">
           <template v-if="pc" #actionHead><span class="muted small">{{ pc.name }}: {{ formatMoney(purse) }}</span></template>
-          <template v-if="pc" #action="{ line }">
+          <template v-if="pc" #action="{ i }">
+            <template v-for="line in [board.lines[i]]" :key="line.at">
             <button type="button" class="chip-btn" :class="{ 'is-busy': playerBoard.busy.has(`buy:${line.at}`) }" :disabled="!!cantBuyHere(pc, line) || playerBoard.busy.has(`buy:${line.at}`)"
                     :title="cantBuyHere(pc, line) ?? `Buy one for ${formatMoney(line.price)}`" @click="buy(line)">{{ playerBoard.busy.has(`buy:${line.at}`) ? 'Buying…' : 'Buy' }}</button>
+            </template>
           </template>
-        </BoardShopTable>
+        </ShopTable></ScrollTable>
         <p class="muted small">{{ board.buys.length ? `Buys ${board.buys.join(', ')}: Sell is on those in your inventory.` : `${board.name} doesn't buy from you.` }}</p>
       </div>
       <InventoryCard v-if="pc" class="board-inv" :pc="pc" side :sell="board.buys.length ? offer : undefined" :selling="selling" @sell="sell" />

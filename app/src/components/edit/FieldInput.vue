@@ -31,7 +31,6 @@ import ListInput from './ListInput.vue'
 import MoneyInput from './MoneyInput.vue'
 import RecipeTable from '../items/RecipeTable.vue'
 import { DEFAULT_MARKUP } from '../../items/shopPrices'
-import StockInput from './StockInput.vue'
 import EncounterInput from './EncounterInput.vue'
 import RanksInput from './RanksInput.vue'
 import EffectsInput from './EffectsInput.vue'
@@ -63,7 +62,7 @@ const value = computed({
     const before = props.entry.type === 'item' && props.def.key === 'kind' ? JSON.parse(JSON.stringify(props.entry.fields)) : undefined
     setField(props.entry, props.def.key, v)
     // a shop that starts buying gets a markup if it has none, so it never pays what it charges (items/shopPrices.ts)
-    if (props.entry.type === 'place' && props.def.key === 'buys' && Array.isArray(v) && v.length && f.markup == null) setField(props.entry, 'markup', DEFAULT_MARKUP)
+    if (props.def.key === 'buys' && props.def.group === 'Shop' && Array.isArray(v) && v.length && f.markup == null) setField(props.entry, 'markup', DEFAULT_MARKUP)
     if (before) {
       const gone = dropStaleItemFields(props.entry.fields)
       if (gone.length) {
@@ -170,7 +169,6 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <EquipmentInput v-else-if="def.kind === 'equipment'" v-model="value" />
   <RequirementsInput v-else-if="def.kind === 'requires'" v-model="value" :features="entry.type === 'feat'" />
   <RecipeTable v-else-if="def.kind === 'recipe'" v-model="value" editable :item-value="entry.fields.value" />
-  <StockInput v-else-if="def.kind === 'stock'" v-model="value" :markup="(entry.fields.markup) ?? 1" />
   <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" />
   <ImageInput v-else-if="def.kind === 'image'" :model-value="value" :hint="`${entry.name} ${def.label.toLowerCase()}`" @update:model-value="v => (value = v)" />
   <input v-else :value="value ?? ''" @input="value = ($event.target as HTMLInputElement).value" />

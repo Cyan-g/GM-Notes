@@ -8,7 +8,9 @@ import { get } from '../../data/store'
 import type { StockLine } from '../../model/types'
 import { live } from '../../sync/live'
 import EntryLink from '../entry/EntryLink.vue'
-import BoardShopTable from './BoardShopTable.vue'
+import ShopTable from '../items/ShopTable.vue'
+import ScrollTable from '../ui/ScrollTable.vue'
+import { boardRows } from '../../board/protocol'
 
 const board = computed(() => (boardShop.value ? boardOf(boardShop.value) : undefined))
 const hidden = computed(() => ((boardShop.value?.fields.stock as StockLine[] | undefined) ?? []).filter(l => { const it = get(l.item); return it && it.visibility !== 'known' }).length)
@@ -28,7 +30,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-di
       <span class="muted small card-hint">{{ live.host.hosting ? `${live.host.players.length} player${live.host.players.length === 1 ? '' : 's'} connected` : 'players see it once you host' }}</span>
       <button type="button" class="link-btn small board-down" title="Players no longer see it" @click="clearBoard">Take down</button>
     </h3>
-    <BoardShopTable :board="board" />
+    <ScrollTable capped><ShopTable class="board-shop" :rows="boardRows(board)" /></ScrollTable>
     <p class="muted small">{{ note }}</p>
     <details v-if="boardSales.length" open>
       <summary class="small">Sales this session ({{ boardSales.length }})</summary>

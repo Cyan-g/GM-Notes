@@ -2,8 +2,8 @@
 // Buying takes the price from the purse (counted coins give change), puts the item in the inventory and takes one
 // from the stock. Selling takes one off an inventory line, pays what the shop pays (shopPrices.ts) and adds it to the
 // stock. Each returns a note saying what happened and an undo that puts the character and the shop back.
-import type { Entry, StockLine } from '../model/types'
-import { changed } from '../data/edit'
+import type { Copper, Entry, Id, StockLine } from '../model/types'
+import { changed, setField } from '../data/edit'
 import { get } from '../data/store'
 import { currency, formatMoney } from '../rules/rules'
 import { formatPurse, type Purse } from '../rules/money'
@@ -13,6 +13,38 @@ import { changeMoney } from './items'
 import { buyPriceOf, sellPriceOf, stockAfterBuying, wontBuy } from './shopPrices'
 
 export type Trade = { ok: true; note: string; undo: () => void } | { ok: false; why: string }
+
+/** A line of a shop's table (components/items/ShopTable.vue): the item (and, for one this world may not have, its
+ * name, kind and card text), what it costs, its own price if it has one, and how many are left. */
+export interface ShopRow { item: Id; name?: string; kind?: string; summary?: string; price?: Copper; own?: Copper; stock?: number }
+
+/** A shop's stock as its table's rows. */
+export const stockRows = (shop: Entry): ShopRow[] => stockOf(shop).map(l => {
+  const it = get(l.item)
+  return { item: l.item, name: it?.name, kind: it?.fields.kind as string | undefined, price: buyPriceOf(shop, l, it), own: l.price, stock: l.stock }
+})
+
+/** Give a place or an NPC a shop (empty until items are added). */
+export const addShop = (e: Entry) => setField(e, 'shop', true)
+/** Take a shop off: its stock, prices, what it buys and its keeper. */
+export function removeShop(e: Entry) {
+  const f = e.fields as Record<string, unknown>
+  for (const k of ['shop', 'stock', 'markup', 'buys', 'shopkeeper']) delete f[k]
+  changed(e)
+}
+/** Change a line of the stock: an empty price or count is no price of its own, or no end. */
+export function setStockLine(shop: Entry, i: number, patch: Partial<StockLine>) {
+  const next = stockOf(shop).map((l, j) => {
+    if (j !== i) return l
+    const n: StockLine = { ...l, ...patch }
+    if (n.price == null) delete n.price
+    if (n.stock == null) delete n.stock
+    return n
+  })
+  setField(shop, 'stock', next)
+}
+export const removeStockLine = (shop: Entry, i: number) => setField(shop, 'stock', stockOf(shop).filter((_, j) => j !== i))
+export const addStockLine = (shop: Entry, item: Id) => setField(shop, 'stock', [...stockOf(shop), { item }])
 
 const stockOf = (shop: Entry) => (shop.fields.stock as StockLine[] | undefined) ?? []
 const copy = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)))

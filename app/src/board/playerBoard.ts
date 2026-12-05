@@ -28,7 +28,7 @@ watch(() => live.player.state, s => { if (s !== 'connected') playerBoard.board =
 function shopLike(b: BoardShop): Entry {
   const stock: StockLine[] = b.lines.map(l => ({ item: l.item.id, price: l.price, stock: l.stock }))
   return { id: b.id, type: 'place', name: b.name, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '',
-    fields: { placeType: 'Shop', buys: b.buys, ...(b.markup != null ? { markup: b.markup } : {}), stock } } as Entry
+    fields: { shop: true, buys: b.buys, ...(b.markup != null ? { markup: b.markup } : {}), stock } } as Entry
 }
 
 /** Why a character can't buy a line now, or undefined when they can. */

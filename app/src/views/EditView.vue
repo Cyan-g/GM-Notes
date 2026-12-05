@@ -61,7 +61,7 @@ const BG_MAIN = ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs'
 const labelOf = (f: FieldDef) => (e.value?.type === 'pc' && f.key === 'race' ? term('species', e.value) : e.value?.type === 'pc' && f.key === 'background' ? term('background', e.value) : f.label)
 const shown = (f: FieldDef) => !f.when || f.when.is.includes(String(byKey(e.value!.fields)[f.when.field] ?? ''))
 // A character's sheet is the main column of its Edit page.
-const BIG = ['recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
+const BIG = ['recipe', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
 /** Rules entries: their rule presets are picked in the header (PresetTags). */
 const RULE_TYPES: EntryType[] = ['class', 'subclass', 'race', 'background', 'feat', 'spell', 'encounter']
 const npc = computed(() => e.value?.type === 'npc')
@@ -80,6 +80,8 @@ const groups = computed(() => {
   for (const f of def.value?.fields ?? []) {
     // a subclass's class and tagline are at the top of its main column (SubclassInfo)
     // a race's ability score increase has its own section in the main column
+    // a shop is changed in its section on the page (ShopSection)
+    if (f.group === 'Shop') continue
     if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'shortStats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
     const g = f.kind === 'statblock' ? 'Stats' : f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue

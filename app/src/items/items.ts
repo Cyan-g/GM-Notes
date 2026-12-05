@@ -8,15 +8,13 @@ import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Prese
 import { byType, get } from '../data/store'
 import { ord } from '../model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
+import { buyPriceOf } from './shopPrices'
 import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
 export { anyContainer, containerOf, contentsOf, holdRefusal, holdsLbOf, holdsOf, inMagicContainer, isContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 
-/** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup. */
-export function shopPrice(shop: Entry, line: StockLine): number | undefined {
-  const base = get(line.item)?.fields.value as number | undefined, markup = (shop.fields.markup as number | undefined) ?? 1
-  return line.price ?? (base != null ? Math.round(base * markup) : undefined)
-}
+/** A shop's price for a line of its stock: the line's own, else the item's value times the shop's markup (shopPrices.ts). */
+export const shopPrice = (shop: Entry, line: StockLine): number | undefined => buyPriceOf(shop, line, get(line.item))
 
 /** The characters carrying an item (by name): how many, and whether one is equipped or attuned. */
 export const carriersOf = (item: Entry) => (byType.value.get('pc') ?? []).map(p => {

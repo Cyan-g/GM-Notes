@@ -116,8 +116,8 @@ const groups = computed(() => {
     if (x.type === 'npc' && (NPC_ELSEWHERE.includes(f.key) || f.group === 'Roleplay')) continue
     // a deity's facts are in its glance card above the text (the rank and epithet under its name)
     if (x.type === 'deity') continue
-    // a shop's keeper and prices are in its own card (PlaceCards)
-    if (x.type === 'place' && ['markup', 'shopkeeper'].includes(f.key)) continue
+    // a shop's keeper, prices and what it buys are in its own card (PlaceCards)
+    if (x.type === 'place' && ['markup', 'shopkeeper', 'buys'].includes(f.key)) continue
     if (x.type === 'campaign' && f.key === 'partyAt') continue
     // an organization's attitude is by its name, its aims and offers in their own cards
     if (x.type === 'organization' && ['attitude', 'goals', 'secret', 'teaches'].includes(f.key)) continue

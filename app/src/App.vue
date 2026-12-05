@@ -57,6 +57,7 @@ import { syncTitle } from './app/title'
 import './sync/playerCharacters'
 // the board in live sessions: what the GM shows, and the players' buys and sells at it
 import './board/board'
+import './board/playerBoard'
 
 syncTitle()
 // tabs: each world's open tabs come back with it; the strip's height is part of the bar's (--bar-h) while it shows

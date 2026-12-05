@@ -22,6 +22,7 @@ import EntryLinkList from '../components/entry/EntryLinkList.vue'
 import { createSession, currentCampaign, nextSessionNo, sessionsOf } from '../world/sessions'
 import PartyAt from '../components/world/PartyAt.vue'
 import BoardCard from '../components/board/BoardCard.vue'
+import PlayerBoard from '../components/board/PlayerBoard.vue'
 
 const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name)
 const list = (t: Entry['type']) => byType.value.get(t) ?? []
@@ -155,6 +156,7 @@ const sessionDate = (s: Entry) => { const d = s.fields.date; return d?.year ? fo
     </header>
 
     <BoardCard v-if="!playerMode" />
+    <PlayerBoard v-else />
 
     <section v-if="showSteps" class="card first-steps">
       <h3>First steps <span class="muted small card-hint">for a new world; each ticks itself off</span>

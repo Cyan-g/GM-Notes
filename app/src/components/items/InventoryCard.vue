@@ -24,13 +24,17 @@ import { changeMoney, containerLoad, containerOf, contentsOf, focusText, holdRef
 import ContainerModal from './ContainerModal.vue'
 import MoneyInput from '../edit/MoneyInput.vue'
 import EntryPopup from '../entry/EntryPopup.vue'
+import SellButton from '../board/SellButton.vue'
 import ItemOwnFields from './ItemOwnFields.vue'
 import { noteUndo, restoreSheet, snapSheet } from '../../app/undoNote'
 import GearToggles from './GearToggles.vue'
 import ItemRow from './ItemRow.vue'
 import SlotGrid from '../sheet/SlotGrid.vue'
 
-const props = defineProps<{ pc: Entry; side?: boolean }>()
+/** `sell`: a shop is buying (the board): what it pays for one of a line, or why not; each line gets a Sell button
+ * (a cell of its row by weight, the item's pop-up in the slot grid) that sends `sell`. `selling`: one being sold now. */
+const props = defineProps<{ pc: Entry; side?: boolean; sell?: (i: number) => { price?: number; why?: string }; selling?: (i: number) => boolean }>()
+const emit = defineEmits<{ sell: [i: number] }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
@@ -236,6 +240,7 @@ function onDrop(ev: DragEvent) {
           <label v-if="!e && !side" class="small muted cs-holds" title="A container of its own (a mule, saddlebags): what's put in it is listed in it">holds <input type="number" min="0" :value="l.holdsLb ?? ''" placeholder="–" :disabled="ro" @change="edit(x => { const v = num($event); if (v) x.inventory[i].holdsLb = v; else delete x.inventory[i].holdsLb })" /> lb</label>
         </template>
         <td v-if="!side" class="cs-toggles"><GearToggles :pc="pc" :i="i" /><button v-if="e && usedUp(e)" class="chip-toggle" :disabled="ro || !l.qty" :title="`Use one (drink, read, throw): one less`" @click="useOne(i)">Use</button></td>
+        <td v-if="sell" class="cs-sell"><SellButton :offer="sell(i)" :busy="!!selling?.(i)" @sell="emit('sell', i)" /></td>
       </ItemRow>
     </table>
     <p v-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; open a weapon or armor for its Equip button, or drag it onto Equipped.</p>
@@ -244,7 +249,9 @@ function onDrop(ev: DragEvent) {
       <h5 class="cs-sub">Ingredient pouch</h5>
       <table class="cs-inv">
         <ItemRow v-for="{ l, i, e } in pouch" :key="lineKey(l)" :line="l" :e="e" :ro="ro" flash
-                 @qty="n => edit(x => x.inventory[i].qty = n ?? 0)" @open="shown = i" @remove="edit(x => x.inventory.splice(i, 1))" />
+                 @qty="n => edit(x => x.inventory[i].qty = n ?? 0)" @open="shown = i" @remove="edit(x => x.inventory.splice(i, 1))">
+          <td v-if="sell" class="cs-sell"><SellButton :offer="sell(i)" :busy="!!selling?.(i)" @sell="emit('sell', i)" /></td>
+        </ItemRow>
       </table>
     </template>
     <div v-if="!ro" class="cs-inv-add">
@@ -272,7 +279,9 @@ function onDrop(ev: DragEvent) {
     <EntryPopup v-if="shownLine?.item" :id="shownLine.item" page @close="shown = null">
       <!-- by weight, the row has the count, equip, use and remove, and drags into a container or the treasury: the
            pop-up is the item, its own name and note; the slot grid's boxes have nowhere else for these yet -->
-      <template v-if="slotMode" #actions>
+      <template v-if="slotMode || sell" #actions>
+        <SellButton v-if="sell" :offer="sell(shown!)" :busy="!!selling?.(shown!)" @sell="emit('sell', shown!)" />
+        <template v-if="slotMode">
         <!-- the count only for what takes no slot: a stack that shares slots has it in its box, and each of what takes whole
              slots is a box of its own -->
         <label v-if="!slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
@@ -288,6 +297,7 @@ function onDrop(ev: DragEvent) {
         <template v-if="!ro && slotMode">
           <button type="button" class="chip-toggle" :disabled="!canMove(-1)" title="Earlier in the slot grid (what's last is left behind first)" @click="moveBy(-1)">↑ Earlier</button>
           <button type="button" class="chip-toggle" :disabled="!canMove(1)" title="Later in the slot grid" @click="moveBy(1)">↓ Later</button>
+        </template>
         </template>
       </template>
       <!-- the character's own copy: a name and a note of theirs (the world's item stays as it is) -->

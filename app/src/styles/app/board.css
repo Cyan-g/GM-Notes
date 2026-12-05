@@ -6,4 +6,11 @@
 .board-sales { list-style: none; margin: .3rem 0 0; padding: 0; max-height: 10rem; overflow: auto; }
 .board-sales li { padding: .1rem 0; }
 .board-sales .muted { margin-right: .4rem; font-variant-numeric: tabular-nums; }
+/* a player's: the shop and their inventory side by side, one above the other when narrow */
+.board-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.board-split > .board-inv { margin: 0; }
+.board-shop-side > p { margin: .4rem 0 0; }
+.player-board h3 .board-who { margin-left: auto; font-weight: 400; }
+.cs-sell { text-align: right; white-space: nowrap; }
+@media (max-width: 900px) { .board-split { grid-template-columns: 1fr; } }
 .board-bar { display: flex; align-items: center; gap: .6rem; margin: 0 0 .4rem; }

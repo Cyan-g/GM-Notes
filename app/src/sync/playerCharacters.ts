@@ -334,6 +334,8 @@ async function sendShared() {
   } catch (e) { console.error('Sending players their characters', e) } finally { sharing = false }
 }
 function shareSoon(ms: number) { clearTimeout(shareTimer); shareTimer = window.setTimeout(sendShared, ms) }
+/** Send players their characters' shared parts in a moment, after a change they should see at once (a sale at the board). */
+export const shareCharactersSoon = () => shareSoon(300)
 // after the GM's changes (once edits pause), and to players who (re)connect
 watch(() => state.savedAt, () => { if (state.db && !state.db.follow && live.host.hosting && Object.keys(state.db.meta.fromPlayers ?? {}).length) shareSoon(1500) }, { flush: 'sync' })
 watch(() => (live.host.hosting ? live.host.players.join('|') : ''), () => { sharedSent.clear(); shareSoon(1500) })

@@ -16,8 +16,8 @@ assert.equal(readBoard('{oops'), undefined)
 assert.equal(readBoard(JSON.stringify({ kind: 'handout', id: 'x', lines: [] })), undefined)
 
 // trades
-assert.deepEqual(readTrade({ id: 1, world: 'w', character: 'mira', action: 'buy', at: 2, item: 'sword' }), { id: 1, world: 'w', character: 'mira', item: 'sword', rev: undefined, action: 'buy', at: 2 })
-assert.deepEqual(readTrade({ id: 2, world: 'w', character: 'mira', action: 'sell', line: 'l7', item: 'sword', rev: 4 }), { id: 2, world: 'w', character: 'mira', item: 'sword', rev: 4, action: 'sell', line: 'l7' })
+assert.deepEqual(readTrade({ id: 1, world: 'w', character: 'mira', action: 'buy', at: 2, item: 'sword' }), { id: 1, world: 'w', character: 'mira', item: 'sword', rev: undefined, price: undefined, action: 'buy', at: 2 })
+assert.deepEqual(readTrade({ id: 2, world: 'w', character: 'mira', action: 'sell', line: 'l7', item: 'sword', rev: 4, price: 500 }), { id: 2, world: 'w', character: 'mira', item: 'sword', rev: 4, price: 500, action: 'sell', line: 'l7' })
 assert.equal(readTrade({ id: 3, world: 'w', character: 'mira', action: 'buy', item: 'sword' }), undefined, 'a buy names its line')
 assert.equal(readTrade({ id: 4, world: 'w', character: 'mira', action: 'steal', at: 0, item: 'sword' }), undefined)
 assert.equal(readTrade({ world: 'w', character: 'mira', action: 'buy', at: 0, item: 'sword' }), undefined, 'no number')

@@ -65,10 +65,10 @@ async function trade(key: string, body: Record<string, unknown>): Promise<TradeA
   } finally { playerBoard.busy.delete(key) }
 }
 /** Buy one of a line of the shop on the board. */
-export const buyHere = (pc: Entry, l: BoardLine) => trade(`buy:${l.at}`, { character: pc.id, action: 'buy', at: l.at, item: l.item.id })
+export const buyHere = (pc: Entry, l: BoardLine) => trade(`buy:${l.at}`, { character: pc.id, action: 'buy', at: l.at, item: l.item.id, price: l.price })
 /** Sell one of an inventory line to the shop on the board. */
 export function sellHere(pc: Entry, i: number) {
   const l = sheetOf(pc)?.inventory?.[i]
   if (!l?.item) return Promise.resolve<TradeAnswer>({ error: 'Not something the shop can buy' })
-  return trade(`sell:${l.id ?? i}`, { character: pc.id, action: 'sell', line: l.id ?? i, item: l.item })
+  return trade(`sell:${l.id ?? i}`, { character: pc.id, action: 'sell', line: l.id ?? i, item: l.item, price: sellOffer(pc, i).price })
 }

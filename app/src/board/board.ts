@@ -11,10 +11,10 @@ import { stripSecrets } from '../model/text'
 import { desktop } from '../storage/desktop'
 import { live } from '../sync/live'
 import { shareCharactersSoon } from '../sync/playerCharacters'
-import { noteUndo } from '../app/undoNote'
+import { noteUndo, undoNote } from '../app/undoNote'
 import { editSheet, sheetOf } from '../character/sheetData'
 import { buyFromShop, sellToShop } from '../items/shop'
-import { buyPriceOf, shopBuys, validMarkup } from '../items/shopPrices'
+import { buyPriceOf, sellPriceOf, shopBuys, validMarkup } from '../items/shopPrices'
 import { readTrade, type Board, type BoardShop, type TradeAnswer, type TradeRequest } from './protocol'
 
 const isShop = (e: Entry | undefined): e is Entry => e?.type === 'place' && ['Shop', 'Tavern'].includes(String(e.fields.placeType ?? ''))
@@ -79,8 +79,18 @@ watch([current, () => live.host.hosting], ([, hosting], [, was]) => {
 
 // ---- trades: a player's buy or sell, done on the GM's copy of their character ----
 
-/** This session's sales at the board, newest first (gone when the app closes). */
-export const boardSales = reactive<{ at: string; note: string }[]>([])
+/** This session's sales at the board, newest first (gone when the app closes). Only the newest has an `undo`: it puts
+ * the character and the stock back as they were, which would undo the later sales too. */
+export const boardSales = reactive<{ at: string; note: string; undo?: () => void }[]>([])
+/** Undo the newest sale at the board, from the note or the sales list. */
+export function undoSale() {
+  const s = boardSales[0]
+  if (!s?.undo) return
+  s.undo()
+  s.undo = undefined
+  boardSales.unshift({ at: new Date().toISOString(), note: `Undone: ${s.note}` })
+  shareCharactersSoon()
+}
 
 /** The GM's copy of a player's character, for a trade from that player's world (only characters linked to it). */
 function characterFor(t: TradeRequest): Entry | undefined {
@@ -101,6 +111,7 @@ export function doTrade(t: TradeRequest): TradeAnswer {
     const l = (shop.fields.stock as StockLine[] | undefined)?.[t.at]
     // the board the player saw was older: the shop changed under it
     if (!l || l.item !== t.item || get(l.item)?.visibility !== 'known') return { error: 'The shop changed: look again.' }
+    if (t.price != null && buyPriceOf(shop, l, get(l.item)) !== t.price) return { error: 'The price changed: look again.' }
     const r = buyFromShop(pc, shop, t.at)
     if (!r.ok) return { error: r.why }
     nameNewLines(pc, l.item)
@@ -112,14 +123,18 @@ export function doTrade(t: TradeRequest): TradeAnswer {
   const inv = sheetOf(pc)?.inventory ?? []
   const i = typeof t.line === 'number' ? t.line : inv.findIndex(x => x.id === t.line)
   if (!inv[i] || inv[i].item !== item) return { error: 'That item has moved in the inventory: look again.' }
+  if (t.price != null && sellPriceOf(shop, get(item)) !== t.price) return { error: `${shop.name} pays a different price now: look again.` }
   const r = sellToShop(pc, shop, i)
   if (!r.ok) return { error: r.why }
   return done(r.note, r.undo)
 }
-/** A done trade: noted (with Undo) for the GM, kept in this session's sales, sent back to the player soon. */
+/** The undo note the board showed last: a sale's note replaces only that one or none, never one of the GM's own. */
+let noteN = -1
+/** A done trade: kept in this session's sales (with Undo), noted for the GM, sent back to the player soon. */
 function done(note: string, undo: () => void): TradeAnswer {
-  boardSales.unshift({ at: new Date().toISOString(), note })
-  noteUndo(note, () => { undo(); boardSales.unshift({ at: new Date().toISOString(), note: `Undone: ${note}` }); shareCharactersSoon() })
+  for (const s of boardSales) s.undo = undefined
+  boardSales.unshift({ at: new Date().toISOString(), note, undo })
+  if (!undoNote.text || undoNote.n === noteN) { noteUndo(note, undoSale); noteN = undoNote.n }
   shareCharactersSoon()
   return { ok: true, note }
 }

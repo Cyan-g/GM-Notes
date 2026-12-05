@@ -38,8 +38,9 @@ export interface BoardShop {
 /** What the board can show. Only shops so far; more kinds join this union. */
 export type Board = BoardShop
 
-/** A player's buy or sell at the board. `world`: the player's world ID; `character`: the character's ID there. */
-export type TradeRequest = { world: string; character: Id; rev?: number } & (
+/** A player's buy or sell at the board. `world`: the player's world ID; `character`: the character's ID there;
+ * `price`: what the player saw it cost or pay (a trade at another price is turned down). */
+export type TradeRequest = { world: string; character: Id; rev?: number; price?: Copper } & (
   | { action: 'buy'; /** The stock line, by its place in the shop's stock. */ at: number; item: Id }
   | { action: 'sell'; /** The inventory line, by its id (or its place without one). */ line: string | number; item: Id }
 )
@@ -72,7 +73,7 @@ export function readBoard(text: string): Board | null | undefined {
 /** A trade read from a player's request, or undefined when it isn't one. */
 export function readTrade(x: unknown): (TradeRequest & { id: number }) | undefined {
   if (!isObj(x) || num(x.id) == null || !str(x.world) || !str(x.character) || !str(x.item)) return undefined
-  const base = { id: num(x.id)!, world: str(x.world)!, character: str(x.character)!, item: str(x.item)!, rev: num(x.rev) }
+  const base = { id: num(x.id)!, world: str(x.world)!, character: str(x.character)!, item: str(x.item)!, rev: num(x.rev), price: num(x.price) }
   if (x.action === 'buy' && num(x.at) != null) return { ...base, action: 'buy', at: num(x.at)! }
   if (x.action === 'sell' && (str(x.line) != null || num(x.line) != null)) return { ...base, action: 'sell', line: (str(x.line) ?? num(x.line))! }
   return undefined

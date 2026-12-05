@@ -10,6 +10,13 @@ import BoardShopTable from './BoardShopTable.vue'
 
 const board = computed(() => (boardShop.value ? boardOf(boardShop.value) : undefined))
 const hidden = computed(() => (boardShop.value ? ((boardShop.value.fields.stock as unknown[] | undefined)?.length ?? 0) - (board.value?.lines.length ?? 0) : 0))
+/** What it buys, and how many GM-only items players don't see. */
+const note = computed(() => {
+  const b = board.value
+  if (!b) return ''
+  const buys = b.buys.length ? `Buys ${b.buys.join(', ')} at ${b.markup === 1 ? 'the list price' : `the list price ÷ ${b.markup}`}.` : "Doesn't buy from players."
+  return hidden.value ? `${buys} ${hidden.value} GM-only item${hidden.value === 1 ? ' is' : 's are'} left out.` : buys
+})
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 </script>
 
@@ -20,11 +27,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-di
       <button type="button" class="link-btn small board-down" title="Players no longer see it" @click="clearBoard">Take down</button>
     </h3>
     <BoardShopTable :board="board" />
-    <p class="muted small">
-      <template v-if="board.buys.length">Buys {{ board.buys.join(', ') }} at {{ board.markup === 1 ? 'the list price' : `the list price ÷ ${board.markup}` }}.</template>
-      <template v-else>Doesn't buy from players.</template>
-      <template v-if="hidden"> {{ hidden }} GM-only item{{ hidden === 1 ? ' is' : 's are' }} left out.</template>
-    </p>
+    <p class="muted small">{{ note }}</p>
     <details v-if="boardSales.length" open>
       <summary class="small">Sales this session ({{ boardSales.length }})</summary>
       <ul class="board-sales small"><li v-for="(s, i) in boardSales" :key="i"><span class="muted">{{ time(s.at) }}</span> {{ s.note }}</li></ul>

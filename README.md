@@ -108,6 +108,9 @@ none), and a Tool item *is* the tool; a recipe's *Crafted with* names it.
 - **Through a shared folder** (e.g. a Google Drive folder shared as *Viewer*): *Publish now* writes the world there,
   pictures named by their content so only changes sync. Joined worlds check on start and every 5 minutes.
 - **Joining:** the world list has *Join a live session…* and *Join a shared world…*; a world can use both.
+- **The board** (live sessions only): *On the board* by a shop's stock shows it on everyone's Home. Players see the
+  shop without GM-only items beside their inventory and buy one at a time; they sell what the shop's *Buys* names, at
+  value ÷ markup, never more than the shop charges. Your app does each sale, with a note and Undo; *Take down* ends it.
 - **What goes out:** entries marked *Known to players* without GM-only text, the lists, the calendar and today's
   date; never characters, campaigns, sessions or encounters (creatures go when known to players, e.g. companions).
   Nothing comes back. Shared entries are

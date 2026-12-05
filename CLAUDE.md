@@ -35,6 +35,7 @@ Every file lives in the folder of what it's about. Nothing new goes loose in `sr
   - `character/` (the sheet and everything that builds a character)
   - `items/` (items, gear, slots, inventory, crafting)
   - `spells/` (spells, spell slots)
+  - `board/` (what the GM shows the table in a live session: the protocol, the GM's side, the players' side)
   - `sync/`, `devicesync/`, `storage/`, `composables/`, `directives/`
 - **Components:**
   - `ui/` (generic building blocks that know no feature)
@@ -43,7 +44,7 @@ Every file lives in the folder of what it's about. Nothing new goes loose in `sr
   - `entry/` (parts of any entry page)
   - `world/` (places, organizations, classes, species and other world views)
   - `sheet/` (the character sheet)
-  - `items/`, `spells/`, `combat/`
+  - `items/`, `spells/`, `combat/`, `board/`
   - `edit/` (edit forms and inputs)
   - `journal/`, `wizard/`
   - `views/` holds one page per route. Keep it thin: a page puts components together, the logic lives in the folders above.

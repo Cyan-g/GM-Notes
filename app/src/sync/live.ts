@@ -21,6 +21,9 @@ export const live = reactive({
 if (desktop?.live) {
   desktop.live.onHost(s => { live.host = s })
   desktop.live.onPlayer(s => { live.player = s })
+  // a reloaded page: the main process may be hosting or connected already, and only tells of changes
+  void desktop.live.hostStatus().then(s => { live.host = s }).catch(() => {})
+  void desktop.live.playerStatus().then(s => { live.player = s }).catch(() => {})
   // The GM sent a new version: fetch it (nothing happens when it's the one this world already has).
   desktop.live.onPublished(p => { if (state.db?.follow?.published !== p) checkShared() })
 }

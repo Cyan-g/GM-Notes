@@ -158,6 +158,8 @@ export const SCHEMA = [
       { key: 'placeType', label: 'Kind', kind: 'select', options: PLACE_KINDS, fixed: ['Shop', 'Tavern'] },
       { key: 'parent', label: 'Located in', kind: 'ref', to: ['place'] },
       { key: 'markup', label: 'Price markup', kind: 'number', when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
+      // The item kinds it buys from the party, at their value ÷ the markup (items/shopPrices.ts); none: it doesn't buy.
+      { key: 'buys', label: 'Buys', kind: 'list', options: ITEM_KINDS, when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
       { key: 'shopkeeper', label: 'Keeper', kind: 'ref', to: ['npc'], when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
       { key: 'stock', label: 'Stock', kind: 'stock', when: { field: 'placeType', is: ['Shop', 'Tavern'] }, group: 'Shop' },
       { key: 'map', label: 'Map image', kind: 'image', group: 'Map' },

@@ -409,6 +409,10 @@ ipcMain.handle('live:follow', (_e, who) => {
 ipcMain.handle('live:player-status', () => live.playerStatus())
 ipcMain.handle('live:send-characters', (_e, text) => live.sendCharacters(String(text ?? '')))
 ipcMain.handle('live:send-shared', (_e, text) => live.sendShared(String(text ?? '')))
+// the board (src/board): the GM shows or takes down; a player's buy or sell, answered by the GM's window
+ipcMain.handle('live:set-board', (_e, text) => live.setBoard(text == null ? null : String(text)))
+ipcMain.handle('live:answer-trade', (_e, id, result) => live.answerTrade(Number(id), result))
+ipcMain.handle('live:trade', (_e, text) => live.trade(String(text ?? '')))
 ipcMain.handle('shared:get', () => followOf(config.dataDir) ?? null)
 
 /** The known worlds, last opened first, with whether their folder still holds a world. */

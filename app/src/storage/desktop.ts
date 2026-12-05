@@ -83,6 +83,16 @@ interface Bridge {
     sendShared(text: string): Promise<{ ok?: true; sent?: number; error?: string }>
     /** A player's app: the GM's side of its characters' shared parts. */
     onShared(cb: (msg: string) => void): void
+    /** The GM: put something on the board (JSON text) or take it down (null), for every connected player. */
+    setBoard(text: string | null): Promise<{ ok?: true; players?: number; error?: string }>
+    /** The GM's app: a player's buy or sell at the board (src/board/protocol.ts TradeRequest, with its number). */
+    onTrade(cb: (msg: unknown) => void): void
+    /** The GM's app: how a trade went, the answer to the player's request. */
+    answerTrade(id: number, result: { ok: true; note: string } | { error: string }): Promise<boolean>
+    /** A player's app: the board as the GM shows it (JSON text, "null" when taken down). */
+    onBoard(cb: (text: string) => void): void
+    /** A player's app: buy or sell at the board (JSON text); how it went. */
+    trade(text: string): Promise<{ ok?: true; note?: string; error?: string }>
   }
   worlds: {
     list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../data/worlds').KnownWorld[] }>

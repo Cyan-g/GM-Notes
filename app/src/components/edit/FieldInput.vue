@@ -30,6 +30,7 @@ import DateInput from './DateInput.vue'
 import ListInput from './ListInput.vue'
 import MoneyInput from './MoneyInput.vue'
 import RecipeTable from '../items/RecipeTable.vue'
+import { DEFAULT_MARKUP } from '../../items/shopPrices'
 import StockInput from './StockInput.vue'
 import EncounterInput from './EncounterInput.vue'
 import RanksInput from './RanksInput.vue'
@@ -61,6 +62,8 @@ const value = computed({
     // an item's new kind: what it doesn't use goes (a crafting Effect, a weapon's damage), with an undo for a slip
     const before = props.entry.type === 'item' && props.def.key === 'kind' ? JSON.parse(JSON.stringify(props.entry.fields)) : undefined
     setField(props.entry, props.def.key, v)
+    // a shop that starts buying gets a markup if it has none, so it never pays what it charges (items/shopPrices.ts)
+    if (props.entry.type === 'place' && props.def.key === 'buys' && Array.isArray(v) && v.length && f.markup == null) setField(props.entry, 'markup', DEFAULT_MARKUP)
     if (before) {
       const gone = dropStaleItemFields(props.entry.fields)
       if (gone.length) {

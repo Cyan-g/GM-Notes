@@ -1,6 +1,6 @@
 {
-  "//": "Kept in one place for the main process (db.cjs) and the app (store.ts, devicesync/merge.ts). playKeys: the play state kept as plain settings. localPlay and localMeta: settings that belong to one copy of the world (a player's link to their GM's world; the look, GM or player mode, this computer's sharing set-up, when it last saved, made a backup copy or published, the character and campaign it has open), never logged for or taken from another device.",
+  "//": "Kept in one place for the main process (db.cjs) and the app (store.ts, devicesync/merge.ts). playKeys: the play state kept as plain settings. localPlay and localMeta: settings that belong to one copy of the world (a player's link to their GM's world; the look, GM or player mode, this computer's sharing set-up, when it last saved, made a backup copy or published, the character and campaign it has open, what the GM shows on the board), never logged for or taken from another device.",
   "playKeys": ["tracker", "spellbook", "crafting", "follow", "playerNotes"],
   "localPlay": ["follow"],
-  "localMeta": ["theme", "cardStyle", "mode", "sharing", "edited", "externalBackup", "lastPublished", "currentCharacter", "currentCampaign"]
+  "localMeta": ["theme", "cardStyle", "mode", "sharing", "edited", "externalBackup", "lastPublished", "currentCharacter", "currentCampaign", "board"]
 }

@@ -799,6 +799,8 @@ export interface Database {
     currentCharacter?: Id
     /** The campaign being played: Home, the Campaign menu, a new character and the tracker's party follow it. */
     currentCampaign?: Id
+    /** What the GM shows players on the board in a live session (board/board.ts); kept on this computer only. */
+    board?: { kind: 'shop'; id: Id }
     /** Who this world is for. Player mode trims the app to spells, crafting and maps and hides GM-only text. */
     mode?: 'dm' | 'player'
     /** The dropdown lists as changed on the Lists page (model/lists.ts); a list never changed isn't stored. */

@@ -53,16 +53,19 @@ const parse = () => parseHref(location.hash)
 export const route = reactive({ current: parse() as Route })
 
 // ---- tabs: each one a page with its own back and forward, as in a browser. Only the open tab's page is drawn; the
-// others keep their address and where they were scrolled to. Closing the last tab leaves Home. ----
+// others keep their address and where they were scrolled to. Closing the last tab leaves Home. Edit modes aren't steps
+// of their own: a step remembers the page (an entry, the calendar), so back from editing goes to the page before it. ----
 /** `scroll`: how far the window was scrolled; `inner`: a table page's table (it scrolls inside, .table-page). */
 export interface TabPage { href: string; scroll: number; inner?: number }
 export interface Tab { id: string; pages: TabPage[]; at: number }
 /** How many steps back each tab remembers. */
 const STEPS = 50
 const here = () => (location.hash && location.hash !== '#' ? location.hash : '#/')
+/** The page an address is on: an edit mode's is the page it edits (#/e/x/edit → #/e/x, #/calendar/edit → #/calendar). */
+export const pageHref = (href: string) => href.replace(/^(#\/(?:e\/[^/]+|calendar))\/edit$/, '$1')
 let made = 0
 const newId = () => `t${Date.now().toString(36)}${(made++).toString(36)}`
-const blank = (href = here()): Tab => ({ id: newId(), pages: [{ href, scroll: 0 }], at: 0 })
+const blank = (href = here()): Tab => ({ id: newId(), pages: [{ href: pageHref(href), scroll: 0 }], at: 0 })
 const first = blank()
 export const tabs = reactive({ list: [first] as Tab[], active: first.id })
 export const activeTab = (): Tab => tabs.list.find(t => t.id === tabs.active) ?? tabs.list[0]
@@ -87,8 +90,9 @@ function keepScrollOf(p: TabPage) { p.scroll = window.scrollY; const w = tableWr
 const keepScroll = () => keepScrollOf(pageOf(activeTab()))
 
 window.addEventListener('hashchange', () => {
-  // a link or go(): a new step in the open tab (the page left keeps where it was scrolled to)
-  const t = activeTab(), href = here()
+  // a link or go(): a new step in the open tab (the page left keeps where it was scrolled to); into or out of an edit
+  // mode stays on the same step
+  const t = activeTab(), href = pageHref(here())
   if (pageOf(t).href !== href) {
     keepScrollOf(pageOf(t))
     t.pages.splice(t.at + 1, Infinity, { href, scroll: 0 })
@@ -187,7 +191,7 @@ export function tabsForWorld(world: string) {
   let saved: unknown = null
   try { saved = JSON.parse(localStorage.getItem(KEY(world)) ?? 'null') } catch { /* nothing usable */ }
   if (valid(saved)) {
-    tabs.list = saved.list.map(t => ({ ...t, pages: t.pages.map(p => ({ href: p.href, scroll: Number(p.scroll) || 0, ...(Number(p.inner) ? { inner: Number(p.inner) } : {}) })) }))
+    tabs.list = saved.list.map(t => ({ ...t, pages: t.pages.map(p => ({ href: pageHref(p.href), scroll: Number(p.scroll) || 0, ...(Number(p.inner) ? { inner: Number(p.inner) } : {}) })) }))
     tabs.active = tabs.list.some(t => t.id === saved.active) ? saved.active : tabs.list[0].id
   } else if (switching) {
     const t = blank(); tabs.list = [t]; tabs.active = t.id

@@ -5,7 +5,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { visibleMenus } from '../../app/menu'
 import { db, playerMode, save, setMode, state } from '../../data/store'
 import { newEntry } from '../../app/ui'
-import { goBack, nav, route } from '../../app/router'
+import { goBack, goForward, nav, route } from '../../app/router'
 import MenuPanel from '../ui/MenuPanel.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import WorldList from './WorldList.vue'
@@ -111,6 +111,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
 <template>
   <header class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
+    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward">→</button>
     <div ref="brandBox" class="brand-box">
       <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>

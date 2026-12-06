@@ -284,6 +284,13 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .residents-card .badge.small { font-size: var(--fs-small); margin-left: .3rem; }
 .stock-table tr.sold-out td { opacity: .72; }
 .stock-table .chip-btn { font-size: var(--fs-small); white-space: nowrap; }
+.stock-table .shop-kind { margin-left: .4rem; }
+.stock-table.stock-edit td { vertical-align: middle; }
+/* a shop on its page (ShopSection): the toggle and Remove in its heading, its settings in a row above the table */
+.shop-bar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.shop-bar .shop-actions { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+.shop-settings { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: flex-start; margin: 0 0 .6rem; }
+.shop-settings .sf-field { display: flex; flex-direction: column; min-width: 10rem; }
 
 /* ---------- an entry's Edit button with its menu (EntryHeader): level up, history, export, copy to ---------- */
 .split-btn { position: relative; display: inline-flex; }

@@ -3,6 +3,7 @@
 // the GM's app has done it or said why not). Plain data, read with care on the receiving side: a board from an older or
 // newer app may have parts this one doesn't know.
 import type { Copper, Id } from '../model/types'
+import type { ShopRow } from '../items/shop'
 
 /** An item as the board shows it: enough for its row and card, even before the player's world has the entry. */
 export interface BoardItem {
@@ -31,9 +32,14 @@ export interface BoardShop {
   buys: string[]
   /** Its markup, when it buys (what it pays is the value ÷ this, never more than it charges). */
   markup?: number
+  /** The money it has for buying (copper), when it buys: Sell is off for what it can't pay. Not shown to players. */
+  budget?: Copper
   /** Counts up with every change, so an app keeps only the newest. */
   rev: number
 }
+
+/** A shop on the board as its table's rows (components/items/ShopTable.vue), in the order of its lines. */
+export const boardRows = (b: BoardShop): ShopRow[] => b.lines.map(l => ({ item: l.item.id, name: l.item.name, kind: l.item.kind, summary: l.item.summary, price: l.price, stock: l.stock }))
 
 /** What the board can show. Only shops so far; more kinds join this union. */
 export type Board = BoardShop
@@ -67,7 +73,7 @@ export function readBoard(text: string): Board | null | undefined {
       item: { id: str(it.id)!, name: str(it.name) ?? '?', kind: str(it.kind), value: num(it.value), weight: num(it.weight), summary: str(it.summary) } })
   }
   return { kind: 'shop', id: str(x.id)!, name: str(x.name) ?? '', keeper: str(x.keeper), lines,
-    buys: Array.isArray(x.buys) ? x.buys.filter((k): k is string => typeof k === 'string') : [], markup: num(x.markup), rev: num(x.rev) ?? 0 }
+    buys: Array.isArray(x.buys) ? x.buys.filter((k): k is string => typeof k === 'string') : [], markup: num(x.markup), budget: num(x.budget), rev: num(x.rev) ?? 0 }
 }
 
 /** A trade read from a player's request, or undefined when it isn't one. */

@@ -8,7 +8,7 @@ import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Prese
 import { byType, get } from '../data/store'
 import { ord } from '../model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
-import { buyPriceOf } from './shopPrices'
+import { buyPriceOf, SHOP_TYPES } from './shopPrices'
 import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
 export { anyContainer, containerOf, contentsOf, holdRefusal, holdsLbOf, holdsOf, inMagicContainer, isContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
@@ -24,7 +24,7 @@ export const carriersOf = (item: Entry) => (byType.value.get('pc') ?? []).map(p 
 }).filter(x => x.qty || x.stored)
 
 /** The shops selling an item (by name), each with its price and how many are left. */
-export const shopsSelling = (item: Entry) => (byType.value.get('place') ?? []).flatMap(s => {
+export const shopsSelling = (item: Entry) => SHOP_TYPES.flatMap(t => byType.value.get(t) ?? []).flatMap(s => {
   const l = ((s.fields.stock as StockLine[] | undefined) ?? []).find(x => x.item === item.id)
   return l ? [{ s, price: shopPrice(s, l), stock: l.stock }] : []
 })

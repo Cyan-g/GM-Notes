@@ -4,7 +4,7 @@
 import type { Database, Entry } from '../model/types'
 import { RELATION_KINDS, TYPES, type FieldDef } from '../model/schema'
 import { listKeyOf, optionsIn } from '../model/lists'
-import { shopBuys, validMarkup } from '../items/shopPrices'
+import { hasShop, shopBuys, validMarkup } from '../items/shopPrices'
 
 export interface Problem {
   /** The entry it's about, if any. */
@@ -131,7 +131,7 @@ export function checkEntry(e: Entry, exists?: (id: string) => Entry | undefined,
     if (bad) out.push({ entry: e.id, where: where(f.label), message: bad, serious: f.kind === 'sheet' || (!!LINES[f.kind] && !bad.startsWith('links')) })
   }
   // a shop that buys needs a markup of 1 or more, or it would pay more than it charges
-  if (e.type === 'place' && shopBuys(e).length && validMarkup(e) == null) out.push({ entry: e.id, where: where('Price markup'), message: 'should be 1 or more for a shop that buys: it buys nothing until then' })
+  if (hasShop(e) && shopBuys(e).length && validMarkup(e) == null) out.push({ entry: e.id, where: where('Price markup'), message: 'should be 1 or more for a shop that buys: it buys nothing until then' })
   return out
 }
 

@@ -2,7 +2,8 @@
 // Where each campaign's party is (set on a place's page), with the people and shops there a click away.
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { byType, get, relationsWith } from '../../data/store'
+import { byType, get, relatedIds, relationsWith } from '../../data/store'
+import { hasShop } from '../../items/shopPrices'
 import EntryLink from '../entry/EntryLink.vue'
 
 const props = defineProps<{ campaign?: Entry }>()
@@ -10,7 +11,9 @@ const list = computed(() => (props.campaign ? [props.campaign] : (byType.value.g
   .map(c => ({ c, place: get(c.fields.partyAt as string | undefined) }))
   .filter((x): x is { c: Entry; place: Entry } => !!x.place))
 const residents = (p: Entry) => relationsWith(p.id, 'lives-in', 'in', { current: true }).length
-const shops = (p: Entry) => (byType.value.get('place') ?? []).filter(s => s.fields.parent === p.id && ['Shop', 'Tavern'].includes(String(s.fields.placeType ?? '')))
+/** The shops there: the places inside it that are shops, and the people living there who keep one. */
+const shops = (p: Entry) => [...(byType.value.get('place') ?? []).filter(s => s.fields.parent === p.id),
+  ...relatedIds(p.id, 'lives-in', 'in', { current: true }).map(get)].filter(hasShop)
 </script>
 
 <template>

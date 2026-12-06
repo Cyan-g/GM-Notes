@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { boardOf, boardSales, boardShop, clearBoard, undoSale } from '../../board/board'
 import { get } from '../../data/store'
+import { formatMoney } from '../../rules/rules'
 import type { StockLine } from '../../model/types'
 import { live } from '../../sync/live'
 import EntryLink from '../entry/EntryLink.vue'
@@ -18,7 +19,7 @@ const hidden = computed(() => ((boardShop.value?.fields.stock as StockLine[] | u
 const note = computed(() => {
   const b = board.value
   if (!b) return ''
-  const buys = b.buys.length ? `Buys ${b.buys.join(', ')} at ${b.markup === 1 ? 'the list price' : `the list price ÷ ${b.markup}`}.` : "Doesn't buy from players."
+  const buys = b.buys.length ? `Buys ${b.buys.join(', ')} at ${b.markup === 1 ? 'the list price' : `the list price ÷ ${b.markup}`}, ${formatMoney(b.budget)} left to spend.` : "Doesn't buy from players."
   return hidden.value ? `${buys} ${hidden.value} GM-only item${hidden.value === 1 ? ' is' : 's are'} left out.` : buys
 })
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })

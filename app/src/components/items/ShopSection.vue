@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // A place's or an NPC's shop on its page: what it sells (ShopTable, changed right in the table), its prices, the item
-// kinds it buys from the party, a place's keeper, "Sell to …" the current character (items/shop.ts: bookkeeping for a
+// kinds it buys from the party and its budget for that (a till: what it sells fills it), a place's keeper, "Sell to …" the current character (items/shop.ts: bookkeeping for a
 // sale the players agreed to), and "On the board" while the GM hosts a live session (board/board.ts). The GM changes
 // it here with Edit (a new, empty shop starts so). Without a shop, the GM gets "Add a shop" here; "Remove shop" takes
-// the shop off again, stock and all.
-import { computed, ref, watch } from 'vue'
+// the shop off again, stock and all. "Add a shop" is in the page's Edit menu (EntryHeader's page actions).
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { playerMode, state } from '../../data/store'
+import { get, playerMode, state } from '../../data/store'
+import { ui } from '../../app/ui'
 import { useReadOnly } from '../../composables/useReadOnly'
 import { ask } from '../../app/ask'
 import { noteUndo } from '../../app/undoNote'
 import { formatMoney } from '../../rules/rules'
 import { currentPc } from '../../character/sheet'
 import { sheetOf } from '../../character/sheetData'
-import { addShop, addStockLine, buyFromShop, cantBuy, removeShop, removeStockLine, setStockLine, stockRows } from '../../items/shop'
-import { hasShop, shopBuys, validMarkup } from '../../items/shopPrices'
+import { setField } from '../../data/edit'
+import { addShop, addStockLine, budgetOf, buyFromShop, cantBuy, removeShop, removeStockLine, setStockLine, stockRows } from '../../items/shop'
+import { DEFAULT_BUDGET, hasShop, shopBuys, validMarkup } from '../../items/shopPrices'
+import MoneyInput from '../edit/MoneyInput.vue'
 import { live } from '../../sync/live'
 import { clearBoard, onBoard, showOnBoard } from '../../board/board'
 import AppIcon from '../ui/AppIcon.vue'
@@ -35,9 +38,11 @@ watch(() => props.e.id, () => { editing.value = false })
 const edit = computed(() => canEdit.value && (editing.value || !rows.value.length))
 const def = (k: string) => TYPES[props.e.type].fields.find(f => f.key === k)
 const keeperDef = computed(() => def('shopkeeper'))
-const rows = computed(() => stockRows(props.e))
+/** Its stock; in a player's world without the GM-only items, which that world doesn't have. */
+const rows = computed(() => stockRows(props.e).filter(r => !playerMode.value || get(r.item)))
 const markup = computed(() => props.e.fields.markup as number | undefined)
 const buys = computed(() => shopBuys(props.e))
+const budget = computed(() => budgetOf(props.e))
 
 // "Sell to …": the character open now, while the world can change
 const buyer = computed(() => (state.readOnly || playerMode.value ? undefined : currentPc.value))
@@ -50,11 +55,24 @@ function sell(i: number) {
 }
 
 async function remove() {
-  const n = rows.value.length
-  if (n && !(await ask({ title: `Remove ${props.e.name}'s shop?`, text: `Its stock (${n} item${n === 1 ? '' : 's'}), prices, what it buys${keeperDef.value ? ' and its keeper' : ''} go. The items themselves stay.`, yes: 'Remove the shop', danger: true }))) return
+  const n = rows.value.length, f = props.e.fields
+  const lose = [n ? `its stock (${n} item${n === 1 ? '' : 's'})` : '', f.markup != null ? 'its markup' : '', buys.value.length ? 'what it buys' : '',
+    f.budget != null ? 'its budget' : '', f.shopkeeper ? 'its keeper' : ''].filter(Boolean)
+  if (lose.length && !(await ask({ title: `Remove ${props.e.name}'s shop?`, text: `${lose.join(', ').replace(/^./, c => c.toUpperCase())} go. The items themselves stay.`, yes: 'Remove the shop', danger: true }))) return
   if (onBoard(props.e)) clearBoard()
   removeShop(props.e)
 }
+
+// "Add a shop", in the Edit menu of a place or an NPC without one
+const me = Symbol('shop')
+watchEffect(() => {
+  const add = canEdit.value && !shop.value
+  if (add) {
+    ui.pageActionsBy = me
+    ui.pageActions = [{ label: 'Add a shop', icon: 'scales', title: 'Sell items here: a stock with prices, what it buys from the party, and the board in live sessions', run: () => { addShop(props.e); editing.value = true } }]
+  } else if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageActionsBy = null }
+})
+onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageActionsBy = null } })
 </script>
 
 <template>
@@ -65,7 +83,7 @@ async function remove() {
     <p class="shop-bar small">
       <span v-if="!edit" class="muted">
         Prices: {{ markup == null || markup === 1 ? 'the list price' : `×${markup} the list price` }}.
-        <template v-if="buys.length && validMarkup(e)">Buys {{ buys.join(', ') }} at {{ validMarkup(e) === 1 ? 'the list price' : `the list price ÷ ${validMarkup(e)}` }}.</template>
+        <template v-if="buys.length && validMarkup(e)">Buys {{ buys.join(', ') }} at {{ validMarkup(e) === 1 ? 'the list price' : `the list price ÷ ${validMarkup(e)}` }}<template v-if="!playerMode">, {{ formatMoney(budget) }} left to spend</template>.</template>
       </span>
       <ToggleChip v-if="canEdit && (live.host.hosting || onBoard(e))" :on="onBoard(e)"
                   :title="onBoard(e) ? 'Take it off the board' : 'Show this shop to the players on their Home page: they buy and sell there themselves (GM-only items stay hidden)'"
@@ -80,6 +98,7 @@ async function remove() {
       <div v-if="keeperDef" class="sf-field"><span class="sf-label">Keeper</span><FieldInput :def="keeperDef" :entry="e" /></div>
       <div class="sf-field"><span class="sf-label" title="Its prices: the item's value × this (1: the list price)">Price markup</span><FieldInput :def="def('markup')!" :entry="e" /></div>
       <div class="sf-field"><span class="sf-label" title="The item kinds it buys from the party, at their value ÷ the markup">Buys</span><FieldInput :def="def('buys')!" :entry="e" /></div>
+      <div class="sf-field"><span class="sf-label" :title="`The money it has for buying from the party: what it pays comes out, what it sells goes in. Empty: ${DEFAULT_BUDGET} of the main coin`">Budget</span><MoneyInput :model-value="budget" @update:model-value="v => setField(e, 'budget', v)" /></div>
     </div>
 
     <p v-if="buys.length && !validMarkup(e)" class="warn-note small"><AppIcon ui="warning" /> It buys nothing until its price markup is 1 or more, so it never pays more than it charges.</p>
@@ -90,7 +109,4 @@ async function remove() {
       </template>
     </ShopTable>
   </section>
-  <p v-else-if="canEdit" class="add-shop">
-    <button type="button" class="chip-btn" title="Sell items here: a stock with prices, what it buys from the party, and the board in live sessions" @click="addShop(e); editing = true"><Ico n="plus" /> Add a shop</button>
-  </p>
 </template>

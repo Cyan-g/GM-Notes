@@ -1,18 +1,24 @@
 // What a shop charges and what it pays, worked out from the entries alone (no store, so the tests can use it).
 // A shop sells at the item's value × its markup, or at a stock line's own price. A shop that buys (its "Buys" kinds)
 // pays the value ÷ the markup, rounded down, and never more than it charges for the same item: with a markup of 1 or
-// more, buying and selling back can't make money. Without a valid markup it buys nothing.
+// more, buying and selling back can't make money. Without a valid markup it buys nothing. What it pays comes out of its
+// budget, a till that what it sells fills again; a shop without one has 1000 of the main coin.
 import type { Entry, StockLine } from '../model/types'
 
 /** The entry types that may have a shop. */
 export const SHOP_TYPES = ['place', 'npc'] as const
 
-/** Whether an entry has a shop: added with "Add a shop" (the `shop` field), or from before that, a place with stock,
- * prices, a keeper or kinds it buys. */
+/** The place kinds that are shops until the GM removes the shop (`shop: false`). */
+export const SHOP_PLACE_KINDS = ['Shop', 'Tavern']
+
+/** Whether an entry has a shop: added with "Add a shop" (the `shop` field), a place of kind Shop or Tavern, or from
+ * before "Add a shop", a place with stock, prices, a keeper or kinds it buys. */
 export function hasShop(e: Entry | undefined): e is Entry {
   if (!e || !(SHOP_TYPES as readonly string[]).includes(e.type)) return false
   const f = e.fields
-  return f.shop === true || (Array.isArray(f.stock) && f.stock.length > 0) || f.markup != null || !!f.shopkeeper || shopBuys(e).length > 0
+  if (f.shop === false) return false
+  return f.shop === true || (e.type === 'place' && SHOP_PLACE_KINDS.includes(String(f.placeType ?? ''))) || (Array.isArray(f.stock) && f.stock.length > 0) ||
+    f.markup != null || !!f.shopkeeper || shopBuys(e).length > 0
 }
 
 /** The markup a shop that starts buying gets when it has none. */
@@ -25,6 +31,16 @@ export const shopBuys = (shop: Entry): string[] => (Array.isArray(shop.fields.bu
 export function validMarkup(shop: Entry): number | undefined {
   const m = shop.fields.markup
   return typeof m === 'number' && Number.isFinite(m) && m >= 1 ? m : undefined
+}
+
+/** The budget of a shop that has none set, in the main coin (gp). */
+export const DEFAULT_BUDGET = 1000
+
+/** The money a shop has for buying from the party (copper): its own, else 1000 of the main coin (`mainCoin`: what one
+ * is worth in copper). */
+export function shopBudget(shop: Entry, mainCoin = 100): number {
+  const b = shop.fields.budget
+  return typeof b === 'number' && Number.isFinite(b) ? Math.max(0, b) : DEFAULT_BUDGET * mainCoin
 }
 
 const valueOf = (item: Entry | undefined) => {

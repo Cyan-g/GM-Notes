@@ -52,7 +52,8 @@ export function sellOffer(pc: Entry, i: number): { price?: number; why?: string 
   if (l.equipped || l.attuned) return { why: 'Take it off first' }
   if (l.id && s!.inventory.some(x => x.inside === l.id)) return { why: 'Empty it first' }
   const price = sellPriceOf(shop, item)
-  return price != null ? { price } : { why: `Worth nothing to ${b.name}` }
+  if (price == null) return { why: `Worth nothing to ${b.name}` }
+  return b.budget != null && price > b.budget ? { why: `${b.name} can't pay ${formatMoney(price)} right now` } : { price }
 }
 
 /** Send a trade to the GM's app and say how it went. */

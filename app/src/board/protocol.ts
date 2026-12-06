@@ -32,6 +32,8 @@ export interface BoardShop {
   buys: string[]
   /** Its markup, when it buys (what it pays is the value ÷ this, never more than it charges). */
   markup?: number
+  /** The money it has for buying (copper), when it buys: Sell is off for what it can't pay. Not shown to players. */
+  budget?: Copper
   /** Counts up with every change, so an app keeps only the newest. */
   rev: number
 }
@@ -71,7 +73,7 @@ export function readBoard(text: string): Board | null | undefined {
       item: { id: str(it.id)!, name: str(it.name) ?? '?', kind: str(it.kind), value: num(it.value), weight: num(it.weight), summary: str(it.summary) } })
   }
   return { kind: 'shop', id: str(x.id)!, name: str(x.name) ?? '', keeper: str(x.keeper), lines,
-    buys: Array.isArray(x.buys) ? x.buys.filter((k): k is string => typeof k === 'string') : [], markup: num(x.markup), rev: num(x.rev) ?? 0 }
+    buys: Array.isArray(x.buys) ? x.buys.filter((k): k is string => typeof k === 'string') : [], markup: num(x.markup), budget: num(x.budget), rev: num(x.rev) ?? 0 }
 }
 
 /** A trade read from a player's request, or undefined when it isn't one. */

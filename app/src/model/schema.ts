@@ -86,12 +86,15 @@ const CRAFT = { field: 'kind', is: ['Potion', 'Poison', 'Scroll', 'Other'] }
 const SUMMONING = { field: 'spellType', is: ['Summoning'] }
 
 /** A shop's fields, on a place or an NPC (items/shopPrices.ts hasShop). They're changed in the shop's section of the
- * page (ShopSection), never in the edit form. `shop`: there's a shop, even before it has stock. */
+ * page (ShopSection), never in the edit form. `shop`: there's a shop, even before it has stock (false: a Shop or Tavern
+ * place whose shop the GM removed). */
 const SHOP = [
   { key: 'shop', label: 'Shop', kind: 'bool', group: 'Shop' },
   { key: 'markup', label: 'Price markup', kind: 'number', group: 'Shop' },
   // The item kinds it buys from the party, at their value ÷ the markup (items/shopPrices.ts); none: it doesn't buy.
   { key: 'buys', label: 'Buys', kind: 'list', options: ITEM_KINDS, group: 'Shop' },
+  // The money it has for buying from the party: a till, what it sells adds to it (items/shopPrices.ts shopBudget).
+  { key: 'budget', label: 'Budget', kind: 'money', group: 'Shop' },
 ] as const
 const STOCK = { key: 'stock', label: 'Stock', kind: 'stock', group: 'Shop' } as const
 

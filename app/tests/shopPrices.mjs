@@ -1,6 +1,6 @@
 // What shops charge and pay: npx jiti tests/shopPrices.mjs
 import assert from 'node:assert'
-import { buyPriceOf, sellPriceOf, stockAfterBuying, validMarkup, wontBuy } from '../src/items/shopPrices.ts'
+import { buyPriceOf, hasShop, sellPriceOf, shopBudget, stockAfterBuying, validMarkup, wontBuy } from '../src/items/shopPrices.ts'
 
 const item = (id, kind, value) => ({ id, type: 'item', name: id, fields: { kind, value } })
 const shop = (fields) => ({ id: 'shop', type: 'place', name: 'The Shop', fields: { placeType: 'Shop', ...fields } })
@@ -49,5 +49,24 @@ assert.deepEqual(stockAfterBuying(undefined, 'rope'), [{ item: 'rope', stock: 1 
 const before = [{ item: 'sword', stock: 2 }]
 stockAfterBuying(before, 'sword')
 assert.deepEqual(before, [{ item: 'sword', stock: 2 }], "the shop's own list isn't changed")
+
+// its budget: its own, never below nothing, else 1000 of the main coin
+assert.equal(shopBudget(shop({})), 100000)
+assert.equal(shopBudget(shop({}), 10), 10000, 'a currency whose main coin is worth 10')
+assert.equal(shopBudget(shop({ budget: 2500 })), 2500)
+assert.equal(shopBudget(shop({ budget: 0 })), 0, 'spent: nothing left, not the default')
+assert.equal(shopBudget(shop({ budget: -40 })), 0)
+assert.equal(shopBudget(shop({ budget: '5' })), 100000)
+
+// what's a shop: added, a Shop or Tavern place (until removed), or a place with shop fields from before
+const place = (fields) => ({ id: 'p', type: 'place', name: 'P', fields })
+assert.ok(hasShop(place({ shop: true })))
+assert.ok(hasShop(place({ placeType: 'Tavern' })))
+assert.ok(!hasShop(place({ placeType: 'Tavern', shop: false })), 'removed')
+assert.ok(!hasShop(place({ placeType: 'City' })))
+assert.ok(hasShop(place({ stock: [{ item: 'rope' }] })))
+assert.ok(hasShop({ id: 'n', type: 'npc', name: 'N', fields: { shop: true } }))
+assert.ok(!hasShop({ id: 'n', type: 'npc', name: 'N', fields: { placeType: 'Shop' } }))
+assert.ok(!hasShop({ id: 'i', type: 'item', name: 'I', fields: { shop: true } }))
 
 console.log('shop prices: ok')

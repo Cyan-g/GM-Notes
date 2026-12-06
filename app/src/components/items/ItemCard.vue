@@ -42,7 +42,7 @@ const rows = computed(() => ([
   [f.value.attunement ? 'Attunement by' : 'Requires', describeRequirements(props.e)],
   ['Charges', f.value.charges ? [f.value.charges, regainText(props.e) && `regains ${regainText(props.e)}`].filter(Boolean).join(', ') : ''],
   ['Crafted with', get(f.value.craftingType)?.name],
-  ['Ingredient type', L('category')],
+  ['Ingredient type', f.value.kind === 'Ingredient' ? f.value.subtype : ''],
   ['Weight', f.value.weight != null ? `${f.value.weight} lb` : ''],
   ['Value', formatMoney(f.value.value)],
   ['Other presets', presetStatsText(f.value.presetStats)],

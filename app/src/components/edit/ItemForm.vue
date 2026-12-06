@@ -6,11 +6,11 @@
 import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, unused, viewOf } from '../../composables/itemPresetView'
 import { presets } from '../../rules/rules'
 import Dropdown from '../ui/Dropdown.vue'
-import { computed } from 'vue'
+import { computed, reactive, watchEffect } from 'vue'
 import type { Entry, Regain } from '../../model/types'
 import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
 import { changed, setField, toggleField } from '../../data/edit'
-import { listOptions } from '../../data/store'
+import { itemSubtypes, listOptions } from '../../data/store'
 import { parseRegain, worksWhileOf } from '../../items/items'
 import { mainCoin, formatMoney } from '../../rules/rules'
 import { itemNamed } from '../../entries/lookup'
@@ -51,7 +51,12 @@ function baseHint(key: string): string {
 const isFocus = computed(() => f.value.kind === 'Spellcasting focus')
 // armor is a focus only as a shield (an emblem on it)
 const focusFits = (d: FieldDef) => d.key !== 'focus' || f.value.kind !== 'Armor' || f.value.armorType === 'Shield'
-const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && focusFits(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
+// the Subtype field only for a kind with subtypes (Lists → Item · Kind), or an item that has one written (it stays
+// while the form is open, so clearing it to type another doesn't take the field away)
+const hadSubtype = reactive(new Set<string>())
+watchEffect(() => { if (f.value.subtype) hadSubtype.add(props.entry.id) })
+const subtypeFits = (d: FieldDef) => d.key !== 'subtype' || itemSubtypes(f.value.kind).length > 0 || hadSubtype.has(props.entry.id)
+const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && focusFits(d) && subtypeFits(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
 const fieldOf = (k: string) => fields.value.find(d => d.key === k)
 
 /** What it gives, each with what it's for. */

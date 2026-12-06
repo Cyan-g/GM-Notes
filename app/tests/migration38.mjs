@@ -15,7 +15,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 38)
+assert.ok(d.version >= 38)
 const F = id => d.entries[id].fields
 assert.deepEqual(F('arrows').presetStats.sd, { perSlot: 20, value: 1 })
 assert.deepEqual(F('rations'), { kind: 'Adventuring Gear', perSlot: 3 })

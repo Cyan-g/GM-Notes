@@ -253,6 +253,7 @@ h1 input.year-input:is(:hover, :focus) { border-color: var(--line-strong); backg
 .lists-move { white-space: nowrap; }
 .lists-move .link-btn:disabled, .lists-table .x:disabled { opacity: .3; cursor: default; }
 .lists-lock { margin-left: .3rem; cursor: help; }
+.lists-subtypes { margin-top: .25rem; width: min(34rem, 100%); font-size: var(--fs-small); }
 .lists-users { margin: .3rem 0 0; padding-left: 1.1rem; font-size: var(--fs-small); }
 .lists-add { display: flex; gap: .5rem; margin-top: .8rem; }
 .cal-edit-grid { columns: 2 26rem; column-gap: 1rem; }

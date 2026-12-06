@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 38
+export const DATA_VERSION = 39
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -42,6 +42,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
   if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
   if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
+  if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
   return changed
 }
 
@@ -273,6 +274,53 @@ function upgradeTo38(d: Database) {
     fix(f)
     for (const b of Object.values((f.presetStats ?? {}) as Record<string, Record<string, unknown>>)) if (b && typeof b === 'object') fix(b)
   }
+}
+
+/**
+ * 39: an item kind has its subtypes (Lists → Item · Kind), which an item's Subtype field offers.
+ * - An ingredient's Ingredient type (the field goes) becomes its subtype; Ingredient's subtypes are that list's.
+ * - Subtypes that only repeat other fields lose that part: "Melee (Rapier)" with Rapier as its base weapon is "Melee",
+ *   "Heavy Armor (Chest)" on heavy chest armor and "Shield" on a shield go, "Clothing (Cloak)" is "Cloak", "Clothing"
+ *   goes, "Instrument (Lyre)" goes when the item has its Type (toolType).
+ * - Each kind's subtypes are then the ones its items have.
+ */
+function upgradeTo39(d: Database) {
+  const low = (v: unknown) => String(v ?? '').trim().toLowerCase()
+  const cats = (d.meta.lists?.['item.category'] ?? ['Plant', 'Mineral', 'Body Part', 'Fluid', 'Other'].map(id => ({ id, label: id }))) as ListOption[]
+  const used = new Map<string, Set<string>>()
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>
+    const sub = String(f.subtype ?? '').trim()
+    let next: string | undefined = sub || undefined
+    if (f.kind === 'Ingredient' && f.category != null && !sub) {
+      next = cats.find(o => o.id === f.category)?.label ?? String(f.category)
+      delete f.category
+    } else if (f.kind === 'Ingredient' && f.category != null && low(f.category) === low(sub)) delete f.category
+    let m: RegExpMatchArray | null
+    if (f.kind === 'Weapon' && (m = sub.match(/^(melee|ranged)\s*\((.+)\)$/i)) && low(f.baseWeapon) === low(m[2])) next = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()
+    if (f.kind === 'Armor' && (m = sub.match(/^(light|medium|heavy)\s+armor(?:\s*\((.+)\))?$/i)) && low(f.armorType) === low(m[1]) && (!m[2] || low(f.slot) === low(m[2]))) next = undefined
+    if (f.kind === 'Armor' && /^shields?$/i.test(sub) && low(f.armorType) === 'shield') next = undefined
+    if (f.kind === 'Clothing' && (m = sub.match(/^clothing(?:\s*\((.+)\))?$/i))) next = m[1]?.trim() || undefined
+    if (['Instrument', 'Tool'].includes(String(f.kind)) && /^(instrument|tool)s?\s*\(.+\)$/i.test(sub) && f.toolType) next = undefined
+    if (next) f.subtype = next
+    else delete f.subtype
+    if (next && typeof f.kind === 'string') used.set(f.kind, (used.get(f.kind) ?? new Set()).add(next))
+  }
+  const kinds = optionsIn(d.meta, 'item.kind').map(o => ({ ...o }))
+  // Ingredient's starting subtypes are the Ingredient type list's starting options: the world's own list stands for them
+  const stored = !!d.meta.lists?.['item.kind']
+  let added = false
+  for (const o of kinds) {
+    const all: string[] = []
+    for (const s of [...(stored ? o.subtypes ?? [] : []), ...(o.id === 'Ingredient' ? cats.map(c => c.label) : []), ...[...(used.get(o.id) ?? [])].sort((a, b) => a.localeCompare(b))])
+      if (!all.some(h => low(h) === low(s))) all.push(s)
+    if (all.length !== (o.subtypes ?? []).length) { o.subtypes = all; added = true }
+  }
+  const lists: Record<string, ListOption[]> = { ...d.meta.lists }
+  if (added) lists['item.kind'] = kinds
+  delete lists['item.category']
+  d.meta.lists = lists
 }
 
 /** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */

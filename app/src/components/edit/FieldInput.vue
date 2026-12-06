@@ -21,7 +21,8 @@ import { byKey, dropStaleItemFields, SRD_CLASSES, type FieldDef } from '../../mo
 import { noteUndo } from '../../app/undoNote'
 import { changed } from '../../data/edit'
 import { listKeyOf } from '../../model/lists'
-import { byType, fieldOptions, get } from '../../data/store'
+import { byType, fieldOptions, get, itemSubtypes } from '../../data/store'
+import SuggestInput from '../ui/SuggestInput.vue'
 import ProfChips from '../sheet/ProfChips.vue'
 import type { Entry, Speeds } from '../../model/types'
 import { setField } from '../../data/edit'
@@ -127,6 +128,8 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
     <button v-if="value" type="button" class="link-btn small" title="Use a colour from the palette again" @click="value = undefined">from the palette</button>
     <span v-else class="muted small">from the palette</span>
   </span>
+  <!-- an item's subtype: one of its kind's (Lists → Item · Kind), or anything typed -->
+  <SuggestInput v-else-if="def.kind === 'text' && def.key === 'subtype' && entry.type === 'item'" :options="itemSubtypes(entry.fields.kind)" :value="value ?? ''" @input="value = ($event.target as HTMLInputElement).value" />
   <input v-else-if="def.kind === 'text'" :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
   <LinkTextarea v-else-if="def.kind === 'longtext'" rows="3" :value="value ?? ''" @input="value = ($event.target as HTMLTextAreaElement).value" />
   <input v-else-if="def.kind === 'number'" type="number" :value="value ?? ''" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />

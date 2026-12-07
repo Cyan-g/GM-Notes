@@ -284,6 +284,9 @@ export const SCHEMA = [
       // the same by weight (5e's Bag of Holding: 500 lb, a backpack 30): what's in it is listed in it, not in the pack;
       // a magic one's contents weigh nothing, an ordinary one's still count (items.ts counted)
       { key: 'holdsLb', label: 'Holds (lb)', kind: 'weight', when: CONTAINER },
+      // what a pack comes with (an Explorer's Pack: a Backpack, a Bedroll, 10 Torches…), as a background's equipment
+      // without coins: starting gear unpacks it, into the container among it (character/wizard.ts packOf)
+      { key: 'contents', label: 'Contents', kind: 'equipment', when: { field: 'kind', is: ['Adventuring Gear', 'Container'] } },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       { key: 'weaponCategory', label: 'Weapon category', kind: 'select', options: WEAPON_CATEGORIES, fixed: WEAPON_CATEGORIES, when: W, group: 'Weapon' },
       { key: 'baseWeapon', label: 'Base weapon', kind: 'select', options: [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].sort(), when: W, group: 'Weapon' },

@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 40
+export const DATA_VERSION = 41
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -44,6 +44,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
   if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
   if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
+  if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
   return changed
 }
 
@@ -322,6 +323,50 @@ function upgradeTo39(d: Database) {
   if (added) lists['item.kind'] = kinds
   delete lists['item.category']
   d.meta.lists = lists
+}
+
+/**
+ * 41: a pack lists what it holds (Contents), read from its "Contains: Backpack, Bedroll, 2 flasks of Oil…" description
+ * (the world's items where it has them by name, else just the name). A pack a character holds is unpacked: the
+ * Backpack among its contents takes its place, with the rest inside it (a container already held keeps what's in it).
+ */
+function upgradeTo41(d: Database) {
+  const items = Object.values(d.entries).filter(e => e.type === 'item')
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const byName = new Map(items.map(e => [key(e.name), e]))
+  const named = (n: string) => byName.get(key(n)) ?? byName.get(key(n).replace(/es$/, '')) ?? byName.get(key(n).replace(/s$/, ''))
+  type Line = { item?: Id; name?: string; amount?: number }
+  for (const e of items) {
+    const f = e.fields as Record<string, unknown>
+    const m = /^\s*contains:\s*(.+?)\.?\s*$/is.exec(String(f.summary ?? ''))
+    if (f.contents || !m) continue
+    const lines: Line[] = m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).flatMap(part => {
+      const x = /^(\d+)\s+(?:(?:flasks?|days?|sheets?|pieces?|pints?|bottles?|sticks?|vials?|feet|ft\.?)\s+of\s+)?(.+)$/i.exec(part.trim())
+      const name = (x ? x[2] : part).trim(), amount = x ? Number(x[1]) : 1, it = named(name)
+      return name ? [{ ...(it ? { item: it.id } : { name }), ...(amount > 1 ? { amount } : {}) }] : []
+    })
+    if (lines.length) f.contents = { items: lines }
+  }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  type Inv = { id?: string; item?: Id; name?: string; qty: number; inside?: string }
+  for (const e of Object.values(d.entries)) {
+    const s = (e.fields as Record<string, unknown>).sheet as { inventory?: Inv[] } | undefined
+    if (e.type !== 'pc' || !s || !Array.isArray(s.inventory)) continue
+    const out: Inv[] = []
+    for (const l of s.inventory) {
+      const isBox = (x: Line) => !!x.item && d.entries[x.item]?.fields.kind === 'Container'
+      const pack = ((l?.item ? d.entries[l.item]?.fields.contents : undefined) as { items?: Line[] } | undefined)?.items
+      if (!pack?.length || isBox(l)) { out.push(l); continue }
+      for (let n = 0; n < Math.max(1, l.qty || 1); n++) {
+        // the Backpack among it takes the pack's place
+        const box = pack.find(isBox)
+        const into: Inv | undefined = box ? { id: lineId(), item: box.item, qty: 1, ...(l.inside ? { inside: l.inside } : {}) } : undefined
+        if (into) out.push(into)
+        for (const x of pack) if (x !== box) out.push({ id: lineId(), ...(x.item ? { item: x.item } : { name: x.name ?? '?' }), qty: x.amount ?? 1, ...(into ? { inside: into.id } : l.inside ? { inside: l.inside } : {}) })
+      }
+    }
+    s.inventory = out
+  }
 }
 
 /**

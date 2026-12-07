@@ -2,11 +2,12 @@
 // The wizard's equipment step: the class's starting kit options, the background's items or gold, and what goes into
 // the inventory. With rolled gold (Shadowdark): the 2d6 roll typed in (× 5 gp), the Crawling Kit in one click, and the
 // gear slots it all takes. What the world has no item for comes from the SRD's gear (or is made as a plain item) when the
-// character is made, and the step says so.
+// character is made, and the step says so. A pack shows what it's unpacked into (its Backpack and what's in it).
 import { formatMoney } from '../../rules/rules'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, onMounted } from 'vue'
-import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, rolledGold, srdGearReady, wizard } from '../../character/wizard'
+import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, packOf, rolledGold, srdGearReady, wizard } from '../../character/wizard'
+import type { KitLine } from '../../character/classRules'
 import { loadOf } from '../../character/effects'
 import { itemNamed } from '../../entries/lookup'
 import { get } from '../../data/store'
@@ -17,8 +18,15 @@ import EntryLink from '../entry/EntryLink.vue'
 const { d, taken } = useDraft()
 const kits = computed(() => classKitsOf(d.value.cls))
 onMounted(loadSrdGear)
+/** Everything taken, a pack's contents with it: in a row to show (a pack's after it, in brackets), and as lines. */
+const shown = computed(() => taken.value.items.flatMap((l, i) => {
+  const pack = packOf(l)
+  const sep = i ? ', ' : ''
+  return [{ text: sep }, { l }, ...(pack.length ? [{ text: ' (unpacked: ' }, ...pack.flatMap((x, k) => [{ text: k ? ', ' : '' }, { l: x }]), { text: ')' }] : [])] as { text?: string; l?: KitLine }[]
+}))
+const allLines = computed(() => shown.value.flatMap(x => (x.l ? [x.l] : [])))
 /** The kit lines by where their item comes from. */
-const linesFrom = (from: ReturnType<typeof kitLineSource>) => taken.value.items.filter(l => kitLineSource(l) === from).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`)
+const linesFrom = (from: ReturnType<typeof kitLineSource>) => allLines.value.filter(l => kitLineSource(l) === from).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`)
 const fromSrd = computed(() => linesFrom('srd'))
 const asNew = computed(() => linesFrom('new'))
 const unchosen = computed(() => linesFrom('none'))
@@ -74,7 +82,7 @@ const slots = computed(() => (gold.value ? loadOf(draftSheet(d.value, true)) : u
   </template>
   <!-- everything the character gets, in one list; what the world doesn't have yet is marked -->
   <h3>Goes into the inventory</h3>
-  <p class="small"><template v-for="(l, i) in taken.items" :key="i"><template v-if="i">, </template>{{ l.amount ? l.amount + ' × ' : '' }}<EntryLink v-if="kitLineSource(l) === 'world'" :id="(l.item ?? itemNamed(l.name)!.id)" /><template v-else>{{ l.name }}<sup class="wz-new" :title="SOURCE[kitLineSource(l)]">{{ MARK[kitLineSource(l)] }}</sup></template></template>
+  <p class="small"><template v-for="({ l, text }, i) in shown" :key="i"><template v-if="!l">{{ text }}</template><template v-else>{{ l.amount ? l.amount + ' × ' : '' }}<EntryLink v-if="kitLineSource(l) === 'world'" :id="(l.item ?? itemNamed(l.name)!.id)" /><template v-else>{{ l.name }}<sup class="wz-new" :title="SOURCE[kitLineSource(l)]">{{ MARK[kitLineSource(l)] }}</sup></template></template></template>
     <template v-if="taken.money">{{ taken.items.length ? '; ' : '' }}{{ formatMoney(taken.money) }}</template></p>
   <p v-if="fromSrd.length || asNew.length" class="small muted"><template v-if="fromSrd.length"><sup class="wz-new">SRD</sup> added to this world from the SRD when the character is made. </template><template v-if="asNew.length"><sup class="wz-new">new</sup> not in this world or the SRD: made with just its name (fill it in on its page).</template></p>
   <p v-if="unchosen.length" class="small warn-text">Left out, as nothing was picked for it: {{ unchosen.join(', ') }}. Pick it on the Background step, or add it on the sheet.</p>

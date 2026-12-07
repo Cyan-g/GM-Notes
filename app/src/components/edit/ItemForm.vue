@@ -93,7 +93,7 @@ const groups = computed(() => {
   for (const d of fields.value) if (d.group && !SPECIAL.includes(d.key)) out.set(d.group, [...(out.get(d.group) ?? []), d])
   return [...out]
 })
-const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits']
+const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits', 'equipment']
 const short = (l: FieldDef[]) => l.filter(d => !WIDE.includes(d.kind) && d.kind !== 'bool')
 const wide = (l: FieldDef[]) => l.filter(d => WIDE.includes(d.kind))
 const bools = (l: FieldDef[]) => l.filter(d => d.kind === 'bool')

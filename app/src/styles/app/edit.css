@@ -72,6 +72,8 @@
 .cd-tones .tone-danger .cd-tone-dot { background: var(--bad); }
 .cd-tones .tone-hindered .cd-tone-dot { background: var(--caution); }
 .cd-tones .tone-helpful .cd-tone-dot { background: var(--info); }
+.cd-tone-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cd-color { width: 2.2rem; height: 1.7rem; padding: 0 .1rem; border-radius: var(--r-sm); cursor: pointer; }
 .list-pending { flex: none; padding: 0 .3rem; white-space: nowrap; }
 
 /* Delete in the Edit menu; a creature's CR hint */

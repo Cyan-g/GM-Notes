@@ -94,6 +94,8 @@ input.init { width: 4em; }
 .cond-gi { width: 1.05em; height: 1.05em; vertical-align: -.15em; flex: none; }
 .cond-chip .cond-gi { width: 17px; height: 17px; color: var(--tone); }
 .cond-gi.tone-danger { color: var(--bad); } .cond-gi.tone-hindered { color: var(--caution); } .cond-gi.tone-helpful { color: var(--info); }
+/* a custom colour comes as --tone on the chip or icon itself (conditionStyle) */
+.cond-gi.tone-custom { color: var(--tone); }
 .init-cond .cond-gi { width: 15px; height: 15px; }
 .cond-word { white-space: nowrap; }
 .cond-word .cond-gi { margin-right: .2em; color: var(--sb-line, var(--accent)); }

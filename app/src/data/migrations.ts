@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 39
+export const DATA_VERSION = 40
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -43,6 +43,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
   if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
   if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
+  if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
   return changed
 }
 
@@ -321,6 +322,22 @@ function upgradeTo39(d: Database) {
   if (added) lists['item.kind'] = kinds
   delete lists['item.category']
   d.meta.lists = lists
+}
+
+/**
+ * 40: a condition says whether a long rest ends it (Ruleset → Conditions). A preset's own conditions from before keep
+ * what a long rest did then: Unconscious and Concentrating end.
+ */
+function upgradeTo40(d: Database) {
+  for (const p of d.meta.rules?.presets ?? []) {
+    const raw = p.values?.conditions
+    if (typeof raw !== 'string') continue
+    let list: unknown
+    try { list = JSON.parse(raw) } catch { continue }
+    if (!Array.isArray(list)) continue
+    for (const c of list as { id?: unknown; longRest?: boolean }[]) if (c && (c.id === 'Unconscious' || c.id === 'Concentrating')) c.longRest = true
+    p.values.conditions = JSON.stringify(list)
+  }
 }
 
 /** The rule presets' part of step 32 (also for a publish from before it: sync.ts). */

@@ -6,6 +6,7 @@ import type { CharacterSheet, Entry, Spellbook } from '../model/types'
 import { gearTotals } from './effects'
 import { restItems, type RegainRoll } from '../items/items'
 import { setConditions } from './conditions'
+import { conditionName, endsOnLongRest } from '../rules/conditionList'
 import { longRestHeals, oneRest, rule } from '../rules/rules'
 import { restSpecies, speciesTraits } from './species'
 import { sheetOrBlank, sheetToEdit } from './sheetData'
@@ -37,6 +38,8 @@ export function restSummary(pc: Entry, before: CharacterSheet | undefined, kind:
   if (hd > 0) out.push(`${hd} Hit ${hd === 1 ? 'Die' : 'Dice'}`)
   const exWas = was.conditions?.includes('Exhaustion') ? was.exhaustion ?? 1 : 0, exNow = now.conditions?.includes('Exhaustion') ? now.exhaustion ?? 1 : 0
   if (exWas !== exNow) out.push(`Exhaustion ${exWas} → ${exNow}`)
+  const ended = (was.conditions ?? []).filter(x => x !== 'Exhaustion' && !now.conditions?.includes(x)).map(x => conditionName(x, pc))
+  if (ended.length) out.push(`no longer ${ended.join(', ')}`)
   const name = oneRest(pc) ? 'Rest' : kind === 'long' ? 'Long rest' : 'Short rest'
   return out.length ? `${name}: ${out.join(' · ')}` : `${name}: nothing came back`
 }
@@ -54,8 +57,8 @@ export function shortRest(pc: Entry): RegainRoll[] {
 
 /**
  * A character's long rest: full HP (or, with the Ruleset's slow natural healing, none: Hit Dice are spent instead, and
- * a character at 0 wakes with 1), no temporary HP, every spell slot back, active spells and death saves ended, one
- * level of exhaustion off, and Hit Dice back (all of them, or half the level with at least one, as the ruleset says).
+ * a character at 0 wakes with 1), no temporary HP, every spell slot back, active spells and death saves ended, the
+ * conditions a long rest ends gone (Ruleset → Conditions; Unconscious and Concentrating as standard), one level of exhaustion off, and Hit Dice back (all of them, or half the level with at least one, as the ruleset says).
  */
 export function longRest(pc: Entry): RegainRoll[] {
   const s = sheetToEdit(pc)
@@ -66,10 +69,10 @@ export function longRest(pc: Entry): RegainRoll[] {
   const rolls = restItems(s, 'long')
   restSpecies(s, pc, 'long')
   delete s.activeSpells
-  // spells end, concentration with them; a long rest also ends death saves (they're back up with full HP)
-  if (s.concentrating || s.conditions?.includes('Concentrating')) setConditions(pc, s, (s.conditions ?? []).filter(x => x !== 'Concentrating'))
+  // the conditions a long rest ends go (concentration with its condition); death saves end too (back up with full HP)
+  const ends = (id: string) => id !== 'Exhaustion' && endsOnLongRest(id, pc)
+  if (s.conditions?.some(ends) || (s.concentrating && ends('Concentrating'))) setConditions(pc, s, (s.conditions ?? []).filter(x => !ends(x)))
   delete s.deathSaves
-  if (s.conditions?.includes('Unconscious')) setConditions(pc, s, s.conditions.filter(x => x !== 'Unconscious'))
   // a long rest takes one level of exhaustion away
   if (s.conditions?.includes('Exhaustion')) {
     const lv = (s.exhaustion ?? 1) - 1

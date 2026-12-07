@@ -30,12 +30,18 @@ export interface ConditionDef {
   speed0?: boolean
   /** Counts as incapacitated: concentration ends, and so do features like Rage. */
   incapacitating?: boolean
+  /** A long rest ends it (character/rest.ts longRest); Exhaustion instead loses a level, as its rule says. */
+  longRest?: boolean
   /** Its colour on chips and in the initiative strip; none: worked out from what it does (toneOf). */
   tone?: ConditionTone
+  /** With the tone 'custom': the colour picked (#rrggbb). */
+  color?: string
 }
 
-/** How a condition reads at a glance: takes turns away (danger, red), hinders (amber), helps (blue), or neither. */
-export type ConditionTone = 'danger' | 'hindered' | 'helpful' | 'plain'
+/** How a condition reads at a glance: takes turns away (danger, red), hinders (amber), helps (blue), or neither; or a
+ * colour of the GM's own (custom, with `color`). */
+export type ConditionTone = 'danger' | 'hindered' | 'helpful' | 'plain' | 'custom'
+const HEX = /^#[0-9a-f]{6}$/i
 export const CONDITION_TONES: { id: ConditionTone; label: string; note: string }[] = [
   { id: 'danger', label: 'Danger', note: 'takes turns away or is deadly (red)' },
   { id: 'hindered', label: 'Hindered', note: 'gets in the way (amber)' },
@@ -69,8 +75,8 @@ const STANDARD_RAW: Partial<ConditionDef>[] = [
   { id: 'Prone', text: 'Only crawls (or stands up for half its speed); attack rolls have disadvantage; attacks against it have advantage within 5 feet, disadvantage farther.', attack: 'dis' },
   { id: 'Restrained', text: 'Speed 0; attack rolls and DEX saves have disadvantage; attacks against it have advantage.', speed0: true, attack: 'dis', saves: { abilities: ['dex'], mode: 'dis' }, against: 'adv' },
   { id: 'Stunned', text: 'Incapacitated; fails STR and DEX saves; attacks against it have advantage.', saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv', incapacitating: true },
-  { id: 'Unconscious', text: 'Incapacitated and prone, drops what it holds; fails STR and DEX saves; attacks against it have advantage, hits within 5 feet are critical.', speed0: true, saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv', incapacitating: true },
-  { id: 'Concentrating', text: 'Keeping a spell going: taking damage calls for a CON save (DC 10 or half the damage); incapacitation ends it.' },
+  { id: 'Unconscious', text: 'Incapacitated and prone, drops what it holds; fails STR and DEX saves; attacks against it have advantage, hits within 5 feet are critical.', speed0: true, saves: { abilities: ['str', 'dex'], mode: 'fail' }, against: 'adv', incapacitating: true, longRest: true },
+  { id: 'Concentrating', text: 'Keeping a spell going: taking damage calls for a CON save (DC 10 or half the damage); incapacitation ends it.', longRest: true },
 ]
 
 /** Conditions the app itself works with (exhaustion's levels, 0 HP, concentration): renamed and changed, never removed. */
@@ -96,7 +102,9 @@ function cleanList(raw: unknown, fill = true): ConditionDef[] {
       ...(saves?.abilities.length ? { saves } : {}),
       ...(x.speed0 ? { speed0: true } : {}),
       ...(x.incapacitating ? { incapacitating: true } : {}),
+      ...(x.longRest && id !== 'Exhaustion' ? { longRest: true } : {}),
       ...(x.tone && CONDITION_TONES.some(t => t.id === x.tone) ? { tone: x.tone } : {}),
+      ...(x.tone === 'custom' && typeof x.color === 'string' && HEX.test(x.color) ? { tone: 'custom' as const, color: x.color.toLowerCase() } : {}),
     })
   }
   if (fill) for (const id of FIXED_CONDITIONS) if (!seen.has(id)) out.push(...cleanList(STANDARD_RAW.filter(c => c.id === id), false))
@@ -134,8 +142,12 @@ export const conditionText = (id: string, who?: RulesFor) => byId(who).get(id)?.
 export const conditionIcon = (id: string, who?: RulesFor) => { const d = byId(who).get(id); return d?.icon ?? conditionKey(d?.name ?? id) ?? conditionKey(id) }
 /** Its tone (chips, the initiative strip); the tracker's Dying, which is no preset's condition, is danger. */
 export const conditionTone = (id: string, who?: RulesFor): ConditionTone => { const d = byId(who).get(id); return d ? toneOf(d) : id === 'Dying' ? 'danger' : 'plain' }
+/** A custom colour's style for its chips and icon (the `--tone` they're drawn in); none for the other tones. */
+export const conditionStyle = (id: string, who?: RulesFor) => { const d = byId(who).get(id); return d?.tone === 'custom' && d.color ? { '--tone': d.color } : undefined }
 /** Whether it incapacitates. */
 export const isIncapacitating = (id: string, who?: RulesFor) => !!byId(who).get(id)?.incapacitating
+/** Whether a long rest ends it. */
+export const endsOnLongRest = (id: string, who?: RulesFor) => !!byId(who).get(id)?.longRest
 /** The conditions a spell can cause, an effect makes immune to, a creature resists (ids, the default preset's). */
 export const conditionIds = computed(() => [...byId().values()].filter(c => c.id !== TRACKER_ONLY).map(c => c.id))
 /** What a character or combatant can have (ids; a character: its preset's). */

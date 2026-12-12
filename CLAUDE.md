@@ -96,3 +96,59 @@ Feature-level ones: `items/ItemRow`, `items/RecipeTable`, `spells/SpellLink`, `s
     missing part of the page.
   - `npx vite build`
 - Then open the changed pages in the running app.
+
+# The Android app
+
+## What it is
+
+- The same Vue app in a Capacitor 7 WebView: `app/android/` (app ID `io.github.cyan_g.gm_notes`, Android 10 and up).
+  Phones stay in landscape and hide the system bars (`MainActivity.java`, smallest width under 600dp); tablets turn
+  freely and keep the desktop layout.
+- `src/android/bridge.ts` answers the same `window.dndesk` calls as `electron/preload.cjs` and `main.cjs`, from the
+  app's private storage: each world in `files/worlds/<folder>/`, its database `w_<folder>` through
+  `@capacitor-community/sqlite`, settings in Preferences.
+- The database rules are shared: `app/shared/worldLogic.js` (generators that ask for one SQL statement at a time).
+  `electron/db.cjs` runs them synchronously on the desktop, `src/android/worldDb.ts` asynchronously on the phone.
+  Change saving, history or the change log there only; `tests/worldLogicAsync.mjs` checks that both agree.
+- The phone only connects out, it never runs a server. `android/.../LanPlugin.java` does plain HTTP, event streams and
+  the UDP broadcast. `src/android/liveClient.ts` joins a GM's live session (the world, the board, trades, sending
+  characters); `src/android/devicesClient.ts` pairs with a computer and syncs both ways, pushing through
+  `POST /changes` and `POST /file` in `electron/devices.cjs`. A phone never hosts a session or shows a pairing code.
+- Not on Android: printing, folders and Explorer, the shared Drive folder, hosting, exporting or restoring a world.
+  Deleting a world from the Worlds list deletes it for good; the list says so.
+
+## When you change the desktop app
+
+- A new call on the bridge (`Bridge` in `src/storage/desktop.ts`) needs an Android answer in `bridge.ts`; `vue-tsc`
+  fails until it has one. For something a phone can't do, answer with `notHere(...)` or nothing, and hide the control
+  with `android` from `src/app/shell.ts`.
+- A change to the live-session or device protocol (`electron/live.cjs`, `devices.cjs`) needs the same change on the
+  phone's side, in `liveClient.ts` or `devicesClient.ts`.
+- Phones: `html.short` (a screen at most 500px tall, `short` in `src/app/shell.ts`) and `(pointer: coarse)`. Their rules
+  are in `styles/app/touch.css`, which `style.css` imports last. New sticky bars, fixed heights or wide tables need a
+  look on a short screen.
+- Dragging on a touchscreen comes from `src/app/touchDrag.ts`: a press-and-hold sends the same HTML5 drag events, so
+  drag handlers keep using `ev.dataTransfer?.`. Anything that can only be done by dragging also needs a button (as
+  *Move to…*, *Put in*, *Store in the treasury*). A tip (`data-tip` or `title`) shows on a long press.
+
+## Building and trying it
+
+- On this PC: the SDK in `C:\Android\Sdk`, JDK 21 in `C:\Android\jdk21` (Gradle needs JDK 24 or older), emulators
+  `phone` and `tablet` in `C:\Android\avd`. Build on `C:`, never on a FAT32 stick.
+- Trying page changes live: run `npx vite --port 5173` in `app/`, then `CAP_DEV_URL=http://localhost:5173 npx cap sync
+  android`, `./gradlew assembleDebug` in `app/android`, `adb install -r app/build/outputs/apk/debug/app-debug.apk` and
+  `adb reverse tcp:5173 tcp:5173`. Changes to Java, the manifest or the plugins need the APK rebuilt; page changes don't.
+  A plain `npx cap sync android` takes the dev address out again (the release build does that itself).
+
+## Releasing it
+
+- The version tag's workflow also builds the signed APK (job `android`, `GM-Notes-<version>.apk` in the release) from
+  four repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`. Without them the release still goes out, without the APK and without an error.
+- The user keeps the signing key offline. Every update has to be signed with it: with another key, phones can only
+  install the app again from scratch, which deletes its worlds.
+- The APK's versionCode comes from `package.json`: major × 10000 + minor × 100 + patch, so minor and patch stay below 100.
+- Capacitor, its plugins and `@noble/hashes` stay in `devDependencies`. Vite bundles what the pages use, and Capacitor
+  finds its plugins there too. As `dependencies`, electron-builder copied them into the desktop app, and the macOS
+  universal build of v2.0.0 failed on that.
+- Before a release, try syncing with a phone and joining a live session, on the emulator or a phone.

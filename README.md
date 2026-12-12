@@ -174,7 +174,8 @@ npm run check:templates  # components used in a template but not imported
 **Releasing:** first review the code that goes out: everything since the last version's tag
 (`git diff v1.2.2..beta`, or a `/code-review` of the branch), and fix what it finds. Then raise `version` in
 `app/package.json`, commit, tag (`v1.2.3`) and push both.
-`.github/workflows/release.yml` builds the Windows installer and the universal Mac `.dmg`/`.zip`, uploads them
+`.github/workflows/release.yml` builds the Windows installer, the universal Mac `.dmg`/`.zip` and the signed Android APK
+(when the signing secrets are set; see CLAUDE.md, "The Android app"), uploads them
 into a draft release and publishes it once all of them are there (a missing one fails the run and leaves the draft),
 which is where the apps look for updates. A tag uses the workflow as it was in that commit.
 

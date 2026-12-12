@@ -165,9 +165,9 @@
 .effect-row .effect-value { width: 4.5em; }
 .effect-say { font-size: var(--fs-small); }
 
-/* Shadowdark's short stats (ShortStatsEdit) */
-.short-stats-edit .sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }
-@media (max-width: 900px) { .short-stats-edit .sse-grid { grid-template-columns: 1fr; } }
+/* Shadowdark's short stats (ShortStatsForm, in a row of the Stats card) */
+.sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .sse-grid { grid-template-columns: 1fr; } }
 .sse-row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin-bottom: .4rem; }
 .sse-row label { display: flex; flex-direction: column; gap: .1rem; font-size: .9em; }
 .sse-row input { width: 4.5rem; }

@@ -1,6 +1,6 @@
 // A feature's spells by level: npx jiti tests/traitSpells.mjs
 import assert from 'node:assert'
-import { spellsByLevel, spansLevels, sharedOf } from '../src/traitSpells.ts'
+import { spellsByLevel, spansLevels, sharedOf } from '../src/character/traitSpells.ts'
 
 const dusk = [{ spell: 'disguise-self', how: 'list' }, { spell: 'identify', how: 'list' }, { spell: 'knock', how: 'list', from: 3 }, { spell: 'blink', how: 'list', from: 5 }]
 // spells before the feature's own level come with it (Warlock 3)

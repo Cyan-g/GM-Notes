@@ -1,4 +1,4 @@
-// Text helpers shared by the app and the seed script: names for matching, ids made from names, and the DM-only
+// Text helpers shared by the app and the seed script: names for matching, ids made from names, and the GM-only
 // (:::secret) blocks of an entry's text, and JSON that compares equal whatever the key order. Pure: nothing here reads
 // the database.
 
@@ -17,12 +17,12 @@ export const norm = (s: string, sep = '') => s.normalize('NFKD').replace(/[\u030
 export const slug = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entry'
 
-/** A DM-only block: ":::secret" on a line of its own, then the text (captured), then ":::" on a line of its own. */
+/** A GM-only block: ":::secret" on a line of its own, then the text (captured), then ":::" on a line of its own. */
 // (only spaces after the markers: a \s* there would eat the next line's break and glue what follows to the block)
 export const SECRET_BLOCK = /^:::secret[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*(?=\r?$)/gm
-/** A text without its DM-only blocks. */
+/** A text without its GM-only blocks. */
 export const stripSecrets = (text: string) => text.replace(SECRET_BLOCK, '')
-/** Whether a text has a DM-only block. */
+/** Whether a text has a GM-only block. */
 export const hasSecrets = (text: string) => /^:::secret/m.test(text)
 /** A text without its closing source line ("*Source: System Reference Document 5.2.1 (CC BY 4.0).*"), for short
  * descriptions in cards and pickers (the entry's page keeps it). */

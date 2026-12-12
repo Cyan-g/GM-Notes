@@ -1,23 +1,25 @@
 <script setup lang="ts">
 // A creature's statblock as a form: buttons and boxes instead of statblock text. The free-text parts of the
 // stored statblock ("30 ft., fly 30 ft. (hover)", "perception +5") are read into fields and written back the same way.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, onMounted, ref } from 'vue'
-import { loadSrdMonsters, srdMonster, srdMonsterNames, withSrd } from '../../srd'
-import { fieldOptions, get, listOptions, optionLabel } from '../../store'
+import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady, withSrd } from '../../combat/srd'
+import { fieldOptions, get, listOptions, optionLabel } from '../../data/store'
 import type { Abilities, Entry, Feature, Statblock } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { changed, isEmpty } from '../../edit'
-import { statsOf, xpFor } from '../../encounter'
+import { changed, isEmpty } from '../../data/edit'
+import { statsOf, xpFor } from '../../combat/encounter'
 import TokenField from './TokenField.vue'
 import EntryPicker from './EntryPicker.vue'
-import EntryLink from '../EntryLink.vue'
-import { attackText, statProblems } from '../../creatures'
+import EntryLink from '../entry/EntryLink.vue'
+import SegButtons from '../ui/SegButtons.vue'
+import MoveButtons from '../ui/MoveButtons.vue'
+import { attackText, statProblems } from '../../combat/creatures'
 import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const sb = computed<Statblock>(() => (props.entry.fields.statblock) ?? {})
@@ -208,6 +210,12 @@ const DMG_TYPES = DAMAGE
 
 // ---- what to start from: its own stats, one of the world's creatures, or an SRD monster ----
 const source = ref<'own' | 'world' | 'srd'>(sb.value.base ? 'world' : sb.value.srd ? 'srd' : 'own')
+const SOURCES = [
+  { value: 'own' as const, label: 'its own stats' },
+  { value: 'world' as const, label: 'one of your creatures', title: "One of this world's creatures: its stats, kept up to date, with what you set here on top" },
+  { value: 'srd' as const, label: 'an SRD monster' },
+]
+const ATTACK_KINDS = [{ value: 'melee' as const, label: 'Melee' }, { value: 'ranged' as const, label: 'Ranged' }, { value: 'both' as const, label: 'Melee or ranged' }]
 function setSource(s: 'own' | 'world' | 'srd') {
   source.value = s
   const next: Statblock = { ...sb.value }
@@ -254,7 +262,7 @@ function setSc(p: Partial<NonNullable<Statblock['spellcasting']>> | null) {
 function setList(i: number, p: Partial<{ label: string; spells: string[] }>) { setSc({ lists: sc.value!.lists.map((l, k) => (k === i ? { ...l, ...p } : l)) }) }
 const addList = () => setSc({ lists: [...(sc.value?.lists ?? []), { label: '1/Day Each', spells: [] }] })
 const removeList = (i: number) => setSc({ lists: sc.value!.lists.filter((_, k) => k !== i) })
-import { conditionIds, conditionName } from '../../conditionList'
+import { conditionIds, conditionName } from '../../rules/conditionList'
 </script>
 
 <template>
@@ -268,11 +276,7 @@ import { conditionIds, conditionName } from '../../conditionList'
     <section class="card cf-card cf-start">
       <div class="cf-row">
         <span class="sf-label">Start from</span>
-        <div class="seg">
-          <button type="button" :class="{ on: source === 'own' }" @click="setSource('own')">its own stats</button>
-          <button type="button" :class="{ on: source === 'world' }" title="One of this world's creatures: its stats, kept up to date, with what you set here on top" @click="setSource('world')">one of your creatures</button>
-          <button type="button" :class="{ on: source === 'srd' }" @click="setSource('srd')">an SRD monster</button>
-        </div>
+        <SegButtons :model-value="source" :options="SOURCES" label="Start from" @update:model-value="setSource" />
       </div>
       <template v-if="source === 'world'">
         <div class="cf-row">
@@ -283,7 +287,7 @@ import { conditionIds, conditionName } from '../../conditionList'
       </template>
       <template v-if="source === 'srd'">
         <div class="cf-row">
-          <SuggestInput class="cf-srd-input" :value="sb.srd ?? ''" :options="srdMonsterNames" :placeholder="`Search the SRD's ${srdMonsterNames.length || 330} monsters…`" @change="set('srd', val($event).trim() || undefined)" />
+          <SuggestInput class="cf-srd-input" :value="sb.srd ?? ''" :options="srdMonsterNames" :placeholder="srdMonstersReady ? `Search the SRD's ${srdMonsterNames.length} monsters…` : 'Loading the SRD monsters…'" @change="set('srd', val($event).trim() || undefined)" /><span v-if="!srdMonstersReady" class="spinner" aria-label="Loading the SRD monsters" />
           <button v-if="srdBase" type="button" class="chip-btn" title="Write its stats into the form (with what's set here on top), to change them; the creature then has its own stats" @click="copySrd">Copy its stats in</button>
         </div>
         <p v-if="srdBase" class="muted small">{{ srdBase.name }}<template v-if="srdBase.name.toLowerCase() !== (sb.srd ?? '').toLowerCase()"> (for “{{ sb.srd }}”)</template>: {{ srdBase.statblock.size }} {{ srdBase.statblock.creatureType }}, CR {{ srdBase.statblock.cr }}. Its stats show on the right, greyed in the form; anything you fill in replaces them.</p>
@@ -447,16 +451,13 @@ import { conditionIds, conditionName } from '../../conditionList'
       <div v-for="(f, i) in feats(tab)" :key="tab + i" class="cf-feat">
         <div class="cf-feat-head">
           <input class="cf-feat-name" :value="f.name" placeholder="Name" @change="setFeat(i, { name: val($event) })" />
-          <button type="button" class="link-btn" title="Move up" :disabled="i === 0" @click="moveFeat(i, -1)">↑</button>
-          <button type="button" class="link-btn" title="Move down" :disabled="i === feats(tab).length - 1" @click="moveFeat(i, 1)">↓</button>
+          <MoveButtons :up="i > 0" :down="i < feats(tab).length - 1" @move="by => moveFeat(i, by)" />
           <button v-if="ATTACK_TABS.includes(tab)" type="button" class="chip-btn" :class="{ on: !!f.attack }" :title="f.attack ? 'Back to free text (keeps the line as written now)' : 'Write the attack line from its ability, dice and the proficiency bonus'" @click="toggleAttack(i)"><Ico n="attack" /> Attack</button>
           <button type="button" class="x" title="Remove" @click="removeFeat(i)"><Ico n="close" /></button>
         </div>
         <template v-if="f.attack">
           <div class="cf-attack small">
-            <div class="seg">
-              <button v-for="k in (['melee', 'ranged', 'both'] as const)" :key="k" type="button" :class="{ on: f.attack.kind === k }" @click="setAttack(i, { kind: k })">{{ k === 'both' ? 'Melee or ranged' : k[0].toUpperCase() + k.slice(1) }}</button>
-            </div>
+            <SegButtons :model-value="f.attack.kind" :options="ATTACK_KINDS" label="Attack" @update:model-value="k => setAttack(i, { kind: k })" />
             <label>with <Dropdown :value="f.attack.ability" @change="setAttack(i, { ability: val($event) as StatAttack['ability'] })"><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown> <span class="muted">({{ signedText(modOf(f.attack.ability)) }})</span></label>
             <label v-if="f.attack.kind !== 'ranged'">reach <input type="number" min="5" step="5" class="effect-value" :value="f.attack.reach ?? 5" @change="setAttack(i, { reach: num(val($event)) ?? 5 })" /> ft</label>
             <label v-if="f.attack.kind !== 'melee'">range <input class="effect-value cf-range" :value="f.attack.range ?? ''" placeholder="30/120" @change="setAttack(i, { range: val($event).trim() })" /> ft</label>

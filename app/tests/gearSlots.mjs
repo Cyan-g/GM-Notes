@@ -1,6 +1,6 @@
 // Gear slots: which slots items fit and where equipped lines sit: npx jiti tests/gearSlots.mjs
 import assert from 'node:assert'
-import { slotsFor, placeGear, pickSlot, isTwoHanded } from '../src/gearSlots.ts'
+import { slotsFor, placeGear, pickSlot, isTwoHanded } from '../src/items/gearSlots.ts'
 
 const sword = { kind: 'Weapon', properties: ['Versatile'] }
 const dagger = { kind: 'Weapon', properties: ['Finesse', 'Light', 'Thrown'] }

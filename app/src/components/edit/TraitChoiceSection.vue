@@ -2,18 +2,19 @@
 // The choice a feature asks of the player, on its Edit page: what's picked (skills, a language, feats, spells, one of
 // several options) and how many (ChoiceFields). Options (invocations, maneuvers) fold to one row each, filterable when
 // there are many; each is edited like a feature (TraitOptionFields), with what it needs first and choices of its own.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { newPartId } from '../../model/traits'
 import { computed, ref } from 'vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
+import FilterBar from '../ui/FilterBar.vue'
 import ChoiceFields from './ChoiceFields.vue'
-import TraitChips from '../TraitChips.vue'
+import TraitChips from '../sheet/TraitChips.vue'
 import TraitOptionFields from './TraitOptionFields.vue'
 import TraitSection from './TraitSection.vue'
 import type { TraitChoice, TraitOption } from '../../model/types'
-import { CHOICE_KINDS, choiceSummary, newChoice } from '../../traitEditing'
-import { newTraitId } from '../../species'
-import { inputValue as val } from '../../dom'
+import { CHOICE_KINDS, choiceSummary, newChoice } from '../../character/traitEditing'
+import { newTraitId } from '../../character/species'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string; /** What it's on, for the questions asked ("Eldritch Invocations"). */ name: string }>()
 const emit = defineEmits<{ update: [TraitChoice | undefined] }>()
@@ -58,10 +59,9 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
       <ChoiceFields :model-value="choice" @update:model-value="v => emit('update', v)" />
     </div>
     <div v-if="choice.kind === 'option'" class="trait-options-edit">
-      <div class="trait-row">
-        <b class="small">{{ options.length }} options</b>
-        <input v-if="options.length > 6" v-model="filter" type="search" class="sp-filter" placeholder="Filter options…" aria-label="Filter the options" />
-      </div>
+      <FilterBar v-model="filter" class="trait-row" input-class="sp-filter" placeholder="Filter options…" label="Filter the options" :total="options.length" :threshold="6">
+        <template #lead><b class="small">{{ options.length }} options</b></template>
+      </FilterBar>
       <details v-for="{ o, k } in shown" :key="o.id" class="trait-option-card" :open="openOption === o.id">
         <summary><b>{{ o.name }}</b> <span v-if="needsText(o)" class="sp-prereq">{{ needsText(o) }}</span> <TraitChips :t="o" />
           <span v-if="o.choices?.length" class="chip">+ {{ o.choices.length }} choice{{ o.choices.length > 1 ? 's' : '' }}</span></summary>

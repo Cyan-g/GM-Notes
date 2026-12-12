@@ -3,9 +3,9 @@
 import { App } from '@capacitor/app'
 import { registerPlugin } from '@capacitor/core'
 import { watch } from 'vue'
-import { save, state } from '../store'
-import { sysScale } from '../shell'
-import { applyTheme } from '../theme'
+import { save, state } from '../data/store'
+import { sysScale } from '../app/shell'
+import { applyTheme } from '../app/theme'
 
 /** Back does what Esc does: closes the topmost dialog or menu, leaves an edit mode; else goes back in the pages, and
  * from the first page leaves the app. */

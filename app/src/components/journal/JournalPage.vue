@@ -5,20 +5,20 @@
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { entries, formatDate, state } from '../../store'
-import { changed } from '../../edit'
-import { isShared } from '../../sync'
-import { createSession, nextSessionNo, sessionsOf } from '../../sessions'
-import { hrefEntry } from '../../router'
-import MarkdownView from '../MarkdownView.vue'
+import { entries, formatDate, state } from '../../data/store'
+import { changed } from '../../data/edit'
+import { isShared } from '../../sync/sync'
+import { createSession, nextSessionNo, sessionsOf } from '../../world/sessions'
+import { hrefEntry } from '../../app/router'
+import MarkdownView from '../entry/MarkdownView.vue'
 import BodyEditor from '../edit/BodyEditor.vue'
 import FieldInput from '../edit/FieldInput.vue'
-import SessionSide from '../SessionSide.vue'
-import DataImage from '../DataImage.vue'
-import { bookShapeKey, writeOnOpen, writingOn } from '../../journal'
-import EntryLink from '../EntryLink.vue'
-import CampaignParty from '../CampaignParty.vue'
-import CampaignJoin from '../CampaignJoin.vue'
+import SessionSide from '../world/SessionSide.vue'
+import DataImage from '../ui/DataImage.vue'
+import { bookShapeKey, writeOnOpen, writingOn } from '../../world/journal'
+import EntryLink from '../entry/EntryLink.vue'
+import CampaignParty from '../world/CampaignParty.vue'
+import CampaignJoin from '../dialogs/CampaignJoin.vue'
 
 export type Leaf = { kind: 'cover' } | { kind: 'session'; s: Entry } | { kind: 'next' }
 /** `side`: left or right of a spread, or both (one page at a time, a narrow window). `still`: a page turning over,
@@ -31,7 +31,7 @@ const showLeft = computed(() => props.side !== 'right')
 const showRight = computed(() => props.side !== 'left')
 /** Whose text this page holds: a session's notes, or (the cover's right page) the campaign's overview. */
 const textOf = computed(() => s.value ?? (props.leaf.kind === 'cover' ? props.campaign : undefined))
-/** Written here unless it's read-only: a read-only world, the DM's campaign in a player's world. */
+/** Written here unless it's read-only: a read-only world, the GM's campaign in a player's world. */
 const writable = computed(() => !state.readOnly && !!textOf.value && !isShared(textOf.value))
 const canWrite = computed(() => !props.still && writable.value)
 const canTick = computed(() => !state.readOnly && !!textOf.value && !isShared(textOf.value))
@@ -165,7 +165,7 @@ const firstLast = computed(() => {
         <p v-else-if="writable || leaf.kind !== 'cover'" class="muted jempty">{{ leaf.kind === 'cover' ? 'The campaign in a few lines: where it starts, what it is about.' : 'Nothing written yet.' }}
           <button v-if="writable" type="button" class="link-btn" @click="writing = true"><Ico n="edit" /> Write</button></p>
       </template>
-      <p v-if="leaf.kind === 'cover' && notesOnly" class="muted small">Your DM's campaign: the pages after this one are your own session notes.</p>
+      <p v-if="leaf.kind === 'cover' && notesOnly" class="muted small">Your GM's campaign: the pages after this one are your own session notes.</p>
       <!-- page 2: the campaign's notes, under its overview -->
       <section v-if="leaf.kind === 'cover' && notes.length" class="jnotes">
         <h3>Notes</h3>

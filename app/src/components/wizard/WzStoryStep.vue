@@ -1,14 +1,14 @@
 <script setup lang="ts">
-// The wizard's name and story step: the character's name, its player (in the DM's world), its looks and its story.
+// The wizard's name and story step: the character's name, its player (in the GM's world), its looks and its story.
 import LinkTextarea from '../edit/LinkTextarea.vue'
 import { computed } from 'vue'
-import { byType, get, playerMode } from '../../store'
-import { defaultCampaigns, deitiesFor, draftRules, needsDeity, wizard } from '../../wizard'
-import { alignmentsFor } from '../../rules'
-import Dropdown from '../Dropdown.vue'
-import ProfChips from '../ProfChips.vue'
+import { byType, get, playerMode } from '../../data/store'
+import { defaultCampaigns, deitiesFor, draftRules, needsDeity, wizard } from '../../character/wizard'
+import { alignmentsFor } from '../../rules/rules'
+import Dropdown from '../ui/Dropdown.vue'
+import ProfChips from '../sheet/ProfChips.vue'
 import { useDraft } from '../../composables/useDraft'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const { d } = useDraft()
 // the campaigns it joins: the running one unless picked otherwise

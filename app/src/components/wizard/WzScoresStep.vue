@@ -3,23 +3,24 @@
 // background, the species or typed by hand, and what the feats add. With guidance: what each method means, which
 // scores the class leans on, and beside each score what it feeds now (ScoreTable: its save and skills, HP, AC,
 // initiative, the spell DC), worked out as the sheet will.
-import { draftRules } from '../../wizard'
-import { className } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import SegButtons from '../ui/SegButtons.vue'
+import { draftRules } from '../../character/wizard'
+import { className } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, watchEffect } from 'vue'
-import { POINT_COST, STANDARD_ARRAY, bonusAdds, bonusOf, featLevels, pointBudget, pointMax, pointsSpent, wizard } from '../../wizard'
-import { abilityBonusText } from '../../abilityBonus'
+import { POINT_COST, STANDARD_ARRAY, bonusAdds, bonusOf, featLevels, pointBudget, pointMax, pointsSpent, wizard } from '../../character/wizard'
+import { abilityBonusText } from '../../character/abilityBonus'
 import { ABILITY_KEYS, ABILITY_NAME, signed } from '../../model/dnd'
-import { bonusSources, rule, scoreMethods, term, termOf } from '../../rules'
-import { raceChain } from '../../species'
-import { get } from '../../store'
+import { bonusSources, rule, scoreMethods, term, termOf } from '../../rules/rules'
+import { raceChain } from '../../character/species'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num, inputValue as val } from '../../dom'
+import { inputNumber as num, inputValue as val } from '../../app/dom'
 import { useSpread } from '../../composables/useSpread'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import ScoreTable from '../ScoreTable.vue'
-import { bonusOpen } from '../../abilityBonus'
-import { dieOfDraft } from '../../wizard'
+import ScoreTable from '../sheet/ScoreTable.vue'
+import { bonusOpen } from '../../character/abilityBonus'
+import { dieOfDraft } from '../../character/wizard'
 
 const { d, scores } = useDraft()
 const bonus = computed(() => bonusOf(d.value))
@@ -96,14 +97,11 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     <!-- one way only (the Ruleset leaves one): said as a fact, not a one-button choice -->
     <span class="wz-src-label">Scores</span>
     <b v-if="methods.length === 1" class="wz-src-only">{{ METHOD[methods[0]] }}</b>
-    <div v-else class="seg">
-    <button v-for="m in methods" :key="m" type="button" :class="{ on: d.method === m }" @click="setMethod(m)">{{ METHOD[m] }}</button>
-    </div>
+    <SegButtons v-else :model-value="d.method" :options="methods.map(m => ({ value: m, label: METHOD[m] }))" label="Scores" @update:model-value="setMethod" />
     <span class="wz-src-label">Bonus</span>
     <b v-if="sources.length === 1" class="wz-src-only">{{ LABEL[sources[0]] ?? sources[0] }}</b>
-    <div v-else class="seg">
-      <button v-for="x in sources" :key="x" type="button" :class="{ on: d.bonusFrom === x }" :disabled="x === 'subrace' && !hasSubrace && d.bonusFrom !== 'subrace'" :title="x === 'subrace' && !hasSubrace ? 'Only with a subrace' : undefined" @click="setBonusFrom(x)">{{ LABEL[x] }}</button>
-    </div>
+    <SegButtons v-else :model-value="d.bonusFrom" label="Bonus" @update:model-value="setBonusFrom"
+                :options="sources.map(x => ({ value: x, label: LABEL[x], disabled: x === 'subrace' && !hasSubrace && d.bonusFrom !== 'subrace', title: x === 'subrace' && !hasSubrace ? 'Only with a subrace' : undefined }))" />
   </div>
   <div class="wz-guide">
     <p v-if="d.method === 'array'"><b>Standard array:</b> six set numbers, 15, 14, 13, 12, 10 and 8. Give each to one score, using each number once. The quickest way, and every character gets the same total.</p>
@@ -114,7 +112,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     </template>
     <template v-else>
       <p v-if="threeD6"><b>Rolled:</b> 3d6 for each score, in order (STR, DEX, CON, INT, WIS, CHA), each 3 to 18. Type each one in.</p>
-      <p v-else><b>Typed in:</b> scores rolled at the table (usually 4d6 six times, dropping the lowest die of each) or agreed with your DM. Type each one in.</p>
+      <p v-else><b>Typed in:</b> scores rolled at the table (usually 4d6 six times, dropping the lowest die of each) or agreed with your GM. Type each one in.</p>
       <p v-if="outOfRange.length" class="wz-bad small">{{ outOfRange.map(a => `${ABILITY_NAME[a]} ${d.base[a]}`).join(', ') }}: a roll makes 3 to 18 (bonuses come on top).</p>
     </template>
     <p><b>Bonus:</b>{{ ' ' }}

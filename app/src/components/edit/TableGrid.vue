@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // A markdown table inside a text, edited as a grid (TextWithTables, BodyEditor): a field per cell, the header row bold;
 // rows and columns added and removed. Every change gives the whole table back (textTables.ts writes it as text).
-import { ask } from '../../ask'
-import type { Table } from '../../textTables'
-import { inputValue as val } from '../../dom'
+import { ask } from '../../app/ask'
+import type { Table } from '../../text/textTables'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ table: Table }>()
 const emit = defineEmits<{ update: [Table]; remove: [] }>()

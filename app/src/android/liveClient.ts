@@ -1,6 +1,6 @@
-// A player's side of a live session (the same protocol as electron/live.cjs, whose DM side serves it): find the DM
-// by UDP or by a typed address, check the code, keep an event stream open while the DM hosts, read the world from
-// the DM, and send the player's characters. The phone never hosts.
+// A player's side of a live session (the same protocol as electron/live.cjs, whose GM side serves it): find the GM
+// by UDP or by a typed address, check the code, keep an event stream open while the GM hosts, read the world from
+// the GM, see the board and trade at it, and send the player's characters. The phone never hosts.
 import { Lan, lanRequest } from './lan'
 
 const PORT = 47100
@@ -13,7 +13,7 @@ type PlayerState = { state: 'off' | 'searching' | 'connected' | 'wrong-code'; ho
 const text = (b: Uint8Array) => new TextDecoder().decode(b)
 
 export function createLiveClient(hooks: { saveLiveHost(host: string, port: number): void }) {
-  const players = new Set<(s: PlayerState) => void>(), published = new Set<(d: string) => void>(), shared = new Set<(d: string) => void>()
+  const players = new Set<(s: PlayerState) => void>(), published = new Set<(d: string) => void>(), shared = new Set<(d: string) => void>(), boards = new Set<(d: string) => void>()
   let follow: LiveFollow | null = null
   let gen = 0
   let streamId = ''
@@ -26,6 +26,8 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     if (m.id !== streamId) return
     if (m.event === 'published' && m.data) for (const cb of published) cb(m.data)
     if (m.event === 'shared' && m.data) for (const cb of shared) cb(m.data)
+    // the board (src/board): what the GM shows the table now, "null" when taken down
+    if (m.event === 'board' && m.data) for (const cb of boards) cb(m.data)
   })
   void Lan.addListener('streamClosed', m => {
     if (m.id !== streamId || !follow) return
@@ -37,7 +39,7 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     retryAt(g, m.status === 200 ? 3000 : 20_000)
   })
 
-  const errorOf = (r: { status: number; body: Uint8Array }) => { try { return JSON.parse(text(r.body)).error as string } catch { return `The DM's app answered ${r.status}.` } }
+  const errorOf = (r: { status: number; body: Uint8Array }) => { try { return JSON.parse(text(r.body)).error as string } catch { return `The GM's app answered ${r.status}.` } }
 
   /** "192.168.1.20" or "192.168.1.20:47100" → a target. */
   function parseAddress(s: string): Target | null {
@@ -62,7 +64,7 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
 
   const get = (t: Target, rel: string, code: string, timeout = 8000) => lanRequest(t, '/' + rel, { headers: code ? { 'x-gm-code': code } : {}, timeout })
 
-  /** Check a code with a DM's app: { ok, worldId, title } or { error }. */
+  /** Check a code with a GM's app: { ok, worldId, title } or { error }. */
   async function check(t: Target, code: string) {
     try {
       const r = await get(t, 'check', code)
@@ -114,7 +116,7 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     } catch { setState('searching'); retryAt(g, 20_000) }
   }
 
-  /** A file of the followed world from the DM: its bytes, null when the DM has no such file, undefined with no live session to read from. */
+  /** A file of the followed world from the GM: its bytes, null when the GM has no such file, undefined with no live session to read from. */
   async function read(rel: string): Promise<Uint8Array | null | undefined> {
     if (!follow?.host || !follow.port || (rel !== 'world.json' && !FILE.test(rel))) return undefined
     try {
@@ -125,20 +127,32 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     } catch { return undefined }
   }
 
-  /** Send the player's characters (JSON text) to the DM: { ok } or { error }. */
+  /** Send the player's characters (JSON text) to the GM: { ok } or { error }. */
   async function sendCharacters(body: string): Promise<{ ok: true } | { error: string }> {
-    if (!follow?.host || !follow.port || state.state !== 'connected') return { error: 'Not connected to the DM.' }
+    if (!follow?.host || !follow.port || state.state !== 'connected') return { error: 'Not connected to the GM.' }
     try {
       const r = await lanRequest({ host: follow.host, port: follow.port }, '/character', { method: 'POST', headers: { 'x-gm-code': follow.code, 'content-type': 'application/json' }, body: new TextEncoder().encode(body), timeout: 30_000 })
       return r.status === 202 ? { ok: true } : { error: errorOf(r) }
     } catch (e) { return { error: e instanceof Error ? e.message : String(e) } }
   }
 
+  /** Buy or sell at the board (JSON text: world, character, action, …): how it went, { ok, note } or { error }. */
+  async function trade(body: string): Promise<{ ok: true; note: string } | { error: string }> {
+    if (!follow?.host || !follow.port || state.state !== 'connected') return { error: 'Not connected to the GM.' }
+    try {
+      // the GM's app answers within 10 s
+      const r = await lanRequest({ host: follow.host, port: follow.port }, '/trade', { method: 'POST', headers: { 'x-gm-code': follow.code, 'content-type': 'application/json' }, body: new TextEncoder().encode(body), timeout: 15_000 })
+      if (r.status !== 200) return { error: errorOf(r) }
+      try { return JSON.parse(text(r.body)) } catch { return { error: "The GM's app answered something odd." } }
+    } catch (e) { return { error: e instanceof Error ? e.message : String(e) } }
+  }
+
   return {
-    discover, check, parseAddress, followLive, stopPlayer, read, sendCharacters,
+    discover, check, parseAddress, followLive, stopPlayer, read, sendCharacters, trade,
     status: () => state,
     onPlayer: (cb: (s: PlayerState) => void) => { players.add(cb) },
     onPublished: (cb: (d: string) => void) => { published.add(cb) },
     onShared: (cb: (d: string) => void) => { shared.add(cb) },
+    onBoard: (cb: (d: string) => void) => { boards.add(cb) },
   }
 }

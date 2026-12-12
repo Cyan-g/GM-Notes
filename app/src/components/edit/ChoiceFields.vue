@@ -2,16 +2,16 @@
 // The settings of a trait's choice (other than its kind and its options): how many, by level, a feat's kind, which
 // spells for a spell choice and how they're cast, and the candidates it's limited to. In the trait editor, for a
 // trait's own choice and for the choices an option brings.
-import { classOptions, className } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { classOptions, className } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { TraitChoice, TraitSpell } from '../../model/types'
-import { choiceCandidates, HOW_SPECIES } from '../../species'
-import { listOptions } from '../../store'
+import { choiceCandidates, HOW_SPECIES } from '../../character/species'
+import { listOptions } from '../../data/store'
 import { ABILITY_NAME } from '../../model/dnd'
 import StepsInput from './StepsInput.vue'
-import ProfChips from '../ProfChips.vue'
-import { inputValue as val } from '../../dom'
+import ProfChips from '../sheet/ProfChips.vue'
+import { inputValue as val } from '../../app/dom'
 
 const model = defineModel<TraitChoice>({ required: true })
 const props = defineProps<{ withLabel?: boolean }>()

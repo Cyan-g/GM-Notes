@@ -2,14 +2,14 @@
 // The wizard's subclass step, once the level reaches the class's subclass level: the subclasses as a list (how many
 // features each gives at the chosen level beside it), and the one looked at beside the list: what it gives up to the
 // level first, then its description and every feature. Clicking the picked one again leaves it unpicked.
-import { term } from '../../rules'
-import { draftRules } from '../../wizard'
+import { term } from '../../rules/rules'
+import { draftRules } from '../../character/wizard'
 import { computed } from 'vue'
-import { subclassesOf, wizard } from '../../wizard'
+import { subclassesOf, wizard } from '../../character/wizard'
 import { traitsOf } from '../../model/traits'
-import { get } from '../../store'
+import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
-import WizardPage from '../WizardPage.vue'
+import WizardPage from '../world/WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 
 const { d } = useDraft()

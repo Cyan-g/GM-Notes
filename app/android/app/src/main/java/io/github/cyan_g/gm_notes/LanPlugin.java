@@ -33,7 +33,7 @@ import org.json.JSONObject;
 /**
  * The phone's side of the local network, for what the web page can't do: plain HTTP to another device on the Wi-Fi
  * (the page's own origin is https, which may not call http), a server-sent event stream kept open, and the UDP
- * broadcast that finds a DM's session or a computer pairing. The phone only ever connects out; it runs no server.
+ * broadcast that finds a GM's session or a computer pairing. The phone only ever connects out; it runs no server.
  */
 @CapacitorPlugin(name = "Lan")
 public class LanPlugin extends Plugin {
@@ -89,7 +89,7 @@ public class LanPlugin extends Plugin {
             try {
                 c = open(call.getString("host"), call.getInt("port", 80), call.getString("path", "/"), call.getObject("headers"));
                 c.setConnectTimeout(8000);
-                // the DM's app sends a ping every 25 s: silence for longer than that is a dead connection
+                // the GM's app sends a ping every 25 s: silence for longer than that is a dead connection
                 c.setReadTimeout(70000);
                 streams.put(id, c);
                 int status = c.getResponseCode();

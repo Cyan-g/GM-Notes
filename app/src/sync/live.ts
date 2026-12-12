@@ -1,9 +1,9 @@
-// Live sessions on the local network: hosting as the DM, joining as a player, and who this player is to the DM.
+// Live sessions on the local network: hosting as the GM, joining as a player, and who this player is to the GM.
 // Split out of sync.ts.
-import { errorText } from '../errors'
+import { errorText } from '../app/errors'
 import { reactive } from 'vue'
 import type { Database } from '../model/types'
-import { db, state, touch } from '../store'
+import { db, state, touch } from '../data/store'
 import { desktop, type HostStatus, type PlayerStatus } from '../storage/desktop'
 import { sendChanges } from './publish'
 import { checkShared } from './follow'
@@ -11,7 +11,7 @@ import { checkShared } from './follow'
 // ---------- live sessions ----------
 
 /**
- * The DM's hosting and a player's connection, as the main process reports them; how a player's world gets its
+ * The GM's hosting and a player's connection, as the main process reports them; how a player's world gets its
  * updates (`via`: from the live session and/or a shared folder); and why hosting on opening didn't start.
  */
 export const live = reactive({
@@ -21,10 +21,13 @@ export const live = reactive({
 if (desktop?.live) {
   desktop.live.onHost(s => { live.host = s })
   desktop.live.onPlayer(s => { live.player = s })
-  // The DM sent a new version: fetch it (nothing happens when it's the one this world already has).
+  // a reloaded page: the main process may be hosting or connected already, and only tells of changes
+  void desktop.live.hostStatus().then(s => { live.host = s }).catch(() => {})
+  void desktop.live.playerStatus().then(s => { live.player = s }).catch(() => {})
+  // The GM sent a new version: fetch it (nothing happens when it's the one this world already has).
   desktop.live.onPublished(p => { if (state.db?.follow?.published !== p) checkShared() })
 }
-/** The name the DM sees for this player: their current character, or the world's title. */
+/** The name the GM sees for this player: their current character, or the world's title. */
 export const whoAmI = () => {
   const id = state.db?.meta.currentCharacter
   return (id && state.db?.entries[id]?.name) || ''
@@ -32,7 +35,7 @@ export const whoAmI = () => {
 
 let timer: number | undefined
 /**
- * In a world that follows a shared one: keep in touch with the DM's live session (if it has one), and check the
+ * In a world that follows a shared one: keep in touch with the GM's live session (if it has one), and check the
  * shared folder now and every 5 minutes (if it has one).
  */
 export async function startFollowing() {
@@ -47,14 +50,14 @@ export async function startFollowing() {
   timer = window.setInterval(() => checkShared(), 5 * 60 * 1000)
 }
 
-/** Follow the world's live session from now on (a world that already follows the same DM world, e.g. via Drive). */
+/** Follow the world's live session from now on (a world that already follows the same GM world, e.g. via Drive). */
 export async function connectLive(s: { host: string; port: number; worldId: string }, code: string) {
   await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, code })
   live.via.live = true
   live.player = await desktop!.live.follow(whoAmI())
 }
 
-/** On opening a world: follow the DM's world (a player's), or host the live session if the DM asked for that. */
+/** On opening a world: follow the GM's world (a player's), or host the live session if the GM asked for that. */
 export async function startSharing() {
   await startFollowing()
   if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen) return
@@ -67,7 +70,7 @@ export async function startSharing() {
 /** A hosting error without Electron's wrapping. */
 export const hostErrorText = (e: unknown) => errorText(e)
 
-/** Change the DM's sharing choices; turning auto-send on while hosting sends what's new right away. */
+/** Change the GM's sharing choices; turning auto-send on while hosting sends what's new right away. */
 export function setSharing(patch: NonNullable<Database['meta']['sharing']>) {
   const m = db().meta
   const next = { ...m.sharing, ...patch }

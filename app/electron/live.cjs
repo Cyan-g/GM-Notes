@@ -1,17 +1,22 @@
-// Live sessions on the local network: the DM's GM Notes sends the players' version of the world straight to the
+// Live sessions on the local network: the GM's GM Notes sends the players' version of the world straight to the
 // players' apps on the same Wi-Fi / LAN, instead of (and besides) the shared Drive folder.
 //
-// DM: "Host" starts a small HTTP server (TCP 47100, or the next free port up to 47109) that serves the last "Send now"
+// GM: "Host" starts a small HTTP server (TCP 47100, or the next free port up to 47109) that serves the last "Send now"
 // from <userData>/live/<world id>/ in the publish format (world.json + files/<hash>), and a UDP socket on 47100 that
 // answers players looking for sessions. Connected players hold an event stream open; "Send now" tells them a new
 // version is there, and their app fetches it like it reads the Drive folder. Every request but /hello needs the
-// world's code; five wrong codes from one address lock it out for five minutes. The one thing a player sends is their
-// characters linked to a shared campaign (POST /character, up to 30 MB): handed to the DM's window, which keeps them
-// read-only (playerCharacters.ts); nothing is written here.
+// world's code; five wrong codes from one address lock it out for five minutes. A player sends two things: their
+// characters linked to a shared campaign (POST /character, up to 30 MB), handed to the GM's window, which keeps them
+// read-only (playerCharacters.ts); and a buy or sell at the board (POST /trade), held open until the GM's window says
+// how it went (10 s at most). Nothing is written here.
 //
-// Player: a world that follows a DM world may also know its live session (address, port, code). The app finds the DM
-// again by the world ID when its address changed, keeps the event stream open while the DM hosts, and reads the
-// world from the DM while connected; otherwise from the Drive folder, if it has one.
+// The board (src/board): what the GM shows the table right now, a shop for instance. The GM's window hands it over as
+// JSON text; every connected player gets it as a `board` event, a player who connects gets the current one, and
+// taking it down sends `null`.
+//
+// Player: a world that follows a GM world may also know its live session (address, port, code). The app finds the GM
+// again by the world ID when its address changed, keeps the event stream open while the GM hosts, and reads the
+// world from the GM while connected; otherwise from the Drive folder, if it has one.
 const http = require('node:http')
 const dgram = require('node:dgram')
 const os = require('node:os')
@@ -24,18 +29,27 @@ const HELLO = 'gm-notes-live?'
 const FILE = /^files\/[0-9a-f]{32}(\.[a-z0-9]{1,6})?$/
 /** The most a player's characters may weigh, pictures included. */
 const MAX_CHARACTERS = 30 * 1024 * 1024
+/** The most a trade request may weigh: one line of JSON. */
+const MAX_TRADE = 64 * 1024
+/** How long a trade waits for the GM's window. */
+const TRADE_WAIT = 10_000
 
 // codes, addresses and JSON replies: shared with devices.cjs
 const { newCode, sameCode, networks, json } = require('./net.cjs')
 
 /**
  * @param {{ send: (channel: string, data: unknown) => void, saveLiveHost: (host: string, port: number) => void }} hooks
- *   send: to the window; saveLiveHost: the DM was found at a new address (remembered for next time).
+ *   send: to the window; saveLiveHost: the GM was found at a new address (remembered for next time).
  */
 function createLive(hooks) {
-  // ======================= the DM's side =======================
-  /** @type {null | { server: http.Server, udp: dgram.Socket | null, port: number, worldId: string, title: string, dir: string, code: string, clients: Set<{ res: http.ServerResponse, who: string, ip: string }>, fails: Map<string, { n: number, until: number }>, ping: NodeJS.Timeout }} */
+  // ======================= the GM's side =======================
+  /** @type {null | { server: http.Server, udp: dgram.Socket | null, port: number, worldId: string, title: string, dir: string, code: string, clients: Set<{ res: http.ServerResponse, who: string, ip: string }>, fails: Map<string, { n: number, until: number }>, ping: NodeJS.Timeout, board: string | null }} */
   let host = null
+  /** Trades waiting for the GM's window to answer, by their number. */
+  const trades = new Map()
+  let tradeNo = 0
+  /** An event for the players' streams, its data on one line. */
+  const event = (name, data) => `event: ${name}\ndata: ${String(data).replace(/\r?\n/g, ' ')}\n\n`
 
   const publishedIn = dir => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'world.json'), 'utf8')).published ?? null } catch { return null } }
 
@@ -75,6 +89,7 @@ function createLive(hooks) {
       h.clients.add(c)
       const p = publishedIn(h.dir)
       if (p) res.write(`event: published\ndata: ${p}\n\n`)
+      if (h.board) res.write(event('board', h.board))
       req.on('close', () => { h.clients.delete(c); tellHost() })
       tellHost()
       return
@@ -96,9 +111,30 @@ function createLive(hooks) {
       })
       return
     }
+    if (rel === 'trade' && req.method === 'POST') {
+      const parts = []
+      let size = 0
+      req.on('data', d => {
+        size += d.length
+        if (size > MAX_TRADE) { json(res, 413, { error: 'Too big.' }); req.destroy() } else parts.push(d)
+      })
+      req.on('end', () => {
+        if (size > MAX_TRADE) return
+        let msg
+        try { msg = JSON.parse(Buffer.concat(parts).toString('utf8')) } catch { return json(res, 400, { error: 'Not JSON.' }) }
+        if (!msg || typeof msg !== 'object' || typeof msg.world !== 'string' || typeof msg.character !== 'string' || !['buy', 'sell'].includes(msg.action)) return json(res, 400, { error: 'Not a trade.' })
+        if (!h.board) return json(res, 409, { error: 'The board is empty.' })
+        const id = ++tradeNo
+        const timer = setTimeout(() => answerTrade(id, { error: "The GM's app didn't answer." }), TRADE_WAIT)
+        trades.set(id, { res, timer })
+        res.on('close', () => { const t = trades.get(id); if (t?.res === res) { clearTimeout(t.timer); trades.delete(id) } })
+        hooks.send('live:trade', { ...msg, id })
+      })
+      return
+    }
     if (rel === 'world.json' || FILE.test(rel)) {
       return fs.readFile(path.join(h.dir, ...rel.split('/')), (err, data) => {
-        if (err) return json(res, 404, { error: rel === 'world.json' ? 'The DM hasn\'t sent anything yet.' : 'No such file.' })
+        if (err) return json(res, 404, { error: rel === 'world.json' ? 'The GM hasn\'t sent anything yet.' : 'No such file.' })
         res.writeHead(200, { 'content-type': rel.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'cache-control': 'no-store' })
         res.end(data)
       })
@@ -124,7 +160,7 @@ function createLive(hooks) {
       })
     }
     if (!port) throw new Error(`Ports ${PORT}–${PORT + 9} are all in use on this computer.`)
-    // Finding the session: answer players' "anyone hosting?" (only the DM's computer listens).
+    // Finding the session: answer players' "anyone hosting?" (only the GM's computer listens).
     let udp = dgram.createSocket({ type: 'udp4', reuseAddr: true })
     udp.on('message', (msg, r) => {
       if (msg.toString() === HELLO && host) udp?.send(JSON.stringify({ app: 'gm-notes', v: 1, worldId: host.worldId, title: host.title, port: host.port }), r.port, r.address)
@@ -132,7 +168,7 @@ function createLive(hooks) {
     udp.on('error', () => { try { udp?.close() } catch {} udp = null; if (host) host.udp = null })
     try { udp.bind(PORT) } catch { udp = null }
     const ping = setInterval(() => { for (const c of host?.clients ?? []) c.res.write(': ping\n\n') }, 25_000)
-    host = { server, udp, port, worldId, title, dir, code, clients: new Set(), fails: new Map(), ping }
+    host = { server, udp, port, worldId, title, dir, code, clients: new Set(), fails: new Map(), ping, board: null }
     tellHost()
     return hostStatus()
   }
@@ -142,6 +178,7 @@ function createLive(hooks) {
     const h = host
     host = null
     clearInterval(h.ping)
+    for (const id of [...trades.keys()]) answerTrade(id, { error: 'The GM stopped hosting.' })
     for (const c of h.clients) { try { c.res.end() } catch {} }
     try { h.udp?.close() } catch {}
     h.server.close()
@@ -158,7 +195,7 @@ function createLive(hooks) {
   }
 
   /**
-   * The DM changed what a player's character shares with them (HP, conditions, inventory, relations): to that
+   * The GM changed what a player's character shares with them (HP, conditions, inventory, relations): to that
    * player's app only (`to`: its world ID). One line of JSON.
    */
   function sendShared(text) {
@@ -169,6 +206,23 @@ function createLive(hooks) {
     let n = 0
     for (const c of host.clients) if (c.world && c.world === to) { c.res.write(`event: shared\ndata: ${line}\n\n`); n++ }
     return { ok: true, sent: n }
+  }
+
+  /** The GM's window put something on the board (JSON text), or took it down (null): to every connected player. */
+  function setBoard(text) {
+    if (!host) return { error: 'Not hosting.' }
+    host.board = text == null || text === '' || text === 'null' ? null : String(text)
+    for (const c of host.clients) c.res.write(event('board', host.board ?? 'null'))
+    return { ok: true, players: host.clients.size }
+  }
+  /** The GM's window says how a trade went ({ ok, note } or { error }): the answer to the player's request. */
+  function answerTrade(id, result) {
+    const t = trades.get(id)
+    if (!t) return false
+    trades.delete(id)
+    clearTimeout(t.timer)
+    try { json(t.res, 200, result && typeof result === 'object' ? result : { error: 'No answer.' }) } catch { /* the player went */ }
+    return true
   }
 
   /** A new code: everyone connected is dropped and needs the new one. */
@@ -208,7 +262,7 @@ function createLive(hooks) {
     })
   }
 
-  /** One request to a DM's app: { status, body }. Throws when it can't be reached. */
+  /** One request to a GM's app: { status, body }. Throws when it can't be reached. */
   function request(target, rel, code, timeout = 8000) {
     return new Promise((resolve, reject) => {
       const req = http.get({ host: target.host, port: target.port, path: '/' + rel, headers: code ? { 'x-gm-code': code } : {}, timeout }, res => {
@@ -221,11 +275,11 @@ function createLive(hooks) {
       req.on('error', reject)
     })
   }
-  const errorOf = r => { try { return JSON.parse(r.body.toString()).error } catch { return `The DM's app answered ${r.status}.` } }
+  const errorOf = r => { try { return JSON.parse(r.body.toString()).error } catch { return `The GM's app answered ${r.status}.` } }
 
-  /** Send the player's characters (JSON text) to the DM's live session; { ok } or { error }. */
+  /** Send the player's characters (JSON text) to the GM's live session; { ok } or { error }. */
   function sendCharacters(text) {
-    if (!follow || playerState.state !== 'connected') return Promise.resolve({ error: 'Not connected to the DM.' })
+    if (!follow || playerState.state !== 'connected') return Promise.resolve({ error: 'Not connected to the GM.' })
     const body = Buffer.from(String(text), 'utf8')
     return new Promise(resolve => {
       const req = http.request({ host: follow.host, port: follow.port, path: '/character', method: 'POST', timeout: 30_000,
@@ -235,7 +289,29 @@ function createLive(hooks) {
         res.on('end', () => { const r = { status: res.statusCode ?? 0, body: Buffer.concat(parts) }; resolve(r.status === 202 ? { ok: true } : { error: errorOf(r) }) })
         res.on('error', e => resolve({ error: e.message }))
       })
-      req.on('timeout', () => req.destroy(new Error("The DM's app didn't answer.")))
+      req.on('timeout', () => req.destroy(new Error("The GM's app didn't answer.")))
+      req.on('error', e => resolve({ error: e.message }))
+      req.end(body)
+    })
+  }
+
+  /** Buy or sell at the board (JSON text: world, character, action, …): how it went, { ok, note } or { error }. */
+  function trade(text) {
+    if (!follow || playerState.state !== 'connected') return Promise.resolve({ error: 'Not connected to the GM.' })
+    const body = Buffer.from(String(text), 'utf8')
+    return new Promise(resolve => {
+      const req = http.request({ host: follow.host, port: follow.port, path: '/trade', method: 'POST', timeout: TRADE_WAIT + 5000,
+        headers: { 'x-gm-code': follow.code, 'content-type': 'application/json', 'content-length': body.length } }, res => {
+        const parts = []
+        res.on('data', d => parts.push(d))
+        res.on('end', () => {
+          const r = { status: res.statusCode ?? 0, body: Buffer.concat(parts) }
+          if (r.status !== 200) return resolve({ error: errorOf(r) })
+          try { resolve(JSON.parse(r.body.toString())) } catch { resolve({ error: "The GM's app answered something odd." }) }
+        })
+        res.on('error', e => resolve({ error: e.message }))
+      })
+      req.on('timeout', () => req.destroy(new Error("The GM's app didn't answer.")))
       req.on('error', e => resolve({ error: e.message }))
       req.end(body)
     })
@@ -247,7 +323,7 @@ function createLive(hooks) {
     return m ? { host: m[1], port: Number(m[2] ?? PORT) } : null
   }
 
-  /** Check a code with a DM's app: { ok, worldId, title } or { error }. */
+  /** Check a code with a GM's app: { ok, worldId, title } or { error }. */
   async function check(target, code) {
     try {
       const r = await request(target, 'check', code)
@@ -274,7 +350,7 @@ function createLive(hooks) {
     if (playerState.state !== 'off') setState('off')
   }
 
-  /** Keep in touch with the DM's live session of the followed world (while the DM hosts). */
+  /** Keep in touch with the GM's live session of the followed world (while the GM hosts). */
   function followLive(cfg) {
     stopPlayer()
     if (!cfg?.code || !cfg.worldId) return
@@ -316,6 +392,7 @@ function createLive(hooks) {
           const ev = block.match(/^event: (.+)$/m)?.[1], data = block.match(/^data: (.*)$/m)?.[1]
           if (ev === 'published' && data) hooks.send('live:published', data)
           if (ev === 'shared' && data) hooks.send('live:shared', data)
+          if (ev === 'board' && data) hooks.send('live:board', data)
         }
       })
       res.on('close', () => { if (g === gen) { setState('searching'); again(3000) } })
@@ -325,7 +402,7 @@ function createLive(hooks) {
   }
 
   /**
-   * A file of the followed world from the DM's live session: the bytes, null if the DM has no such file, or
+   * A file of the followed world from the GM's live session: the bytes, null if the GM has no such file, or
    * undefined when there's no live session to read from (then the Drive folder is used).
    */
   async function read(rel) {
@@ -339,8 +416,8 @@ function createLive(hooks) {
   }
 
   return {
-    newCode, startHost, stopHost, hostStatus, sent, changeCode, sendShared,
-    discover, check, parseAddress, followLive, stopPlayer, read, sendCharacters,
+    newCode, startHost, stopHost, hostStatus, sent, changeCode, sendShared, setBoard, answerTrade,
+    discover, check, parseAddress, followLive, stopPlayer, read, sendCharacters, trade,
     playerStatus: () => playerState,
     stopAll() { stopHost(); stopPlayer() },
   }

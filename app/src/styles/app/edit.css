@@ -1,0 +1,563 @@
+/* Edit pages and forms: the edit bar and fields, the text editor, the creature form, the item form, effects and choices, the feature editor, class basics and kits, conditions, LinkTextarea, tables in text. Part of style.css, in its order. */
+/* ---------- edit pages: the bar, the name, the form ---------- */
+.edit-bar { position: sticky; top: var(--bar-h); z-index: 5; display: flex; align-items: center; gap: .6rem; padding: .6rem 0; background: var(--bg); border-bottom: 1px solid var(--line); margin-bottom: .5rem; }
+.edit-bar .spacer { flex: 1; }
+.name-input { font: 600 var(--fs-h1) var(--name-font, var(--serif)); width: 100%; padding: .2rem .5rem; margin: .3rem 0 .6rem; }
+/* the edit page's header: the name on a row of its own (a long name isn't cut), type, Known to players and aliases
+   on the row under it */
+.edit-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; }
+.edit-head .name-input { flex: 1 1 100%; margin: .3rem 0 0; }
+.edit-head .edit-meta { flex: 1 1 24rem; }
+.edit-meta { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; }
+.edit-meta > label { display: flex; align-items: center; gap: .4rem; font-size: var(--fs-small); color: var(--muted); }
+.edit-meta > label.grow { flex: 1 1 280px; }
+.edit-meta > label.grow > .list-input { flex: 1; }
+.toggle { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.form-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem .7rem; align-items: center; }
+.form-grid > label { font-size: var(--fs-small); color: var(--muted); }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid input:not([type=checkbox]), .form-grid select, .form-grid textarea { width: 100%; }
+/* Row editors (effects, picks, equipment) keep their own widths in a form. */
+.form-grid .effect-row input:not([type=checkbox]), .form-grid .effect-row select, .form-grid .trait-row input:not([type=checkbox]) { width: auto; }
+.form-grid .effect-row input.effect-value, .form-grid .trait-row input.effect-value { width: 3.4rem; }
+.form-grid .equipment-input .effect-row input:not(.effect-value) { flex: 1; min-width: 0; }
+.form-grid .ab-note { flex: 1; width: auto; }
+
+/* ---------- fields: lists, dates, tables, the text editor ---------- */
+.list-input { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; border: 1px solid var(--line); border-radius: var(--r-md); padding: .25rem; background: var(--panel); }
+.list-input input { border: none; flex: 1; min-width: 6em; padding: .2em .3em; outline: none; background: transparent; }
+.list-input:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.list-input .chip { display: inline-flex; align-items: center; }
+
+/* in a narrow card the date wraps (Today onto the next line) instead of spilling over the card's edge */
+.date-input { display: inline-flex; gap: .25rem; flex-wrap: wrap; align-items: center; max-width: 100%; }
+.date-input .day { width: 4.2em !important; }
+.date-input .year { width: 5.5em !important; }
+.played-on { display: flex; gap: .4rem; align-items: center; }
+.played-on input { flex: 1; min-width: 0; }
+.date-input select { width: auto !important; }
+
+.edit-table td { vertical-align: middle; }
+.edit-table .money { width: 7em; }
+
+.body-editor { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.be-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: .4rem; border-bottom: 1px solid var(--line); }
+.be-toolbar button { padding: .25em .6em; font-size: var(--fs-small); }
+.be-modes { margin-left: auto; display: inline-flex; }
+.be-modes button { border-radius: 0; margin-left: -1px; }
+.be-modes button:first-child { border-radius: 8px 0 0 8px; }
+.be-modes button:last-child { border-radius: 0 8px 8px 0; }
+.be-modes button.on { background: var(--chip); font-weight: 600; }
+.be-panes { display: grid; grid-template-columns: 1fr; }
+.body-editor.split .be-panes { grid-template-columns: 1fr 1fr; }
+.be-write { position: relative; }
+/* the text in the text font, as tall as it is (the page scrolls, not the box), wrapping at about 82 characters however
+   wide the form (the right padding takes the rest, so the box keeps its width) */
+.be-write textarea { border: none; border-radius: 0 0 12px 12px; min-height: 12em; font: var(--fs-body)/1.6 var(--sans); padding: .8rem 1rem;
+  resize: none; overflow: hidden; }
+.body-editor:not(.split) .be-write > .lt-wrap textarea, .body-editor:not(.split) .be-write > textarea { padding-right: max(1rem, calc(100% - 82ch)); }
+/* Compact: a few lines to start with, grows with the text (see fit() in BodyEditor). */
+.body-editor.compact .be-write textarea { min-height: 7.5em; overflow: hidden; resize: none; }
+.body-editor.compact .be-preview { max-height: none; }
+.body-editor.split .be-write textarea { border-right: 1px solid var(--line); border-radius: 0 0 0 12px; }
+.be-preview { padding: .8rem 1rem; max-height: 75vh; overflow-y: auto; }
+
+/* an edit page's two columns; stacked when narrow */
+.entry.editing .entry-grid { grid-template-columns: minmax(0, 1fr) clamp(400px, 30vw, 640px); }
+@media (max-width: 1100px) { .entry.editing .entry-grid { grid-template-columns: 1fr; } .body-editor.split .be-panes { grid-template-columns: 1fr; } }
+
+/* a condition's colour pick (ConditionsEditor.vue): a dot in each tone */
+.cd-tones button { display: inline-flex; align-items: center; gap: .3rem; }
+.cd-tone-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--line); }
+.cd-tones .tone-danger .cd-tone-dot { background: var(--bad); }
+.cd-tones .tone-hindered .cd-tone-dot { background: var(--caution); }
+.cd-tones .tone-helpful .cd-tone-dot { background: var(--info); }
+.cd-tone-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cd-color { width: 2.2rem; height: 1.7rem; padding: 0 .1rem; border-radius: var(--r-sm); cursor: pointer; }
+.list-pending { flex: none; padding: 0 .3rem; white-space: nowrap; }
+
+/* Delete in the Edit menu; a creature's CR hint */
+.edit-delete { color: var(--bad); }
+.cr-hint { white-space: nowrap; }
+
+/* editing a shared entry */
+.shared-edit { max-width: 40rem; margin: 2rem auto; } .shared-edit h2 { margin-top: 0; }
+
+/* a creature form's summoning part */
+.cf-summon summary { cursor: pointer; font-weight: 600; }
+.cf-summon .cf-row { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+
+/* ---------- sheet-style editing (spells) ---------- */
+.sheet-form { margin-bottom: 1.5rem; }
+.sheet-field > select, .sheet-field > input { max-width: 22rem; }
+.sheet-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.sheet-field > span { font-size: var(--fs-small); color: var(--muted); }
+.sheet-field.k-bool { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: .5rem; align-self: end; padding-bottom: .4rem; }
+.sheet-field.k-bool > span { font-size: var(--fs-ui); color: var(--ink-2); }
+.sheet-field.k-list, .sheet-field.k-longtext { grid-column: 1 / -1; }
+.sheet-desc { display: flex; flex-direction: column; gap: .3rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.sheet-notes { margin-top: 1.5rem; }
+.sheet-notes > summary { cursor: pointer; font: 600 var(--fs-lead) var(--serif); color: var(--ink-2); margin-bottom: .6rem; }
+.entry.editing .entry-grid.no-side { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- creature form ---------- */
+.creature-form { display: flex; flex-direction: column; gap: .8rem; }
+.cf-card { display: flex; flex-direction: column; gap: .7rem; margin: 0; }
+.cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
+.cf-wide { grid-column: 1 / -1; }
+@media (max-width: 700px) { .cf-grid { grid-template-columns: 1fr; } }
+.creature-form .sf-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.cf-row { display: flex; gap: .4rem; align-items: center; }
+.cf-row > input:not(.cf-num), .cf-row > select { flex: 1; min-width: 0; }
+.cf-num { width: 4.5em; text-align: center; }
+.cf-num.big { font-size: var(--fs-lead); font-weight: 700; }
+.cf-dists { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: end; }
+.cf-dist { display: flex; flex-direction: column; gap: .15rem; font-size: var(--fs-small); color: var(--muted); }
+.cf-dist input { width: 5em; text-align: center; }
+.cf-abilities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
+@media (max-width: 700px) { .cf-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cf-ability { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .5rem .3rem; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel)); }
+.cf-ability b { color: var(--accent-text); font-size: var(--fs-small); letter-spacing: .05em; }
+.cf-ability input { width: 3.6em; text-align: center; font-size: var(--fs-lead); font-weight: 700; }
+.cf-mod { font-size: var(--fs-small); color: var(--ink-2); }
+.cf-save { font-size: var(--fs-small); padding: 0 .5em; border-radius: var(--r-pill); opacity: .72; }
+.cf-save.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.cf-save-n { width: 3.4em !important; font-size: var(--fs-small) !important; font-weight: 600 !important; padding: 0 .2em; }
+.cf-skills { display: flex; flex-wrap: wrap; gap: .3rem; }
+.cf-skill { display: inline-flex; align-items: center; gap: 2px; }
+.cf-skill input { width: 3.4em; padding: .1em .2em; text-align: center; font-size: var(--fs-small); }
+.cf-tabs { margin: -.2rem 0 .2rem; }
+.cf-feat { border: 1px solid var(--line); border-radius: var(--r-md); padding: .4rem .5rem; display: flex; flex-direction: column; gap: .3rem; }
+.cf-feat-head { display: flex; gap: .3rem; align-items: center; }
+.cf-feat-name { flex: 1; font-weight: 600; font-style: italic; }
+.cf-feat textarea { width: 100%; resize: vertical; min-height: 2.6em; overflow: hidden; font: inherit; }
+.cf-preview { position: sticky; top: calc(var(--bar-h) + var(--stick-h, 0px) + 1rem); max-height: calc(100vh - var(--bar-h) - var(--stick-h, 0px) - 2rem); overflow-y: auto; columns: auto !important; display: block; }
+
+/* chip toggles (damage types, conditions, skills) */
+.token-field { display: flex; flex-direction: column; gap: .35rem; }
+.token-opts, .token-free { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.token-opt { font-size: var(--fs-small); padding: .1em .55em; border-radius: var(--r-pill); color: var(--muted); background: transparent; }
+.token-opt.on { color: var(--panel); background: var(--accent); border-color: var(--accent); }
+.token-free input { flex: 1 1 10rem; min-width: 8rem; padding: .15em .4em; font-size: var(--fs-small); }
+.token-free .chip { display: inline-flex; align-items: center; gap: .2rem; }
+
+/* the aliases field */
+.edit-meta .aliases { max-width: 26rem; }
+
+/* the entry's type beside its name */
+.edit-type { font-size: var(--fs-small); color: var(--muted); }
+
+/* the label over a text box on every edit page (Text, Card text): one style */
+.field-label { margin: 0 0 .3rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.edit-meta .badge.dm-only { font-size: var(--fs-small); padding: 0 .4rem; }
+
+/* ---------- choices and effects (ChoiceListInput, EffectsInput) ---------- */
+.choice-list { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.choice-list .chip .link-btn { margin-left: .25rem; }
+.choice-add { width: auto; min-width: 11rem; }
+/* a long "Mentioned in" list scrolls inside its card */
+
+/* An item's effects (effects.ts): editor rows, and the sheet's gear marks. */
+.effects-input { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
+.effect-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.effect-row select, .effect-row input { width: auto; }
+.effect-row .effect-value { width: 4.5em; }
+.effect-say { font-size: var(--fs-small); }
+
+/* Shadowdark's short stats (ShortStatsForm, in a row of the Stats card) */
+.sse-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .sse-grid { grid-template-columns: 1fr; } }
+.sse-row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin-bottom: .4rem; }
+.sse-row label { display: flex; flex-direction: column; gap: .1rem; font-size: .9em; }
+.sse-row input { width: 4.5rem; }
+.sse-row .sse-wide input { width: 12rem; }
+.sse-row .sse-check { flex-direction: row; align-items: center; align-self: flex-end; gap: .3rem; }
+.sse-row .sse-check input { width: auto; }
+
+/* short stats' lines and traits; a trait's rule presets (PresetTags) */
+.sse-line { display: flex; flex-direction: column; gap: .1rem; margin-bottom: .4rem; font-size: .9em; }
+.sse-trait { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; gap: .4rem; margin-bottom: .3rem; align-items: start; }
+.preset-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+
+/* ---------- conditions (ConditionsEditor, Ruleset → Conditions) ---------- */
+.cd-list { list-style: none; margin: 0; padding: 0; }
+.cd-row { border-top: 1px solid var(--line); }
+.cd-head { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .45rem .2rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cd-head .gi { width: 1.1em; height: 1.1em; flex: none; }
+.cd-sum { margin-left: auto; text-align: right; }
+.cd-body { display: grid; gap: .6rem; padding: .2rem .2rem .8rem 1.6rem; }
+.cd-field { display: grid; gap: .25rem; }
+.cd-icons { display: flex; flex-wrap: wrap; gap: .25rem; }
+.cd-icon { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .3rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: none; color: inherit; cursor: pointer; font-size: var(--fs-small); }
+.cd-icon .gi { width: 1.3rem; height: 1.3rem; }
+.cd-icon.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.cd-effects { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; }
+.cd-effects label, .cd-saves, .cd-flags { display: inline-flex; align-items: center; gap: .35rem; }
+.cd-effects select { width: auto; }
+.cd-foot { display: flex; gap: 1rem; align-items: center; }
+.cd-add { display: inline-flex; gap: .4rem; align-items: center; }
+.cd-add input { width: 14rem; }
+
+/* The item Edit form (ItemForm.vue): sections with a heading, optional features added from the bar at the bottom. */
+.item-form { display: flex; flex-direction: column; }
+.if-section { padding: .2rem 0 1rem; border-bottom: 1px solid var(--line); margin-bottom: .9rem; }
+.if-section h4 { margin: 0 0 .6rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; color: var(--accent-text); display: flex; align-items: baseline; gap: .5rem; }
+.if-close { margin-left: auto; font-size: var(--fs-small); opacity: .6; }
+.if-close:hover { opacity: 1; }
+.if-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem 1.2rem; }
+@media (max-width: 900px) { .if-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .if-grid { grid-template-columns: minmax(0, 1fr); } }
+.if-grid .sheet-field > select, .if-grid .sheet-field > input { max-width: none; width: 100%; }
+.if-wide { margin-top: .7rem; display: flex; flex-direction: column; gap: .25rem; }
+.if-bools { margin-top: .7rem; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; }
+.if-add { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 1rem; }
+/* One row per effect or spell: its inputs on a line (wrapping in a narrow column), what it does in words under them,
+   whole (not cut off). */
+.item-form .effect-row { flex-wrap: wrap; row-gap: .2rem; }
+.item-form .effect-row > .picker { flex: 0 1 15rem; min-width: 10rem; }
+.item-form .effect-row select { flex: 0 0 auto; }
+.item-form .effect-row .effect-say { flex: 1 0 100%; min-width: 0; white-space: normal; font-size: var(--fs-small); color: var(--muted); }
+.item-form .effects-input > .picker { width: 15rem; }
+@media (max-width: 700px) { .item-form .effect-row { flex-wrap: wrap; } }
+/* Text under the card: a quiet line while it's empty. */
+.sheet-notes.empty:not([open]) > summary { font: 400 var(--fs-small) var(--sans, inherit); color: var(--muted); }
+.item-form > .if-section:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: .4rem; }
+
+/* A feature's text takes the rest of its row (nothing is repeated beside it). */
+.item-form .effect-row:has(.effect-text) { flex-wrap: nowrap; }
+
+/* an effect's tick; effect rows' widths */
+.effect-check { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+/* Rows take the full width so a feature's text (or a save's "when") can grow into it. */
+.effects-input > .effect-row { align-self: stretch; }
+.effects-input > .chip-btn, .effects-input > .picker { align-self: flex-start; }
+.effect-row .effect-text { flex: 1 1 12em; min-width: 14em; width: auto; }
+
+/* An item's requirements in the editor, and the Equip / Attune pair in the inventory. */
+.req-input { display: flex; flex-direction: column; gap: .5rem; }
+.req-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.req-label { width: 7.5rem; font-size: var(--fs-small); color: var(--muted); }
+.req-score { display: inline-flex; align-items: center; gap: .25rem; }
+.req-row .effect-text { flex: 1 1 14em; }
+.req-row .picker { width: 16rem; }
+
+/* an item's description above what it gives and needs (ItemForm), marked under a preset with its own
+   (its notes are in the sidebar: EditView .side-notes) */
+.if-desc { margin: .2rem 0 1rem; padding: 0 0 1rem; border-top: 0; border-bottom: 1px solid var(--line); }
+.if-own .if-desc.own-field h4 > span { color: var(--accent-text); }
+.side-notes h3 .muted { font: 400 var(--fs-small) var(--sans, inherit); text-transform: none; letter-spacing: 0; font-variant: normal; }
+/* an item's inventory slots: takes [n] slots / fit in 1 slot: [n] (ItemForm) */
+.if-slots-row { display: flex; align-items: center; gap: .4rem; }
+.if-slots-row input { width: 4.5em; }
+/* attacks typed on a character's Edit page (BuildSide, in the side column's card): name and to-hit, then what it does */
+.cs-custom-atks { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.cs-custom-atk { display: grid; grid-template-columns: minmax(0, 1fr) 4rem auto; grid-template-areas: "name hit x" "text text text"; gap: .1rem .4rem; align-items: center; padding-bottom: .3rem; border-bottom: 1px dashed var(--line); }
+.cs-custom-atk > :nth-child(1) { grid-area: name; } .cs-custom-atk > :nth-child(2) { grid-area: hit; }
+.cs-custom-atk > :nth-child(3) { grid-area: text; } .cs-custom-atk > :nth-child(4) { grid-area: x; }
+.cs-custom-atks > .link-btn { justify-self: start; }
+
+/* starting equipment rows: the name takes the room */
+.equipment-input .effect-row input:not(.effect-value) { flex: 1; }
+
+/* ---------- a feature's editor (TraitsInput): cards, fields, rows ---------- */
+.traits-input { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.trait-card { align-self: stretch; border: 1px solid var(--line); border-radius: var(--r-md); padding: .45rem .75rem; background: var(--panel-2); }
+.trait-card > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.trait-card > summary .trait-chips { margin-top: 0; }
+.trait-fields { display: grid; gap: .45rem; margin: .55rem 0; }
+.trait-fields > label { display: flex; flex-direction: column; gap: .15rem; }
+.trait-fields > label > span, .trait-label { font-size: var(--fs-small); color: var(--muted); }
+
+.trait-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .35rem 0; }
+.trait-row select { width: auto; }
+/* A race's or feat's ability score bonus (AbilityBonusInput) */
+.ability-bonus-input { display: grid; gap: .45rem; }
+.ab-fixed { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
+.abi-score { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: var(--fs-small); color: var(--muted); }
+.abi-score input { width: 100%; text-align: center; padding-left: 2px; padding-right: 2px; }
+.ab-picks { display: grid; gap: .3rem; }
+.ab-picks > .chip-btn { justify-self: start; }
+.ab-pick { flex-wrap: wrap; }
+.ab-pick .seg button { padding: 2px 6px; font-size: var(--fs-small); }
+.ab-note { flex: 1; min-width: 8rem; }
+.ab-preview { margin: 0; }
+.ability-bonus-input label.small, .equipment-input label.small { display: inline-flex; flex-direction: row; align-items: center; gap: .25rem; margin: 0; }
+.ability-bonus-input .effect-value, .equipment-input .effect-value { width: 3.4rem; flex: none; }
+.equipment-input .trait-row input { width: 6.5rem; }
+
+.trait-options-edit { margin: .3rem 0 .3rem .5rem; }
+.trait-among .seg { margin-top: .3rem; }
+
+/* subraces on a race's Edit page (SubraceCards) */
+.subrace-card { display: grid; gap: .3rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.subrace-card:first-of-type { border-top: 0; }
+.sr-head { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
+/* which rule presets' characters can pick a subrace, at the row's end */
+.sr-presets { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; color: var(--muted); }
+.trait-presets { font-weight: normal; vertical-align: middle; }
+
+/* a class's basics on its Edit page */
+.class-basics h4 { margin: .9rem 0 .3rem; display: flex; gap: .5rem; align-items: baseline; }
+.cb-grid { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.cb-row, .cb-line { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .25rem 0; }
+.cb-row select, .cb-row input, .cb-line select { width: auto; }
+.cb-row input, .cb-num { width: 4.5rem; }
+.cb-line > input:not(.cb-num, [type=checkbox]) { flex: 1; min-width: 12rem; }
+.cb-deity { white-space: normal; margin: .25rem 0; }
+.cb-tag { font: var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-left: .4em; padding: 0 .35em; border: 1px solid currentColor; border-radius: var(--r-sm); white-space: nowrap; }
+.cb-tag.changed { color: var(--accent-text); }
+
+.cb-skills { display: flex; flex-wrap: wrap; gap: .3rem; }
+.cb-lv { min-width: 2rem; }
+.cb-levels { overflow-x: auto; margin: .4rem 0; }
+.cb-table th, .cb-table td { padding: .2rem .25rem; text-align: center; }
+.cb-table th:first-child { text-align: left; white-space: nowrap; }
+.cb-table input { width: 2.6rem; padding: .1rem; text-align: center; }
+
+/* the feature editor: level headings and badges, sections, level tables, options as rows */
+.trait-level-head { display: flex; align-items: baseline; gap: .6rem; margin: 1rem 0 .3rem; font-size: var(--fs-list); color: var(--accent-text); border-bottom: 1px solid var(--line); padding-bottom: .1rem; }
+.traits-input > .trait-level-head:first-child { margin-top: .2rem; }
+.lv-badge { font: 600 var(--fs-small) var(--sans); padding: .05rem .4rem; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent, #fff); white-space: nowrap; }
+
+.trait-option-card { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: var(--r-sm); padding: .3rem .6rem; margin: .3rem 0; background: var(--panel); }
+.trait-option-card[open] { border-left-color: var(--accent); }
+.trait-option-card > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.trait-row .spacer { flex: 1; }
+.trait-needs { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin: .3rem 0; }
+.trait-needs select { width: auto; }
+.steps-fold { margin: .2rem 0; }
+.steps-fold > summary { cursor: pointer; color: var(--link); }
+.steps-edit { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; margin: .3rem 0; }
+.steps-row { display: inline-flex; gap: .25rem; align-items: center; padding: .1rem .3rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.steps-lv { width: 3.2rem !important; }
+.steps-val { width: 5rem !important; }
+.steps-words { flex-basis: 100%; }
+
+/* a feature's spell table */
+.trait-spells { width: auto; min-width: 22rem; margin: .4rem 0; }
+.trait-spells td:first-child, .trait-spells th:first-child { text-align: center; white-space: nowrap; }
+.trait-level-head .link-btn { font-family: var(--sans); font-weight: normal; }
+.trait-gap { margin: .2rem 0 .4rem; }
+/* a feature's spells by level */
+.trait-spells-edit { display: grid; gap: .3rem; flex: 1; min-width: 0; }
+.spell-levels { display: grid; gap: .3rem; }
+.spell-levels-table { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+.spell-levels-table th { text-align: left; font-size: var(--fs-small); font-weight: 600; color: var(--muted); padding: .15rem .4rem; border-bottom: 2px solid var(--line); }
+.spell-levels-table td { padding: .25rem .4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.spell-levels-table .slt-lv { width: 5rem; }
+.form-grid .spell-levels-table .slt-lv input, .spell-levels-table .slt-lv input { width: 3.6rem; text-align: center; }
+.spell-levels-table .slt-spells { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.spell-levels-table .chip .link-btn { padding: 0 0 0 .25rem; }
+.spell-levels-table input[type=search] { width: 12rem; }
+.spell-levels-table .slt-new td { border-bottom: 0; }
+.spell-levels-table .slt-new .slt-lv input { opacity: .75; }
+/* a race's speeds, inherited hints, its ability score increase */
+.speeds-input { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; }
+.speeds-input label { display: inline-flex; gap: .25rem; align-items: center; }
+.speeds-input input[type=number] { width: 4rem; }
+.speeds-note { flex-basis: 100%; }
+.inherit-hint { display: block; margin-top: .15rem; }
+.race-bonus { border: 1px solid var(--line); border-radius: var(--r-lg); padding: .5rem .8rem; margin-bottom: 1rem; background: var(--panel); }
+.race-bonus h4 { margin: 0 0 .3rem; }
+.race-bonus .rb-preview { margin-top: .5rem; }
+
+/* a background's ability scores and feat */
+.bg-edit .race-bonus > .muted.small { display: block; margin: .4rem 0 .2rem; }
+.bg-tools { margin-top: .4rem; }
+.bg-feat { margin-top: .5rem; }
+.warn-text { color: var(--caution); }
+.feat-bonus { display: grid; gap: .4rem; }
+.feat-bonus .seg { justify-self: start; }
+.feat-info { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: flex-start; justify-content: space-between; margin: .8rem 0; }
+.feat-info dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0; font-size: var(--fs-ui); }
+.feat-info dt { color: var(--muted); }
+.feat-info dd { margin: 0; }
+/* a feat's prerequisites, step by step */
+.feat-prereqs { display: grid; gap: .5rem; border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .7rem; }
+.fp-switch { display: inline-flex; gap: .4rem; align-items: center; }
+.fp-mode { justify-self: start; }
+.fp-text { display: grid; gap: .2rem; font-size: var(--fs-small); }
+.fp-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem 0; border-top: 1px dashed var(--line); }
+.fp-label { font-size: var(--fs-small); font-weight: 600; }
+.fp-value { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0; }
+.fp-value select { width: auto; }
+.fp-add { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+@media (max-width: 600px) { .fp-row { grid-template-columns: 1fr auto; } .fp-label { grid-column: 1 / -1; } }
+/* a feat's form: what it is, then what it gives (left) and what it needs (right) */
+.feat-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem 1.5rem; }
+.ff-top { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; }
+.ff-top .sheet-field > select { max-width: 22rem; }
+.ff-col { display: grid; gap: .6rem; align-content: start; padding: .6rem .8rem; border-radius: var(--r-lg); border: 1px solid var(--line); }
+.ff-col > h4 { margin: 0; font-size: var(--fs-list); }
+.ff-gives { border-left: 3px solid var(--flash-up); }
+.ff-needs { border-left: 3px solid var(--accent); }
+.ff-needs .feat-prereqs { border: none; padding: 0; }
+.ff-repeat { font-size: var(--fs-small); }
+@media (max-width: 760px) { .feat-form, .ff-top { grid-template-columns: 1fr; } }
+/* an item's form: what it gives (left), what it needs (right) */
+.item-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-top: .8rem; }
+@media (max-width: 860px) { .item-cols { grid-template-columns: 1fr; } }
+.if-part { border-top: 1px dashed var(--line); padding-top: .4rem; }
+.if-part > h5 { margin: 0 0 .3rem; font-size: var(--fs-ui); display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.if-part > h5 .if-close { margin-left: auto; }
+.if-amount { width: 7rem !important; }
+.item-needs { border: none; padding: 0; }
+
+/* an item's form in two columns: what fits in each */
+.item-cols .ff-col { min-width: 0; overflow: hidden; }
+.item-cols .effect-row { flex-wrap: wrap; }
+.item-cols .effect-row > *, .item-cols .if-wide { max-width: 100%; min-width: 0; }
+.item-cols .effects-input { min-width: 0; }
+.item-needs .fp-row { grid-template-columns: minmax(0, 1fr) auto; }
+.item-needs .fp-label { grid-column: 1 / -1; }
+.item-needs .fp-value { grid-column: 1; }
+.if-part > h5 .muted { font-family: var(--sans); font-weight: normal; text-transform: none; letter-spacing: 0; }
+
+/* the creature editor: checks, attack helper, spellcasting, legendary counts */
+.cf-problems { display: grid; gap: .3rem; }
+.cf-problem { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cf-attack { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; margin: .3rem 0; }
+.cf-attack select { width: auto; }
+.cf-attack .effect-text { flex: 1 1 18rem; }
+.cf-range { width: 5rem !important; }
+.cf-attack-line { margin: .1rem 0 .4rem; font-style: italic; }
+.cf-legendary { flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .5rem; }
+.cf-splist { flex-wrap: wrap; gap: .35rem; margin: .35rem 0; }
+.cf-sclabel { width: 8rem !important; }
+
+/* a creature from the SRD: the search row */
+.cf-start .cf-row { flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cf-srd-input { flex: 1; min-width: 14rem; }
+
+/* a class tag with nothing in it */
+.cb-tag:empty { display: none; }
+
+/* ---- character editor: worked-out numbers in a line, what's set by hand in a row ---- */
+.cs-build { display: grid; gap: .6rem; margin-bottom: .8rem; }
+.cs-summary { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: 0; padding: .5rem .8rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--muted); }
+.cs-summary b { color: var(--ink); }
+.cs-set { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.cs-set label { display: flex; flex-direction: column; gap: .2rem; font-size: var(--fs-small); color: var(--muted); }
+.cs-set input { width: 6.5rem; }
+.cs-set-hp { display: flex; flex-direction: column; gap: .15rem; }
+.cs-set-hp small { font-size: var(--fs-small); }
+.prof-chip.given, .chip-toggle.given { opacity: .72; border-style: dashed; cursor: default; }
+.chip-toggle.given:disabled { opacity: .72; }
+
+.sp-picked-line { margin: .2rem 0 0; color: var(--ink-2); }
+
+.cs-other-add { justify-self: start; }
+
+/* ---- items: charges on one line, spells as a table, pictures on cards, where it is ---- */
+.if-charges { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-bottom: .5rem; }
+.if-charges label { display: flex; align-items: center; gap: .3rem; }
+.if-charges input { width: 4.5rem; padding: .25rem .4rem; }
+.if-charges input.if-amount { width: 7rem; }
+.if-charges select { width: auto; }
+.if-written { margin: 0 0 .5rem; }
+/* an item's spells (ItemSpellsInput.vue): each in two lines, the spell's name across the width, then its numbers */
+.if-spell { padding: .4rem 0; border-bottom: 1px solid var(--line); }
+.if-spell:first-child { padding-top: 0; }
+.if-spell-top { display: flex; align-items: center; gap: .3rem; }
+.if-spell-top > .if-spell-name { flex: 1; min-width: 0; }
+.if-spell-how { display: flex; flex-wrap: wrap; gap: .35rem .7rem; margin-top: .3rem; }
+.if-spell-how label { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--fs-small); color: var(--muted); }
+.if-spell-how input.effect-value { width: 3.4rem; }
+.item-spells > .picker:last-child { margin-top: .4rem; }
+.if-written .link-btn { margin-left: .4rem; }
+
+/* ---- a class's starting equipment (ClassKitsInput) ---- */
+.class-kits { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.ck-option { border: 1px solid var(--line); border-radius: var(--r-md); padding: .5rem .7rem; display: grid; gap: .35rem; }
+.ck-head { display: flex; align-items: baseline; gap: .6rem; }
+.ck-head .link-btn { margin-left: auto; }
+/* a starting-equipment list (KitLines): a class option's or a background's */
+.kit-lines { display: grid; gap: .35rem; }
+.kl-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .2rem .4rem; border: 1px dashed transparent; border-radius: var(--r-sm); }
+.kl-line > .picker, .kl-add > .picker { flex: 1 1 12rem; }
+.kl-line > .cb-num { width: 4rem; flex: none; }
+.kl-line.missing { border-color: var(--line); }
+.kl-name { flex: 1 1 10rem; }
+.kl-among { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; flex: 1 1 14rem; }
+.kl-among .kl-name { flex: 0 1 9rem; }
+.kl-among > .picker { flex: 1 1 10rem; }
+.kl-add { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ck-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ck-foot > .picker { flex: 1 1 12rem; }
+.ck-foot label { display: flex; align-items: center; gap: .3rem; }
+
+/* LinkTextarea: the text drawn behind a see-through textarea, with its links and secret blocks marked (no padding or
+   weight on the marks: the letters have to line up with the textarea's) */
+.lt-wrap { position: relative; display: block; min-width: 0; }
+.lt-back { position: absolute; z-index: 0; overflow: hidden; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; color: var(--ink); background: var(--panel); pointer-events: none; }
+.lt-ta { position: relative; z-index: 1; background: transparent !important; color: transparent !important; caret-color: var(--ink); }
+.lt-ta::placeholder { color: var(--muted); }
+.lt-ta::selection { color: transparent; background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.lt-back .lt-link { color: var(--link); background: color-mix(in srgb, var(--link) 14%, transparent); border-radius: var(--r-xs); }
+.lt-back .lt-link.missing { color: var(--muted); background: none; text-decoration: underline dashed; }
+.lt-back .lt-web { color: var(--link); text-decoration: underline; }
+.lt-back .lt-secret { background: var(--secret-bg); box-shadow: 0 0 0 1px var(--secret-line); }
+.lt-hint { position: absolute; right: .5rem; bottom: .4rem; z-index: 2; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .05rem .5rem; border-radius: var(--r-pill); font-size: var(--fs-small); background: var(--chip); color: var(--ink-2); pointer-events: none; }
+.lt-hint.missing { color: var(--muted); }
+.feat-edit .lt-wrap { grid-column: 1 / -1; }
+
+/* ---- a feature on its Edit page (TraitsInput, TraitOptionFields, TraitSection) ---- */
+.fhead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0 .4rem; }
+.fhead-lv { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border-radius: var(--r-pill); background: var(--panel); border: 1px solid var(--line); font-size: var(--fs-small); color: var(--muted); white-space: nowrap; }
+.form-grid .fhead-lv input, .fhead-lv input { width: 3.2rem; padding: .1rem .3rem; text-align: center; }
+.form-grid .fhead input.fhead-name, .fhead-name { flex: 1; min-width: 12rem; width: auto; font-size: var(--fs-lead); font-weight: 600; }
+.fhead-actions { display: inline-flex; gap: .15rem; margin-left: auto; }
+/* the rule presets a trait counts under (a merged race's 5e and Shadowdark traits) */
+.fhead-presets { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); }
+.fhead-actions .link-btn { min-width: 1.6rem; text-align: center; font-size: var(--fs-list); }
+.fsec { border-top: 1px solid var(--line); padding: .45rem 0 .3rem; }
+.fsec-head { display: flex; align-items: baseline; gap: .5rem; font-size: var(--fs-small); }
+.fsec-head b { white-space: nowrap; }
+.fsec-sum { flex: 1; min-width: 0; color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsec-x { margin-left: auto; font-size: var(--fs-body); line-height: 1; }
+.fsec-body:empty { display: none; }
+.fsec-body { margin-top: .3rem; }
+.fadd { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; border-top: 1px dashed var(--line); padding-top: .45rem; margin-top: .2rem; }
+.fadd-label { font-size: var(--fs-small); color: var(--muted); margin-right: .2rem; }
+.fadd .chip-btn { font-size: var(--fs-small); }
+.form-grid .trait-row input.fnum, .trait-row input.fnum { width: 3.4rem; text-align: center; padding-left: .2rem; padding-right: .2rem; }
+.fuses { gap: .4rem; }
+.fpreview { margin: .25rem 0 0; font-size: var(--fs-small); color: var(--muted); }
+.trait-option-card .fadd { border-top-style: dotted; }
+/* an open feature card: its name and chips are in the header below, the fold row only folds it */
+.trait-card[open] > summary > * { display: none; }
+.trait-card[open] > summary::after { content: 'Fold'; font-size: var(--fs-small); color: var(--muted); }
+
+/* ---- tables in a text box, edited as grids (TextWithTables, BodyEditor, TableGrid) ---- */
+.text-tables { display: grid; gap: .35rem; }
+.tgrid { border: 1px solid var(--line); border-radius: var(--r-md); padding: .3rem .4rem .4rem; background: var(--panel); overflow-x: auto; }
+.tgrid table { border-collapse: collapse; width: 100%; }
+.tgrid th, .tgrid td { padding: 1px 2px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tgrid thead tr:not(.tgrid-cols) th { border-bottom: 2px solid var(--line); }
+.tgrid .tgrid-cols th { border-bottom: 0; text-align: center; padding: 0; }
+.tgrid input { width: 100%; min-width: 4rem; border: 0; background: transparent; padding: .2rem .3rem; font: inherit; }
+.tgrid thead input { font-weight: 600; }
+.tgrid input:focus { outline: 1px solid var(--accent); background: var(--panel-2); }
+.tgrid-act { width: 1.4rem; text-align: center; }
+.tgrid-x { font-size: var(--fs-ui); line-height: 1; opacity: .6; }
+.tgrid-x:hover { opacity: 1; }
+.tgrid-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; }
+.tgrid-bar .danger { margin-left: auto; }
+.be-write.with-tables { display: grid; gap: .35rem; padding: .4rem .5rem .6rem; }
+.be-write.with-tables textarea { min-height: 2.4em; border-radius: var(--r-sm); resize: none; overflow: hidden; padding: .4rem .6rem; }
+.body-editor.split .be-write.with-tables textarea { border-right: none; border-radius: var(--r-sm); }
+/* a folded feature card's spells by level: a small table on a line of its own */
+.trait-card > summary .trait-spells.compact { flex-basis: 100%; width: auto; min-width: 0; margin: .25rem 0 .1rem; font-size: var(--fs-small); }
+.trait-spells.compact th, .trait-spells.compact td { padding: .1rem .5rem; }
+
+/* An item at its defaults: the focus and "what it needs" as a button and a line (ItemForm, ItemNeeds). */
+.item-needs-line { margin: .2rem 0; color: var(--muted); }
+
+/* a colour field; an ability bonus with its choice */
+.color-field { display: inline-flex; align-items: center; gap: .5rem; }
+.color-field input[type=color] { width: 2.6rem; height: 1.8rem; padding: 0 2px; }
+.ab-with { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+
+/* a creature's Add skill field */
+.cf-skill-add { width: 11rem; }

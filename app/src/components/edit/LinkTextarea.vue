@@ -7,7 +7,7 @@
 // Everything else (value, rows, placeholder, listeners, class) goes to the textarea; `el` is it, for the caller.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
-import { highlightHtml, linkAt } from '../../textHighlight'
+import { highlightHtml, linkAt } from '../../text/textHighlight'
 import { grow as growTo } from '../../directives/grow'
 
 defineOptions({ inheritAttrs: false })

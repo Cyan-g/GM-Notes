@@ -5,12 +5,12 @@
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
 import type { FieldDef } from '../../model/schema'
-import { abilityBonusText, type BonusChoice } from '../../abilityBonus'
+import { abilityBonusText, type BonusChoice } from '../../character/abilityBonus'
 import { ABILITY_KEYS } from '../../model/dnd'
-import { get } from '../../store'
-import { bonusSources } from '../../rules'
+import { get } from '../../data/store'
+import { bonusSources } from '../../rules/rules'
 import FieldInput from './FieldInput.vue'
-import SpreadPicker from '../SpreadPicker.vue'
+import SpreadPicker from '../ui/SpreadPicker.vue'
 
 const props = defineProps<{ e: Entry; def: FieldDef }>()
 const bonus = computed(() => props.e.fields.abilityIncrease)

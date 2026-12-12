@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A comma-separated text ("fire, cold, poison") edited as chips. Common choices are one-click toggles;
 // anything else can be typed. Whatever was there before stays as its own chip, so nothing is lost.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{ modelValue?: string; options?: string[]; suggestions?: string[]; placeholder?: string }>()

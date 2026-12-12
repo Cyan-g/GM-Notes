@@ -3,22 +3,24 @@
 // and how many skills), what the species and background give, then the skills, tools and languages to pick. The
 // skills sit under their abilities with the numbers they come to (as the sheet works them out), and what picking one
 // would make it.
-import { draftRules } from '../../wizard'
-import { rule, term } from '../../rules'
+import AbilityPicker from '../ui/AbilityPicker.vue'
+import ChipPicker from '../ui/ChipPicker.vue'
+import { draftRules } from '../../character/wizard'
+import { rule, term } from '../../rules/rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { languageRule, pickedLanguages, wizard } from '../../wizard'
-import { ABILITY_KEYS, ABILITY_NAME, SKILLS, ABILITY_UPPER } from '../../model/dnd'
-import { grantOptions, isToolKind } from '../../species'
-import { entries, listOptions } from '../../store'
-import { armorTrainingLabel } from '../../items'
+import { languageRule, pickedLanguages, wizard } from '../../character/wizard'
+import { ABILITY_NAME, SKILLS } from '../../model/dnd'
+import { grantOptions, isToolKind } from '../../character/species'
+import { entries, listOptions } from '../../data/store'
+import { armorTrainingLabel } from '../../items/items'
 import { useDraft } from '../../composables/useDraft'
-import { inputNumber as num } from '../../dom'
-import ProfChips from '../ProfChips.vue'
+import { inputNumber as num } from '../../app/dom'
+import ProfChips from '../sheet/ProfChips.vue'
 import { useDraftSheet } from '../../composables/useDraftSheet'
-import SkillGrid from '../SkillGrid.vue'
-import { pickFrame } from '../../skillFrames'
-import { skillLevel } from '../../sheet'
+import SkillGrid from '../sheet/SkillGrid.vue'
+import { pickFrame } from '../../character/skillFrames'
+import { skillLevel } from '../../character/sheet'
 import { signed } from '../../model/dnd'
 
 const { d, r, granted, grantedSkills } = useDraft()
@@ -71,11 +73,11 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
   </template>
   <template v-else-if="d.cls">
     <div class="wz-row"><span>Saving throws</span>
-      <span class="chip-toggles"><button class="chip-toggle" v-for="a in ABILITY_KEYS" :key="a" type="button" :class="{ on: d.ownSaves.includes(a) }" :aria-pressed="!!(d.ownSaves.includes(a))" @click="toggleIn('ownSaves', a)">{{ ABILITY_UPPER[a] }}</button></span></div>
+      <AbilityPicker :model-value="d.ownSaves" label="Saving throws" @toggle="a => toggleIn('ownSaves', a)" /></div>
     <div class="wz-row"><span>Armor</span>
-      <span class="chip-toggles"><button class="chip-toggle" v-for="o in armorTypes" :key="o.id" type="button" :class="{ on: d.ownArmor.includes(o.id) }" :aria-pressed="!!(d.ownArmor.includes(o.id))" @click="toggleIn('ownArmor', o.id)">{{ o.label }}</button></span></div>
+      <ChipPicker :model-value="d.ownArmor" :options="armorTypes.map(o => ({ value: o.id, label: o.label }))" label="Armor" @toggle="v => toggleIn('ownArmor', v)" /></div>
     <div class="wz-row"><span>Weapons</span>
-      <span class="chip-toggles"><button class="chip-toggle" v-for="w in listOptions('item.weaponCategory')" :key="w.id" type="button" :class="{ on: d.ownWeapons.includes(w.id) }" :aria-pressed="!!(d.ownWeapons.includes(w.id))" @click="toggleIn('ownWeapons', w.id)">{{ w.label }}</button></span></div>
+      <ChipPicker :model-value="d.ownWeapons" :options="listOptions('item.weaponCategory').map(w => ({ value: w.id, label: w.label }))" label="Weapons" @toggle="v => toggleIn('ownWeapons', v)" /></div>
     <div class="wz-row"><label>Skills to pick <input type="number" min="0" max="8" class="wz-small" :value="d.ownSkillCount" @change="wizard.d.ownSkillCount = num($event)" /></label></div>
   </template>
   <p v-if="granted.length" class="small"><b>From the {{ term('species', draftRules(), 'lower') }} and {{ term('background', draftRules(), 'lower') }}:</b>{{ ' ' }}<template v-for="(g, i) in granted" :key="i"><template v-if="i">, </template>{{ grantOptions(g.kind).find(o => o.id === g.id)?.label ?? g.id }} <span class="muted">({{ g.from }})</span></template></p>

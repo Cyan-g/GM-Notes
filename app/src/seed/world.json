@@ -1,5 +1,5 @@
 {
- "about": "What every new world starts with. Made by `npm run seed` from the DM's world; don't edit by hand.",
+ "about": "What every new world starts with. Made by `npm run seed` from the GM's world; don't edit by hand.",
  "dataVersion": 31,
  "meta": {
   "calendar": {
@@ -5072,6 +5072,24 @@
     "weight": 5,
     "value": 200,
     "summary": "Advantage on Strength checks where the Crowbar's leverage can be applied."
+   },
+   "created": "2026-11-20T00:00:00.000Z",
+   "updated": "2026-11-20T00:00:00.000Z"
+  },
+  {
+   "id": "backpack",
+   "type": "item",
+   "name": "Backpack",
+   "aliases": [],
+   "tags": [],
+   "body": "*Source: System Reference Document 5.2.1 (CC BY 4.0).*",
+   "visibility": "known",
+   "fields": {
+    "kind": "Container",
+    "weight": 5,
+    "value": 200,
+    "holdsLb": 30,
+    "summary": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag."
    },
    "created": "2026-11-20T00:00:00.000Z",
    "updated": "2026-11-20T00:00:00.000Z"

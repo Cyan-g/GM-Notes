@@ -1,6 +1,6 @@
 // Data version 33: parts and lines get ids, keeping every stored key. npx jiti tests/migration33.mjs
 import assert from 'node:assert/strict'
-import { upgrade } from '../src/migrations.ts'
+import { upgrade } from '../src/data/migrations.ts'
 
 const d = {
   version: 32,

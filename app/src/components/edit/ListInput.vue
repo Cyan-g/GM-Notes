@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A list of short texts as removable chips. Enter, comma or a picked suggestion adds one; leaving the field keeps
 // what's typed in it as it is (it became a chip by itself: "s" as a trait), with a hint that Enter adds it.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import { ref } from 'vue'
 
 const props = defineProps<{ modelValue?: string[]; options?: readonly string[]; placeholder?: string }>()

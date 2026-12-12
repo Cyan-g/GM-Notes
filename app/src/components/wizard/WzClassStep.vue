@@ -2,16 +2,16 @@
 // The wizard's class step: the classes as a list (hit die and saves beside each), the level above it, and the class
 // looked at beside the list: what it gives up to the chosen level first, then its description, table and features.
 // The subclass is a step of its own (WzSubclassStep).
-import { dupTag } from '../../dupes'
-import Dropdown from '../Dropdown.vue'
+import { dupTag } from '../../entries/dupes'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
-import { dieOfDraft, rules, wizard } from '../../wizard'
-import { classEntry } from '../../classRules'
+import { dieOfDraft, rules, wizard } from '../../character/wizard'
+import { classEntry } from '../../character/classRules'
 import { DICE } from '../../model/classes'
 import { ABILITY_SHORT } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
-import { inputValue as val } from '../../dom'
-import WizardPage from '../WizardPage.vue'
+import { inputValue as val } from '../../app/dom'
+import WizardPage from '../world/WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 
 const { d, r, classes } = useDraft()

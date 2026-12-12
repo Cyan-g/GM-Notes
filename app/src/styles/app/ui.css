@@ -1,0 +1,276 @@
+/* Shared building blocks: list tables (sorting, scrolling, filters, trees), pickers and dropdowns, chips and toggle chips, segmented buttons, switches, × buttons, the dialog frame, tips, link previews, empty states. Part of style.css, in its order. */
+/* ---------- list ---------- */
+.list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+.list-head h1 { margin: 0; display: flex; align-items: baseline; gap: .5rem; }
+/* the bar above a list that narrows it down (FilterBar): its search box, facets, count, actions */
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.filter-search { width: 240px; }
+.facet { display: flex; align-items: center; gap: .35rem; font-size: var(--fs-small); color: var(--muted); }
+/* a table's scroll box (ScrollTable): a wide table scrolls sideways; a capped one stops at --table-max-h and its rows
+   scroll inside; a framed one (.table-wrap) sits on a panel of its own */
+.table-scroll { overflow-x: auto; }
+.table-scroll.capped { max-height: var(--table-max-h, 22rem); overflow-y: auto; }
+.table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+/* a page that is only a table (a dashboard, a type's list): the page fills the window and the table scrolls inside it,
+   under its own sticky column heads, so the header and filters stay put. A short window scrolls the page as before:
+   the header and filters would leave the table only a few rows. */
+@media (min-height: 600px) {
+  .main:has(> .table-page) { padding-bottom: 1rem; }
+  .table-page { display: flex; flex-direction: column; height: calc(100dvh - var(--bar-h) - 1rem); }
+  .table-page > .data-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .table-page > .data-table > .table-wrap { min-height: 0; overflow: auto; }
+}
+table.grid { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
+table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); background: var(--panel-2); padding: .55rem .8rem; cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+/* (z-index: rows that make a layer of their own, a dimmed one or a ritual tag, showed through the sticky header) */
+table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
+/* columns of short values take only their content's width; the name keeps room; a chip never breaks inside */
+table.grid :is(td, th).short { width: 1%; white-space: nowrap; }
+table.grid td.name { min-width: 11rem; }
+table.grid .chips .chip, table.grid .chip { white-space: nowrap; }
+table.grid tr:hover td { background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
+table.grid td.name { font-weight: 500; }
+
+/* ---------- empty states: a list, map or timeline with nothing in it yet ---------- */
+.empty-state { padding: 3rem 0; }
+
+/* a list's GM-only column (DataTable): the switch, as narrow as it goes */
+table.grid :is(th, td).col-dm { width: 1%; white-space: nowrap; text-align: center; }
+
+/* a chip that's on but can't be changed here (a proficiency the character has) is shown at full strength */
+:is(.chip-toggle, .tgl).on:disabled { opacity: 1; }
+button.x { border: none; background: none; padding: 0 .3em; color: var(--muted); font-size: var(--fs-body); line-height: 1; }
+button.x:hover { color: var(--accent-text); }
+/* Remove and close: one look for every button that is only the × icon (Ico close): muted in a small square centred on
+   the field beside it, red when pointed at (remove) or ink (a dialog's close). Inside a chip it stays chip-sized. */
+button:has(> .ai-close:only-child) {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: center; width: 1.9em; height: 1.9em;
+  min-height: 0; padding: 0; border: none; background: none; color: var(--muted); border-radius: var(--r-sm); font-size: var(--fs-body);
+}
+button:has(> .ai-close:only-child):hover:not(:disabled) { color: var(--bad); background: var(--chip); }
+.modal-head button:has(> .ai-close:only-child):hover { color: var(--ink); }
+.chip button:has(> .ai-close:only-child) { width: 1.25em; height: 1.25em; font-size: inherit; }
+/* a row of fields keeps its remove button in a fixed column at the right, level with the first line */
+.effect-row:has(> button:last-child > .ai-close) { position: relative; padding-right: 2.2em; }
+.effect-row > button:last-child:has(> .ai-close) { position: absolute; right: 0; top: calc(var(--ctl-h) / 2); translate: 0 -50%; }
+
+/* ---------- pickers (EntryPicker): a field with a list to pick from ---------- */
+.picker { position: relative; min-width: 0; }
+.picker input { width: 100%; }
+.picker-current { display: flex; align-items: center; gap: .2rem; }
+.picker-value { flex: 1; text-align: left; padding: .35em .6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: .25rem; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 10px 30px rgb(0 0 0 / .2); max-height: 300px; overflow-y: auto; min-width: 240px; }
+.picker-list li { padding: .35rem .5rem; border-radius: var(--r-sm); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-list li.sel { background: var(--chip); }
+.picker-list.ac { right: auto; width: 280px; }
+.refs-input { display: flex; flex-direction: column; gap: .3rem; }
+.refs-input .chip { padding: 0; background: none; }
+
+/* ---------- dashboards ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+/* the open tab is marked by an accent bar sitting on the row's rule (no box: the page below it isn't a panel) */
+.tabs a { padding: .45rem .9rem .5rem; border-radius: 6px 6px 0 0; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs a:hover { text-decoration: none; background: var(--panel-2); border-bottom-color: var(--line); }
+/* the open tab: darker and drawn a little heavier, without bold changing its width (the tabs beside it shifted) */
+.tabs a.on { color: var(--ink); text-shadow: .03em 0 0 currentColor, -.03em 0 0 currentColor; border-bottom-color: var(--accent); }
+.tabs a.on:hover { background: none; border-bottom-color: var(--accent); }
+.table-filters { margin-bottom: .7rem; }
+td.clip { max-width: 360px; }
+.list-head .primary { align-self: center; }
+
+/* ---------- a link's preview on hover (LinkPreview.vue) ---------- */
+.link-preview { position: fixed; z-index: 60; width: 320px; display: flex; gap: .7rem; padding: .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 12px 40px rgb(0 0 0 / .25); pointer-events: none; }
+.link-preview.above { transform: translateY(-100%); }
+.lp-img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-md); flex: none; }
+.lp-text { min-width: 0; }
+.lp-type { font-size: var(--fs-tiny); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; display: flex; gap: .5rem; }
+.lp-secret { color: var(--accent-text); }
+.lp-name { font: 600 var(--fs-lead) var(--serif); margin: .1rem 0; }
+.lp-lead { font-size: var(--fs-small); font-style: italic; color: var(--ink-2); }
+.lp-excerpt { margin: .4rem 0 0; font-size: var(--fs-small); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* a pick's type at the right of its row, apart from the name ("Clan LurazOrganization" ran together) */
+.picker-list li:has(> .ep-type) { display: flex; align-items: baseline; gap: .2rem; }
+.picker-list li .ep-type { margin-left: auto; padding-left: .9rem; flex: none; }
+
+/* ---------- chip buttons ---------- */
+.chip-btn { font-size: var(--fs-small); padding: .15em .6em; border-radius: var(--r-pill); }
+/* "+ add" has two looks everywhere: at the end of a list a dashed pill (a part, a trait, an effect, a section), inside a
+   line a link (a feature at this level, a birth date). Both start with the plus icon. */
+.chip-btn:has(> .ai-plus:first-child):not(.primary, .on) { border-style: dashed; background: transparent; color: var(--ink-2); }
+.chip-btn:has(> .ai-plus:first-child):not(.primary, .on):hover { color: var(--ink); border-color: var(--accent-2); }
+.link-btn:has(> .ai-plus:first-child) { color: var(--link); white-space: nowrap; }
+
+/* Segmented buttons: one connected group; .wrap lets long groups break into lines. */
+.seg { display: inline-flex; flex-wrap: nowrap; }
+.seg.wrap { flex-wrap: wrap; gap: .3rem; }
+.seg button { border-radius: 0; margin-left: -1px; padding: .35em .8em; font-size: var(--fs-ui); color: var(--ink-2); }
+.seg:not(.wrap) button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seg:not(.wrap) button:last-child { border-radius: 0 8px 8px 0; }
+.seg.wrap button { border-radius: var(--r-md); margin-left: 0; }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); position: relative; z-index: 1; }
+.chip-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+
+/* ---------- pop-up ---------- */
+/* Every dialog: one scrim, one frame (the style's flourish edge), a title with × at the top right. The search box (Ctrl+K)
+   keeps its search-first layout in the same scrim; the theme dialog's scrim is light, so the page shows the theme being picked. */
+:root { --scrim: rgb(0 0 0 / .55); }
+.modal-back { position: fixed; inset: 0; z-index: 40; background: var(--scrim); display: grid; place-items: center; padding: 16px; }
+.modal { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-dialog); padding: 1rem 1.2rem; box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
+.modal-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.modal-head h2 { margin: 0; font-size: var(--fs-h3); color: var(--ink); }
+.modal-head .spacer { flex: 1; }
+.modal .spell-card { margin-bottom: 0; box-shadow: none; }
+
+/* a list, map or timeline with nothing in it yet: what it's for and one button, centred (DataTable and the others) */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; padding: 3rem 1rem 3.5rem; max-width: 34rem; margin: 0 auto; }
+.empty-state p { margin: 0; }
+.empty-state .empty-icon { font-size: 2.6rem; width: 2.6rem; height: 2.6rem; opacity: .75; }
+.empty-state .empty-title { font: 600 var(--fs-lead) var(--serif); color: var(--ink); }
+.empty-state button { margin-top: .6rem; }
+
+/* the workbench's tools: a ChipPicker, so .chip-toggles below (same weight, later) decides its display */
+.wb-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
+/* a dialog's header actions (Equip, Cast, Open page…): one size, the × apart */
+.modal-head :is(button, a.button):not(:has(> .ai-close:only-child)) { font-size: var(--fs-small); padding: .25em .75em; min-height: 0; border-radius: var(--r-pill); }
+
+/* the GM mode switch in the ⚙ menu */
+.settings-switch { display: flex; align-items: center; gap: .55rem; padding: .5rem .6rem; border-radius: var(--r-md); font-size: var(--fs-ui); cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
+.settings-switch:hover { background: var(--chip); }
+.settings-switch > span:first-child { width: 1.3em; text-align: center; }
+.settings-switch > input[type=checkbox] { margin-left: auto; }
+
+/* ---------- toggle chips: .chip-toggle, and ToggleChip's .tgl ---------- */
+.chip-toggle { font-size: var(--fs-small); padding: .15rem .55rem; border-radius: var(--r-pill); white-space: nowrap; }
+/* picked: tinted in the accent with a bold label, so it doesn't read as the solid primary button (Done, Save) */
+.chip-toggle.on { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+/* a requirement not met: it can still be turned on, after a question */
+.chip-toggle.unmet:not(.on) { border-style: dashed; }
+/* An on/off toggle with a name (ToggleChip): a mark at its start, filled when on and an empty ring when off, besides the
+   tint, so the state reads without the colour. Each style draws its own mark (its file): a lozenge, a gem, a wax seal. */
+.tgl { display: inline-flex; align-items: center; gap: .4em; font-size: var(--fs-small); padding: .15rem .6rem .15rem .4rem; border-radius: var(--fx-chip-radius, var(--r-pill)); white-space: nowrap; }
+.tgl.small { padding-top: .05rem; padding-bottom: .05rem; }
+.tgl-mark { flex: none; box-sizing: border-box; width: .8em; height: .8em; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); }
+.tgl.on { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.tgl.on .tgl-mark { background: var(--accent); border-color: var(--accent); }
+.tgl.unmet:not(.on) { border-style: dashed; }
+.tgl.on:disabled { opacity: 1; }
+
+/* the current one, marked in a list (DataTable) */
+.current-mark { margin-left: .5rem; font-size: var(--fs-small); color: var(--accent-text); white-space: nowrap; }
+
+/* ---------- sortable column heads (DataTable) ---------- */
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--accent-text); }
+/* The arrow's room is always kept, so hovering a header doesn't widen its column and shift the table. */
+th.sortable .sort-arrow { display: inline-block; width: 1.1em; text-align: center; }
+th.sortable:hover .sort-arrow:empty::after { content: '↕'; opacity: .5; }
+
+/* small segmented buttons in a heading */
+.small-seg { margin-left: auto; font-size: var(--fs-small); font-variant: normal; letter-spacing: 0; }
+.small-seg button { padding: .05rem .5rem; }
+
+/* descriptions on hover (data-tip, shown by TipLayer.vue) */
+.tip { cursor: help; }
+.tip-layer {
+  position: fixed; z-index: 1000; max-width: min(22rem, calc(100vw - 16px)); padding: .45rem .6rem; border-radius: var(--r-md);
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow);
+  font: 400 var(--fs-small)/1.45 var(--sans, inherit); pointer-events: none; white-space: pre-line;
+}
+/* it's a popover (in the top layer, over open dropdown lists): none of the popover's own placement */
+.tip-layer[popover] { inset: auto; margin: 0; overflow: visible; }
+
+/* the GM-only switch (GmOnlyToggle) */
+.gm-toggle { padding-top: .05rem; padding-bottom: .05rem; }
+
+/* A table shown as a tree (DataTable's tree): ▸/▾ before each row with children. */
+/* a tree row's fold: a target the size of the text (the 6 px caret was hard to hit) */
+.tree-toggle { width: 1.5rem; min-height: 1.5rem; padding: 0; margin-right: .2rem; border: 0; background: none; color: var(--ink-2); cursor: pointer; font-size: var(--fs-body); border-radius: var(--r-sm); }
+.tree-toggle:not(.none):hover { background: var(--chip); }
+.tree-toggle.none { cursor: default; }
+.grid tr.tree-child td.name { font-size: .95em; }
+
+/* a select with a see-through face (the conditions' "+ Condition") still opens its list in the theme's colours */
+select option, select optgroup { background: var(--panel); color: var(--ink); }
+
+/* a group's heading row in a list table */
+table.grid tr.group-row td { background: var(--panel-2); font-family: var(--serif); font-weight: 600; color: var(--accent-text); padding-top: .5rem; }
+
+/* the entry picker's list floats over the page (EntryPicker): fixed at its input, above dialogs too */
+.picker-caret { position: absolute; right: .6rem; top: 50%; translate: 0 -50%; color: var(--muted); font-size: .8em; pointer-events: none; }
+.picker-dd { padding-right: 1.8rem; cursor: pointer; }
+/* (top or bottom comes from the script: upward lists set only bottom, so the list's own top: 100% mustn't stay) */
+.picker-list.floating { position: fixed; top: auto; right: auto; z-index: 2000; margin: 0; min-width: 0; }
+
+/* ---------- the dropdown (components/ui/Dropdown.vue): one look for every list to choose from ----------
+   The same text, height, arrow and open list everywhere; `compact` for dense rows. The list is drawn by the page
+   (customizable select) in Plain too, so it matches the search pickers' lists; the styles add their touches
+   (styles/base.css: field and picker). styles/selects.ts keeps each one as wide as its longest option. */
+select.dd { appearance: base-select; display: inline-flex; align-items: center; gap: .4em; font: 400 var(--fs-list)/1.35 var(--sans); min-height: var(--ctl-h); padding: .4em .55em .4em .65em; color: var(--ink); cursor: pointer; }
+select.dd.compact { font-size: var(--fs-small); padding: .2em .4em .2em .5em; border-radius: var(--r-sm); }
+select.dd::picker-icon { content: ''; width: .8em; height: .8em; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); transition: rotate .15s; }
+select.dd:open::picker-icon { rotate: 180deg; }
+select.dd:disabled { cursor: default; }
+select.dd::picker(select) {
+  /* a long list scrolls inside it, and it never runs off a small window */
+  appearance: base-select; margin: 2px 0; padding: 4px; max-height: min(320px, 60vh); overflow-y: auto; overscroll-behavior: contain; color: var(--ink); background: var(--panel);
+  /* below the field, above only when it doesn't fit there (not wherever there's more room) */
+  position-area: block-end span-inline-end; position-try-order: normal; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  border: 1px solid var(--fx-panel-edge, var(--line)); border-radius: var(--fx-panel-radius, 10px);
+  outline: var(--fx-panel-outline, none); outline-offset: var(--fx-panel-outline-offset, 0);
+  box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .22);
+}
+select.dd option { position: relative; padding: .32rem .6rem .32rem .5rem; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-size: var(--fs-ui); }
+select.dd.compact option { font-size: var(--fs-small); padding: .25rem .5rem .25rem .45rem; }
+select.dd option::checkmark { color: var(--accent-text); }
+select.dd option:checked { color: var(--ink); font-weight: 600; }
+select.dd option:disabled { color: var(--muted); }
+select.dd optgroup { font-weight: 600; color: var(--muted); font-size: var(--fs-small); }
+select.dd option:is(:hover, :focus-visible) { background: var(--fx-row-paint, var(--chip)); box-shadow: var(--fx-row-shadow, none); color: var(--ink); outline: none; }
+select.dd option:is(:hover, :focus-visible)::before {
+  content: var(--fx-row-mark, none); position: absolute; left: var(--fx-row-mark-left, 0); top: var(--fx-row-mark-top, 4px); bottom: var(--fx-row-mark-bottom, auto);
+  width: var(--fx-row-mark-width, 4px); height: var(--fx-row-mark-height, auto); margin-top: var(--fx-row-mark-shift, 0); background: var(--fx-row-mark-paint, var(--accent)); clip-path: var(--fx-row-mark-clip, none);
+}
+
+/* ---------- the search pickers (EntryPicker): typed into, but they look like the dropdown ---------- */
+.picker-value, .picker input { font: 400 var(--fs-list)/1.35 var(--sans); }
+.picker-value { display: inline-flex; align-items: center; gap: .4em; min-height: var(--ctl-h); }
+.picker-value::after { content: ''; flex: none; width: .8em; height: .8em; margin-left: auto; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); }
+.picker-list li { font-size: var(--fs-ui); }
+
+/* the note after a rest or a removed spell, with Undo (UndoNote.vue) */
+.undo-note {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 46; display: flex; align-items: center; gap: .7rem;
+  max-width: min(640px, calc(100vw - 32px)); padding: .5rem .6rem .5rem .9rem; background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent); border-radius: var(--r-lg); box-shadow: 0 12px 40px rgb(0 0 0 / .25);
+}
+.undo-note .x { margin-left: auto; }
+
+/* a list's Kind column on one line */
+table.grid td.col-kind, table.grid th.col-kind { white-space: nowrap; }
+
+/* SuggestInput: the box sits in its field's layout as the bare input did; its list is the pickers' floating one */
+.suggest { display: contents; }
+
+/* several picks from a short list (6 or fewer): toggle chips, as on the sheet (the forms rule) */
+.chip-toggles { display: inline-flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+
+/* yes/no in edit forms: a chip with its name, lit when on, as the toggle chips (the forms rule); the tickbox is inside,
+   hidden, so the keyboard and screen readers work as with a tickbox */
+/* A yes/no setting (Magical, Requires attunement, Ritual, Repeatable…): a switch with its label beside it, the same one
+   as in the settings menu (.settings-switch). Pills are for picks of several (chip-toggle) and "+ add" (chip-btn). */
+label.check-chip { display: inline-flex; align-items: center; gap: .5em; font-size: var(--fs-ui); color: var(--ink); white-space: nowrap; cursor: pointer; user-select: none; width: auto; padding: .15rem 0; }
+label.check-chip.small { font-size: var(--fs-small); }
+label.check-chip b { font-weight: 600; }
+label.check-chip:has(> input:disabled) { opacity: .6; cursor: default; }
+:is(label.check-chip, .settings-switch) > input[type=checkbox] {
+  appearance: none; flex: none; position: relative; width: 2.3em; height: 1.35em; margin: 0; padding: 0; min-height: 0;
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel-2); cursor: inherit; transition: background .15s, border-color .15s;
+}
+:is(label.check-chip, .settings-switch) > input[type=checkbox]::after {
+  content: ''; position: absolute; top: 50%; left: .15em; width: .95em; height: .95em; translate: 0 -50%; border-radius: 50%;
+  background: var(--muted); transition: left .15s, background .15s;
+}
+:is(label.check-chip, .settings-switch) > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+:is(label.check-chip, .settings-switch) > input[type=checkbox]:checked::after { left: calc(100% - 1.1em); background: var(--on-accent); }
+:is(label.check-chip, .settings-switch) > input[type=checkbox]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

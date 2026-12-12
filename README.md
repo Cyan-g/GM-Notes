@@ -108,6 +108,9 @@ none), and a Tool item *is* the tool; a recipe's *Crafted with* names it.
 - **Through a shared folder** (e.g. a Google Drive folder shared as *Viewer*): *Publish now* writes the world there,
   pictures named by their content so only changes sync. Joined worlds check on start and every 5 minutes.
 - **Joining:** the world list has *Join a live session…* and *Join a shared world…*; a world can use both.
+- **The board** (live sessions only): *On the board* in a shop's section shows it on everyone's Home. Players see the
+  shop without GM-only items beside their inventory and buy one at a time; they sell what the shop's *Buys* names, at
+  value ÷ markup, never more than the shop charges. Your app does each sale, with a note and Undo; *Take down* ends it.
 - **What goes out:** entries marked *Known to players* without GM-only text, the lists, the calendar and today's
   date; never characters, campaigns, sessions or encounters (creatures go when known to players, e.g. companions).
   Nothing comes back. Shared entries are
@@ -146,11 +149,13 @@ npm run desktop    # build and open the desktop app
 npm run dist       # Windows installer, into %LOCALAPPDATA%\GM-Notes-build
 npm run seed       # rebuild the starting world from ../data (or a folder given after it)
 npm test           # run the tests in tests/ (one alone: npx jiti tests/<file>)
+npm run check:templates  # components used in a template but not imported
 ```
 
+- **Where things are:** `app/src` is in folders by feature; `CLAUDE.md` has the map and the shared components to reuse.
 - **Schema:** `app/src/model/schema.ts` describes every entry type and its fields; forms, pages, the data check
-  (`validate.ts`) and the field types (`EntryFields`, `byKey`) all come from it. Adding a field there is enough.
-- **Data versions:** changes to the data's shape are steps in `upgrade()` in `app/src/store.ts`; each raises
+  (`data/validate.ts`) and the field types (`EntryFields`, `byKey`) all come from it. Adding a field there is enough.
+- **Data versions:** changes to the data's shape are steps in `upgrade()` in `app/src/data/migrations.ts`; each raises
   `version` once, and `DATA_VERSION` must match the last.
 - **Desktop shell** (`app/electron/`): `main.cjs` (window, data folder, updates, live sessions in `live.cjs`),
   `db.cjs` (the database on Node's built-in `node:sqlite`, transactions, history), `preload.cjs` (the only bridge the
@@ -180,4 +185,4 @@ which is where the apps look for updates. A tag uses the workflow as it was in t
 - **Class icons:** [game-icons.net](https://game-icons.net) by Lorc, Delapouite and the other game-icons.net artists, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The chosen icons (tinker, battle-axe, lyre, holy-symbol, oak-leaf, crossed-swords, fist, templar-shield, bow-arrow, cloak-dagger, magic-swirl, warlock-eye, spell-book) are in `app/src/icons/classes.ts`, taken from the `@iconify-json/game-icons` package. The same credit is on the Data page.
 - **Menu and page icons:** also [game-icons.net](https://game-icons.net), same artists and licence: world, sands-of-time, calendar, sword-clash, family-tree, enlightenment, magic-palm, level-three, cauldron, scroll-quill, herbs-bundle, round-bottom-flask, tied-scroll, broadsword, breastplate, toolbox, backpack, checklist; and for buttons and headings backward-time, rolling-dices, desk, round-star, checked-shield, skull-crossed-bones, plain-dagger, treasure-map, save, palette, measure-tape, scales, pin, coffee-cup, night-sleep, hazard-sign, cog, save-arrow, paper-arrow, share, cloud-download, upgrade, padlock, party-popper, crown, family-tree, linked-rings, mona-lisa, lightning-arc, house, world, moon. They're in `app/src/icons/ui.ts`. The calendar's moon phases are drawn by the app (`MoonPhase.vue`).
 - **Entry type icons:** also [game-icons.net](https://game-icons.net), same artists and licence: person, character, vertical-banner, position-marker, elf-ear, backpack, swords-emblem, angel-wings, spiked-dragon-head, swap-bag, sparkles, laurels, scroll-unfurled, hourglass, rolling-dices, campfire, crossed-sabres, quill-ink, notebook. They're in `app/src/icons/types.ts`.
-- **Condition icons:** also [game-icons.net](https://game-icons.net), same artists and licence: blindfold, charm, hearing-disabled, tired-eye, terror, grab, knockout, invisible, frozen-body, stone-bust, poison-bottle, half-body-crawling, manacles, knocked-out-stars, sleepy, concentration-orb. They're in `app/src/icons/conditions.ts`, and show on combat cards, the initiative strip, statblock condition immunities and item immunities.
+- **Condition icons:** also [game-icons.net](https://game-icons.net), same artists and licence: blindfold, charm, hearing-disabled, tired-eye, terror, grab, knockout, invisible, frozen-body, stone-bust, poison-bottle, half-body-crawling, manacles, knocked-out-stars, sleepy, concentration-orb; and for conditions a preset adds flame, virus, bleeding-wound, cursed-star, snowflake-2, snail, silenced, night-sleep, uncertainty, spiked-halo, sprint, enrage, hooded-figure, feathered-wing, magic-shield, regeneration, inspiration, transform, water-drop, on-target, knife-fork, beer-stein, ghost. They're in `app/src/icons/conditions.ts`, and show on combat cards, the initiative strip, statblock condition immunities and item immunities.

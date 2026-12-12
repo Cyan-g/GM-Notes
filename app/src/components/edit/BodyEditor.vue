@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // Markdown editor: typing [[ suggests entries, pasted or dropped pictures are saved to data/images. Tables in the text are
 // edited as grids (TableGrid): the text around them stays text boxes, the toolbar works in the one the caret was last in.
-import { playerMode } from '../../store'
+import { playerMode } from '../../data/store'
 import LinkTextarea from './LinkTextarea.vue'
-import AppIcon from '../AppIcon.vue'
-import TypeIcon from '../TypeIcon.vue'
+import AppIcon from '../ui/AppIcon.vue'
+import TypeIcon from '../ui/TypeIcon.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
-import { search } from '../../search'
-import { saveImage } from '../../edit'
-import MarkdownView from '../MarkdownView.vue'
+import { search } from '../../app/search'
+import { saveImage } from '../../data/edit'
+import MarkdownView from '../entry/MarkdownView.vue'
 import TableGrid from './TableGrid.vue'
-import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../textTables'
+import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../text/textTables'
 
 /** `compact`: start a few lines tall and grow with the text (short descriptions), instead of a tall page. */
 /** `narrow`: it sits in a narrow column (a journal's page). Every editor starts in Write; Split and Preview are a click away. */
@@ -150,7 +150,7 @@ function linePrefix(prefix: string) {
   const s = el.value.lastIndexOf('\n', el.selectionStart - 1) + 1
   replaceRange(s, s, prefix)
 }
-function secret() { wrap('\n:::secret\n', '\n:::\n', 'Only the DM sees this') }
+function secret() { wrap('\n:::secret\n', '\n:::\n', 'Only the GM sees this') }
 function link() {
   const el = ta.value!
   replaceRange(el.selectionStart, el.selectionEnd, '[[')
@@ -195,11 +195,11 @@ async function onPick(ev: Event) {
       <button type="button" title="Heading" @click="linePrefix('## ')">H</button>
       <button type="button" title="List item" @click="linePrefix('- ')">•</button>
       <button type="button" title="Link to an entry (or type [[)" @click="link">[[ ]]</button>
-      <button v-if="!playerMode" type="button" title="DM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
+      <button v-if="!playerMode" type="button" title="GM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
       <button type="button" title="Insert picture (or paste / drop one)" @click="fileInput?.click()"><AppIcon ui="picture" /> Picture</button>
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />
-      <span class="muted small">{{ busy }}</span>
+      <span class="muted small" role="status"><span v-if="busy" class="spinner" aria-hidden="true" />{{ busy }}</span>
       <span class="be-modes">
         <button type="button" :class="{ on: mode === 'write' }" @click="mode = 'write'">Write</button>
         <button type="button" :class="{ on: mode === 'split' }" @click="mode = 'split'">Split</button>

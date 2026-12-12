@@ -1,6 +1,6 @@
 // Data version 38: inventory slots in whole numbers (a share of a slot becomes how many share it). npx jiti tests/migration38.mjs
 import assert from 'node:assert/strict'
-import { upgrade } from '../src/migrations.ts'
+import { upgrade } from '../src/data/migrations.ts'
 
 const item = (id, fields) => ({ id, type: 'item', name: id, fields, aliases: [], tags: [], body: '', visibility: 'known', created: '', updated: '' })
 const d = {
@@ -15,7 +15,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 38)
+assert.ok(d.version >= 38)
 const F = id => d.entries[id].fields
 assert.deepEqual(F('arrows').presetStats.sd, { perSlot: 20, value: 1 })
 assert.deepEqual(F('rations'), { kind: 'Adventuring Gear', perSlot: 3 })

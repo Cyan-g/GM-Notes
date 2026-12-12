@@ -4,7 +4,7 @@
 // new), every replaced entry kept in History; pictures the changes point to are fetched after.
 import { reactive } from 'vue'
 import { desktop, type DeviceStatus } from '../storage/desktop'
-import { db, keepVersion, save, state, syncSave, touch } from '../store'
+import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
 
 export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }

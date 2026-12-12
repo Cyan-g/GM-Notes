@@ -1,23 +1,24 @@
 <script setup lang="ts">
 // The World menu's dashboard: the whole world as rings, every map, what's coming up in the calendar,
 // and the factions at a glance.
-import TypeIcon from '../components/TypeIcon.vue'
-import { newEntry } from '../ui'
-import { playerMode } from '../store'
-import Dropdown from '../components/Dropdown.vue'
-import AppIcon from '../components/AppIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
+import { newEntry } from '../app/ui'
+import { playerMode } from '../data/store'
+import Dropdown from '../components/ui/Dropdown.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
 import type { Entry, WorldDate } from '../model/types'
-import { byType, db, formatDate, placePath } from '../store'
-import { membersOf } from '../org'
-import { hrefMap } from '../router'
-import { dayNumber } from '../calendar'
-import Sunburst from '../components/Sunburst.vue'
-import DataImage from '../components/DataImage.vue'
-import EntryLink from '../components/EntryLink.vue'
+import { byType, db, formatDate, placePath } from '../data/store'
+import { membersOf } from '../world/org'
+import { hrefMap } from '../app/router'
+import { dayNumber } from '../world/calendar'
+import Sunburst from '../components/world/Sunburst.vue'
+import DataImage from '../components/ui/DataImage.vue'
+import EntryLink from '../components/entry/EntryLink.vue'
+import EntryLinkList from '../components/entry/EntryLinkList.vue'
 import TimelineView from './TimelineView.vue'
-import { holidayGods } from '../deity'
-import PartyAt from '../components/PartyAt.vue'
+import { holidayGods } from '../world/deity'
+import PartyAt from '../components/world/PartyAt.vue'
 
 /** The World menu's dashboard has two tabs: the atlas itself and the timeline. */
 defineProps<{ tab?: 'timeline' }>()
@@ -67,6 +68,7 @@ const seat = (o: Entry) => o.fields.seat
 
 <template>
   <div class="atlas">
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="atlas" /></span>Atlas</h1>
       <span class="muted">{{ places.length }} places · {{ maps.length }} maps</span>
@@ -76,6 +78,7 @@ const seat = (o: Entry) => o.fields.seat
       <a href="#/atlas/timeline" :class="{ on: tab === 'timeline' }"><AppIcon ui="timeline" /> Timeline</a>
       <a href="#/calendar"><AppIcon ui="calendar" /> Calendar</a>
     </nav>
+    </div>
 
     <TimelineView v-if="tab === 'timeline'" embedded />
     <div v-else-if="!places.length" class="empty-state">
@@ -118,13 +121,12 @@ const seat = (o: Entry) => o.fields.seat
         </section>
         <section class="card">
           <h3>Factions <span class="muted small">{{ factions.length }}</span></h3>
-          <ul class="rel">
-            <li v-for="f in factions" :key="f.o.id">
-              <EntryLink :id="f.o.id" icon />
+          <EntryLinkList :items="factions.map(f => ({ id: f.o.id, f }))">
+            <template #default="{ item: { f } }">
               <span v-if="seat(f.o)" class="role">· <EntryLink :id="seat(f.o)!" /></span>
               <span class="when">{{ f.members }} {{ f.members === 1 ? 'member' : 'members' }}</span>
-            </li>
-          </ul>
+            </template>
+          </EntryLinkList>
         </section>
       </aside>
       <!-- the maps below both columns, the whole width -->

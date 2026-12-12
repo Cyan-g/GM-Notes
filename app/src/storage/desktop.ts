@@ -61,7 +61,7 @@ export interface Bridge {
   publish: { folder(): Promise<string | null>; pick(): Promise<string | null> }
   shared: {
     scan(): Promise<{ folder: string; worlds: { worldId: string; title: string; published: string; dataVersion: number }[] } | null>
-    /** Follow a DM world through a folder, a live session, or both (null keeps the folder it has). */
+    /** Follow a GM world through a folder, a live session, or both (null keeps the folder it has). */
     follow(folder: string | null, worldId: string, live?: LiveTarget & { code: string }): Promise<boolean>
     get(): Promise<{ folder?: string; worldId: string; live?: LiveTarget & { code: string } } | null>
   }
@@ -79,17 +79,27 @@ export interface Bridge {
     onHost(cb: (s: HostStatus) => void): void
     onPlayer(cb: (s: PlayerStatus) => void): void
     onPublished(cb: (published: string) => void): void
-    /** A player: send their characters (JSON) to the DM's live session. */
+    /** A player: send their characters (JSON) to the GM's live session. */
     sendCharacters(text: string): Promise<{ ok?: true; error?: string }>
-    /** The DM: characters a player sent. */
+    /** The GM: characters a player sent. */
     onCharacter(cb: (msg: unknown) => void): void
-    /** The DM's app: what's shared of a player's characters, to that player's app (sharedParts.ts). */
+    /** The GM's app: what's shared of a player's characters, to that player's app (sharedParts.ts). */
     sendShared(text: string): Promise<{ ok?: true; sent?: number; error?: string }>
-    /** A player's app: the DM's side of its characters' shared parts. */
+    /** A player's app: the GM's side of its characters' shared parts. */
     onShared(cb: (msg: string) => void): void
+    /** The GM: put something on the board (JSON text) or take it down (null), for every connected player. */
+    setBoard(text: string | null): Promise<{ ok?: true; players?: number; error?: string }>
+    /** The GM's app: a player's buy or sell at the board (src/board/protocol.ts TradeRequest, with its number). */
+    onTrade(cb: (msg: unknown) => void): void
+    /** The GM's app: how a trade went, the answer to the player's request. */
+    answerTrade(id: number, result: { ok: true; note: string } | { error: string }): Promise<boolean>
+    /** A player's app: the board as the GM shows it (JSON text, "null" when taken down). */
+    onBoard(cb: (text: string) => void): void
+    /** A player's app: buy or sell at the board (JSON text); how it went. */
+    trade(text: string): Promise<{ ok?: true; note?: string; error?: string }>
   }
   worlds: {
-    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../worlds').KnownWorld[] }>
+    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../data/worlds').KnownWorld[] }>
     switch(dir: string): Promise<boolean>
     forget(dir: string): Promise<boolean>
     create(name: string): Promise<string | null>

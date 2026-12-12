@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // Archive → Lists: every dropdown's options (model/lists.ts). Entries store an option's id, so renaming an
 // option here renames it everywhere at once. An option in use can't be removed, and the ones the app relies on
-// (🔒) can be renamed but never removed.
-import AppIcon from '../components/AppIcon.vue'
+// (🔒) can be renamed but never removed. Item kinds carry their subtypes, which an item's Subtype field offers.
+import MoveButtons from '../components/ui/MoveButtons.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
+import ListInput from '../components/edit/ListInput.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../model/types'
 import { MASTERY_OF, byKey } from '../model/schema'
 import { LISTS, type ListDef, type ListOption } from '../model/lists'
-import { entries, listOptions, setList, state } from '../store'
-import { hrefEntry } from '../router'
+import { entries, listOptions, setList, state } from '../data/store'
+import { hrefEntry } from '../app/router'
 
 const ro = computed(() => !!state.readOnly)
 const q = ref('')
@@ -65,7 +68,12 @@ function move(i: number, by: number) {
 const describes = computed(() => ['weaponProperty', 'ingredientProperty'].includes(pickedKey.value) || options.value.some(o => o.note))
 function describe(o: ListOption, ev: Event) {
   const note = (ev.target as HTMLInputElement).value.trim()
-  save(options.value.map(x => (x.id === o.id ? (note ? { ...x, note } : { id: x.id, label: x.label }) : x)))
+  save(options.value.map(x => { if (x.id !== o.id) return x; const { note: _, ...rest } = x; return note ? { ...rest, note } : rest }))
+}
+/** Item kinds carry their subtypes. */
+const subtyped = computed(() => pickedKey.value === 'item.kind')
+function setSubtypes(o: ListOption, v: string[]) {
+  save(options.value.map(x => { if (x.id !== o.id) return x; const { subtypes: _, ...rest } = x; return v.length ? { ...rest, subtypes: v } : rest }))
 }
 function sortAz() { save([...options.value].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))) }
 function remove(o: ListOption) {
@@ -88,6 +96,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
 
 <template>
   <div class="lists-page">
+    <div v-stick>
     <header class="list-head">
       <h1><span class="icon"><AppIcon ui="lists" /></span>Lists</h1>
     </header>
@@ -97,11 +106,12 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
       <a href="#/rules/conditions"><AppIcon ui="skull" /> Conditions</a>
       <a href="#/lists" class="on"><AppIcon ui="lists" /> Lists</a>
     </nav>
+    </div>
     <p class="muted small">The options of every dropdown. Renaming one renames it everywhere; one in use can't be removed.</p>
 
     <div class="lists-grid">
       <aside class="card lists-nav">
-        <input v-model="q" class="lists-search" placeholder="Find a list…" />
+        <FilterBar v-model="q" input-class="lists-search" placeholder="Find a list…" />
         <ul>
           <li v-for="l in shownLists" :key="l.key">
             <button class="link-btn" :class="{ on: l.key === pickedKey }" @click="pickedKey = l.key; shownUsers = null; message = ''">
@@ -120,14 +130,17 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
           <tbody>
             <tr v-for="(o, i) in options" :key="o.id">
               <td class="lists-move">
-                <button class="link-btn" :disabled="ro || i === 0" title="Move up" @click="move(i, -1)"><Ico n="up" /></button>
-                <button class="link-btn" :disabled="ro || i === options.length - 1" title="Move down" @click="move(i, 1)"><Ico n="down" /></button>
+                <MoveButtons :up="i > 0" :down="i < options.length - 1" :disabled="ro" @move="by => move(i, by)" />
               </td>
               <td>
                 <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
                 <span v-if="fixed(o)" class="lists-lock" :title="`The app relies on this option (${list.why}): it can be renamed but not removed.`"><AppIcon ui="padlock" /></span>
                 <span v-if="o.label !== o.id" class="muted small" title="The option's id, which entries store; it stays the same when it's renamed"> was “{{ o.id }}”</span>
                 <input v-if="describes" class="lists-note" :value="o.note ?? ''" :disabled="ro" placeholder="What it does (optional)" :aria-label="`Description of ${o.label}`" @change="describe(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+                <div v-if="subtyped" class="lists-subtypes" :title="`The subtypes an item of this kind can have. None: its Subtype field is hidden`">
+                  <ListInput v-if="!ro" :model-value="o.subtypes ?? []" placeholder="Add a subtype…" @update:model-value="v => setSubtypes(o, v)" />
+                  <span v-else class="muted">{{ o.subtypes?.join(', ') || 'no subtypes' }}</span>
+                </div>
               </td>
               <td>
                 <button v-if="users.get(o.id)?.length" class="link-btn small" @click="shownUsers = shownUsers === o.id ? null : o.id">{{ users.get(o.id)!.length }} {{ users.get(o.id)!.length === 1 ? 'entry' : 'entries' }}</button>

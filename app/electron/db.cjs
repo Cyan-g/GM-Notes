@@ -25,7 +25,9 @@ class WorldDb {
     this.readOnly = readOnly
     this.device = device
     this.ctx = { device, readOnly }
-    this.db = new DatabaseSync(this.file, { readOnly })
+    // Saves run on a connection of their own (saveWorker.cjs): one that finds the file locked waits for it (up to 20 s)
+    // instead of failing at once.
+    this.db = new DatabaseSync(this.file, { readOnly, timeout: 20_000 })
     /** Prepared statements, by their text (a loop over many entries prepares each once). */
     this.prepared = new Map()
     this.run(L.init(this.ctx))

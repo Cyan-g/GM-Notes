@@ -7,7 +7,7 @@ import { App } from '@capacitor/app'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Preferences } from '@capacitor/preferences'
 import type { Bridge } from '../storage/desktop'
-import type { KnownWorld } from '../worlds'
+import type { KnownWorld } from '../data/worlds'
 import { AndroidWorldDb } from './worldDb'
 import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
@@ -38,7 +38,7 @@ export function createBridge(): Bridge {
     return config.deviceId
   }
 
-  /** The followed DM world of the open world, if it follows one. */
+  /** The followed GM world of the open world, if it follows one. */
   const followOf = () => (config.dataDir ? config.follow?.[config.dataDir] : undefined)
   const liveClient = createLiveClient({
     saveLiveHost(host, port) { const f = followOf(); if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; void saveConfig() } },
@@ -159,11 +159,11 @@ export function createBridge(): Bridge {
 
   const bridge: Bridge = {
     async read(root, rel) {
-      // a followed world comes from the DM's live session (there is no shared folder on a phone)
+      // a followed world comes from the GM's live session (there is no shared folder on a phone)
       if (root === 'shared') {
         await ready
         const b = await liveClient.read(String(rel))
-        if (b === undefined) throw new Error("Your DM's live session isn't on this network right now. The world updates when they host again.")
+        if (b === undefined) throw new Error("Your GM's live session isn't on this network right now. The world updates when they host again.")
         return b
       }
       try { const r = await Filesystem.readFile({ path: await pathOf(root, rel), directory: Directory.Data }); return await fromBase64(String(r.data)) } catch { return null }
@@ -318,6 +318,12 @@ export function createBridge(): Bridge {
       onCharacter: nothing,
       async sendShared() { return { error: 'Hosting a session is not available on Android.' } },
       onShared: cb => liveClient.onShared(cb),
+      // the board: a player sees what the GM shows and trades at it; the GM's side (setBoard, trades) is the host's
+      async setBoard() { return { error: 'Hosting a session is not available on Android.' } },
+      onTrade: nothing,
+      async answerTrade() { return false },
+      onBoard: cb => liveClient.onBoard(cb),
+      trade: text => liveClient.trade(String(text ?? '')),
     },
 
     worlds: {

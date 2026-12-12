@@ -2,22 +2,22 @@
 // The parts a species trait and each option of its choice share: name, text, effects (as on gear), the proficiencies
 // and languages it grants, and the spells it gives. Only the parts in use show, each as a TraitSection; the others are
 // chips in the Add row at the bottom, which the feature's own parts (TraitsInput: choice, uses…) join through slots.
-import { ask } from '../../ask'
+import { ask } from '../../app/ask'
 import { newPartId } from '../../model/traits'
-import { classOptions } from '../../classRules'
+import { classOptions } from '../../character/classRules'
 import TextWithTables from './TextWithTables.vue'
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import type { TraitGrant, TraitOption, TraitSpell } from '../../model/types'
-import { GRANT_KINDS, HOW_SPECIES, grantLabel, grantOptions } from '../../species'
+import { GRANT_KINDS, HOW_SPECIES, grantLabel, grantOptions } from '../../character/species'
 import { ABILITY_NAME } from '../../model/dnd'
 import EffectsInput from './EffectsInput.vue'
 import TraitSection from './TraitSection.vue'
-import { describeEffects } from '../../effects'
-import { get } from '../../store'
+import { describeEffects } from '../../character/effects'
+import { get } from '../../data/store'
 import EntryPicker from './EntryPicker.vue'
 import SpellLevelsInput from './SpellLevelsInput.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const model = defineModel<TraitOption>({ required: true })
 const props = defineProps<{

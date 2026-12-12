@@ -1,21 +1,21 @@
 <script setup lang="ts">
 // A deity's facts: rank, epithet, alignment, the cleric domains it offers and its portfolio always; where it
 // dwells, who worships it, its symbol, holy days and the subclasses it's a patron of once added.
-import SuggestInput from '../SuggestInput.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES, byKey } from '../../model/schema'
-import { byType } from '../../store'
-import { isEmpty, setField } from '../../edit'
-import { ALIGNMENTS, holidays } from '../../deity'
+import { byType } from '../../data/store'
+import { isEmpty, setField } from '../../data/edit'
+import { ALIGNMENTS, holidays } from '../../world/deity'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
 import ListInput from './ListInput.vue'
 import ImageInput from './ImageInput.vue'
-import ProfChips from '../ProfChips.vue'
+import ProfChips from '../sheet/ProfChips.vue'
 import PartRow from './PartRow.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => props.entry.fields)

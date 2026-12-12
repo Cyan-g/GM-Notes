@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Several choices from a list (a weapon's properties): the chosen ones as chips (with their description on hover),
 // and a dropdown to add another.
-import Dropdown from '../Dropdown.vue'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { ListOption } from '../../model/lists'
 

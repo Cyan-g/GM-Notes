@@ -1,6 +1,6 @@
 // Parts of a form added on demand: a part shows once it has something in it or was added with its "＋" button, and
 // its × takes it away again (clearing what it held). The parts not shown yet are the ones offered as buttons.
-import { ask } from '../ask'
+import { ask } from '../app/ask'
 import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface PartsOptions<K extends string> {

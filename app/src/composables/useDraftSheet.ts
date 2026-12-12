@@ -1,12 +1,12 @@
 // The character the creator is making, worked out as a sheet (wizard.ts draftSheet): the numbers its steps and the
 // stats panel show, the same way the finished sheet will. Each is worked out only when read.
-import { profFor, rule } from '../rules'
+import { profFor, rule } from '../rules/rules'
 import { computed } from 'vue'
-import { draftPc, draftRules, draftSheet, hpOf, ownedSpells, rules, wizard } from '../wizard'
+import { draftPc, draftRules, draftSheet, hpOf, ownedSpells, rules, wizard } from '../character/wizard'
 import { ABILITY_KEYS, SKILLS, mod, type Ability } from '../model/dnd'
-import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, speedWhy, spellStats } from '../sheet'
-import { castingOf, multiclassOf } from '../classRules'
-import { get } from '../store'
+import { armorClass, initiative, passivePerception, saveBonus, score, skillBonus, skillLevel, speedOf, speedWhy, spellStats } from '../character/sheet'
+import { castingOf, multiclassOf } from '../character/classRules'
+import { get } from '../data/store'
 
 export function useDraftSheet() {
   const d = computed(() => wizard.d)

@@ -1,4 +1,4 @@
-// The dropdown lists: every choice field in the schema gets its options from a list the DM can manage
+// The dropdown lists: every choice field in the schema gets its options from a list the GM can manage
 // (Archive → Lists). Entries store an option's id, the list gives its label, so renaming an option is one change
 // and every entry using it follows. The schema's `options` are a list's starting options; their ids are their
 // original names, so data from before the lists needs no conversion. Options the app relies on (`fixed` in the
@@ -11,6 +11,8 @@ export interface ListOption {
   label: string
   /** What the option means (a weapon property's rule, for example); shown on hover and in item cards. */
   note?: string
+  /** An item kind's subtypes, offered in an item's Subtype field; a kind without any hides that field. */
+  subtypes?: string[]
 }
 export interface ListDef {
   key: string
@@ -88,12 +90,16 @@ const DEFAULT_NOTES: Record<string, Record<string, string>> = {
     Vex: 'On a hit that deals damage, you have advantage on your next attack roll against that creature before the end of your next turn.',
   },
 }
+/** Subtypes the starting options come with (an item kind's). */
+const DEFAULT_SUBTYPES: Record<string, Record<string, string[]>> = {
+  'item.kind': { Ingredient: ['Plant', 'Mineral', 'Body Part', 'Fluid', 'Other'] },
+}
 /** A list's options in a world: the stored ones, or the starting ones; fixed options are always there. */
 export function optionsIn(meta: Database['meta'] | undefined, key: string): ListOption[] {
   const def = LIST_BY_KEY.get(key)
   const stored = meta?.lists?.[key]
-  const notes = DEFAULT_NOTES[key] ?? {}
-  const list = stored ?? (def?.defaults ?? []).map(id => (notes[id] ? { id, label: id, note: notes[id] } : { id, label: id }))
+  const notes = DEFAULT_NOTES[key] ?? {}, subs = DEFAULT_SUBTYPES[key] ?? {}
+  const list = stored ?? (def?.defaults ?? []).map(id => ({ id, label: id, ...(notes[id] ? { note: notes[id] } : {}), ...(subs[id] ? { subtypes: [...subs[id]] } : {}) }))
   const missing = (def?.fixed ?? []).filter(id => !list.some(o => o.id === id)).map(id => ({ id, label: id }))
   return missing.length ? [...list, ...missing] : list
 }
@@ -103,6 +109,10 @@ export function labelIn(meta: Database['meta'] | undefined, key: string | undefi
   if (!key) return String(id)
   return optionsIn(meta, key).find(o => o.id === id)?.label ?? String(id)
 }
+
+/** An item kind's subtypes (Lists → Item · Kind). */
+export const subtypesIn = (meta: Database['meta'] | undefined, kind: unknown): string[] =>
+  optionsIn(meta, 'item.kind').find(o => o.id === kind)?.subtypes ?? []
 
 /** An option's description, if it has one. */
 export function noteIn(meta: Database['meta'] | undefined, key: string | undefined, id: unknown): string | undefined {

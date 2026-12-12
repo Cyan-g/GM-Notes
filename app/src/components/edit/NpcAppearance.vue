@@ -1,20 +1,20 @@
 <script setup lang="ts">
 // An NPC's looks: race, gender and age always; hair, eyes, skin and clothing once added. What the world already
 // says (black hair, golden eyes) is offered while typing. An age can be a word or worked out from a birth date.
-import { term } from '../../rules'
-import SuggestInput from '../SuggestInput.vue'
+import { term } from '../../rules/rules'
+import SuggestInput from '../ui/SuggestInput.vue'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { setField } from '../../edit'
-import { AGES, ageOf, usedValues } from '../../npc'
-import { formatDate } from '../../store'
+import { setField } from '../../data/edit'
+import { AGES, ageOf, usedValues } from '../../world/npc'
+import { formatDate } from '../../data/store'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
 import DateInput from './DateInput.vue'
 import PartRow from './PartRow.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const f = computed(() => props.entry.fields)

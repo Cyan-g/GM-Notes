@@ -4,22 +4,22 @@
 // Below, side by side: what it gives (when it works, then its effects, spells & charges and features, each with
 // what it's for; empty ones fold into + buttons) and what it needs (attunement, and who can use it, step by step).
 import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, unused, viewOf } from '../../composables/itemPresetView'
-import { presets } from '../../rules'
-import Dropdown from '../Dropdown.vue'
-import { computed } from 'vue'
+import { presets } from '../../rules/rules'
+import Dropdown from '../ui/Dropdown.vue'
+import { computed, reactive, watchEffect } from 'vue'
 import type { Entry, Regain } from '../../model/types'
 import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
-import { changed, setField, toggleField } from '../../edit'
-import { listOptions } from '../../store'
-import { parseRegain, worksWhileOf } from '../../items'
-import { mainCoin, formatMoney } from '../../rules'
-import { itemNamed } from '../../lookup'
+import { changed, setField, toggleField } from '../../data/edit'
+import { itemSubtypes, listOptions } from '../../data/store'
+import { parseRegain, worksWhileOf } from '../../items/items'
+import { mainCoin, formatMoney } from '../../rules/rules'
+import { itemNamed } from '../../entries/lookup'
 import { useParts } from '../../composables/useParts'
 import FieldInput from './FieldInput.vue'
 import BodyEditor from './BodyEditor.vue'
 import ItemNeeds from './ItemNeeds.vue'
 import AddPartsBar from './AddPartsBar.vue'
-import { inputValue as val } from '../../dom'
+import { inputValue as val } from '../../app/dom'
 import { openRecipe, recipeShown } from '../../composables/recipeOpen'
 
 const props = defineProps<{ entry: Entry }>()
@@ -51,7 +51,12 @@ function baseHint(key: string): string {
 const isFocus = computed(() => f.value.kind === 'Spellcasting focus')
 // armor is a focus only as a shield (an emblem on it)
 const focusFits = (d: FieldDef) => d.key !== 'focus' || f.value.kind !== 'Armor' || f.value.armorType === 'Shield'
-const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && focusFits(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
+// the Subtype field only for a kind with subtypes (Lists → Item · Kind), or an item that has one written (it stays
+// while the form is open, so clearing it to type another doesn't take the field away)
+const hadSubtype = reactive(new Set<string>())
+watchEffect(() => { if (f.value.subtype) hadSubtype.add(props.entry.id) })
+const subtypeFits = (d: FieldDef) => d.key !== 'subtype' || itemSubtypes(f.value.kind).length > 0 || hadSubtype.has(props.entry.id)
+const fields = computed(() => TYPES.item.fields.filter(d => shown(d) && focusFits(d) && subtypeFits(d) && d.key !== 'summary' && d.kind !== 'recipe' && !hidden.value.has(d.key)))
 const fieldOf = (k: string) => fields.value.find(d => d.key === k)
 
 /** What it gives, each with what it's for. */
@@ -88,7 +93,7 @@ const groups = computed(() => {
   for (const d of fields.value) if (d.group && !SPECIAL.includes(d.key)) out.set(d.group, [...(out.get(d.group) ?? []), d])
   return [...out]
 })
-const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits']
+const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits', 'equipment']
 const short = (l: FieldDef[]) => l.filter(d => !WIDE.includes(d.kind) && d.kind !== 'bool')
 const wide = (l: FieldDef[]) => l.filter(d => WIDE.includes(d.kind))
 const bools = (l: FieldDef[]) => l.filter(d => d.kind === 'bool')

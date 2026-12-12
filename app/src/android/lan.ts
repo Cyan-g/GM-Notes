@@ -1,5 +1,5 @@
 // The native "Lan" plugin (android/.../LanPlugin.java): plain HTTP to another device on the Wi-Fi, an event stream, and
-// the UDP broadcast that finds a DM's session. The phone only connects out; it never runs a server.
+// the UDP broadcast that finds a GM's session. The phone only connects out; it never runs a server.
 import { registerPlugin } from '@capacitor/core'
 
 interface LanPlugin {

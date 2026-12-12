@@ -60,7 +60,7 @@ function rootDir(root) {
   if (root === 'shared') {
     const f = followOf(config.dataDir)
     if (!f) throw new Error('This world follows no shared world')
-    if (!f.folder) throw new Error("Your DM's live session isn't on this network right now. The world updates when they host again.")
+    if (!f.folder) throw new Error("Your GM's live session isn't on this network right now. The world updates when they host again.")
     return path.join(f.folder, f.worldId)
   }
   // What a live session serves: the last "Send now" of this world, kept in the app's own folder.
@@ -82,7 +82,7 @@ function inside(root, rel) {
 // ---------- file access for the pages ----------
 
 ipcMain.handle('fs:read', async (_e, root, rel) => {
-  // A followed world comes from the DM's live session while it can be reached, else from the shared folder.
+  // A followed world comes from the GM's live session while it can be reached, else from the shared folder.
   if (root === 'shared') { const b = await live.read(String(rel)); if (b !== undefined) return b }
   const f = inside(root, rel)
   // read without blocking: a big picture on a slow drive (a USB stick) would otherwise freeze the whole app meanwhile
@@ -177,7 +177,33 @@ function openWorld() {
   if (!world) world = new WorldDb(rootDir('data'), { device: device() })
   return world
 }
-function closeWorld() { live.stopAll(); devices.stop(); world?.close(); world = null }
+function closeWorld() { live.stopAll(); devices.stop(); stopSaver(); world?.close(); world = null }
+
+/**
+ * Saves are written in a worker thread with its own connection (saveWorker.cjs): writing to a slow drive (a USB stick
+ * can take seconds) never holds up this process, and with it the window. Started with the first save of a world,
+ * stopped when the world closes; a save under way then fails rather than landing in another world.
+ */
+let saver = null
+const waiting = new Map()
+let saveId = 0
+function startSaver() {
+  if (saver) return saver
+  const w = new Worker(path.join(__dirname, 'saveWorker.cjs'), { workerData: { dir: rootDir('data'), device: device() } })
+  const failAll = err => { for (const p of waiting.values()) p.fail(err); waiting.clear() }
+  w.on('message', m => {
+    const p = waiting.get(m.id)
+    if (!p) return
+    waiting.delete(m.id)
+    if (m.ok) p.ok(m.rev)
+    else { const e = new Error(m.error); if (m.conflict) e.conflict = true; p.fail(e) }
+  })
+  w.on('error', e => { if (saver === w) saver = null; failAll(e) })
+  w.on('exit', () => { if (saver === w) saver = null; failAll(new Error('The save was stopped before it was written (the world closed).')) })
+  return (saver = w)
+}
+function stopSaver() { const w = saver; saver = null; w?.terminate() }
+const saveInWorker = changes => new Promise((ok, fail) => { const id = ++saveId; waiting.set(id, { ok, fail }); startSaver().postMessage({ id, changes }) })
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}` }
 
 /**
@@ -200,10 +226,10 @@ handleTimed('db:load', (_e, types, kinds) => {
   return { ...loaded, converted, ...ids }
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
-handleTimed('db:save', (_e, changes) => {
+handleTimed('db:save', async (_e, changes) => {
   // changes made in a world that's no longer open (a save under way while switching) never go into this one
   if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
-  const rev = openWorld().save(changes)
+  const rev = await saveInWorker(changes)
   devices.changed()
   // A renamed world is renamed in the list of worlds too.
   if (changes?.meta?.title) {
@@ -236,7 +262,7 @@ function identify(w, title) {
   remember(worldId, title, dir)
   return { worldId }
 }
-// ---------- sharing through a shared folder (e.g. Google Drive): publish on the DM's side, follow on a player's ----------
+// ---------- sharing through a shared folder (e.g. Google Drive): publish on the GM's side, follow on a player's ----------
 
 const followOf = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir))?.[1] : undefined)
 /** The shared folder this world publishes to, if one was chosen. */
@@ -301,7 +327,7 @@ function scanShared(folder) {
 ipcMain.handle('shared:scan', async e => {
   const win = BrowserWindow.fromWebContents(e.sender)
   const r = await dialog.showOpenDialog(win, {
-    title: 'Choose the shared folder your DM publishes to',
+    title: 'Choose the shared folder your GM publishes to',
     properties: ['openDirectory'],
     defaultPath: config.lastShared || undefined,
   })
@@ -420,16 +446,20 @@ ipcMain.handle('live:check', (_e, target, code) => {
   if (!t) return { error: "That doesn't look like an address (e.g. 192.168.1.20)." }
   return live.check(t, code).then(r => (r.ok ? { ...r, host: t.host, port: t.port } : r))
 })
-/** Keep in touch with the followed world's live session, if it has one (`who`: the name the DM sees). */
+/** Keep in touch with the followed world's live session, if it has one (`who`: the name the GM sees). */
 ipcMain.handle('live:follow', (_e, who) => {
   const f = followOf(config.dataDir)
-  // `me`: this world's ID, so the DM's app sends it what's shared of its own characters
+  // `me`: this world's ID, so the GM's app sends it what's shared of its own characters
   if (f?.live) live.followLive({ worldId: f.worldId, ...f.live, who: String(who ?? ''), me: openWorld().setting('worldId') ?? '' }); else live.stopPlayer()
   return live.playerStatus()
 })
 ipcMain.handle('live:player-status', () => live.playerStatus())
 ipcMain.handle('live:send-characters', (_e, text) => live.sendCharacters(String(text ?? '')))
 ipcMain.handle('live:send-shared', (_e, text) => live.sendShared(String(text ?? '')))
+// the board (src/board): the GM shows or takes down; a player's buy or sell, answered by the GM's window
+ipcMain.handle('live:set-board', (_e, text) => live.setBoard(text == null ? null : String(text)))
+ipcMain.handle('live:answer-trade', (_e, id, result) => live.answerTrade(Number(id), result))
+ipcMain.handle('live:trade', (_e, text) => live.trade(String(text ?? '')))
 ipcMain.handle('shared:get', () => followOf(config.dataDir) ?? null)
 
 /** The known worlds, last opened first, with whether their folder still holds a world. */
@@ -647,8 +677,10 @@ else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus() } })
   app.whenReady().then(() => {
     config = readConfig()
-    // The Mac keeps its standard menu (copy, paste, quit); Windows needs none, the app has its own.
+    // The Mac keeps a standard menu (copy, paste, quit), but without Close Window: Cmd+W closes the app's open tab
+    // (App.vue), and the menu's shortcut would take it first and close the window. Windows needs none, the app has its own.
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
+    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })

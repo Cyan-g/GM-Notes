@@ -1,17 +1,19 @@
 <script setup lang="ts">
 // The People menu's front page: every organization as a card, grouped by the region its seat is in, with its leader,
 // members and ranks at a glance; and the people tables beside it (All NPCs among them).
-import { playerMode } from '../store'
-import AppIcon from '../components/AppIcon.vue'
-import TypeIcon from '../components/TypeIcon.vue'
+import { playerMode } from '../data/store'
+import AppIcon from '../components/ui/AppIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
+import FilterBar from '../components/ui/FilterBar.vue'
+import SegButtons from '../components/ui/SegButtons.vue'
 import { computed, ref } from 'vue'
-import { optionLabel, listOptions } from '../store'
+import { optionLabel, listOptions } from '../data/store'
 import type { Entry, Id } from '../model/types'
-import { byType, childrenOf, placePath } from '../store'
-import { hrefDashboard, hrefEntry } from '../router'
-import { newEntry } from '../ui'
-import EntryLink from '../components/EntryLink.vue'
-import { leadersOf, leads, membersOf } from '../org'
+import { byType, childrenOf, placePath } from '../data/store'
+import { hrefDashboard, hrefEntry } from '../app/router'
+import { newEntry } from '../app/ui'
+import EntryLink from '../components/entry/EntryLink.vue'
+import { leadersOf, leads, membersOf } from '../world/org'
 
 const orgs = computed(() => byType.value.get('organization') ?? [])
 const npcs = computed(() => byType.value.get('npc') ?? [])
@@ -78,17 +80,15 @@ const people = computed(() => [
 
     <div class="orgs-grid">
       <div class="orgs-main">
-        <div class="orgs-filter">
-          <input v-model="q" placeholder="Find an organization…" />
-        </div>
+        <FilterBar v-model="q" class="orgs-filter" placeholder="Find an organization…" />
 
         <h2 class="people-orgs-head">Organizations <span class="muted small">{{ shown.length }}</span></h2>
         <div class="orgs-filter">
-          <div class="seg wrap">
-            <button :class="{ on: !typeFilter }" @click="typeFilter = ''">All</button>
-            <button v-for="t in types" :key="t" :class="{ on: typeFilter === t }" @click="typeFilter = typeFilter === t ? '' : t">{{ optionLabel('organization.orgType', t) }}</button>
-            <button v-if="orgs.some(o => !o.fields.orgType)" :class="{ on: typeFilter === '—' }" title="Organizations without a type" @click="typeFilter = typeFilter === '—' ? '' : '—'">No type</button>
-          </div>
+          <SegButtons v-model="typeFilter" wrap toggle empty="" label="Kind of organization" :options="[
+            { value: '', label: 'All' },
+            ...types.map(t => ({ value: t, label: optionLabel('organization.orgType', t) })),
+            ...(orgs.some(o => !o.fields.orgType) ? [{ value: '—', label: 'No type', title: 'Organizations without a type' }] : []),
+          ]" />
         </div>
 
         <section v-for="g in groups" :key="g.region?.id ?? '~'" class="org-group">

@@ -3,22 +3,23 @@
 // range and area, duration, components, concentration and ritual), what it does (attack or save, its rolls, the
 // conditions it causes, its effects while active) and who learns it (classes). Casting time, range and duration take
 // any text, with the usual wordings one click away.
-import { usesTiers } from '../../rules'
-import { classOptions } from '../../classRules'
-import Dropdown from '../Dropdown.vue'
+import { usesTiers } from '../../rules/rules'
+import { classOptions } from '../../character/classRules'
+import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
-import { fieldOptions } from '../../store'
+import { fieldOptions } from '../../data/store'
 import type { Entry, SpellArea } from '../../model/types'
 import { TYPES, type FieldKey } from '../../model/schema'
-import { setField, toggleField } from '../../edit'
-import { conditionIds, conditionName, conditionText, conditionTone } from '../../conditionList'
-import { areaText } from '../../spells'
+import { setField, toggleField } from '../../data/edit'
+import { conditionIds, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
+import { areaText } from '../../spells/spells'
 import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
-import ConditionIcon from '../ConditionIcon.vue'
-import SuggestInput from '../SuggestInput.vue'
-import ProfChips from '../ProfChips.vue'
-import { inputValue as val } from '../../dom'
+import ConditionIcon from '../ui/ConditionIcon.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
+import ChipPicker from '../ui/ChipPicker.vue'
+import ProfChips from '../sheet/ProfChips.vue'
+import { inputValue as val } from '../../app/dom'
 import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
@@ -62,6 +63,10 @@ const durationText = computed(() => [f.value.concentration && (/^\s*up to/i.tes
 const hasM = computed(() => !!f.value.material)
 const materialText = computed(() => (f.value.material === 'yes' ? '' : f.value.material ?? ''))
 const lastMaterial = ref('yes')
+/** The components it has (V, S, M), each a field of its own. */
+const COMPONENTS = [{ value: 'V', label: 'V', title: 'Verbal' }, { value: 'S', label: 'S', title: 'Somatic' }, { value: 'M', label: 'M', title: 'Material' }]
+const components = computed(() => [f.value.verbal && 'V', f.value.somatic && 'S', hasM.value && 'M'].filter((x): x is string => !!x))
+function toggleComponent(x: string) { if (x === 'M') toggleM(); else toggle(x === 'V' ? 'verbal' : 'somatic') }
 function toggleM() {
   if (hasM.value) { lastMaterial.value = f.value.material ?? 'yes'; set('material', undefined) }
   else set('material', lastMaterial.value)
@@ -115,11 +120,7 @@ function addCondition(ev: Event) {
         <div class="sf-cell">
           <span class="sf-label">Components</span>
           <div class="sf-inline">
-            <div class="chip-toggles" role="group" aria-label="Components">
-              <button class="chip-toggle" type="button" :class="{ on: f.verbal }" :aria-pressed="!!(f.verbal)" title="Verbal" @click="toggle('verbal')">V</button>
-              <button class="chip-toggle" type="button" :class="{ on: f.somatic }" :aria-pressed="!!(f.somatic)" title="Somatic" @click="toggle('somatic')">S</button>
-              <button class="chip-toggle" type="button" :class="{ on: hasM }" :aria-pressed="!!(hasM)" title="Material" @click="toggleM">M</button>
-            </div>
+            <ChipPicker :model-value="components" :options="COMPONENTS" label="Components" @toggle="toggleComponent" />
             <input v-if="hasM" class="sf-material" :value="materialText" placeholder="Which materials (optional)" @change="setMaterial(($event.target as HTMLInputElement).value)" />
           </div>
         </div>
@@ -192,7 +193,7 @@ function addCondition(ev: Event) {
         <div class="sf-cell full">
           <span class="sf-label">Conditions it can cause</span>
           <div class="conds">
-            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
+            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :style="conditionStyle(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
             <SuggestInput class="cond-add-box" :options="missingOpts" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
           </div>
         </div>

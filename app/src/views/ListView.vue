@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import TypeIcon from '../components/TypeIcon.vue'
+import TypeIcon from '../components/ui/TypeIcon.vue'
 import { computed } from 'vue'
 import type { EntryType } from '../model/types'
 import { TYPES, typeWord } from '../model/schema'
-import { byType } from '../store'
-import { column } from '../columns'
-import { newEntry } from '../ui'
-import DataTable from '../components/DataTable.vue'
+import { byType } from '../data/store'
+import { column } from '../entries/columns'
+import { newEntry } from '../app/ui'
+import DataTable from '../components/ui/DataTable.vue'
 
 const props = defineProps<{ type: EntryType }>()
 const def = computed(() => TYPES[props.type])
@@ -14,7 +14,7 @@ const def = computed(() => TYPES[props.type])
 // Which columns and filters each type's list shows.
 const COLS: Partial<Record<EntryType, { cols: string[]; facets?: string[]; sort?: { key: string; dir: 1 | -1 }; tree?: string; groups?: string[] }>> = {
   npc: { cols: ['occupation', 'race', '@status', 'attitude', '@lives-in', '@member'], facets: ['race', '@status', 'attitude', '@lives-in', '@member'], groups: ['@lives-in', '@member', 'race', '@status'] },
-  // the party at a glance: what the DM asks for at the table
+  // the party at a glance: what the GM asks for at the table
   pc: { cols: ['player', 'race', '@classes', '@level', '@ac', '@maxHp', '@passives', '@spellDc', '@languages', 'campaigns'], facets: ['campaigns'] },
   // nested under the organization they're part of; grouping by seat or type flattens them
   organization: { cols: ['orgType', 'seat', '@leader', '@worships', 'attitude', '@members'], facets: ['orgType', 'attitude'], tree: 'parent', groups: ['seat', 'orgType'] },
@@ -49,7 +49,7 @@ const cfg = computed(() => {
 </script>
 
 <template>
-  <div class="list-view">
+  <div class="list-view table-page">
     <header v-stick class="list-head">
       <h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1>
       <button class="primary" @click="newEntry(type)"><Ico n="plus" /> New {{ typeWord(type) }}</button>

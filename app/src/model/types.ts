@@ -23,7 +23,7 @@ export interface Entry {
   tags: string[]
   /** Type-specific data, described by the schema (see schema.ts). */
   fields: import('./schema').EntryFields
-  /** Markdown. Links are written [[id]] or [[id|label]]; `:::secret` blocks are DM-only. */
+  /** Markdown. Links are written [[id]] or [[id|label]]; `:::secret` blocks are GM-only. */
   body: string
   /** Whether the players know this entry exists. */
   visibility: Visibility
@@ -289,7 +289,7 @@ export interface CharacterSheet {
   /** The character's title, typed (Shadowdark's class titles by level and alignment). */
   title?: string
   abilities: Abilities
-  /** Renown with organizations (by id), as the DM hands it out: member or not. */
+  /** Renown with organizations (by id), as the GM hands it out: member or not. */
   renown?: Record<Id, number>
   /** Saving throws the character is proficient in. */
   saves: Ability[]
@@ -328,7 +328,7 @@ export interface CharacterSheet {
   /** Coins kept with the treasury, apart from the purse. */
   treasuryMoney?: Copper
   features: Feature[]
-  /** The Origin feat, when not the background's: another feat's id, or null for none (a DM's ruling, or a choice). */
+  /** The Origin feat, when not the background's: another feat's id, or null for none (a GM's ruling, or a choice). */
   originFeat?: Id | null
   /** Armor, weapons, tools and languages (see Proficiencies). */
   proficiencies?: Proficiencies
@@ -352,8 +352,8 @@ export interface CharacterSheet {
   activeSpells?: Id[]
   /** Known recipes for the Workbench; the tools are in the proficiencies, the ingredients in the inventory. */
   crafting?: { known: Id[] }
-  /** When the parts the DM and the player both change last changed, and on which side (sharedParts.ts). */
-  sync?: import('../sharedParts').SheetSync
+  /** When the parts the GM and the player both change last changed, and on which side (sharedParts.ts). */
+  sync?: import('../sync/sharedParts').SheetSync
   /** Wild Shape (wildShape.ts): the Beasts the Druid knows as forms, and the one they're in now. */
   wildShape?: { forms?: Id[]; form?: Id }
   /** What the player chose in their species' traits and the uses spent (species.ts), by trait key. */
@@ -480,6 +480,9 @@ export interface Trait extends TraitOption {
   level?: number
   /** A subrace's trait that takes the place of one of its main race's (its id): that one is left out for the subrace. */
   replaces?: string
+  /** The rule presets it counts under (their ids; rules.ts traitFits): none, every preset. A merged race keeps its 5e
+   * traits and its Shadowdark one side by side this way. */
+  presets?: string[]
   /**
    * Uses that come back on a rest: a number, the proficiency bonus, the level (of the class it comes from), or an
    * ability modifier (at least 1); `times` multiplies it (Lay on Hands: 5 × level), `plus` adds to it (Healing Light:
@@ -756,7 +759,7 @@ export interface Tracker {
 /** A light burning in real time; `who`: who carries it (a name, optional). */
 export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number; who?: string }
 
-/** What one player sent the DM: their characters and the entries those use, kept here read-only. */
+/** What one player sent the GM: their characters and the entries those use, kept here read-only. */
 export interface PlayerShare {
   /** The name the player's app gives (their current character, else the computer's name). */
   who: string
@@ -764,7 +767,7 @@ export interface PlayerShare {
   received: string
   /**
    * Their characters: their id → the entry here; `gone` once they no longer share it (unlinked or deleted);
-   * `removed`: the campaigns the DM took it out of, with when (partySync.ts). What the player sends of it is left
+   * `removed`: the campaigns the GM took it out of, with when (partySync.ts). What the player sends of it is left
    * aside until their app has taken it out too; a link they make again after that brings it back.
    */
   characters: Record<Id, { id: Id; gone?: boolean; removed?: Record<Id, string> }>
@@ -796,31 +799,33 @@ export interface Database {
     currentCharacter?: Id
     /** The campaign being played: Home, the Campaign menu, a new character and the tracker's party follow it. */
     currentCampaign?: Id
-    /** Who this world is for. Player mode trims the app to spells, crafting and maps and hides DM-only text. */
+    /** What the GM shows players on the board in a live session (board/board.ts); kept on this computer only. */
+    board?: { kind: 'shop'; id: Id }
+    /** Who this world is for. Player mode trims the app to spells, crafting and maps and hides GM-only text. */
     mode?: 'dm' | 'player'
     /** The dropdown lists as changed on the Lists page (model/lists.ts); a list never changed isn't stored. */
     lists?: Record<string, import('./lists').ListOption[]>
     /** When this world was last published for players (see sync.ts). */
     lastPublished?: string
-    /** The DM's sharing choices (sync.ts): host the live session whenever the world opens, send changes as they're made. */
+    /** The GM's sharing choices (sync.ts): host the live session whenever the world opens, send changes as they're made. */
     sharing?: { hostOnOpen?: boolean; autoSend?: boolean }
     /** Characters players sent from their worlds (playerCharacters.ts), by the player's world id. */
     fromPlayers?: Record<string, PlayerShare>
-    /** Characters the DM keeps out of what players see of the party (partySync.ts). */
+    /** Characters the GM keeps out of what players see of the party (partySync.ts). */
     partyHidden?: Id[]
     /**
-     * A player's world: the DM's removals of its characters from campaigns that it has carried out (character id →
-     * campaign id → when the DM removed it), sent back so the DM knows a later link is a new one.
+     * A player's world: the GM's removals of its characters from campaigns that it has carried out (character id →
+     * campaign id → when the GM removed it), sent back so the GM knows a later link is a new one.
      */
     campaignRemovals?: Record<Id, Record<Id, string>>
     /** Paces and vehicles added for travel on maps (travel.ts); the 5e ones are built in. */
-    travelModes?: import('../travel').TravelMode[]
+    travelModes?: import('../world/travel').TravelMode[]
     /** Colour theme and heading font (see theme.ts). */
-    theme?: import('../theme').ThemeSettings
+    theme?: import('../app/theme').ThemeSettings
     /** How printed cards look (see cards.ts); not part of a publish, so players keep their own. */
-    cardStyle?: import('../cards').CardStyle
+    cardStyle?: import('../entries/cards').CardStyle
     /** The ruleset: presets of how rules work, one the default (rules.ts; the Ruleset page). */
-    rules?: import('../rules').RulesMeta
+    rules?: import('../rules/rules').RulesMeta
     /** The world's coins as JSON (money.ts; none: the standard ones). Before data v32 each preset had its own. */
     currency?: string
   }
@@ -829,9 +834,9 @@ export interface Database {
   tracker?: Tracker
   spellbook?: Spellbook
   crafting?: Crafting
-  /** A player's world that follows a DM's published world (see sync.ts). */
+  /** A player's world that follows a GM's published world (see sync.ts). */
   follow?: Follow
-  /** The player's own notes on entries shared by the DM, by entry id (a sync never touches them). */
+  /** The player's own notes on entries shared by the GM, by entry id (a sync never touches them). */
   playerNotes?: Record<Id, string>
 }
 
@@ -847,7 +852,7 @@ export interface Follow {
   /** Pictures and files: data path → the file's name in the shared folder (by its content). */
   files: Record<string, string>
   /** The player's own entries that were the same as a shared one when it came (a spell of the starting world) and
-   * became it: when the DM stops sharing one, it stays the player's own instead of going. */
+   * became it: when the GM stops sharing one, it stays the player's own instead of going. */
   adopted?: Id[]
 }
 

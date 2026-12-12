@@ -4,13 +4,13 @@
 // for the SRD classes; any other class is filled in by hand. Nothing is stored until the draft is made.
 import { reactive, shallowRef } from 'vue'
 import type {
-  Abilities, AbilityBonus, CharacterSheet, ClassLine, Copper, Entry, Feature, Id, InventoryLine, SpeciesState, Spellbook,
+  Abilities, AbilityBonus, CharacterSheet, ClassLine, Copper, Entry, Equipment, Feature, Id, InventoryLine, SpeciesState, Spellbook,
 } from '../model/types'
 import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
 import { ABILITY_KEYS, dieSize, mod, type Ability } from '../model/dnd'
 import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from '../spells/slots'
-import { blankSheet, emptyBook, own } from './sheetData'
+import { blankSheet, emptyBook, newLineId, own } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from '../model/traits'
 import { byType, entries, get, standIns } from '../data/store'
@@ -313,9 +313,23 @@ function standIn(name: string): Id | undefined {
   if (!standIns.has(id)) standIns.set(id, { ...e, id })
   return id
 }
-/** Kit lines the world has no item for get one: the SRD's, else a plain item with the line's name. */
+/**
+ * What a kit line's pack holds (its item's Contents: an Explorer's Pack's Backpack, Bedroll, 10 Torches…), as kit lines
+ * named so the world's items are found, or the SRD's (a pack taken from the SRD names the SRD's items by their ids).
+ */
+export function packOf(l: KitLine): KitLine[] {
+  const e = (l.item ? get(l.item) : undefined) ?? itemNamed(l.name) ?? srdItemNamed(l.name)
+  const lines = (e?.fields.contents as Equipment | undefined)?.items ?? []
+  return lines.flatMap(x => {
+    const name = get(x.item)?.name ?? [...(srdGear.value?.values() ?? [])].find(s => s.id === x.item)?.name ?? x.name
+    if (!name) return []
+    const id = itemNamed(name)?.id
+    return [{ name, ...((x.amount ?? 1) > 1 ? { amount: x.amount } : {}), ...(id ? { item: id } : {}) }]
+  })
+}
+/** Kit lines the world has no item for get one: the SRD's, else a plain item with the line's name; a pack's too. */
 function addKitItems(d: Draft) {
-  for (const l of kitsOf(d).items) {
+  for (const l of kitsOf(d).items.flatMap(l => [l, ...packOf(l)])) {
     const from = kitLineSource(l)
     if (from === 'world' || from === 'none') continue
     const srd = from === 'srd' ? srdItemNamed(l.name)! : undefined
@@ -572,15 +586,30 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
     if (id) toolIds.push(id); else other.push(t)
   }
   s.proficiencies = { armor: r ? [...r.armor] : [...d.ownArmor], weapons: r ? [...r.weapons] : [...d.ownWeapons], tools: toolIds, languages: [...d.languages], ...(other.length ? { other: other.join(', ') } : {}) }
-  // The world's items (makeCharacter adds the ones it lacks first); a pick that wasn't made is left out.
+  // The world's items (makeCharacter adds the ones it lacks first); a pick that wasn't made is left out. A pack comes
+  // unpacked: its container (the pack itself, if it's one, else the Backpack among its contents) holds the rest.
   const kits = kitsOf(d)
   const inventory: InventoryLine[] = []
+  const idOf = (l: KitLine) => l.item ?? (l.among ? undefined : itemNamed(l.name)?.id ?? (preview ? standIn(l.name) : undefined))
+  const isBox = (id: Id | undefined) => get(id)?.fields.kind === 'Container'
+  const add = (id: Id, qty: number, inside?: string) => {
+    // a container is a line of its own (its contents point at it); the rest stack where they are
+    const same = !isBox(id) && inventory.find(x => x.item === id && x.inside === inside)
+    if (same) { same.qty += qty; return same }
+    const line: InventoryLine = { id: newLineId(), item: id, qty, ...(inside ? { inside } : {}) }
+    inventory.push(line)
+    return line
+  }
   for (const l of kits.items) {
-    const id = l.item ?? (l.among ? undefined : itemNamed(l.name)?.id ?? (preview ? standIn(l.name) : undefined)), qty = l.amount ?? 1
-    if (!id) continue
-    const same = inventory.find(x => x.item === id)
-    if (same) same.qty += qty
-    else inventory.push({ item: id, qty })
+    const id = idOf(l), qty = l.amount ?? 1, pack = packOf(l)
+    if (!pack.length) { if (id) add(id, qty); continue }
+    for (let n = 0; n < qty; n++) {
+      const own = isBox(id) ? id : undefined
+      const box = own ? undefined : pack.find(x => isBox(idOf(x)))
+      const boxId = own ?? (box && idOf(box))
+      const into = boxId ? add(boxId, 1).id : undefined
+      for (const x of pack) { const xid = idOf(x); if (x !== box && xid) add(xid, x.amount ?? 1, into) }
+    }
   }
   equipStarting(inventory, draftRules(d))
   s.inventory = inventory

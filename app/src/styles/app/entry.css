@@ -212,7 +212,8 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .npc-status-badge.st-dead, .npc-status-badge.st-undead { background: var(--ink); color: var(--bg); border-color: var(--ink-2); }
 .npc-stats { margin-top: 1rem; }
 .npc-stats-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
-.npc-stats-head h3 { margin: 0; }
+.npc-stats > h3 { margin: 0 0 .4rem; }
+.npc-stats-row + .npc-stats-row { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
 .npc-stats-head .spacer { flex: 1; }
 .npc-stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; margin-top: .8rem; align-items: start; }
 .npc-stats-preview { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 4rem); }

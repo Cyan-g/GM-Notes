@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../../app/shell'
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the GM's live session on this network) and online (the GM's shared
 // folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
@@ -25,6 +26,11 @@ onMounted(loadWorlds)
 const when = (iso: string) => dayText(iso)
 /** Join: the worlds found in a shared folder. */
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
+/** Taking a world off the list; on a phone that deletes it, so it asks first. */
+async function removing(w: import('../../data/worlds').KnownWorld) {
+  if (android && !(await ask({ title: `Delete “${w.title}” from this device?`, text: 'It is removed for good, with its pictures and backups, and cannot be brought back from here. A copy on a paired computer is not touched.', yes: 'Delete it', no: 'Keep it', danger: true }))) return
+  await forget(w)
+}
 const scan = () => run('scan', 'Reading the shared folder', async () => { found.value = await desktop!.shared.scan() })
 /** Join: a GM's live session on this network. */
 const joiningLive = ref(false)
@@ -80,11 +86,13 @@ async function readWorldFile(file: File) {
           <span class="hint">{{ w.current ? 'open' : !w.exists ? 'folder missing' : when(w.opened) }}</span>
         </button>
         <button v-if="w.exists && !w.inApp" class="link-btn small" :title="`${w.dir}: move it into GM Notes' own folder, where new worlds go (the old folder is renamed, not deleted)`" :disabled="!!busy" @click="moving(w)">Move into GM Notes' folder</button>
-        <button v-if="!w.current" class="link-btn x" :class="{ 'is-busy': isBusy(`forget:${w.dir}`) }" :disabled="isBusy(`forget:${w.dir}`)" :title="`Take ${w.title} off the list (its folder stays)`" @click="forget(w)"><Ico v-if="!isBusy(`forget:${w.dir}`)" n="close" /></button>
+        <button v-if="!w.current" class="link-btn x" :class="{ 'is-busy': isBusy(`forget:${w.dir}`) }" :disabled="isBusy(`forget:${w.dir}`)" :title="android ? `Delete ${w.title} from this device` : `Take ${w.title} off the list (its folder stays)`" :aria-label="android ? `Delete ${w.title}` : `Take ${w.title} off the list`" @click="removing(w)"><Ico v-if="!isBusy(`forget:${w.dir}`)" n="close" /></button>
       </li>
     </ul>
     <p v-else-if="worlds.loaded" class="muted small">No worlds yet.</p>
     <p v-else class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
+    <!-- a phone keeps its worlds only in the app: nothing else holds a copy unless a computer is paired -->
+    <p v-if="android && worlds.list.length" class="muted small">These worlds are kept only in this app. Deleting one, or uninstalling GM Notes, removes it for good. To keep a copy, pair this device with a computer (Pair with my other device).</p>
     <p v-if="busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />{{ busy }} (a big world takes a moment)</p>
 
     <!-- an offline world: on this computer, no connection needed -->
@@ -98,7 +106,7 @@ async function readWorldFile(file: File) {
       </form>
       <DeviceJoin v-else-if="joiningDevice" @cancel="joiningDevice = false" />
       <template v-else>
-        <p class="muted small">On this computer: a new world, one from a world's file, or a copy of yours from your other device, kept in sync with it.</p>
+        <p class="muted small">{{ android ? 'On this device' : 'On this computer' }}: a new world, one from a world's file, or a copy of yours from your other device, kept in sync with it.</p>
         <div class="world-actions">
           <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" :class="{ 'is-busy': isBusy('from-file') }" :disabled="isBusy('from-file')" @click="fileInput?.click()"><AppIcon v-if="!isBusy('from-file')" ui="download" /> {{ isBusy('from-file') ? 'Reading the file…' : 'From a file…' }}</button>
@@ -107,7 +115,7 @@ async function readWorldFile(file: File) {
         <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="fromFile" />
         <p v-if="fileError" class="warn-text small">{{ fileError }}</p>
         <!-- worlds live in GM Notes' own folder; one kept elsewhere (a USB stick, a synced folder) is rare -->
-        <p class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('open-folder') }" :disabled="isBusy('open-folder')" @click="openFolder">Open it from its folder…</button></p>
+        <p v-if="!android" class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('open-folder') }" :disabled="isBusy('open-folder')" @click="openFolder">Open it from its folder…</button></p>
       </template>
     </section>
     <!-- a local session: the GM's live session at the table -->
@@ -123,7 +131,7 @@ async function readWorldFile(file: File) {
       </template>
     </section>
     <!-- online: the GM's shared folder -->
-    <section class="world-section">
+    <section v-if="!android" class="world-section">
       <h5>Online</h5>
       <div v-if="found" class="world-join">
         <p class="small">In {{ found.folder }}:</p>

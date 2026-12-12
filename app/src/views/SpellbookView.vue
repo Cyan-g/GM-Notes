@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android, short } from '../app/shell'
 // The caster's spellbook: attack bonus and save DC, spell slots to tick off, and the prepared spells
 // with their attack or save worked out.
 import ToggleChip from '../components/ui/ToggleChip.vue'
@@ -477,10 +478,19 @@ watchEffect(() => {
   ui.pageActions = [
     ...(listClasses.value.length ? [{ label: 'Class spells…', icon: 'spellbook' as const, title: 'The class list: learn cantrips, prepare spells', run: () => { classOpen.value = true } }] : []),
     ...(showBook.value && !byChecks.value ? [{ label: 'Known spells…', icon: 'spellbook' as const, title: 'The spells in the book: add, prepare, remove', run: () => { bookOpen.value = true } }] : []),
-    { label: 'Spells as cards…', icon: 'cards' as const, title: 'Print these spells as cards (PDF, poker size)', disabled: !knownList.value.length && !preparedList.value.length, run: spellCards },
+    ...(android ? [] : [{ label: 'Spells as cards…', icon: 'cards' as const, title: 'Print these spells as cards (PDF, poker size)', disabled: !knownList.value.length && !preparedList.value.length, run: spellCards }]),
     ...(!playerMode.value ? [{ label: 'New spell', icon: 'spellbook' as const, run: () => newEntry('spell') }] : []),
   ]
 })
+// the Cast menu closes on a tap elsewhere and on Esc (Back on a phone)
+const closeCast = (ev: Event) => {
+  if (!upcastOf.value) return
+  if (ev instanceof KeyboardEvent) { if (ev.key === 'Escape') { upcastOf.value = null; ev.stopPropagation() } }
+  else if (!(ev.target as Element).closest?.('.cast-menu, .cast-wrap')) upcastOf.value = null
+}
+document.addEventListener('pointerdown', closeCast)
+window.addEventListener('keydown', closeCast, true)
+onUnmounted(() => { document.removeEventListener('pointerdown', closeCast); window.removeEventListener('keydown', closeCast, true) })
 onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageActionsBy = null } })
 </script>
 
@@ -497,7 +507,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
         <button v-if="showBook && !byChecks" title="The spells in the book: add, prepare, remove" @click="bookOpen = true"><AppIcon ui="spellbook" /> Known spells…</button>
         <button v-if="owner && !oneRest(owner)" :title="`A short rest (${restLengths(owner).short}): what recharges on one comes back (pact slots, item spells, features); then the rest screen for Hit Dice`" @click="shortRest"><AppIcon ui="shortRest" /> Short rest</button>
         <button :title="owner ? `A long rest (${restLengths(owner).long}), as on the sheet; the rest screen shows what came back` : 'Every spell slot back'" @click="rest"><AppIcon ui="longRest" /> {{ owner ? (oneRest(owner) ? 'Rest' : 'Long rest') : 'Restore spell slots' }}</button>
-        <button title="Print these spells as cards (PDF, poker size)" :disabled="!knownList.length && !preparedList.length" @click="spellCards"><AppIcon ui="cards" /> Cards</button>
+        <button v-if="!android" title="Print these spells as cards (PDF, poker size)" :disabled="!knownList.length && !preparedList.length" @click="spellCards"><AppIcon ui="cards" /> Cards</button>
         <button v-if="!playerMode" @click="newEntry('spell')"><Ico n="plus" /> New spell</button>
       </div>
     </header>
@@ -608,14 +618,14 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
                 <span v-if="spellLevel(e) && given.get(e.id)?.how === 'atWill' && onlyGiven(e.id)" class="muted small" title="Cast without a spell slot">at will</span>
                 <span v-else-if="spellLevel(e)" class="cast-wrap">
                   <CastButtons :can-cast="canCast(e)" :free-tip="freeTip(e)" @cast="cast(e)" @free="castFree(e)"><button v-if="higher(e).length || e.fields.ritual" class="chip-btn cast-more" :aria-expanded="upcastOf === e.id" :title="e.fields.ritual ? 'Cast as a ritual, or with a higher slot' : 'Cast with a higher slot'" @click="upcastOf = upcastOf === e.id ? null : e.id"><Ico n="caret" /></button></CastButtons>
-                  <span v-if="upcastOf === e.id" class="cast-menu" role="menu">
+                  <Teleport to="body" :disabled="!short"><span v-if="upcastOf === e.id" class="cast-menu" :class="{ sheet: short }" role="menu">
                     <button v-if="e.fields.ritual" type="button" class="menu-row" role="menuitem" @click="castRitual(e)">
                       <b>As a ritual</b> <span class="muted small">10 minutes longer, no slot</span>
                     </button>
                     <button v-for="r in higher(e)" :key="r.key" type="button" class="menu-row" role="menuitem" @click="cast(e, r)">
                       <b>{{ r.kind === 'pact' ? 'Pact ' : '' }}{{ ORD[r.level] }}</b> <span class="muted small">({{ r.max - r.used }} left)</span> <span class="small">{{ rollsAt(e, r.level) }}</span>
                     </button>
-                  </span>
+                  </span></Teleport>
                 </span>
               </td>
             </tr>

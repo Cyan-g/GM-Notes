@@ -124,7 +124,7 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
         </template>
       </ul>
       <p v-else-if="q.trim()" class="muted pad">Nothing found by name or in the text.</p>
-      <p v-else class="muted pad">Type a name, a page or words from the text. ↑↓ to choose, Enter to open.</p>
+      <p v-else class="muted pad">Type a name, a page or words from the text. <span class="kbd-hint">↑↓ to choose, Enter to open.</span></p>
     </div>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../../app/shell'
 // The start screen: opens the data folder (a path picked once and remembered, or the dev server's), offers to start
 // a new world in a folder without one (5e, empty, or from a world's file; as the GM or a player), and lists the
 // worlds to open. `ready` turns true once a world is open; the screen hides itself then.
@@ -167,7 +168,7 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
         </div>
         <p class="muted small"><Ico n="settings" /> → GM mode switches it later.</p>
         <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The GM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
-        <button v-if="desktop" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
+        <button v-if="desktop && !android" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
       <template v-else>
@@ -175,8 +176,8 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
           <h4 class="start-sub">Your worlds</h4>
           <WorldList />
         </template>
-        <p v-if="desktop" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Open its folder…</button></p>
-        <p v-else>The dev server couldn't open the data.</p>
+        <p v-if="desktop && !android" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Open its folder…</button></p>
+        <p v-else-if="!desktop">The dev server couldn't open the data.</p>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
     </div>

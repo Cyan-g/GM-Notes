@@ -8,7 +8,7 @@ import Dropdown from '../ui/Dropdown.vue'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import SegButtons from '../ui/SegButtons.vue'
 import AbilityPicker from '../ui/AbilityPicker.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { CONDITION_SVG } from '../../icons/conditions'
 import type { Ability } from '../../model/dnd'
 import { CONDITION_TONES, FIXED_CONDITIONS, STANDARD_CONDITIONS, conditionDefs, conditionsChanged, saveConditions, toneOf, type ConditionDef } from '../../rules/conditionList'
@@ -16,7 +16,7 @@ import { inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ ro: boolean; q?: string }>()
 const open = ref<string | null>(null)
-const ICONS = Object.entries(CONDITION_SVG).map(([key, v]) => ({ key, title: v.name.replace(/-/g, ' ') }))
+const ICONS = Object.keys(CONDITION_SVG).map(key => ({ key, title: key }))
 const MODE = { adv: 'advantage', dis: 'disadvantage' } as const
 
 /** The rows the search finds (all while it's empty). */
@@ -35,6 +35,7 @@ function summary(c: ConditionDef): string {
   if (c.saves) out.push(`${c.saves.abilities.map(a => a.toUpperCase()).join(', ')} saves ${c.saves.mode === 'fail' ? 'fail' : 'at disadvantage'}`)
   if (c.speed0) out.push('speed 0')
   if (c.incapacitating) out.push('incapacitating')
+  if (c.longRest) out.push('ends on a long rest')
   return out.join(' · ')
 }
 
@@ -59,7 +60,16 @@ function setSaves(c: ConditionDef, abilities: Ability[]) {
 const toneOptions = (c: ConditionDef) => [
   { value: undefined as ConditionDef['tone'], label: 'Auto', title: `From what it does: ${CONDITION_TONES.find(t => t.id === toneOf({ ...c, tone: undefined }))?.label.toLowerCase()}` },
   ...CONDITION_TONES.map(t => ({ value: t.id as ConditionDef['tone'], label: t.label, title: t.note, class: 'tone-' + t.id })),
+  { value: 'custom' as ConditionDef['tone'], label: 'Custom', title: 'A colour of your own', class: 'tone-custom' },
 ]
+// a colour of one's own: Custom opens the colour picker; any other tone drops the colour
+const DEFAULT_COLOR = '#9b6ad6'
+const picker = ref<HTMLInputElement>()
+function setTone(c: ConditionDef, tone: ConditionDef['tone']) {
+  if (tone !== 'custom') return change(c.id, { tone, color: undefined })
+  change(c.id, { tone, color: c.color ?? DEFAULT_COLOR })
+  void nextTick(() => { try { picker.value?.showPicker() } catch { picker.value?.click() } })
+}
 // a new one: named in a box first (its name is its id from then on)
 const adding = ref(false)
 const newName = ref('')
@@ -116,9 +126,12 @@ async function resetAll() {
           </div>
           <!-- its colour on chips: worked out from what it does (auto), or picked -->
           <div class="cd-field">Colour
-            <SegButtons class="cd-tones" :model-value="c.tone" :options="toneOptions(c)" :disabled="ro" label="Colour on its chips" @update:model-value="v => change(c.id, { tone: v })">
-              <template #default="{ option }"><i v-if="option.value" class="cd-tone-dot" />{{ option.label }}</template>
-            </SegButtons>
+            <span class="cd-tone-row">
+              <SegButtons class="cd-tones" :model-value="c.tone" :options="toneOptions(c)" :disabled="ro" label="Colour on its chips" @update:model-value="v => setTone(c, v)">
+                <template #default="{ option }"><i v-if="option.value" class="cd-tone-dot" :style="option.value === 'custom' && c.color ? { background: c.color } : undefined" />{{ option.label }}</template>
+              </SegButtons>
+              <input v-if="c.tone === 'custom'" :ref="el => { picker = el as HTMLInputElement }" type="color" class="cd-color" :value="c.color ?? DEFAULT_COLOR" :disabled="ro" aria-label="Its colour" title="Pick its colour" @change="change(c.id, { color: val($event) })" />
+            </span>
           </div>
           <p v-if="c.id === 'Exhaustion'" class="muted small">Its levels work as the Ruleset's Exhaustion rule says.</p>
           <div v-else class="cd-effects">
@@ -146,6 +159,7 @@ async function resetAll() {
             <span class="cd-flags">
               <label class="check-chip small"><input type="checkbox" role="switch" :checked="!!c.speed0" :disabled="ro" @change="change(c.id, { speed0: c.speed0 ? undefined : true })" />Speed 0</label>
               <label class="check-chip small" title="Ends concentration, and features like Rage"><input type="checkbox" role="switch" :checked="!!c.incapacitating" :disabled="ro" @change="change(c.id, { incapacitating: c.incapacitating ? undefined : true })" />Incapacitating</label>
+              <label class="check-chip small" title="A character's long rest takes it away"><input type="checkbox" role="switch" :checked="!!c.longRest" :disabled="ro" @change="change(c.id, { longRest: c.longRest ? undefined : true })" />Ends on a long rest</label>
             </span>
           </div>
           <div v-if="!ro" class="cd-foot">

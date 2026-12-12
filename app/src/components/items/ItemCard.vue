@@ -14,6 +14,7 @@ import { hasSecrets } from '../../model/text'
 import { describeEffect } from '../../character/effects'
 import { armorClassText, effectsOf, howCast, regainText, spellsOf, worksWhileOf } from '../../items/items'
 import EntryLink from '../entry/EntryLink.vue'
+import FieldValue from '../entry/FieldValue.vue'
 import DataImage from '../ui/DataImage.vue'
 import TraitList from '../sheet/TraitList.vue'
 import { traitsOf } from '../../model/traits'
@@ -42,7 +43,7 @@ const rows = computed(() => ([
   [f.value.attunement ? 'Attunement by' : 'Requires', describeRequirements(props.e)],
   ['Charges', f.value.charges ? [f.value.charges, regainText(props.e) && `regains ${regainText(props.e)}`].filter(Boolean).join(', ') : ''],
   ['Crafted with', get(f.value.craftingType)?.name],
-  ['Ingredient type', L('category')],
+  ['Ingredient type', f.value.kind === 'Ingredient' ? f.value.subtype : ''],
   ['Weight', f.value.weight != null ? `${f.value.weight} lb` : ''],
   ['Value', formatMoney(f.value.value)],
   ['Other presets', presetStatsText(f.value.presetStats)],
@@ -79,6 +80,8 @@ const rarity = computed(() => String(f.value.rarity ?? (f.value.magical ? 'magic
         <p v-else-if="f.summary" class="ic-summary" v-html="renderInline(f.summary)" />
         <p v-for="t in presetTexts" :key="t.id" class="ic-summary ic-preset-text"><b>{{ t.name }}.</b> <span v-html="renderInline(t.text)" /></p>
         <p v-if="f.effect" class="ic-effect"><b>Effect.</b> <span v-html="renderInline(f.effect)" /></p>
+        <!-- a pack's contents, linked (starting gear unpacks it) -->
+        <p v-if="f.contents?.items?.length" class="ic-effect"><b>Contents.</b> <FieldValue :def="TYPES.item.fields.find(x => x.key === 'contents')!" :value="f.contents" :entry="e" /></p>
         <div v-if="propList.length" class="chips"><span v-for="p in propList" :key="p.id" class="chip" :class="{ tip: 'note' in p && p.note }" :data-tip="'note' in p ? p.note : undefined">{{ p.label }}</span></div>
         <!-- What it does while in use: its effects, then the spells it casts, one per line. -->
         <div v-if="effects.length || spells.length" class="ic-gear">

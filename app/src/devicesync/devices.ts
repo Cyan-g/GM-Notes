@@ -20,7 +20,14 @@ export const devices = reactive({
 })
 
 /** Take `batch` (another device's changes) into the open world and save. `since`: when the two last talked. */
-export async function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
+let mergeChain: Promise<unknown> = Promise.resolve()
+/** One merge at a time: a pull and a pushed batch must not decide on lines the other is about to change. */
+export function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
+  const run = mergeChain.then(() => mergeBatchNow(batch, since))
+  mergeChain = run.catch(() => undefined)
+  return run
+}
+async function mergeBatchNow(batch: SyncBatch, since = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
   // anything waiting to be saved here goes first, so its time is in the log before comparing
   if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')
@@ -117,5 +124,18 @@ export function startDeviceSync() {
   if (!desktop?.devices) return
   desktop.devices.onStatus(s => { devices.status = s })
   desktop.devices.onChanged(id => { queue.add(id); void pullAll() })
+  // a device that only connects out pushes its changes (and then its pictures): taken in one after the other
+  let pushing: Promise<unknown> = Promise.resolve()
+  desktop.devices.onPush(m => {
+    pushing = pushing.then(async () => {
+      try {
+        const since = devices.status?.devices.find(d => d.id === m.id)?.lastSync ?? ''
+        const r = await mergeBatch(m.batch, since)
+        const name = devices.status?.devices.find(d => d.id === m.id)?.name ?? 'another device'
+        devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
+        await desktop!.devices.pushDone(m.reqId, { files: r.files.need.map(p => ({ p, origin: r.origin[`file:${p}`] })) })
+      } catch (e) { await desktop!.devices.pushDone(m.reqId, { error: (e as Error).message }) }
+    })
+  })
   desktop.devices.status().then(s => { devices.status = s }).catch(() => {})
 }

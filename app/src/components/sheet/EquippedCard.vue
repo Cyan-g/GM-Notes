@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../../app/shell'
 // A character's side card: what they wear and wield, and their attunement slots (three, or as the Ruleset says).
 // Each item has a button to take it off (or end the attunement); it also opens in a pop-up. With the Ruleset's gear
 // slots, what's worn and wielded is a board of slots (two hands, body, head, cloak, hands, feet; gear.ts): an item
@@ -18,8 +19,8 @@ import { blockedFor, canAttune, canEquip, proficientWith, untrainedText } from '
 import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../../items/drag'
 import { setInUse as rawSetInUse } from '../../character/sheetData'
 import { editSheet, lineKey, sheetOf } from '../../character/sheetData'
-import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn } from '../../items/gear'
-import { GEAR_SLOTS, isTwoHanded, isVersatile, type GearSlot } from '../../items/gearSlots'
+import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn, toTreasury } from '../../items/gear'
+import { GEAR_SLOTS, isTwoHanded, isVersatile, slotLabel, type GearSlot } from '../../items/gearSlots'
 import EntryPopup from '../entry/EntryPopup.vue'
 import ItemOwnFields from '../items/ItemOwnFields.vue'
 import GearToggles from '../items/GearToggles.vue'
@@ -115,6 +116,8 @@ function onDrop(ev: DragEvent) {
 }
 
 /** Take an item off, or end its attunement: it stays in the inventory. */
+const moveToSlot = (i: number, sl: GearSlot) => { let said = ''; editSheet(props.pc, y => { said = equipInto(y, i, sl) }); tell(said); shown.value = null }
+const storeIt = (i: number) => { editSheet(props.pc, y => toTreasury(y, i)); shown.value = null }
 const equipToo = (i: number) => { let said = ''; editSheet(props.pc, y => { said = setInUse(y, i, 'equipped', true) }); tell(said) }
 const off = (i: number, key: 'equipped' | 'attuned') => { if (!ro.value) editSheet(props.pc, x => { setInUse(x, i, key, false) }) }
 
@@ -194,7 +197,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
 
 <template>
   <div class="card equipped-card drop-zone" :class="{ 'drop-over': over }" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <h3>Equipped <button v-if="lines.length" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
+    <h3>Equipped <button v-if="lines.length && !android" type="button" class="link-btn small push-right" title="Print these items as cards (PDF, poker size)" @click="printItems"><AppIcon ui="cards" /> Cards</button></h3>
     <template v-if="slotsOn(pc)">
       <div class="gear-board" :class="{ dragging: !!dragFits }">
         <div v-for="g in board" :key="g.id" class="gslot" :class="[`gslot-${g.id}`, { filled: !!g.x || !!g.under, covered: g.both, lit: !!dragFits && !!slotOfBox(g.id), dim: dragFits && !slotOfBox(g.id), over: overSlot === g.id }]"
@@ -230,7 +233,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
           </span>
         </div>
       </div>
-      <p v-if="overflowed.length" class="warn-note small">No free slot for {{ overflowed.map(nameOf).join(', ') }}: worn but not counted. Drag {{ overflowed.length > 1 ? 'them' : 'it' }} onto a slot, or take {{ overflowed.length > 1 ? 'them' : 'it' }} off.</p>
+      <p v-if="overflowed.length" class="warn-note small">No free slot for {{ overflowed.map(nameOf).join(', ') }}: worn but not counted. Drag {{ overflowed.length > 1 ? 'them' : 'it' }} onto a slot (press and hold on a touchscreen), or open {{ overflowed.length > 1 ? 'one' : 'it' }} and move it to a slot, or take {{ overflowed.length > 1 ? 'them' : 'it' }} off.</p>
       <template v-if="otherGear.length || overflowed.length">
         <h4>Other gear</h4>
         <ul class="rel">
@@ -254,7 +257,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
       </li>
     </ul>
-    <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory.</p>
+    <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory (press and hold on a touchscreen), or open an item there and wear it.</p>
 
     <p v-if="handsFull && !slotsOn(pc)" class="warn-note small">{{ handsFull }}</p>
     <p v-if="refused" class="error small">Can't: {{ refused }}.</p>
@@ -289,6 +292,11 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
     <EntryPopup v-if="shownLine?.item" :id="shownLine.item" page @close="shown = null">
       <template #actions>
         <GearToggles :pc="pc" :i="shown!" />
+        <button v-if="!ro" type="button" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="storeIt(shown!)">Store in the treasury</button>
+        <!-- another slot it fits: the choice a drag makes by where it lands -->
+        <template v-if="!ro && slotsOn(pc) && fitsOf(shownLine, pc).length > 1">
+          <button v-for="sl in fitsOf(shownLine, pc).filter(x => x !== shownLine!.slot || !shownLine!.equipped)" :key="sl" type="button" class="chip-toggle" @click="moveToSlot(shown!, sl)">{{ shownLine!.equipped ? 'Move to' : 'Wear in' }} {{ slotLabel(sl).toLowerCase() }}</button>
+        </template>
       </template>
       <!-- the character's own copy: a name and a note of theirs -->
       <template #own><ItemOwnFields :line="shownLine" :ro="ro" @set="setOwn" /></template>

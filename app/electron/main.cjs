@@ -177,7 +177,33 @@ function openWorld() {
   if (!world) world = new WorldDb(rootDir('data'), { device: device() })
   return world
 }
-function closeWorld() { live.stopAll(); devices.stop(); world?.close(); world = null }
+function closeWorld() { live.stopAll(); devices.stop(); stopSaver(); world?.close(); world = null }
+
+/**
+ * Saves are written in a worker thread with its own connection (saveWorker.cjs): writing to a slow drive (a USB stick
+ * can take seconds) never holds up this process, and with it the window. Started with the first save of a world,
+ * stopped when the world closes; a save under way then fails rather than landing in another world.
+ */
+let saver = null
+const waiting = new Map()
+let saveId = 0
+function startSaver() {
+  if (saver) return saver
+  const w = new Worker(path.join(__dirname, 'saveWorker.cjs'), { workerData: { dir: rootDir('data'), device: device() } })
+  const failAll = err => { for (const p of waiting.values()) p.fail(err); waiting.clear() }
+  w.on('message', m => {
+    const p = waiting.get(m.id)
+    if (!p) return
+    waiting.delete(m.id)
+    if (m.ok) p.ok(m.rev)
+    else { const e = new Error(m.error); if (m.conflict) e.conflict = true; p.fail(e) }
+  })
+  w.on('error', e => { if (saver === w) saver = null; failAll(e) })
+  w.on('exit', () => { if (saver === w) saver = null; failAll(new Error('The save was stopped before it was written (the world closed).')) })
+  return (saver = w)
+}
+function stopSaver() { const w = saver; saver = null; w?.terminate() }
+const saveInWorker = changes => new Promise((ok, fail) => { const id = ++saveId; waiting.set(id, { ok, fail }); startSaver().postMessage({ id, changes }) })
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}` }
 
 /**
@@ -200,10 +226,10 @@ handleTimed('db:load', (_e, types, kinds) => {
   return { ...loaded, converted, ...ids }
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
-handleTimed('db:save', (_e, changes) => {
+handleTimed('db:save', async (_e, changes) => {
   // changes made in a world that's no longer open (a save under way while switching) never go into this one
   if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
-  const rev = openWorld().save(changes)
+  const rev = await saveInWorker(changes)
   devices.changed()
   // A renamed world is renamed in the list of worlds too.
   if (changes?.meta?.title) {
@@ -330,6 +356,27 @@ const devices = createDevices({
   world: () => (world ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
   pairs: () => (config.devices ??= {}),
   savePairs: () => writeConfig(config),
+  // a device that only connects out (a phone) pushes its changes: the window merges them and says how it went
+  apply: (id, batch) => new Promise((resolve, reject) => {
+    const reqId = crypto.randomUUID()
+    const timer = setTimeout(() => { if (pushes.delete(reqId)) reject(new Error('GM Notes on this computer did not take the changes in time.')) }, 120_000)
+    pushes.set(reqId, { resolve: r => { clearTimeout(timer); resolve(r) }, reject: e => { clearTimeout(timer); reject(e) } })
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('devices:push', { reqId, id, batch })
+  }),
+  acceptFile: async (_id, p, data, origin) => {
+    const f = inside('data', p)
+    fs.mkdirSync(path.dirname(f), { recursive: true })
+    fs.writeFileSync(f, data)
+    openWorld().logFile(String(p), 'put', origin)
+  },
+})
+/** Pushed batches waiting for the window's answer, by request. */
+const pushes = new Map()
+ipcMain.handle('devices:push-done', (_e, reqId, result) => {
+  const w = pushes.get(String(reqId)); pushes.delete(String(reqId))
+  if (!w) return false
+  if (result?.error) w.reject(new Error(String(result.error))); else w.resolve({ files: Array.isArray(result?.files) ? result.files : [] })
+  return true
 })
 ipcMain.handle('devices:status', () => devices.status())
 ipcMain.handle('devices:pair-start', () => devices.startPairing())

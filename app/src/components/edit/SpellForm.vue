@@ -11,7 +11,7 @@ import { fieldOptions } from '../../data/store'
 import type { Entry, SpellArea } from '../../model/types'
 import { TYPES, type FieldKey } from '../../model/schema'
 import { setField, toggleField } from '../../data/edit'
-import { conditionIds, conditionName, conditionText, conditionTone } from '../../rules/conditionList'
+import { conditionIds, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
 import { areaText } from '../../spells/spells'
 import SpellRollsInput from './SpellRollsInput.vue'
 import EffectsInput from './EffectsInput.vue'
@@ -193,7 +193,7 @@ function addCondition(ev: Event) {
         <div class="sf-cell full">
           <span class="sf-label">Conditions it can cause</span>
           <div class="conds">
-            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
+            <span v-for="c in f.conditions ?? []" :key="c" class="cond-chip" :class="'tone-' + conditionTone(c)" :style="conditionStyle(c)" :title="conditionText(c)"><ConditionIcon :name="c" />{{ conditionName(c) }}<button type="button" class="cond-x" :title="`Remove ${conditionName(c)}`" @click="toggleIn('conditions', c)"><Ico n="close" /></button></span>
             <SuggestInput class="cond-add-box" :options="missingOpts" placeholder="Add a condition…" aria-label="Add a condition" @change="addCondition" />
           </div>
         </div>

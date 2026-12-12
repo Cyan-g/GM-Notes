@@ -1,0 +1,140 @@
+/* Touch screens and short screens (phones held sideways, small windows). Last in style.css, so these win over the desktop
+   rules above. Text sizes and targets: `(pointer: coarse)`, so a mouse keeps today's look. Layout: html.short
+   (shell.ts: the window is no taller than 500px). */
+
+/* ---------- text and targets on a touchscreen ---------- */
+@media (pointer: coarse) {
+  :root {
+    --fs-tiny: calc(12px * var(--fs-k));
+    --fs-small: calc(13px * var(--fs-k));
+    --fs-ui: calc(15px * var(--fs-k));
+    --fs-list: calc(16px * var(--fs-k));
+    --ctl-h: 2.75rem; --ctl-h-sm: 2.5rem;
+  }
+  /* small buttons keep their look and get a 44px hit area from a transparent box around them */
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x) { position: relative; }
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x)::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  .menu-row { min-height: 44px; }
+}
+
+/* ---------- dialogs that can't reach their buttons ---------- */
+/* New entry had no height limit: on a short screen its Create button was cut off. */
+.qs:is(.transfer, .new-entry) { max-height: calc(100dvh - 24px); }
+.modal-head { flex-wrap: wrap; }
+
+/* ---------- short screens ---------- */
+html.short {
+  --bar-h: 48px;
+  --fs-h1: 26px; --fs-h2: 22px; --fs-h3: 19px;
+}
+html.short .main { padding: .6rem 16px 2rem; }
+/* headers and bars stop sticking: they would leave 100–200px of a 360px screen */
+html.short .page-stick, html.short .edit-bar, html.short .save-banner { position: static; }
+html.short .page-stick { margin: 0; padding: .2rem 0 0; }
+/* a dialog takes the whole screen; its head stays at the top while the body scrolls */
+html.short .modal-back { padding: 0; place-items: stretch; }
+html.short .modal { width: 100%; max-width: none; max-height: 100dvh; min-height: 100dvh; border-radius: 0; border: none; }
+html.short .modal-head { position: sticky; top: -1rem; z-index: 3; background: var(--panel); margin: -1rem -1.2rem .6rem; padding: .5rem 1.2rem; border-bottom: 1px solid var(--line); }
+html.short .qs-backdrop { padding-top: 8px; align-items: flex-start; }
+html.short .qs { width: calc(100vw - 16px); }
+html.short .qs ul { max-height: calc(100dvh - 90px); }
+
+/* the one-row top bar (TopBar.vue, compact) */
+.topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem 0 max(.5rem, env(safe-area-inset-left)); }
+.topbar.compact .brand { font-size: var(--fs-lead); flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.topbar.compact .brand-box { flex: 1 1 0; min-width: 0; margin-right: auto; }
+.topbar.compact .nav-back { width: 44px; height: 44px; margin: 0; }
+.bar-icon { flex: none; min-width: 44px; height: 44px; padding: 0 .6em; display: inline-flex; align-items: center; justify-content: center; gap: .35em; font-size: var(--fs-lead); }
+.bar-icon .save-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted); }
+.bar-icon .save-dot.warn { background: var(--accent); }
+.more-panel { position: fixed; z-index: 40; right: 8px; top: calc(var(--bar-h) - 2px); width: min(22rem, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar-h) - 8px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: .5rem; padding: .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.more-panel .save-status { min-width: 0; text-align: left; }
+.more-panel > * { align-self: stretch; }
+
+/* ---------- more short-screen fixes ---------- */
+/* a dialog's buttons stay at the bottom while its body scrolls */
+html.short .lu-foot, html.short .modal .actions { position: sticky; bottom: -1rem; z-index: 2; background: var(--panel); padding-bottom: .6rem; margin-bottom: -.6rem; }
+/* the character creator's fixed full-window height leaves 50px for a step: scroll the page instead */
+html.short .wizard-page { height: auto; }
+html.short .wizard-page .wizard-grid { min-height: 0; }
+/* a wide table scrolls sideways instead of running off the screen */
+html.short .wb-recipes { display: block; overflow-x: auto; max-width: 100%; }
+@media (pointer: coarse) { .search-btn kbd { display: none; } }
+
+/* ---------- dragging with a finger (touchDrag.ts) ---------- */
+.touch-ghost { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; max-width: 14rem; padding: .35em .8em; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow); opacity: .92; }
+html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) { [draggable="true"] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; } }
+
+/* journal: a sideways swipe turns the page (JournalBook.vue), vertical drags still scroll */
+.spread { touch-action: pan-y; }
+/* controls that only showed on hover are there on a touchscreen */
+@media (hover: none) {
+  .cond-more { opacity: .75; }
+  .saved-actions { display: flex; }
+  .saved-theme:is(:hover, :focus-within) .preset-tick, .saved-theme .preset-tick { display: none; }
+}
+
+/* a tapped pin's note on a touchscreen (MapView.vue) */
+.pin-note { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; padding: .5rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); font-size: var(--fs-ui); }
+
+/* ---------- play screens on a short screen (phase 4) ---------- */
+/* a character's header becomes one compact block: no breadcrumb, buttons beside the name, no portrait, a one-row strip */
+html.short .crumbs { display: none; }
+html.short .head-actions { position: absolute; right: 0; top: 0; margin: 0; flex-wrap: nowrap; }
+html.short .title-line { padding-right: 8.5rem; margin: 0 0 .1rem; }
+html.short .entry-head .sub { gap: .3rem; }
+html.short .entry-head::after { margin-top: .4rem; }
+html.short .tabs { margin-bottom: .5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .tabs::-webkit-scrollbar { display: none; }
+html.short .cs-top.with-portrait, html.short .cs-top.with-portrait.no-portrait { grid-template-columns: 1fr; }
+html.short .cs-top .pc-portrait { display: none; }
+html.short .cs-strip { display: flex; overflow-x: auto; scrollbar-width: none; }
+html.short .cs-strip > * { flex: none; min-width: 84px; }
+html.short .cs-strip .cs-title { min-width: 11rem; }
+
+/* maps: the picture fills what is left of the screen, no 360px minimum */
+html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 70dvh); min-height: 0; }
+/* the journal book fills the screen under the bar (one scroller, not two) */
+html.short .book { height: calc(100dvh - var(--bar-h) - 1rem); min-height: 0; }
+/* the calendar keeps its day panel beside the month, in a narrower column, with shorter days */
+html.short .cal-layout { grid-template-columns: minmax(0, 1fr) 240px; gap: .6rem; }
+html.short .cal-cell { min-height: 44px; }
+/* combat: Previous and Next stay at the bottom of the screen while the page scrolls */
+html.short .tracker-view { padding-bottom: 4rem; }
+html.short .tracker-view .list-head .cal-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 1rem; padding: .4rem .8rem; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }
+html.short .tracker-view .list-head .cal-nav > button { flex: 1; max-width: 16rem; }
+
+@media (pointer: coarse) {
+  /* pips and death-save boxes: drawn small, 40px to hit */
+  .pip, .ds-box { position: relative; }
+  .pip::before, .ds-box::before { content: ''; position: absolute; inset: -12px; }
+  .pip { margin: 5px; }
+  /* skill rows: the whole row is the target */
+  .cs-skill { min-height: 32px; align-items: center; }
+}
+
+/* the Cast menu leaves the clipped spell list: a panel at the bottom of the screen (SpellbookView.vue, Teleport) */
+.cast-menu.sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; z-index: 60; min-width: 0; max-height: 60dvh; overflow-y: auto; box-shadow: 0 8px 40px rgb(0 0 0 / .5); }
+.cast-menu.sheet .menu-row { white-space: normal; min-height: 48px; }
+/* header button rows scroll sideways instead of taking three rows */
+html.short .list-head .row-btns { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .list-head .row-btns > * { flex: none; }
+html.short .tracker-view .list-head { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.short .tracker-view .list-head > :not(.cal-nav) { flex: none; }
+
+/* ---------- the cramped pass (phase 6): editors and lists that only have to work ---------- */
+@media (pointer: coarse) { .kbd-hint { display: none; } }
+/* Lists: one column (the list of lists above its table) on a short screen */
+html.short .lists-grid { grid-template-columns: 1fr; }
+/* the calendar editor: one column, and its save bar never takes more than a strip of the screen */
+html.short .cal-edit-grid { columns: 1; }
+html.short .cal-edit-save.stuck { max-height: 30dvh; overflow-y: auto; width: calc(100vw - 16px); bottom: 4px; }
+html.short .cal-edit-grid:has(.cal-edit-save.stuck) { padding-bottom: 5rem; }
+/* editors: wide tables and forms scroll sideways instead of running off the screen */
+html.short :is(.tgrid, .lists-table, .cb-table) { display: block; overflow-x: auto; max-width: 100%; }
+/* the Styles page: its sample columns stack */
+html.short .sg-grid { grid-template-columns: 1fr; }

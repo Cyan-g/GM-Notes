@@ -26,6 +26,10 @@ const PAIR_MS = 10 * 60_000
 const STAMP_MS = 10 * 60_000
 /** The most a request body may weigh (pairing sends a name). */
 const MAX_BODY = 64 * 1024
+/** A device that only connects out (a phone) sends its changes and pictures to this one: a batch or a picture may be big. */
+const MAX_PUSH = 200 * 1024 * 1024
+/** A device that only connects out counts as there while it asked for something within this long. */
+const SEEN_MS = 2 * 60_000
 
 // codes, addresses and JSON replies: shared with live.cjs
 const { newCode, plainCode, networks, json } = require('./net.cjs')
@@ -46,10 +50,10 @@ const unsealJson = (key, buf) => JSON.parse(unseal(key, buf).toString('utf8'))
 const codeKey = (code, salt) => crypto.scryptSync(plainCode(code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
 
 function sealed(res, key, data) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); res.end(seal(key, data)) }
-function readBody(req) {
+function readBody(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     const parts = []; let size = 0
-    req.on('data', d => { size += d.length; if (size > MAX_BODY) { reject(new Error('Too big')); req.destroy() } else parts.push(d) })
+    req.on('data', d => { size += d.length; if (size > max) { reject(new Error('Too big')); req.destroy() } else parts.push(d) })
     req.on('end', () => resolve(Buffer.concat(parts)))
     req.on('error', reject)
   })
@@ -66,6 +70,8 @@ function parseAddress(s) {
  *   me: () => { id: string, name: string },
  *   world: () => null | { db: any, worldId: string, title: string, dir: string },
  *   pairs: () => Record<string, any>, savePairs: () => void,
+ *   apply: (id: string, batch: any) => Promise<{ files: { p: string, origin?: { at: string, device: string } }[] }>,
+ *   acceptFile: (id: string, p: string, data: Buffer, origin?: { at: string, device: string }) => Promise<void>,
  * }} hooks  send: to the window. me: this device. world: the open world. pairs: config.devices (by world ID), kept by main.cjs.
  */
 function createDevices(hooks) {
@@ -77,6 +83,9 @@ function createDevices(hooks) {
   const peers = new Map()
   /** Event streams this device's server holds for the others (to tell them "changed"). */
   const streams = new Set()
+  /** Paired devices that only connect out (a phone): when each last asked for something. */
+  const seen = new Map()
+  const isSeen = id => (seen.get(id) ?? 0) > Date.now() - SEEN_MS || [...streams].some(s => s.id === id)
 
   const pairOf = worldId => hooks.pairs()[worldId]
   const keyOf = worldId => { const k = pairOf(worldId)?.key; return k ? Buffer.from(k, 'base64') : null }
@@ -89,7 +98,7 @@ function createDevices(hooks) {
       pairing: pairing ? { code: pairing.code, until: pairing.until } : null,
       devices: Object.entries(pair?.peers ?? {}).map(([id, p]) => {
         const live = peers.get(id)
-        return { id, name: p.name, state: live?.state ?? 'away', host: live?.host ?? p.host ?? null, port: live?.port ?? p.port ?? null, lastSync: p.since || null, clockOff: live?.clockOff ?? 0 }
+        return { id, name: p.name, state: live?.state === 'connected' || isSeen(id) ? 'connected' : (live?.state ?? 'away'), host: live?.host ?? p.host ?? null, port: live?.port ?? p.port ?? null, lastSync: p.since || null, clockOff: live?.clockOff ?? 0 }
       }),
     }
   }
@@ -148,6 +157,9 @@ function createDevices(hooks) {
     const a = authorized(req, rel)
     if (!a) { failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' }) }
     h.fails.delete(ip)
+    const wasSeen = isSeen(a.id)
+    seen.set(a.id, Date.now())
+    if (!wasSeen) tell()
     // a device that asks is there: talk back to it (its server's port comes with every request)
     const back = Number(req.headers['x-gm-port'])
     if (back && peers.get(a.id)?.state !== 'connected') setTimeout(() => connect(a.id, ip.replace(/^::ffff:/, ''), back), 50)
@@ -158,6 +170,25 @@ function createDevices(hooks) {
       streams.add(s)
       req.on('close', () => streams.delete(s))
       return
+    }
+    // a device that only connects out sends its own changes here, and the pictures they point to
+    if (url.pathname === '/changes' && req.method === 'POST') {
+      let batch
+      try { batch = unsealJson(a.key, await readBody(req, MAX_PUSH)) } catch { return json(res, 400, { error: 'Not readable.' }) }
+      const r = await hooks.apply(a.id, batch)
+      const saved = pairOf(a.w.worldId)?.peers?.[a.id]
+      if (saved) { saved.since = new Date().toISOString(); hooks.savePairs() }
+      tell()
+      return sealed(res, a.key, { ok: true, files: r.files })
+    }
+    if (url.pathname === '/file' && req.method === 'POST') {
+      const p = String(url.searchParams.get('p') ?? '')
+      if (!FILE.test(p)) return json(res, 400, { error: 'Not a picture or file.' })
+      let data
+      try { data = unseal(a.key, await readBody(req, MAX_PUSH)) } catch { return json(res, 400, { error: 'Not readable.' }) }
+      const at = String(url.searchParams.get('at') ?? ''), device = String(url.searchParams.get('device') ?? '')
+      await hooks.acceptFile(a.id, p, data, at && device ? { at, device } : undefined)
+      return sealed(res, a.key, { ok: true })
     }
     if (url.pathname === '/changes') {
       const since = Number(url.searchParams.get('since')) || 0
@@ -320,7 +351,10 @@ function createDevices(hooks) {
     const pair = pairOf(w.worldId)
     if (!pairing && !Object.keys(pair?.peers ?? {}).length) return stop()
     if (srv && srv.worldId === w.worldId) { sayHello(); return }
+    // (stopping what ran for another world must not end the pairing that is just being opened)
+    const keep = pairing
     stop()
+    pairing = keep
     const server = http.createServer((req, res) => { handle(req, res).catch(e => { try { json(res, 500, { error: e.message }) } catch {} }) })
     let port = 0
     for (let p = PORT; p < PORT + 10 && !port; p++) {
@@ -434,6 +468,7 @@ function createDevices(hooks) {
     delete pair.peers[id]
     peers.get(id)?.req?.destroy(); peers.delete(id)
     for (const s of streams) if (s.id === id) { try { s.res.end() } catch {} streams.delete(s) }
+    seen.delete(id)
     hooks.savePairs()
     start().catch(() => {})
     tell()

@@ -207,7 +207,7 @@ export interface RegainRoll { i: number; name: string; dice: string }
 /** A ranged weapon's name or kind (Longbow, Hand Crossbow, Sling, Blowgun, Dart, Musket, Pistol, Net). */
 export const RANGED_NAME = /bow|crossbow|sling|blowgun|dart|musket|pistol|net/i
 /** Whether a weapon shoots (the Ammunition property) or is a ranged kind by name. */
-export const isRangedWeapon = (e: Entry) => (e.fields.properties ?? []).some(p => /ammunition/i.test(String(p))) || RANGED_NAME.test(`${e.name} ${e.fields.subtype ?? ''}`)
+export const isRangedWeapon = (e: Entry) => (e.fields.properties ?? []).some(p => /ammunition/i.test(String(p))) || RANGED_NAME.test(`${e.name} ${e.fields.baseWeapon ?? ''} ${e.fields.subtype ?? ''}`) || /^ranged\b/i.test(String(e.fields.subtype ?? ''))
 /** Charges the player rolled after a rest, added to the item's (up to its maximum). */
 export function addRolledCharges(s: CharacterSheet, r: RegainRoll, n: number) {
   const l = s.inventory[r.i], item = get(l?.item)

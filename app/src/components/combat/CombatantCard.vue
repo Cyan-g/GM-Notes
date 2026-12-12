@@ -12,7 +12,7 @@ import SuggestInput from '../ui/SuggestInput.vue'
 import { statsOf } from '../../combat/encounter'
 import { combatantStats } from '../../combat/summons'
 import { signed } from '../../model/dnd'
-import { conditionIdsFor, conditionName, conditionText, conditionTone } from '../../rules/conditionList'
+import { conditionIdsFor, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import DeathSaves from '../sheet/DeathSaves.vue'
 import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
@@ -184,7 +184,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     </div>
 
     <div class="conds" @click.stop>
-      <span v-for="x in c.conditions" :key="x" class="cond-chip" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who), editing: editing === 'r:' + x || (x === 'Concentrating' && editing === 'on') }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
+      <span v-for="x in c.conditions" :key="x" class="cond-chip" :style="conditionStyle(x, who)" :class="['tone-' + conditionTone(x, who), { tip: !!conditionText(x, who), editing: editing === 'r:' + x || (x === 'Concentrating' && editing === 'on') }]" :data-tip="conditionText(x, who) ? `${conditionName(x, who)}: ${conditionText(x, who)}` : undefined">
         <ConditionIcon :name="x" :who="who" />{{ conditionName(x, who) }}
         <!-- concentrating on what: a character's spell from their sheet, else picked from its concentration spells or typed -->
         <template v-if="x === 'Concentrating'"><i v-if="sheetConc" class="cond-on">on {{ sheetConc }}</i>

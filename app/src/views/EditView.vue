@@ -22,7 +22,6 @@ import BodyEditor from '../components/edit/BodyEditor.vue'
 import CharacterSheet from '../components/sheet/CharacterSheet.vue'
 import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
-import ShortStatsEdit from '../components/edit/ShortStatsEdit.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import BuildSide from '../components/sheet/BuildSide.vue'
 import Dropdown from '../components/ui/Dropdown.vue'
@@ -36,7 +35,7 @@ import RelationsEditor from '../components/edit/RelationsEditor.vue'
 import ImageInput from '../components/edit/ImageInput.vue'
 import MapView from '../components/world/MapView.vue'
 import NpcForm from '../components/edit/NpcForm.vue'
-import NpcStats from '../components/edit/NpcStats.vue'
+import StatsCard from '../components/edit/StatsCard.vue'
 import NpcAppearance from '../components/edit/NpcAppearance.vue'
 import DeityForm from '../components/edit/DeityForm.vue'
 import OrgForm from '../components/edit/OrgForm.vue'
@@ -73,7 +72,7 @@ const sectioned = computed(() => npc.value || deity.value || org.value || e.valu
 const ORG_FORM = ['presence', 'attitude', 'goals', 'secret', 'teaches']
 const groups = computed(() => {
   const out = new Map<string, FieldDef[]>()
-  // an NPC's fields are in its own form (NpcForm, NpcAppearance, NpcStats)
+  // an NPC's fields are in its own form (NpcForm, NpcAppearance, StatsCard)
   if (npc.value || deity.value) return []
   // a character's appearance is its own card too (NpcAppearance)
   const pcLooks = e.value?.type === 'pc'
@@ -237,7 +236,7 @@ async function remove() {
             <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> GM-only part</button>
           </div>
         </section>
-        <NpcStats v-if="npc" :entry="e" />
+        <StatsCard v-if="npc" :entry="e" />
         <section v-if="e.type === 'place'">
           <h2>Map</h2>
           <ImageInput :model-value="e.fields.map" :hint="e.name + ' map'" :no-preview="!!e.fields.map" @update:model-value="setMap" />
@@ -247,7 +246,7 @@ async function remove() {
           <h2>{{ f.label }}</h2>
           <FieldInput :def="f" :entry="e" />
         </section>
-        <ShortStatsEdit v-if="e.type === 'npc' || e.type === 'creature'" :e="e" />
+        <StatsCard v-if="e.type === 'creature'" :entry="e" creature />
         <section v-if="e.type === 'class'" class="edit-text">
           <h4 class="field-label">Text</h4>
           <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />

@@ -5,7 +5,7 @@ import type { Database, Entry, EntryType, Id, Relation, RelationKind, WorldDate 
 import type { Storage } from '../storage/storage'
 import type { Backend, Changes } from '../storage/backend'
 import { SCHEMA, RELATION_KINDS, type FieldDef } from '../model/schema'
-import { LIST_BY_KEY, LISTS, labelIn, listKeyOf, optionsIn, type ListOption } from '../model/lists'
+import { LIST_BY_KEY, LISTS, labelIn, listKeyOf, optionsIn, subtypesIn, type ListOption } from '../model/lists'
 import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
@@ -254,6 +254,8 @@ export const touch = () => {
 export const listOptions = (key: string | undefined): ListOption[] => (key ? optionsIn(state.db?.meta, key) : [])
 /** The options a field picks from (none for a field without a list). */
 export const fieldOptions = (f: FieldDef | undefined) => listOptions(listKeyOf(f))
+/** The subtypes set for an item kind (Lists → Item · Kind). */
+export const itemSubtypes = (kind: unknown) => subtypesIn(state.db?.meta, kind)
 /** What a field's stored value reads as: an option's label, or for list fields each one's. */
 export function fieldLabel(f: FieldDef | undefined, v: unknown): string {
   const key = listKeyOf(f)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../app/shell'
 import { errorText } from '../app/errors'
 import { dateTimeText } from '../app/dates'
 import { ask, tell } from '../app/ask'
@@ -123,7 +124,7 @@ const when = (t: string | number | Date) => dateTimeText(t)
         <h3>Your data</h3>
         <dl>
           <dt>Folder</dt>
-          <dd v-if="desktop"><code class="data-path" :title="dataPath ?? undefined">{{ dataPath }}</code><span class="data-path-actions"><button class="chip-btn" @click="desktop.showFolder('data')">Show in Explorer</button><button class="chip-btn" :class="{ 'is-busy': isBusy('data-folder') }" :disabled="isBusy('data-folder')" @click="changeDataFolder">Open another…</button></span>
+          <dd v-if="desktop"><code class="data-path" :title="dataPath ?? undefined">{{ dataPath }}</code><span v-if="!android" class="data-path-actions"><button class="chip-btn" @click="desktop.showFolder('data')">Show in Explorer</button><button class="chip-btn" :class="{ 'is-busy': isBusy('data-folder') }" :disabled="isBusy('data-folder')" @click="changeDataFolder">Open another…</button></span>
             <template v-if="here && !here.inApp"><br /><button class="link-btn" title="Copy it into GM Notes' own folder, where new worlds go; the old folder is renamed, not deleted" :class="{ 'is-busy': !!moving }" :disabled="!!moving" @click="moveHere">Move into GM Notes' folder</button>
               <span class="muted small" role="status">{{ moving }}</span></template></dd>
           <dd v-else>{{ state.storage?.label }}</dd>

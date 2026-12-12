@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../../app/shell'
 // A sortable, filterable table of entries. For the GM, a "Known" column switches entries between known to players
 // and GM only, one by one or every row shown at once (asking first when that's many).
 import { ask } from '../../app/ask'
@@ -207,7 +208,7 @@ defineExpose({ count: computed(() => shown.value.length) })
       </label>
       <template #actions>
       <button v-if="knownCol && shownShareable.length" type="button" class="link-btn small" :title="allKnown ? 'Every row shown is known to players' : 'Share every row shown with the players (GM-only rows are marked GM only)'" @click="setAllKnown(!allKnown)">{{ allKnown ? `Make the ${shownShareable.length} shown GM only` : someKnown ? `Make all ${shownShareable.length} shown known to players` : `Share the ${shownShareable.length} shown with players` }}</button>
-      <button v-if="cardRows.length" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
+      <button v-if="cardRows.length && !android" type="button" class="link-btn small" :title="`Print the ${cardRows.length} shown as cards (PDF, poker size, nine a page)`" @click="printShown"><AppIcon ui="cards" /> Print as cards</button>
       </template>
     </FilterBar>
     <ScrollTable v-if="base.length" framed>

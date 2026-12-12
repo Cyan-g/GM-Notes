@@ -164,6 +164,10 @@ function dropCoins(from: number) {
     src.money = amount - worth; if (!src.money) delete src.money
   })
 }
+/** Without dragging: all of a container's coins back into the purse. */
+function takeAllCoins() {
+  editSheet(props.pc, x => { const src = props.container != null ? x.inventory[props.container] : undefined; const amount = src?.money; if (!src || !amount) return; changeMoney(x, amount); delete src.money })
+}
 function drop(ev: DragEvent) {
   if (!draggingHere.value) return
   ev.preventDefault(); ev.stopPropagation()
@@ -195,7 +199,8 @@ function drop(ev: DragEvent) {
 <template>
   <div class="slot-grid-wrap" :class="{ 'sg-container': box }" @dragleave="leave">
     <h5 v-if="box" class="sg-head">{{ boxName }} <span class="muted small">{{ usedHere }} / {{ capacity }} slots</span>
-      <label class="sg-money small" title="Coins in it (100 to a slot)"><span class="muted">Coins</span><MoneyInput :model-value="box.money" :disabled="ro" placeholder="none" @update:model-value="setBoxMoney" /></label></h5>
+      <label class="sg-money small" title="Coins in it (100 to a slot)"><span class="muted">Coins</span><MoneyInput :model-value="box.money" :disabled="ro" placeholder="none" @update:model-value="setBoxMoney" /></label>
+      <span v-if="!ro" class="sg-coin-moves small"><button type="button" class="link-btn" title="Move coins from the purse into this container, as many as fit" @click="dropCoins(-1)">Put purse coins in</button> <button type="button" class="link-btn" :disabled="!box.money" title="Move all its coins back into the purse" @click="takeAllCoins">Take all out</button></span></h5>
     <p v-if="refusal" class="sg-refuse small warn-text">{{ refusal }}</p>
     <div class="slot-grid" :style="{ '--cols': cols }" @dragover="overGrid" @drop="drop">
       <template v-for="(p, n) in grid.pieces" :key="`${p.key}-${n}`">

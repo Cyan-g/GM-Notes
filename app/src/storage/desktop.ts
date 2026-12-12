@@ -1,10 +1,11 @@
 // The desktop app (Electron): the data folder is read and written directly through electron/preload.cjs.
 // No permission prompts, no folder handle that can go stale.
+import '../android/install'
 import type { Storage } from './storage'
 
 /** A new version: downloading (with how far, in percent), downloaded, failed to download, or out (Mac: a link). */
 export interface UpdateInfo { state: 'downloading' | 'ready' | 'failed' | 'available'; version: string; percent?: number; url?: string }
-interface Bridge {
+export interface Bridge {
   read(root: string, rel: string): Promise<Uint8Array | null>
   /** A picture's small preview kept on this computer (main.cjs), if made yet. */
   previewRead(root: string, rel: string, width: number): Promise<Uint8Array | null>
@@ -52,6 +53,9 @@ interface Bridge {
     setName(name: string): Promise<DeviceStatus>
     onStatus(cb: (s: DeviceStatus) => void): void
     onChanged(cb: (id: string) => void): void
+    /** A device that only connects out (a phone) pushes its changes here: they are merged and `pushDone` says how it went (the pictures they point to, or an error). */
+    onPush(cb: (m: { reqId: string; id: string; batch: import('../devicesync/merge').SyncBatch }) => void): void
+    pushDone(reqId: string, result: { files?: { p: string; origin?: { at: string; device: string } }[]; error?: string }): Promise<boolean>
     onJoinProgress(cb: (p: { label: string; done: number; total: number }) => void): void
   }
   publish: { folder(): Promise<string | null>; pick(): Promise<string | null> }

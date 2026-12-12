@@ -1,0 +1,289 @@
+// Syncing this phone's world with the user's other devices (electron/devices.cjs on a computer). The phone only
+// connects out: it joins with the code the computer shows, asks the computer for its changes (kept in step by an event
+// stream that says "changed", and a slow poll), and sends its own changes and pictures with POST /changes and
+// POST /file, which a computer accepts from a paired device. The merge itself is the page's (src/devicesync).
+import type { DeviceStatus } from '../storage/desktop'
+import type { SyncBatch } from '../devicesync/merge'
+import { Lan, lanRequest } from './lan'
+import { b64, codeKey, seal, unb64, unseal, unsealJson } from './devicesCrypto'
+
+const PORT = 47110
+const HELLO = 'gm-notes-devices'
+const FILE = /^(images|files)\/[^/\\]+$/
+type Target = { host: string; port: number }
+type Line = { at: string; device: string }
+/** What is kept per paired device of a world (in the app's config; the shape of the computer's `config.devices`). */
+export interface Peer { name: string; host?: string; port?: number; got?: number; log?: string; since?: string; sent?: number; sentLog?: string }
+export interface Pair { key: string; peers: Record<string, Peer> }
+
+export interface Hooks {
+  me(): Promise<{ id: string; name: string }>
+  pairs(): Record<string, Pair>
+  savePairs(): Promise<void>
+  /** The open world's ID and its changes after `seq` (null: no world open). */
+  world(): Promise<null | { id: string; changeBatch(seq: number): Promise<SyncBatch>; readFile(p: string): Promise<Uint8Array | null> }>
+  /** A picture or file from another device, into the open world's folder (logged as that device's change). */
+  writeFile(p: string, bytes: Uint8Array, origin?: Line): Promise<void>
+}
+
+const text = (b: Uint8Array) => new TextDecoder().decode(b)
+const errorOf = (r: { status: number; body: Uint8Array }, who = 'The other device') => { try { return JSON.parse(text(r.body)).error as string } catch { return `${who} answered ${r.status}.` } }
+
+export function createDevicesClient(hooks: Hooks) {
+  const statusCbs = new Set<(s: DeviceStatus) => void>(), changedCbs = new Set<(id: string) => void>(), progressCbs = new Set<(p: { label: string; done: number; total: number }) => void>()
+  /** The paired devices of the open world as they are now: connected (a stream is open) or away. */
+  const live = new Map<string, { state: 'connected' | 'connecting' | 'away'; streamId: string; clockOff: number }>()
+  let worldId: string | null = null
+  let timers: ReturnType<typeof setInterval>[] = []
+  let pushTimer: ReturnType<typeof setTimeout> | undefined
+  let pushing = false, again = false
+  let n = 0
+
+  const keyOf = (w: string) => { const k = hooks.pairs()[w]?.key; return k ? unb64(k) : null }
+
+  // ---------- requests as this device ----------
+  async function asMe(target: Target, rel: string, key: Uint8Array, o: { method?: string; body?: Uint8Array; timeout?: number } = {}) {
+    const me = await hooks.me()
+    const stamp = b64(await seal(key, { path: rel, t: Date.now() }))
+    return lanRequest(target, '/' + rel, { method: o.method, body: o.body, timeout: o.timeout ?? 30_000, headers: { 'x-gm-device': me.id, 'x-gm-auth': stamp, ...(o.body ? { 'content-type': 'application/octet-stream' } : {}) } })
+  }
+  const targetOf = (p: Peer): Target | null => (p.host ? { host: p.host, port: p.port || PORT } : null)
+
+  /** "192.168.1.20" or "192.168.1.20:47110" → a target. */
+  function parseAddress(s: string): Target | null {
+    const m = String(s ?? '').trim().match(/^\[?([A-Za-z0-9.\-:]+?)\]?(?::(\d{2,5}))?$/)
+    return m ? { host: m[1], port: Number(m[2] || PORT) } : null
+  }
+
+  // ---------- what the page shows ----------
+  async function status(): Promise<DeviceStatus> {
+    const me = await hooks.me()
+    const pair = worldId ? hooks.pairs()[worldId] : undefined
+    return {
+      me, port: null, addresses: [], pairing: null,
+      devices: Object.entries(pair?.peers ?? {}).map(([id, p]) => ({ id, name: p.name, state: live.get(id)?.state ?? 'away', host: p.host ?? null, port: p.port ?? null, lastSync: p.since || null, clockOff: live.get(id)?.clockOff ?? 0 })),
+    }
+  }
+  const tell = () => { void status().then(s => { for (const cb of statusCbs) cb(s) }) }
+
+  // ---------- finding a computer that is pairing ----------
+  async function find(ms = 1500) {
+    try {
+      const { found } = await Lan.discover({ hello: JSON.stringify({ t: HELLO, pairAsk: true }), port: PORT, ms })
+      const out = new Map<string, { host: string; port: number; title: string; name: string }>()
+      for (const f of found) {
+        try {
+          const m = JSON.parse(f.reply)
+          if (m?.t === HELLO && m.pairing && m.port) out.set(String(m.device || `${f.host}:${m.port}`), { host: f.host, port: Number(m.port), title: String(m.title ?? ''), name: String(m.name ?? '') })
+        } catch { /* not ours */ }
+      }
+      return [...out.values()]
+    } catch { return [] }
+  }
+
+  // ---------- joining ----------
+  /**
+   * Join the world a computer is pairing, with its code. Gives what the app needs to make the local copy: the key, the
+   * world's identity, the database file's bytes, the log position, and a way to fetch each picture.
+   */
+  async function join(target: Target, code: string, progress: (label: string, done: number, total: number) => void = () => undefined) {
+    let r = await lanRequest(target, '/pair-salt', { timeout: 10_000 })
+    if (r.status !== 200) throw new Error(errorOf(r))
+    const { salt } = JSON.parse(text(r.body)) as { salt: string }
+    progress('Checking the code', 0, 1)
+    const k = await codeKey(code, salt), me = await hooks.me()
+    r = await lanRequest(target, '/pair', { method: 'POST', body: await seal(k, { id: me.id, name: me.name, port: PORT }), timeout: 15_000, headers: { 'content-type': 'application/octet-stream' } })
+    if (r.status !== 200) throw new Error(errorOf(r))
+    const got = await unsealJson<{ key: string; worldId: string; title: string; device: string; name: string }>(k, r.body)
+    const key = unb64(got.key)
+    progress('Copying the world', 0, 1)
+    r = await asMe(target, 'world', key, { timeout: 300_000 })
+    if (r.status !== 200) throw new Error(errorOf(r))
+    const world = await unsealJson<{ seq: number; log: string; files: string[]; db: string }>(key, r.body)
+    const files = (world.files ?? []).filter(p => typeof p === 'string' && FILE.test(p))
+    return {
+      key: got.key, worldId: got.worldId, title: got.title, device: got.device, name: got.name, host: target.host, port: target.port,
+      seq: world.seq, log: world.log, db: unb64(world.db), files,
+      /** A picture or file of the world, or null when the computer doesn't have it. */
+      async fetch(p: string) {
+        const f = await asMe(target, `file?p=${encodeURIComponent(p)}`, key, { timeout: 120_000 })
+        return f.status === 200 ? unseal(key, f.body) : null
+      },
+    }
+  }
+
+  // ---------- taking a computer's changes (the page merges) ----------
+  async function pull(id: string) {
+    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
+    if (!saved || !key) throw new Error("Not one of this world's devices.")
+    const target = targetOf(saved)
+    if (!target) throw new Error(`${saved.name} isn't reachable.`)
+    let r = await asMe(target, `changes?since=${saved.got || 0}`, key)
+    if (r.status !== 200) throw new Error(errorOf(r))
+    let batch = await unsealJson<SyncBatch>(key, r.body)
+    // its log was started over (a restore): everything again, from the top
+    if (saved.log && batch.log !== saved.log && saved.got) {
+      r = await asMe(target, 'changes?since=0', key)
+      if (r.status !== 200) throw new Error(errorOf(r))
+      batch = await unsealJson<SyncBatch>(key, r.body)
+    }
+    return { batch, since: saved.since || '' }
+  }
+  async function pulled(id: string, upTo: number, log: string) {
+    const saved = worldId ? hooks.pairs()[worldId]?.peers[id] : undefined
+    if (!saved) return
+    saved.got = upTo; saved.log = log; saved.since = new Date().toISOString()
+    await hooks.savePairs()
+    tell()
+  }
+  async function fetchFile(id: string, p: string, origin?: Line) {
+    if (!FILE.test(p)) throw new Error('Not a picture or file.')
+    const saved = worldId ? hooks.pairs()[worldId]?.peers[id] : undefined, key = worldId ? keyOf(worldId) : null
+    const target = saved && targetOf(saved)
+    if (!saved || !key || !target) throw new Error("Not one of this world's devices.")
+    const r = await asMe(target, `file?p=${encodeURIComponent(p)}`, key, { timeout: 120_000 })
+    if (r.status !== 200) throw new Error(errorOf(r))
+    await hooks.writeFile(p, await unseal(key, r.body), origin)
+    return true
+  }
+
+  // ---------- sending this phone's changes ----------
+  /** Soon after a save here (several saves in a row go out together). */
+  function pushSoon(ms = 3000) {
+    if (!worldId || !Object.keys(hooks.pairs()[worldId]?.peers ?? {}).length) return
+    clearTimeout(pushTimer)
+    pushTimer = setTimeout(() => void pushNow(), ms)
+  }
+  async function pushNow() {
+    if (pushing) { again = true; return }
+    pushing = true
+    try {
+      do {
+        again = false
+        const w = await hooks.world()
+        const pair = w ? hooks.pairs()[w.id] : undefined, key = w ? keyOf(w.id) : null
+        if (!w || !pair || !key) break
+        for (const [id, saved] of Object.entries(pair.peers)) {
+          const target = targetOf(saved)
+          if (!target) continue
+          try { await pushTo(w, key, id, saved, target) } catch { /* away: sent at the next try */ }
+        }
+      } while (again)
+    } finally { pushing = false }
+  }
+  async function pushTo(w: NonNullable<Awaited<ReturnType<Hooks['world']>>>, key: Uint8Array, id: string, saved: Peer, target: Target) {
+    for (let round = 0; round < 50; round++) {
+      let batch = await w.changeBatch(saved.sent || 0)
+      // this copy's log was started over (a restore): everything again, from the top
+      if (saved.sentLog && batch.log !== saved.sentLog && saved.sent) batch = await w.changeBatch(0)
+      // what came from that computer needs no trip back
+      const items = batch.items.filter(x => x.device !== id)
+      if (items.length) {
+        const r = await asMe(target, 'changes', key, { method: 'POST', body: await seal(key, { ...batch, items }), timeout: 120_000 })
+        if (r.status !== 200) throw new Error(errorOf(r))
+        const done = await unsealJson<{ ok: boolean; files?: { p: string; origin?: Line }[] }>(key, r.body)
+        // the pictures its merge needs: sent after the changes that name them
+        for (const f of done.files ?? []) {
+          if (!FILE.test(f.p)) continue
+          const bytes = await w.readFile(f.p)
+          if (!bytes) continue
+          const q = `file?p=${encodeURIComponent(f.p)}${f.origin ? `&at=${encodeURIComponent(f.origin.at)}&device=${encodeURIComponent(f.origin.device)}` : ''}`
+          const up = await asMe(target, q, key, { method: 'POST', body: await seal(key, bytes), timeout: 120_000 })
+          if (up.status !== 200) throw new Error(errorOf(up))
+        }
+      }
+      saved.sent = batch.upTo; saved.sentLog = batch.log
+      await hooks.savePairs()
+      if (!batch.more) return
+    }
+  }
+
+  // ---------- staying in touch ----------
+  const streamHandlers: Promise<unknown>[] = []
+  function listen() {
+    if (streamHandlers.length) return
+    streamHandlers.push(Lan.addListener('stream', m => {
+      const id = [...live.entries()].find(([, v]) => v.streamId === m.id)?.[0]
+      if (!id) return
+      if (m.event === 'hello') { try { live.get(id)!.clockOff = Math.round((Date.now() - JSON.parse(m.data).time) / 1000) } catch { /* no clock */ } tell() }
+      if (m.event === 'changed') for (const cb of changedCbs) cb(id)
+    }))
+    streamHandlers.push(Lan.addListener('streamOpen', m => {
+      const id = [...live.entries()].find(([, v]) => v.streamId === m.id)?.[0]
+      if (!id) return
+      live.get(id)!.state = 'connected'
+      tell()
+      for (const cb of changedCbs) cb(id)
+    }))
+    streamHandlers.push(Lan.addListener('streamClosed', m => {
+      const id = [...live.entries()].find(([, v]) => v.streamId === m.id)?.[0]
+      if (!id) return
+      live.get(id)!.state = 'away'
+      tell()
+      // refused (unpaired there, or the clocks are too far apart): asking again every 15 s would only lock this phone out
+      if (m.status === 401) return
+      const g = worldId
+      setTimeout(() => { if (worldId === g) void connect(id) }, 15_000)
+    }))
+  }
+  /** An event stream to one paired computer (found again by broadcast when it moved). */
+  async function connect(id: string) {
+    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
+    if (!worldId || !saved || !key) return
+    if (live.get(id)?.state === 'connected' || live.get(id)?.state === 'connecting') return
+    let target = targetOf(saved)
+    // not answering where it was: ask the network for it (it answers a paired device's hello)
+    const ok = target && await lanRequest(target, '/', { timeout: 2500 }).then(() => true, () => false)
+    if (!ok) {
+      try {
+        const { found } = await Lan.discover({ hello: JSON.stringify({ t: HELLO, worldId, device: (await hooks.me()).id }), port: PORT, ms: 1500 })
+        for (const f of found) { try { const m = JSON.parse(f.reply); if (m?.t === HELLO && m.device === id && m.port) { target = { host: f.host, port: Number(m.port) }; saved.host = target.host; saved.port = target.port; await hooks.savePairs() } } catch { /* not ours */ } }
+      } catch { /* no network */ }
+    }
+    if (!target) { live.set(id, { state: 'away', streamId: '', clockOff: 0 }); tell(); setTimeout(() => { if (worldId) void connect(id) }, 30_000); return }
+    const rel = 'events', me = await hooks.me()
+    const streamId = `dev:${id}:${++n}`
+    live.set(id, { state: 'connecting', streamId, clockOff: 0 })
+    tell()
+    void Lan.openStream({ id: streamId, host: target.host, port: target.port, path: '/' + rel, headers: { 'x-gm-device': me.id, 'x-gm-auth': b64(await seal(key, { path: rel, t: Date.now() })) } }).catch(() => undefined)
+  }
+
+  /** The open world is now `id` (null: none): stay in touch with its paired computers. */
+  function start(id: string | null) {
+    if (id === worldId && timers.length) return
+    stop()
+    worldId = id
+    if (!id || !Object.keys(hooks.pairs()[id]?.peers ?? {}).length) { tell(); return }
+    listen()
+    for (const peer of Object.keys(hooks.pairs()[id].peers)) void connect(peer)
+    // a stream may be missed (a sleeping phone): ask for changes now and then anyway, and send what is waiting
+    timers = [setInterval(() => { for (const peer of Object.keys(hooks.pairs()[id]?.peers ?? {})) for (const cb of changedCbs) cb(peer); pushSoon(0) }, 60_000)]
+    pushSoon(1000)
+  }
+  function stop() {
+    for (const t of timers) clearInterval(t)
+    timers = []
+    clearTimeout(pushTimer)
+    for (const v of live.values()) if (v.streamId) void Lan.closeStream({ id: v.streamId }).catch(() => undefined)
+    live.clear()
+    worldId = null
+  }
+  async function forget(id: string) {
+    const pair = worldId ? hooks.pairs()[worldId] : undefined
+    if (!pair?.peers[id]) return
+    delete pair.peers[id]
+    const v = live.get(id)
+    if (v?.streamId) void Lan.closeStream({ id: v.streamId }).catch(() => undefined)
+    live.delete(id)
+    await hooks.savePairs()
+    tell()
+  }
+
+  return {
+    status, find, join, pull, pulled, fetchFile, forget, parseAddress, start, stop, pushSoon, pushNow,
+    onStatus: (cb: (s: DeviceStatus) => void) => { statusCbs.add(cb) },
+    onChanged: (cb: (id: string) => void) => { changedCbs.add(cb) },
+    onJoinProgress: (cb: (p: { label: string; done: number; total: number }) => void) => { progressCbs.add(cb) },
+    progress: (label: string, done: number, total: number) => { for (const cb of progressCbs) cb({ label, done, total }) },
+  }
+}

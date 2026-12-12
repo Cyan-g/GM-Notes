@@ -26,7 +26,7 @@ onUnmounted(applyTheme)
       <h1>Styles</h1>
     </header>
     <p class="muted small">Every style on the same parts, in your theme and in a light and a dark one, to compare them before you pick one.
-      A row under the mouse doesn't show here: point at a menu or a table in the app to see it.</p>
+      A hovered or pressed row doesn't show here: look at a menu or a table in the app to see it.</p>
     <div class="sg-pick small">
       <label>Light theme <Dropdown v-model="light"><option v-for="p in PRESETS.filter(x => !x.dark)" :key="p.id" :value="p.id">{{ p.name }}</option></Dropdown></label>
       <label>Dark theme <Dropdown v-model="dark"><option v-for="p in PRESETS.filter(x => x.dark)" :key="p.id" :value="p.id">{{ p.name }}</option></Dropdown></label>

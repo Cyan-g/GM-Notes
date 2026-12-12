@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { android } from '../../app/shell'
 // "My devices": this world kept in sync with the user's other computers (devicesync/, electron/devices.cjs). This
 // device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
@@ -80,7 +81,8 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
     </div>
     <template v-else>
       <p class="small">Both computers need GM Notes, on the same network (or connected through something like Tailscale). The other one gets a full copy of this world, pictures included.</p>
-      <button type="button" class="primary" :class="{ 'is-busy': isBusy('dev-pair') }" :disabled="isBusy('dev-pair')" @click="pair"><AppIcon v-if="!isBusy('dev-pair')" ui="link" /> Add a device…</button>
+      <button v-if="!android" type="button" class="primary" :class="{ 'is-busy': isBusy('dev-pair') }" :disabled="isBusy('dev-pair')" @click="pair"><AppIcon v-if="!isBusy('dev-pair')" ui="link" /> Add a device…</button>
+      <p v-else class="small muted">To add another device, show its pairing code on the computer (Settings → My devices → Add a device) and join it from the Worlds panel here.</p>
     </template>
     <p v-if="error" class="warn-text small">{{ error }}</p>
     <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>

@@ -2,10 +2,11 @@
 // The menu bar at the top: one menu per category, cascading into types and entries.
 import AppIcon from '../ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { visibleMenus } from '../../app/menu'
+import { visibleMenus, type MenuNode } from '../../app/menu'
+import { android, short } from '../../app/shell'
 import { db, playerMode, save, setMode, state } from '../../data/store'
 import { newEntry } from '../../app/ui'
-import { goBack, nav, route } from '../../app/router'
+import { goBack, goForward, nav, route } from '../../app/router'
 import MenuPanel from '../ui/MenuPanel.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import WorldList from './WorldList.vue'
@@ -92,6 +93,8 @@ const onKey = (ev: KeyboardEvent) => {
     brandBox.value?.querySelector<HTMLElement>('.brand')?.focus()
     return
   }
+  // the phone bar's menus and ⋯ panel close first (Back reaches them as Esc)
+  if (drawer.value || moreOpen.value) { ev.preventDefault(); ev.stopPropagation(); drawer.value = false; moreOpen.value = false; return }
   if (open.value == null) return
   ev.stopPropagation()
   const i = open.value, inside = !!(document.activeElement as HTMLElement | null)?.closest?.('.menu-panel')
@@ -104,13 +107,71 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
 watch(() => route.current, close)
 watch(visibleMenus, close)
 
+// A short screen (a phone held sideways) gets one row: ← the world's name, Search, ☰ (the menus, drilled into with
+// the panel's Back row) and ⋯ (everything else the bar carries).
+const drawer = ref(false), moreOpen = ref(false)
+const drawerAnchor = ref<DOMRect | null>(null)
+const drawerItems = computed<MenuNode[]>(() => visibleMenus.value.map(m => ({
+  label: m.title,
+  children: () => [...(m.home ? [{ label: `Open ${m.title.toLowerCase()}`, href: m.home }] : []), ...m.items()],
+})))
+function openDrawer(ev: Event) {
+  moreOpen.value = false
+  if (drawer.value) { drawer.value = false; return }
+  drawerAnchor.value = (ev.currentTarget as HTMLElement).getBoundingClientRect()
+  drawer.value = true
+}
+watch(short, () => { drawer.value = false; moreOpen.value = false })
+watch(() => route.current, () => { drawer.value = false; moreOpen.value = false })
+const savePending = computed(() => state.dirty || state.saving || !!state.error)
+function moreOutside(ev: PointerEvent) {
+  // (a dialog opened from the panel, such as Theme, is teleported out of it: a tap in it keeps the panel, and so the dialog, alive)
+  if (moreOpen.value && !(ev.target as Element).closest?.('.more-panel, .more-btn, .theme-panel, .menu-panel, [aria-modal="true"], .modal-back, .qs-backdrop')) moreOpen.value = false
+  if (drawer.value && !(ev.target as Element).closest?.('.menu-panel, .drawer-btn')) drawer.value = false
+}
+onMounted(() => document.addEventListener('pointerdown', moreOutside))
+onUnmounted(() => document.removeEventListener('pointerdown', moreOutside))
+
 // Which menu the open page belongs to, so its title can be marked.
 const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.current)))
 </script>
 
 <template>
-  <header class="topbar">
+  <header v-if="short" class="topbar compact">
+    <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack">←</button>
+    <div ref="brandBox" class="brand-box">
+      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
+      <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
+      <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
+        <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
+        <h4>Worlds</h4>
+        <WorldList @done="worldsOpen = false" />
+      </div>
+    </div>
+    <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn`"><AppIcon ui="combat" /> R{{ fight.round }}</a>
+    <button class="bar-icon" aria-label="Search" @click="$emit('search')">⌕</button>
+    <button class="bar-icon drawer-btn" :aria-expanded="drawer" aria-haspopup="menu" aria-label="Menus" @click="openDrawer">☰</button>
+    <button class="bar-icon more-btn" :aria-expanded="moreOpen" aria-haspopup="dialog" aria-label="More" @click="moreOpen = !moreOpen; drawer = false">⋯<span v-if="savePending" class="save-dot" :class="{ warn: !!state.error }" /></button>
+    <MenuPanel v-if="drawer && drawerAnchor" :items="drawerItems" :anchor="drawerAnchor" :level="0" @close="drawer = false" />
+    <div v-if="moreOpen" class="more-panel" role="dialog" aria-label="More">
+      <button type="button" @click="moreOpen = false; newEntry()"><Ico n="plus" /> New entry</button>
+      <span class="save-status" :class="{ err: !!state.error }">
+        <template v-if="state.readOnly"><AppIcon ui="padlock" /> Not saving</template>
+        <template v-else-if="state.error"><AppIcon ui="warning" /> Not saved <button class="link-btn" :title="state.error" @click="save()">Retry</button></template>
+        <template v-else-if="state.saving">Saving…</template>
+        <template v-else-if="state.dirty">Unsaved…</template>
+        <template v-else-if="state.savedAt"><Ico n="done" /> Saved</template>
+      </span>
+      <SyncChip />
+      <SessionButton />
+      <button class="mode-tag" :class="{ player: playerMode }" :disabled="!!state.db?.follow || !!state.readOnly" :aria-pressed="playerMode"
+              @click.stop="setMode(playerMode ? 'dm' : 'player')">{{ playerMode ? 'Player mode' : 'GM mode' }}</button>
+      <SettingsMenu />
+    </div>
+  </header>
+  <header v-else class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
+    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward">→</button>
     <div ref="brandBox" class="brand-box">
       <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
@@ -131,7 +192,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       <MenuPanel v-if="open != null && anchor" :key="open" :items="visibleMenus[open].items()" :anchor="anchor" :level="0" @close="close" />
     </div>
     <div class="bar-tools">
-      <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd>Ctrl K</kbd></button>
+      <button class="search-btn" @click="$emit('search')"><span>Search…</span><kbd v-if="!android">Ctrl K</kbd></button>
       <button class="new-btn" title="New entry" @click="newEntry()"><Ico n="plus" /></button>
       <!-- a fight going on, seen from any other page: its round and whose turn, back to the tracker in a click -->
       <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn. Back to the tracker`"><AppIcon ui="combat" /> R{{ fight.round }}<span class="fight-who"> · {{ fight.who }}</span></a>

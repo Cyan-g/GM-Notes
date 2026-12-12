@@ -92,6 +92,6 @@ function dropInto(ev: DragEvent, c: InventoryLine) {
       </ItemRow>
     </table>
     <p v-else class="muted small">Empty. Drag an item onto the {{ nameOf(path[0]) }} on the Inventory card to put it in, or open it and pick Put in.</p>
-    <p v-if="rows.length && !ro" class="muted small">Drag a line out onto the page beside this window to take it out, or onto a container here to move it there.</p>
+    <p v-if="rows.length && !ro" class="muted small">Drag a line out onto the page beside this window to take it out, or onto a container here to move it there. On a phone, open the line and use Put in.</p>
   </ModalFrame>
 </template>

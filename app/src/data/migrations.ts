@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 38
+export const DATA_VERSION = 41
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -42,6 +42,9 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 36) { upgradeTo36(d); d.version = 36; changed = true }
   if ((d.version ?? 1) < 37) { upgradeTo37(d); d.version = 37; changed = true }
   if ((d.version ?? 1) < 38) { upgradeTo38(d); d.version = 38; changed = true }
+  if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
+  if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
+  if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
   return changed
 }
 
@@ -272,6 +275,113 @@ function upgradeTo38(d: Database) {
     const f = e.fields as Record<string, unknown>
     fix(f)
     for (const b of Object.values((f.presetStats ?? {}) as Record<string, Record<string, unknown>>)) if (b && typeof b === 'object') fix(b)
+  }
+}
+
+/**
+ * 39: an item kind has its subtypes (Lists → Item · Kind), which an item's Subtype field offers.
+ * - An ingredient's Ingredient type (the field goes) becomes its subtype; Ingredient's subtypes are that list's.
+ * - Subtypes that only repeat other fields lose that part: "Melee (Rapier)" with Rapier as its base weapon is "Melee",
+ *   "Heavy Armor (Chest)" on heavy chest armor and "Shield" on a shield go, "Clothing (Cloak)" is "Cloak", "Clothing"
+ *   goes, "Instrument (Lyre)" goes when the item has its Type (toolType).
+ * - Each kind's subtypes are then the ones its items have.
+ */
+function upgradeTo39(d: Database) {
+  const low = (v: unknown) => String(v ?? '').trim().toLowerCase()
+  const cats = (d.meta.lists?.['item.category'] ?? ['Plant', 'Mineral', 'Body Part', 'Fluid', 'Other'].map(id => ({ id, label: id }))) as ListOption[]
+  const used = new Map<string, Set<string>>()
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'item') continue
+    const f = e.fields as Record<string, unknown>
+    const sub = String(f.subtype ?? '').trim()
+    let next: string | undefined = sub || undefined
+    if (f.kind === 'Ingredient' && f.category != null && !sub) {
+      next = cats.find(o => o.id === f.category)?.label ?? String(f.category)
+      delete f.category
+    } else if (f.kind === 'Ingredient' && f.category != null && low(f.category) === low(sub)) delete f.category
+    let m: RegExpMatchArray | null
+    if (f.kind === 'Weapon' && (m = sub.match(/^(melee|ranged)\s*\((.+)\)$/i)) && low(f.baseWeapon) === low(m[2])) next = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()
+    if (f.kind === 'Armor' && (m = sub.match(/^(light|medium|heavy)\s+armor(?:\s*\((.+)\))?$/i)) && low(f.armorType) === low(m[1]) && (!m[2] || low(f.slot) === low(m[2]))) next = undefined
+    if (f.kind === 'Armor' && /^shields?$/i.test(sub) && low(f.armorType) === 'shield') next = undefined
+    if (f.kind === 'Clothing' && (m = sub.match(/^clothing(?:\s*\((.+)\))?$/i))) next = m[1]?.trim() || undefined
+    if (['Instrument', 'Tool'].includes(String(f.kind)) && /^(instrument|tool)s?\s*\(.+\)$/i.test(sub) && f.toolType) next = undefined
+    if (next) f.subtype = next
+    else delete f.subtype
+    if (next && typeof f.kind === 'string') used.set(f.kind, (used.get(f.kind) ?? new Set()).add(next))
+  }
+  const kinds = optionsIn(d.meta, 'item.kind').map(o => ({ ...o }))
+  // Ingredient's starting subtypes are the Ingredient type list's starting options: the world's own list stands for them
+  const stored = !!d.meta.lists?.['item.kind']
+  let added = false
+  for (const o of kinds) {
+    const all: string[] = []
+    for (const s of [...(stored ? o.subtypes ?? [] : []), ...(o.id === 'Ingredient' ? cats.map(c => c.label) : []), ...[...(used.get(o.id) ?? [])].sort((a, b) => a.localeCompare(b))])
+      if (!all.some(h => low(h) === low(s))) all.push(s)
+    if (all.length !== (o.subtypes ?? []).length) { o.subtypes = all; added = true }
+  }
+  const lists: Record<string, ListOption[]> = { ...d.meta.lists }
+  if (added) lists['item.kind'] = kinds
+  delete lists['item.category']
+  d.meta.lists = lists
+}
+
+/**
+ * 41: a pack lists what it holds (Contents), read from its "Contains: Backpack, Bedroll, 2 flasks of Oil…" description
+ * (the world's items where it has them by name, else just the name). A pack a character holds is unpacked: the
+ * Backpack among its contents takes its place, with the rest inside it (a container already held keeps what's in it).
+ */
+function upgradeTo41(d: Database) {
+  const items = Object.values(d.entries).filter(e => e.type === 'item')
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const byName = new Map(items.map(e => [key(e.name), e]))
+  const named = (n: string) => byName.get(key(n)) ?? byName.get(key(n).replace(/es$/, '')) ?? byName.get(key(n).replace(/s$/, ''))
+  type Line = { item?: Id; name?: string; amount?: number }
+  for (const e of items) {
+    const f = e.fields as Record<string, unknown>
+    const m = /^\s*contains:\s*(.+?)\.?\s*$/is.exec(String(f.summary ?? ''))
+    if (f.contents || !m) continue
+    const lines: Line[] = m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).flatMap(part => {
+      const x = /^(\d+)\s+(?:(?:flasks?|days?|sheets?|pieces?|pints?|bottles?|sticks?|vials?|feet|ft\.?)\s+of\s+)?(.+)$/i.exec(part.trim())
+      const name = (x ? x[2] : part).trim(), amount = x ? Number(x[1]) : 1, it = named(name)
+      return name ? [{ ...(it ? { item: it.id } : { name }), ...(amount > 1 ? { amount } : {}) }] : []
+    })
+    if (lines.length) f.contents = { items: lines }
+  }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  type Inv = { id?: string; item?: Id; name?: string; qty: number; inside?: string }
+  for (const e of Object.values(d.entries)) {
+    const s = (e.fields as Record<string, unknown>).sheet as { inventory?: Inv[] } | undefined
+    if (e.type !== 'pc' || !s || !Array.isArray(s.inventory)) continue
+    const out: Inv[] = []
+    for (const l of s.inventory) {
+      const isBox = (x: Line) => !!x.item && d.entries[x.item]?.fields.kind === 'Container'
+      const pack = ((l?.item ? d.entries[l.item]?.fields.contents : undefined) as { items?: Line[] } | undefined)?.items
+      if (!pack?.length || isBox(l)) { out.push(l); continue }
+      for (let n = 0; n < Math.max(1, l.qty || 1); n++) {
+        // the Backpack among it takes the pack's place
+        const box = pack.find(isBox)
+        const into: Inv | undefined = box ? { id: lineId(), item: box.item, qty: 1, ...(l.inside ? { inside: l.inside } : {}) } : undefined
+        if (into) out.push(into)
+        for (const x of pack) if (x !== box) out.push({ id: lineId(), ...(x.item ? { item: x.item } : { name: x.name ?? '?' }), qty: x.amount ?? 1, ...(into ? { inside: into.id } : l.inside ? { inside: l.inside } : {}) })
+      }
+    }
+    s.inventory = out
+  }
+}
+
+/**
+ * 40: a condition says whether a long rest ends it (Ruleset → Conditions). A preset's own conditions from before keep
+ * what a long rest did then: Unconscious and Concentrating end.
+ */
+function upgradeTo40(d: Database) {
+  for (const p of d.meta.rules?.presets ?? []) {
+    const raw = p.values?.conditions
+    if (typeof raw !== 'string') continue
+    let list: unknown
+    try { list = JSON.parse(raw) } catch { continue }
+    if (!Array.isArray(list)) continue
+    for (const c of list as { id?: unknown; longRest?: boolean }[]) if (c && (c.id === 'Unconscious' || c.id === 'Concentrating')) c.longRest = true
+    p.values.conditions = JSON.stringify(list)
   }
 }
 

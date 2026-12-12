@@ -284,6 +284,9 @@ export const SCHEMA = [
       // the same by weight (5e's Bag of Holding: 500 lb, a backpack 30): what's in it is listed in it, not in the pack;
       // a magic one's contents weigh nothing, an ordinary one's still count (items.ts counted)
       { key: 'holdsLb', label: 'Holds (lb)', kind: 'weight', when: CONTAINER },
+      // what a pack comes with (an Explorer's Pack: a Backpack, a Bedroll, 10 Torches…), as a background's equipment
+      // without coins: starting gear unpacks it, into the container among it (character/wizard.ts packOf)
+      { key: 'contents', label: 'Contents', kind: 'equipment', when: { field: 'kind', is: ['Adventuring Gear', 'Container'] } },
       { key: 'summary', label: 'Short description', kind: 'longtext' },
       { key: 'weaponCategory', label: 'Weapon category', kind: 'select', options: WEAPON_CATEGORIES, fixed: WEAPON_CATEGORIES, when: W, group: 'Weapon' },
       { key: 'baseWeapon', label: 'Base weapon', kind: 'select', options: [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].sort(), when: W, group: 'Weapon' },
@@ -324,7 +327,6 @@ export const SCHEMA = [
       // Its rules as features, like a feat's (species.ts): counted while it's in use, or while carried if it can't be
       // equipped or attuned (a flask, a pearl); listed on the sheet in play with uses, choices and spells.
       { key: 'speciesTraits', label: 'Features', kind: 'speciesTraits', when: GEAR },
-      { key: 'category', label: 'Ingredient type', kind: 'select', options: ['Plant', 'Mineral', 'Body Part', 'Fluid', 'Other'], when: ING, group: 'Ingredient' },
       // The Tool item a recipe is crafted with (proficiency in it is what the Workbench checks).
       { key: 'craftingType', label: 'Crafted with', kind: 'ref', to: ['item'], pick: { field: 'kind', is: ['Tool'] }, when: CRAFT, group: 'Crafting' },
       { key: 'effect', label: 'Effect', kind: 'longtext', when: { field: 'kind', is: ['Potion', 'Poison', 'Other'] }, group: 'Crafting' },

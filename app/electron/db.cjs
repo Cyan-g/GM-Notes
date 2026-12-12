@@ -106,7 +106,9 @@ class WorldDb {
     this.file = path.join(dir, FILE)
     this.readOnly = readOnly
     this.device = device
-    this.db = new DatabaseSync(this.file, { readOnly })
+    // Saves run on a connection of their own (saveWorker.cjs): one that finds the file locked waits for it (up to 20 s)
+    // instead of failing at once.
+    this.db = new DatabaseSync(this.file, { readOnly, timeout: 20_000 })
     if (!readOnly) {
       // A rollback journal (not WAL): at rest the database is this one file, safe to copy or carry on a stick.
       this.db.exec('PRAGMA journal_mode = DELETE; PRAGMA synchronous = FULL;')

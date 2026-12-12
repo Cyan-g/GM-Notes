@@ -177,7 +177,33 @@ function openWorld() {
   if (!world) world = new WorldDb(rootDir('data'), { device: device() })
   return world
 }
-function closeWorld() { live.stopAll(); devices.stop(); world?.close(); world = null }
+function closeWorld() { live.stopAll(); devices.stop(); stopSaver(); world?.close(); world = null }
+
+/**
+ * Saves are written in a worker thread with its own connection (saveWorker.cjs): writing to a slow drive (a USB stick
+ * can take seconds) never holds up this process, and with it the window. Started with the first save of a world,
+ * stopped when the world closes; a save under way then fails rather than landing in another world.
+ */
+let saver = null
+const waiting = new Map()
+let saveId = 0
+function startSaver() {
+  if (saver) return saver
+  const w = new Worker(path.join(__dirname, 'saveWorker.cjs'), { workerData: { dir: rootDir('data'), device: device() } })
+  const failAll = err => { for (const p of waiting.values()) p.fail(err); waiting.clear() }
+  w.on('message', m => {
+    const p = waiting.get(m.id)
+    if (!p) return
+    waiting.delete(m.id)
+    if (m.ok) p.ok(m.rev)
+    else { const e = new Error(m.error); if (m.conflict) e.conflict = true; p.fail(e) }
+  })
+  w.on('error', e => { if (saver === w) saver = null; failAll(e) })
+  w.on('exit', () => { if (saver === w) saver = null; failAll(new Error('The save was stopped before it was written (the world closed).')) })
+  return (saver = w)
+}
+function stopSaver() { const w = saver; saver = null; w?.terminate() }
+const saveInWorker = changes => new Promise((ok, fail) => { const id = ++saveId; waiting.set(id, { ok, fail }); startSaver().postMessage({ id, changes }) })
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}` }
 
 /**
@@ -200,10 +226,10 @@ handleTimed('db:load', (_e, types, kinds) => {
   return { ...loaded, converted, ...ids }
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
-handleTimed('db:save', (_e, changes) => {
+handleTimed('db:save', async (_e, changes) => {
   // changes made in a world that's no longer open (a save under way while switching) never go into this one
   if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
-  const rev = openWorld().save(changes)
+  const rev = await saveInWorker(changes)
   devices.changed()
   // A renamed world is renamed in the list of worlds too.
   if (changes?.meta?.title) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { android } from '../../app/shell'
 // "My devices": this world kept in sync with the user's other computers (devicesync/, electron/devices.cjs). This
-// device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
+// device's name, the paired devices (reachable or not, last sync, a clock that's off, why the last try failed), "Sync now" and "Forget", and
 // adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
 // device…), which then gets a copy of the world.
 import { errorText } from '../../app/errors'
@@ -62,6 +62,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
         <span class="dev-name"><b>{{ d.name }}</b>
           <span class="muted small">{{ STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
           <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time, or the wrong change may win.</span>
+          <span v-if="d.error" class="warn-text small">{{ d.error }}</span>
         </span>
         <button type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
         <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>

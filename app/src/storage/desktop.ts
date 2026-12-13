@@ -50,6 +50,8 @@ export interface Bridge {
     pulled(id: string, upTo: number, log: string): Promise<boolean>
     file(id: string, path: string, origin?: import('../devicesync/merge').Line): Promise<boolean>
     forget(id: string): Promise<boolean>
+    /** "Sync now" with a device that only connects out (a phone): told to sync on its event stream. False: pull from it as usual. */
+    nudge(id: string): Promise<boolean>
     setName(name: string): Promise<DeviceStatus>
     onStatus(cb: (s: DeviceStatus) => void): void
     onChanged(cb: (id: string) => void): void
@@ -132,7 +134,7 @@ export interface DeviceStatus {
   port: number | null
   addresses: string[]
   pairing: { code: string; until: number } | null
-  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number }[]
+  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number; error?: string }[]
 }
 export interface FoundSession extends LiveTarget { worldId: string; title: string }
 export type HostStatus =

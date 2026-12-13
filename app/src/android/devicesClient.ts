@@ -38,6 +38,9 @@ export function createDevicesClient(hooks: Hooks) {
   let pushTimer: ReturnType<typeof setTimeout> | undefined
   let pushing = false, again = false
   let n = 0
+  /** Why the last try with a device failed (shown under it in My devices); gone once it works again. */
+  const errors = new Map<string, string>()
+  const failedWith = (id: string, msg: string | null) => { if ((errors.get(id) ?? null) === msg) return; if (msg) errors.set(id, msg); else errors.delete(id); tell() }
 
   const keyOf = (w: string) => { const k = hooks.pairs()[w]?.key; return k ? unb64(k) : null }
 
@@ -61,7 +64,7 @@ export function createDevicesClient(hooks: Hooks) {
     const pair = worldId ? hooks.pairs()[worldId] : undefined
     return {
       me, port: null, addresses: [], pairing: null,
-      devices: Object.entries(pair?.peers ?? {}).map(([id, p]) => ({ id, name: p.name, state: live.get(id)?.state ?? 'away', host: p.host ?? null, port: p.port ?? null, lastSync: p.since || null, clockOff: live.get(id)?.clockOff ?? 0 })),
+      devices: Object.entries(pair?.peers ?? {}).map(([id, p]) => ({ id, name: p.name, state: live.get(id)?.state ?? 'away', host: p.host ?? null, port: p.port ?? null, lastSync: p.since || null, clockOff: live.get(id)?.clockOff ?? 0, error: errors.get(id) })),
     }
   }
   const tell = () => { void status().then(s => { for (const cb of statusCbs) cb(s) }) }
@@ -166,7 +169,8 @@ export function createDevicesClient(hooks: Hooks) {
         for (const [id, saved] of Object.entries(pair.peers)) {
           const target = targetOf(saved)
           if (!target) continue
-          try { await pushTo(w, key, id, saved, target) } catch { /* away: sent at the next try */ }
+          // away or refused: sent at the next try, and the reason shows in My devices meanwhile
+          try { await pushTo(w, key, id, saved, target); failedWith(id, null) } catch (e) { failedWith(id, `Sending this phone's changes failed: ${(e as Error).message}`) }
         }
       } while (again)
     } finally { pushing = false }
@@ -207,11 +211,14 @@ export function createDevicesClient(hooks: Hooks) {
       if (!id) return
       if (m.event === 'hello') { try { live.get(id)!.clockOff = Math.round((Date.now() - JSON.parse(m.data).time) / 1000) } catch { /* no clock */ } tell() }
       if (m.event === 'changed') for (const cb of changedCbs) cb(id)
+      // "Sync now" on the computer: send what is waiting here, and get its changes
+      if (m.event === 'sync') { pushSoon(0); for (const cb of changedCbs) cb(id) }
     }))
     streamHandlers.push(Lan.addListener('streamOpen', m => {
       const id = [...live.entries()].find(([, v]) => v.streamId === m.id)?.[0]
       if (!id) return
       live.get(id)!.state = 'connected'
+      failedWith(id, null)
       tell()
       for (const cb of changedCbs) cb(id)
     }))
@@ -219,6 +226,7 @@ export function createDevicesClient(hooks: Hooks) {
       const id = [...live.entries()].find(([, v]) => v.streamId === m.id)?.[0]
       if (!id) return
       live.get(id)!.state = 'away'
+      failedWith(id, streamError(m))
       tell()
       // refused (unpaired there, or the clocks are too far apart): asking again every 15 s would only lock this phone out
       if (m.status === 401) return
@@ -226,14 +234,20 @@ export function createDevicesClient(hooks: Hooks) {
       setTimeout(() => { if (worldId === g) void connect(id) }, 15_000)
     }))
   }
+  const streamError = (m: { status?: number; error?: string }) =>
+    m.status === 401 ? "The computer doesn't accept this phone: it forgot it, another world is open there, or the two clocks are more than 10 minutes apart. Set both clocks right, or pair again."
+      : m.status === 429 ? 'The computer is refusing this phone for a few minutes after too many failed tries.'
+      : m.status && m.status !== 200 ? `The computer answered ${m.status}.`
+      : m.error ? `The connection broke: ${m.error}` : null
   /** An event stream to one paired computer (found again by broadcast when it moved). */
   async function connect(id: string) {
     const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
     if (!worldId || !saved || !key) return
     if (live.get(id)?.state === 'connected' || live.get(id)?.state === 'connecting') return
     let target = targetOf(saved)
-    // not answering where it was: ask the network for it (it answers a paired device's hello)
-    const ok = target && await lanRequest(target, '/', { timeout: 2500 }).then(() => true, () => false)
+    // not answering where it was: ask the network for it (it answers a paired device's hello). The probe asks for
+    // something open to anyone: a request it can't check would count as a wrong try there (5 lock this phone out).
+    const ok = target && await lanRequest(target, '/pair-salt', { timeout: 2500 }).then(() => true, () => false)
     if (!ok) {
       try {
         const { found } = await Lan.discover({ hello: JSON.stringify({ t: HELLO, worldId, device: (await hooks.me()).id }), port: PORT, ms: 1500 })
@@ -268,6 +282,13 @@ export function createDevicesClient(hooks: Hooks) {
     live.clear()
     worldId = null
   }
+  /** The app is in front again: reconnect at once what broke while it was away, and send what is waiting. */
+  function wake() {
+    if (!worldId) return
+    // (connect leaves alone what is connected or connecting)
+    for (const id of Object.keys(hooks.pairs()[worldId]?.peers ?? {})) void connect(id)
+    pushSoon(0)
+  }
   async function forget(id: string) {
     const pair = worldId ? hooks.pairs()[worldId] : undefined
     if (!pair?.peers[id]) return
@@ -280,7 +301,7 @@ export function createDevicesClient(hooks: Hooks) {
   }
 
   return {
-    status, find, join, pull, pulled, fetchFile, forget, parseAddress, start, stop, pushSoon, pushNow,
+    status, find, join, pull, pulled, fetchFile, forget, parseAddress, start, stop, wake, pushSoon, pushNow,
     onStatus: (cb: (s: DeviceStatus) => void) => { statusCbs.add(cb) },
     onChanged: (cb: (id: string) => void) => { changedCbs.add(cb) },
     onJoinProgress: (cb: (p: { label: string; done: number; total: number }) => void) => { progressCbs.add(cb) },

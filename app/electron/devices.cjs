@@ -474,7 +474,19 @@ function createDevices(hooks) {
     tell()
   }
 
-  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, parseAddress }
+  /**
+   * "Sync now" with a device that only connects out (a phone runs no server, so it can't be asked for its changes): it
+   * is told on its event stream to sync (it then sends its changes and gets this one's). False when it holds no stream
+   * here, or this device reaches it itself (then it is pulled from as usual).
+   */
+  function nudge(id) {
+    const held = [...streams].filter(s => s.id === id)
+    if (!held.length || peers.get(id)?.state === 'connected') return false
+    for (const s of held) s.res.write('event: sync\ndata: 1\n\n')
+    return true
+  }
+
+  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, nudge, parseAddress }
 }
 
 module.exports = { createDevices, seal, unseal }

@@ -391,6 +391,7 @@ handleTimed('devices:file', async (_e, id, p, origin) => {
   return true
 })
 ipcMain.handle('devices:forget', (_e, id) => { devices.forget(String(id)); return true })
+ipcMain.handle('devices:nudge', (_e, id) => devices.nudge(String(id)))
 ipcMain.handle('devices:set-name', (_e, name) => { config.deviceName = String(name ?? '').trim().slice(0, 60) || os.hostname(); writeConfig(config); return devices.status() })
 /**
  * Join a world another device is pairing (found by devices:find, or typed: "192.168.1.20[:47110]"): the copy goes

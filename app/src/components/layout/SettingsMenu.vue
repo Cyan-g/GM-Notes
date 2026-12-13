@@ -2,7 +2,9 @@
 import { android } from '../../app/shell'
 // The ⚙ menu at the top right: the theme (colours, heading and text fonts), GM or player mode, exporting the world and
 // importing a shared file, and data & backups. The button shows when the last backup copy is overdue. Worlds are in the
-// menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue).
+// menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue). On a
+// phone (`inline`) there is no button: the list shows right in the top bar's ⋯ panel, which scrolls (a popup there
+// couldn't).
 import AppIcon from '../ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { printPage } from '../../app/printPage'
@@ -13,6 +15,8 @@ import { go } from '../../app/router'
 import ThemeDialog from '../dialogs/ThemeDialog.vue'
 import { devices } from '../../devicesync/devices'
 import { desktop } from '../../storage/desktop'
+
+defineProps<{ inline?: boolean }>()
 
 /** The short menu, open or closed; the theme dialog. */
 const open = ref<null | 'menu'>(null)
@@ -44,10 +48,10 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
 
 <template>
   <div ref="root" class="theme-menu">
-    <button class="theme-btn" :class="{ open: !!open, warn: overdue }" :aria-expanded="!!open" aria-haspopup="menu"
+    <button v-if="!inline" class="theme-btn" :class="{ open: !!open, warn: overdue }" :aria-expanded="!!open" aria-haspopup="menu"
             :title="overdue ? `Settings: theme, mode, export and import, data & backups. ${backupAge == null ? 'No backup copy yet' : `Last backup copy ${backupAge} days ago`}` : 'Settings: theme, mode, export and import, data & backups'"
             @click="toggle"><AppIcon ui="cog" /><span v-if="overdue" class="settings-dot" /></button>
-    <div v-if="open === 'menu'" class="theme-panel settings-list" role="menu">
+    <div v-if="inline || open === 'menu'" class="settings-list" :class="inline ? 'settings-inline' : 'theme-panel'" role="menu">
       <button role="menuitem" @click="theme"><span><AppIcon ui="palette" /></span>Theme &amp; colours<span class="hint">…</span></button>
       <label v-if="!state.db?.follow" class="settings-switch" title="Off: player mode, showing only what the players know (no GM-only entries, text or encounters)">
         <span><AppIcon ui="dice" /></span>GM mode

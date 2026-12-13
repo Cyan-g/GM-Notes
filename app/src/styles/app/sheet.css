@@ -73,6 +73,38 @@
 @media (max-width: 900px) { .cs-top.with-portrait:not(.no-portrait) { grid-template-columns: 160px minmax(0, 1fr); } }
 @media (max-width: 800px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a phone (a short screen, or a narrow one): the ability cards right under the hit points and conditions (before the
+   uses and attacks), three across (two on a narrow screen), each with its save on the top line ("save") and its skills
+   one per line */
+@media (max-height: 500px), (max-width: 560px) {
+  .char-sheet .cs-top-right { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .char-sheet .cs-top-right > * { grid-column: 1 / -1; }
+  .char-sheet .cs-top-right > .cs-hp-cards { display: contents; }
+  .char-sheet .cs-hp-cards > .cs-hp:not(.cs-uses, .cs-active, .wild-shape) { grid-column: auto; order: 1; }
+  .char-sheet .cs-top-right > .cs-grid { order: 2; }
+  .char-sheet .cs-hp-cards > :is(.cs-uses, .cs-active, .wild-shape) { order: 3; }
+  .char-sheet .cs-top-right > .atk-narrow { order: 4; margin: 0; }
+  .char-sheet .cs-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .char-sheet .cs-ability { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .4rem; align-content: start; }
+  .char-sheet .cs-ability > :not(.cs-ab-head, .cs-save) { grid-column: 1 / -1; }
+  .char-sheet .cs-ability > .cs-save { margin: 0; align-self: center; }
+  .char-sheet .cs-save-word { font-size: 0; }
+  .char-sheet .cs-save-word::after { content: 'save'; font-size: var(--fs-small); }
+  .char-sheet .cs-skills { display: flex; flex-direction: column; margin-top: .2rem; }
+}
+@media (max-width: 560px) {
+  .char-sheet .cs-top-right { grid-template-columns: minmax(0, 1fr); }
+  .char-sheet .cs-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* too narrow for the save beside the heading: on its own line under it */
+  .char-sheet .cs-ability { grid-template-columns: minmax(0, 1fr); }
+  .char-sheet .cs-ability > .cs-save { margin-top: .2rem; }
+  /* long skill names wrap rather than being cut ("Sleight of Hand") */
+  .char-sheet .cs-skills .cs-skill > span:not(.cs-dot) { white-space: normal; line-height: 1.2; }
+  /* no picture yet: a slim "add a picture" bar above the sheet, not a column beside it */
+  .char-sheet .cs-top.with-portrait.no-portrait { grid-template-columns: minmax(0, 1fr); }
+  .char-sheet .no-portrait .pc-portrait-empty { flex-direction: row; min-height: 0; padding: .4rem .8rem; }
+  .char-sheet .no-portrait .pc-portrait-icon { font-size: var(--fs-h3); }
+}
 .cs-ability { display: flex; flex-direction: column; padding: .25rem .35rem .25rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .cs-short { font-weight: 700; font-size: var(--fs-small); letter-spacing: .05em; color: var(--muted); }
 .cs-mod { font: 700 var(--fs-h3) var(--sans); text-align: center; font-variant-numeric: lining-nums tabular-nums; }

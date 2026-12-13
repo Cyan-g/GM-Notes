@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     pulled: (id, upTo, log) => ipcRenderer.invoke('devices:pulled', id, upTo, log),
     file: (id, p, origin) => ipcRenderer.invoke('devices:file', id, p, origin),
     forget: id => ipcRenderer.invoke('devices:forget', id),
+    nudge: id => ipcRenderer.invoke('devices:nudge', id),
     setName: name => ipcRenderer.invoke('devices:set-name', name),
     onStatus: cb => ipcRenderer.on('devices:status', (_e, s) => cb(s)),
     onChanged: cb => ipcRenderer.on('devices:changed', (_e, id) => cb(id)),

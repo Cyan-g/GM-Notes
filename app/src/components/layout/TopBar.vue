@@ -168,9 +168,9 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       </span>
       <SyncChip />
       <SessionButton />
-      <button class="mode-tag" :class="{ player: playerMode }" :disabled="!!state.db?.follow || !!state.readOnly" :aria-pressed="playerMode"
-              @click.stop="setMode(playerMode ? 'dm' : 'player')">{{ playerMode ? 'Player mode' : 'GM mode' }}</button>
-      <SettingsMenu />
+      <!-- a world the GM shares is always in player mode: said here, as the settings have no GM mode switch for it -->
+      <button v-if="state.db?.follow" type="button" class="mode-tag player" disabled>Player mode</button>
+      <SettingsMenu inline />
     </div>
   </header>
   <header v-else class="topbar">

@@ -153,6 +153,8 @@ export function createBridge(): Bridge {
       await (await openWorld()).logFile(p, 'put', origin)
     },
   })
+  // back in front (Android pauses the page, and the network may have dropped meanwhile): reconnect and send at once
+  void App.addListener('resume', () => devicesClient.wake())
   const nothing = () => undefined
   /** The open world, opened if there is one (so its paired computers are being kept in touch with). */
   async function openWorldIfAny() { if (config.dataDir) await openWorld().catch(nothing) }
@@ -271,6 +273,8 @@ export function createBridge(): Bridge {
       async pulled(id, upTo, log) { await devicesClient.pulled(String(id), Number(upTo) || 0, String(log ?? '')); return true },
       async file(id, p, origin) { return devicesClient.fetchFile(String(id), String(p), origin) },
       async forget(id) { await devicesClient.forget(String(id)); return true },
+      // the phone always asks the computer itself
+      async nudge() { return false },
       async setName(name) { await ready; config.deviceName = String(name ?? '').trim().slice(0, 60) || 'Android'; await saveConfig(); return devicesClient.status() },
       onStatus: cb => devicesClient.onStatus(cb),
       onChanged: cb => devicesClient.onChanged(cb),

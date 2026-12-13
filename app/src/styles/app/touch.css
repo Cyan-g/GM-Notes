@@ -159,8 +159,10 @@ html.short .tracker-view .list-head .cal-nav > button { flex: 1; max-width: 16re
   .pip, .ds-box { position: relative; }
   .pip::before, .ds-box::before { content: ''; position: absolute; inset: -12px; }
   .pip { margin: 5px; }
-  /* skill rows: the whole row is the target */
-  .cs-skill { min-height: 32px; align-items: center; }
+  /* skill rows that do something (building the sheet): the whole row is the target; in play they are read only, and
+     stay as small as their text */
+  .cs-skill { align-items: center; }
+  .cs-skill:not(:disabled, [aria-disabled="true"]) { min-height: 32px; }
 }
 
 /* the Cast menu leaves the clipped spell list: a panel at the bottom of the screen (SpellbookView.vue, Teleport) */

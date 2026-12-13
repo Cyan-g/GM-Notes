@@ -133,6 +133,8 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 .settings-list { width: 270px; padding: .35rem; }
 .settings-list button { display: flex; align-items: baseline; gap: .55rem; width: 100%; border: none; background: none; text-align: left; padding: .5rem .6rem; border-radius: var(--r-md); font-size: var(--fs-ui); }
 .settings-list button:hover { background: var(--chip); }
+/* on a phone: the list right in the ⋯ panel (SettingsMenu inline) */
+.settings-list.settings-inline { width: auto; padding: .35rem 0 0; border-top: 1px solid var(--line); }
 .settings-list button > span:first-child { width: 1.3em; text-align: center; }
 .settings-list .hint { margin-left: auto; color: var(--muted); font-size: var(--fs-small); }
 .settings-list button.warn .hint { color: var(--accent-text); font-weight: 600; }

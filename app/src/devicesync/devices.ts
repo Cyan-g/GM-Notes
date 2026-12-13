@@ -106,7 +106,11 @@ export async function startPairing() { devices.status = await call(() => desktop
 export async function stopPairing() { await call(() => desktop!.devices.pairStop()); await refreshDevices() }
 export async function forgetDevice(id: string) { await call(() => desktop!.devices.forget(id)); await refreshDevices() }
 /** Get a device's latest changes now (also happens by itself after each change there). */
-export async function syncNow(id: string) { queue.add(id); await pullAll(); if (devices.error) throw new Error(devices.error) }
+export async function syncNow(id: string) {
+  // a phone runs no server: it is told to sync instead (it sends its changes, then gets this one's)
+  if (await desktop?.devices.nudge(id)) return
+  queue.add(id); await pullAll(); if (devices.error) throw new Error(devices.error)
+}
 /** Computers on this network showing a pairing code. */
 export const findPairing = () => call(() => desktop!.devices.find())
 /**

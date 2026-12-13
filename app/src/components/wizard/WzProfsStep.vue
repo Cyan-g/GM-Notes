@@ -85,7 +85,7 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
   <h3>Skills <span class="muted small">{{ d.skills.length }} of {{ skillCount }} picked</span></h3>
   <p class="small muted">○ not proficient · ● proficient · ◉ expertise. Proficiency adds {{ signed(prof) }} to the ability's modifier. Pick {{ skillCount }} from the class's list (the ones you can click, with → what proficiency makes them).</p>
   <!-- the skills as the sheet shows them, under their abilities: ○ ● ◉ and the numbers they come to -->
-  <SkillGrid :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
+  <SkillGrid pick-list :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
   </template>
   <template v-if="r?.toolChoice">
     <h3>{{ r.toolChoice.count }} {{ r.toolChoice.what }} <span class="muted small">{{ d.tools.length }} of {{ r.toolChoice.count }}</span></h3>

@@ -1,4 +1,4 @@
-// Tiny hash router: #/ , #/t/<type> , #/e/<id> , #/e/<id>/edit , #/atlas/timeline , #/d/<dashboard>/<view>
+// Tiny hash router: #/ , #/t/<type> , #/e/<id> , #/e/<id>/edit , #/atlas/timeline , #/d/<dashboard>/<view> , #/devices(/add) , #/worlds
 import { nextTick, reactive, watch } from 'vue'
 import type { EntryType, Id } from '../model/types'
 import { TYPES } from '../model/schema'
@@ -23,6 +23,8 @@ export type Route =
   | { name: 'wizard' }
   | { name: 'map'; id: Id; pin?: string }
   | { name: 'dashboard'; id: string; view?: string }
+  | { name: 'devices'; add?: boolean }
+  | { name: 'worlds' }
 
 /** The page an address shows. */
 export function parseHref(hash: string): Route {
@@ -37,6 +39,8 @@ export function parseHref(hash: string): Route {
   if (kind === 'atlas') return { name: 'atlas', tab: arg === 'timeline' ? 'timeline' : undefined }
   if (kind === 'organizations') return { name: 'orgs' }
   if (kind === 'data') return { name: 'data' }
+  if (kind === 'devices') return { name: 'devices', add: arg === 'add' }
+  if (kind === 'worlds') return { name: 'worlds' }
   if (kind === 'styles') return { name: 'styles' }
   if (kind === 'lists') return { name: 'lists' }
   if (kind === 'rules') return { name: 'rules', tab: arg === 'conditions' ? 'conditions' : undefined }

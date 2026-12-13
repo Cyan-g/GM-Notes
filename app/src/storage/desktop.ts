@@ -1,5 +1,6 @@
 // The desktop app (Electron): the data folder is read and written directly through electron/preload.cjs.
 // No permission prompts, no folder handle that can go stale.
+import { LIGHT_W } from '../devicesync/lightCopy'
 import '../android/install'
 import type { Storage } from './storage'
 
@@ -46,9 +47,17 @@ export interface Bridge {
     pairStop(): Promise<boolean>
     find(): Promise<{ host: string; port: number; title: string; name: string }[]>
     join(target: string | { host: string; port: number }, code: string): Promise<string>
-    pull(id: string): Promise<{ batch: import('../devicesync/merge').SyncBatch; since: string }>
+    /** `first`: from the top (the first sync after pairing), when pictures this device has already needn't come again. */
+    pull(id: string): Promise<{ batch: import('../devicesync/merge').SyncBatch; since: string; first?: boolean }>
     pulled(id: string, upTo: number, log: string): Promise<boolean>
-    file(id: string, path: string, origin?: import('../devicesync/merge').Line): Promise<boolean>
+    /** `light`: kept as a phone's light copy keeps it (devicesync/lightCopy.ts); a computer keeps everything. */
+    file(id: string, path: string, origin?: import('../devicesync/merge').Line, light?: boolean): Promise<boolean>
+    /** A phone's light copy: a picture or file that's only on the computer fetched now and kept (false: not reachable). */
+    fetchMissing?(path: string): Promise<boolean>
+    /** A phone's light copy: what's here only as a preview, or not at all (pictures and files the computer has). */
+    lightFiles?(): Promise<string[]>
+    /** A phone's light copy: whole pictures that are on the computer too, made previews again (its preview kept); how many. */
+    makeLight?(paths: string[]): Promise<number>
     forget(id: string): Promise<boolean>
     /** "Sync now" with a device that only connects out (a phone): told to sync on its event stream. False: pull from it as usual. */
     nudge(id: string): Promise<boolean>
@@ -59,13 +68,36 @@ export interface Bridge {
     onPush(cb: (m: { reqId: string; id: string; batch: import('../devicesync/merge').SyncBatch }) => void): void
     pushDone(reqId: string, result: { files?: { p: string; origin?: { at: string; device: string } }[]; error?: string }): Promise<boolean>
     onJoinProgress(cb: (p: { label: string; done: number; total: number }) => void): void
+    /** A device with the right pairing code asks to pair (a computer only): `pairAnswer` says whether the user allowed it. */
+    onPairAsk?(cb: (m: { reqId: string; name: string; host: string; title: string }) => void): void
+    pairAnswer?(reqId: string, yes: boolean): Promise<boolean>
+    /** The computer stopped waiting for that answer (no answer in time): its question closes. */
+    onPairAskDone?(cb: (reqId: string) => void): void
   }
-  publish: { folder(): Promise<string | null>; pick(): Promise<string | null> }
+  publish: {
+    folder(): Promise<string | null>
+    pick(): Promise<string | null>
+    /** The open world's player copies on this computer (Share → Add a player on this device). */
+    copies(): Promise<{ dir: string; title: string }[]>
+    /** Make a player copy of the open world, called `name`, and switch to it (the page reloads); its folder. */
+    addCopy(name: string): Promise<string>
+  }
+  /** The optional PIN on GM worlds on this computer (electron/lock.cjs): only player copies open while locked. */
+  lock: {
+    status(): Promise<LockStatus>
+    /** A new PIN (4–6 digits), or null to take the lock away; only while unlocked. */
+    set(pin: string | null): Promise<LockStatus>
+    /** True when the PIN is right. */
+    unlock(pin: string): Promise<boolean>
+    /** Lock GM worlds now; true when the open (GM) world was closed: save first, then reload. */
+    lock(): Promise<boolean>
+  }
   shared: {
     scan(): Promise<{ folder: string; worlds: { worldId: string; title: string; published: string; dataVersion: number }[] } | null>
     /** Follow a GM world through a folder, a live session, or both (null keeps the folder it has). */
     follow(folder: string | null, worldId: string, live?: LiveTarget & { code: string }): Promise<boolean>
-    get(): Promise<{ folder?: string; worldId: string; live?: LiveTarget & { code: string } } | null>
+    /** `here`: a player copy of a GM world on this computer (playerCopy.ts). */
+    get(): Promise<{ folder?: string; worldId: string; here?: boolean; live?: LiveTarget & { code: string } } | null>
   }
   live: {
     hostStatus(): Promise<HostStatus>
@@ -101,7 +133,8 @@ export interface Bridge {
     trade(text: string): Promise<{ ok?: true; note?: string; error?: string }>
   }
   worlds: {
-    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../data/worlds').KnownWorld[] }>
+    /** `locked`: GM worlds are locked, and only the worlds that may open are listed; `lockSet`: there's a PIN. */
+    list(): Promise<{ current: string | null; worldsDir: string | null; worlds: import('../data/worlds').KnownWorld[]; locked?: boolean; lockSet?: boolean }>
     switch(dir: string): Promise<boolean>
     forget(dir: string): Promise<boolean>
     create(name: string): Promise<string | null>
@@ -114,6 +147,9 @@ export interface Bridge {
     /** The copies waiting for the open world (taken out of its folder). */
     takeCopies(): Promise<{ name: string; text: string }[]>
     copyDone(name: string): Promise<boolean>
+    /** The open world is a player's (made in player mode), or no longer (switched to GM mode): it opens while GM worlds
+     * are locked (electron/lock.cjs). One made or switched while locked stays a player's. */
+    markPlayer(on: boolean): Promise<boolean>
     /** Move a world into the app's worlds folder (the old folder is renamed, not deleted). */
     move(dir: string): Promise<string>
   }
@@ -124,7 +160,9 @@ export interface Bridge {
 /** The desktop bridge, if this runs in the desktop app. */
 export const desktop: Bridge | undefined = (window as unknown as { dndesk?: Bridge }).dndesk
 
-export type DesktopRoot = 'data' | 'backup' | 'publish' | 'shared' | 'live'
+export type DesktopRoot = 'data' | 'backup' | 'publish' | 'shared' | 'live' | 'here'
+/** The lock on GM worlds on this computer: whether there's a PIN, and whether it's locked now. */
+export interface LockStatus { set: boolean; locked: boolean }
 
 // ---- live sessions on the local network (electron/live.cjs) ----
 export interface LiveTarget { host: string; port: number }
@@ -134,7 +172,8 @@ export interface DeviceStatus {
   port: number | null
   addresses: string[]
   pairing: { code: string; until: number } | null
-  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number; error?: string }[]
+  /** `waitingSince` (a phone): since when it has changes that device hasn't got yet. */
+  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number; error?: string; waitingSince?: string | null }[]
 }
 export interface FoundSession extends LiveTarget { worldId: string; title: string }
 export type HostStatus =
@@ -160,22 +199,31 @@ export class DesktopStorage implements Storage {
   list(dir: string) { return desktop!.list(this.root, dir) }
   stats(paths: string[]) { return desktop!.stats(this.root, paths) }
   async remove(path: string) { await desktop!.remove(this.root, path) }
-  async fileUrl(path: string) {
+  async fileUrl(path: string): Promise<string | null> {
     const hit = this.urls.get(path)
     if (hit) return hit
     const b = await this.readBlob(path)
-    if (!b) return null
+    // a phone's light copy (devicesync/lightCopy.ts): only the preview is here, which does wherever it's shown
+    if (!b) return desktop!.devices.fetchMissing ? this.previewUrl(path, LIGHT_W) : null
     const url = URL.createObjectURL(b)
     this.urls.set(path, url)
     return url
   }
-  async previewUrl(path: string, width: number) {
+  async fullUrl(path: string) {
+    if (desktop!.devices.fetchMissing && !(await this.stats([path]))[0]) {
+      if (!await desktop!.devices.fetchMissing(path).catch(() => false)) return null
+      for (const [k, u] of this.urls) if (k === path || k.endsWith(`|${path}`)) { URL.revokeObjectURL(u); this.urls.delete(k) }
+    }
+    return this.fileUrl(path)
+  }
+  async previewUrl(path: string, width: number): Promise<string | null> {
     const k = `${width}|${path}`, hit = this.urls.get(k)
     if (hit) return hit
     const kept = await desktop!.previewRead(this.root, path, width).catch(() => null)
     const b = kept ? new Blob([kept as BlobPart], { type: 'image/webp' }) : await this.queued(() => this.makePreview(path, width))
-    // a picture that's small already (or can't be read as one): the picture itself
-    if (!b) return this.fileUrl(path)
+    // a picture that's small already (or can't be read as one): the picture itself (not on a phone's light copy, where
+    // the picture isn't here: fileUrl would ask for this preview again)
+    if (!b) return desktop!.devices.fetchMissing && width === LIGHT_W ? null : this.fileUrl(path)
     const url = URL.createObjectURL(b)
     this.urls.set(k, url)
     return url

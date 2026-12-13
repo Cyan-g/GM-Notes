@@ -19,6 +19,7 @@ import { inputNumber as num, inputValue as val } from '../../app/dom'
 import { useSpread } from '../../composables/useSpread'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 import ScoreTable from '../sheet/ScoreTable.vue'
+import { phone } from '../../app/shell'
 import { bonusOpen } from '../../character/abilityBonus'
 import { dieOfDraft } from '../../character/wizard'
 
@@ -126,10 +127,12 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     <p v-if="priorities" class="wz-priority"><Ico n="star" /> {{ priorities }} Then <b>Constitution</b> (hit points, concentration) and <b>Dexterity</b> (AC, initiative) help every class.</p>
   </div>
   <!-- the scores as the sheet will have them, with what each does (points still being placed count already) -->
+  <!-- on a phone the table's head is hidden (a card per score): the bonus points still to place are said here -->
+  <p v-if="phone && bonusLeft" class="small wz-todo wz-left-line"><b class="wz-left">{{ spread.points.value - spread.spent.value }} left</b> bonus points to place with − and + under Bonus.</p>
   <ScoreTable :s="sheet" :prof="prof" :level="d.level" :no-skills="lacks.skills" :plain-saves="lacks.saves" :pending="pending" :primary="primary.list" :hp="hp" :die="dieOfDraft(d)" :casting="casting" :spell="spell">
-    <template #head><th>Base</th><th :class="{ 'wz-todo': bonusLeft }">Bonus<span v-if="bonusLeft" class="wz-left wz-th-left">{{ spread.points.value - spread.spent.value }} left</span></th><th v-if="featLevels(d).length">Feats</th></template>
+    <template #head><th>Base</th><th :class="{ 'wz-todo': bonusLeft && !phone }">Bonus<span v-if="bonusLeft" class="wz-left wz-th-left">{{ spread.points.value - spread.spent.value }} left</span></th><th v-if="featLevels(d).length">Feats</th></template>
     <template #cols="{ a }">
-        <td>
+        <td data-label="Base">
           <Dropdown v-if="d.method === 'array'" :class="{ 'wz-todo': d.base[a] == null }" :value="d.base[a] ?? ''" @change="setBase(a, val($event) ? Number(val($event)) : undefined)">
             <option value="">—</option>
             <option v-for="n in [...new Set(arrayLeft(a))]" :key="n" :value="n">{{ n }}</option>
@@ -139,7 +142,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
           </span>
           <input v-else type="number" min="1" max="30" :class="{ 'wz-todo': d.base[a] == null }" :value="d.base[a] ?? ''" @change="setBase(a, num($event) || undefined)" />
         </td>
-        <td>
+        <td data-label="Bonus">
           <input v-if="d.bonusFrom === 'custom'" type="number" min="-5" max="5" class="wz-small" :value="d.custom[a] ?? ''" placeholder="0" @change="wizard.d.custom = { ...d.custom, [a]: num($event) || undefined }" />
           <span v-else-if="bonus && (spread.allowed(a) || spread.fixed(a))" class="wz-bonus-pick">
             <button type="button" class="chip-btn" :disabled="!spread.adds.value[a]" :aria-label="`Take a point back from ${ABILITY_NAME[a]}`" @click="spread.add(a, -1)">−</button>
@@ -148,7 +151,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
           </span>
           <template v-else>{{ adds[a] ? signed(adds[a]!) : '' }}</template>
         </td>
-        <td v-if="featLevels(d).length">{{ featAdds(a) ? signed(featAdds(a)) : '' }}</td>
+        <td v-if="featLevels(d).length" data-label="Feats">{{ featAdds(a) ? signed(featAdds(a)) : '' }}</td>
     </template>
   </ScoreTable>
 </template>

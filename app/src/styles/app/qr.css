@@ -1,0 +1,9 @@
+/* QR codes for joining from a phone: the code drawn next to the pairing code and the live-session code on the computer
+   (QrCode.vue in DevicesDialog and PublishDialog), and the phone's "Scan the QR code" button (ScanButton.vue in
+   AddDevice and LiveJoin). Part of style.css, in its order. */
+.qr-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.qr { width: 132px; height: 132px; flex: none; border-radius: var(--r-md); }
+.scan-qr { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; margin: .6rem 0; }
+.scan-qr button { min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; }
+.scan-qr button .gi { width: 1.3em; height: 1.3em; }
+.scan-qr .warn-text { margin: 0; }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Share with players: host a live session on the local network and/or publish to a shared folder (Google Drive),
 // after showing what would change. "Send now" writes to both and tells the players connected live. The GM can also
-// host whenever the world opens and have changes sent to the session as they're made (sync.ts).
+// host whenever the world opens and have changes sent to the session as they're made (sync.ts). A player copy on this
+// computer (PlayerOnDevice.vue) is updated by "Send now" too.
 import { errorText } from '../../app/errors'
 import { dateTimeText, timeText } from '../../app/dates'
 import { ask } from '../../app/ask'
@@ -15,6 +16,11 @@ import { desktop } from '../../storage/desktop'
 import { db } from '../../data/store'
 import { finish, stage, tick } from '../../app/progress'
 import { autoSend, hasChanges, hostErrorText, live, planPublish, publish, setSharing, type PublishPlan, type PublishTarget } from '../../sync/sync'
+import { copies, loadCopies } from '../../sync/playerCopy'
+import { android } from '../../app/shell'
+import PlayerOnDevice from '../share/PlayerOnDevice.vue'
+import QrCode from '../ui/QrCode.vue'
+import { qrLink } from '../../app/qrLink'
 
 const open = defineModel<boolean>({ required: true })
 const folder = ref<string | null>(null)
@@ -29,11 +35,12 @@ async function prepare() {
   try {
     folder.value = await desktop!.publish.folder()
     live.host = await desktop!.live.hostStatus()
+    await loadCopies()
   } finally { busy.value = '' }
-  if (!folder.value && !hosting.value) return
+  if (!folder.value && !hosting.value && !copies.value.length) return
   busy.value = 'Looking at what would be shared…'
   await stage('Share with players', 'Looking at what would be shared')
-  try { plan.value = await planPublish(folder.value ? 'publish' : 'live') } catch (e) { error.value = errorText(e) } finally { busy.value = ''; finish() }
+  try { plan.value = await planPublish(folder.value ? 'publish' : hosting.value ? 'live' : 'here') } catch (e) { error.value = errorText(e) } finally { busy.value = ''; finish() }
 }
 watch(open, v => { if (v) { done.value = ''; prepare() } }, { immediate: true })
 // it closes when the page changes, and on Escape wherever the focus is
@@ -64,7 +71,8 @@ const nothingNew = computed(() => !!plan.value?.previous && !hasChanges(plan.val
 const sharing = computed(() => db().meta.sharing ?? {})
 /** A session that hasn't had anything sent yet still needs a first send, even when the folder is up to date. */
 const liveBehind = computed(() => !!host.value && host.value.published !== plan.value?.previous)
-const targets = computed<PublishTarget[]>(() => [...(hosting.value ? ['live' as const] : []), ...(folder.value ? ['publish' as const] : [])])
+const TARGET_NAMES: Record<PublishTarget, string> = { live: 'the live session', publish: 'the shared folder', here: 'the player copy on this computer' }
+const targets = computed<PublishTarget[]>(() => [...(hosting.value ? ['live' as const] : []), ...(folder.value ? ['publish' as const] : []), ...(copies.value.length ? ['here' as const] : [])])
 
 async function go() {
   if (!plan.value) return
@@ -79,6 +87,7 @@ async function go() {
     done.value = [
       hosting.value && `Sent at ${t} to ${players === 1 ? '1 player' : `${players} players`} connected (others get it when they connect).`,
       folder.value && `${hosting.value ? 'The shared folder too' : `Published at ${t}`}: players' apps pick it up once Google Drive has synced it.`,
+      copies.value.length && `${hosting.value || folder.value ? 'The player copy on this computer too' : `Sent at ${t} to the player copy on this computer`}: it updates when it's opened.`,
     ].filter(Boolean).join(' ')
     await prepare()
   } catch (e) { error.value = errorText(e) } finally { busy.value = '' }
@@ -92,8 +101,11 @@ async function go() {
     <section class="live-box" :class="{ on: hosting }">
       <h4>Live session <span v-if="host" class="live-dot">● hosting</span></h4>
       <template v-if="host">
-        <p class="small">Players on this network find it under <b>Join a live session</b> (or type <b>{{ host.addresses[0] ?? 'this computer\'s address' }}{{ host.port === 47100 ? '' : `:${host.port}` }}</b>{{ host.addresses.length > 1 ? `; also ${host.addresses.slice(1).join(', ')}` : '' }}), then the code:</p>
+        <p class="small">Players on this network find it under <b>Join a live session</b> (or type <b>{{ host.addresses[0] ?? 'this computer\'s address' }}{{ host.port === 47100 ? '' : `:${host.port}` }}</b>{{ host.addresses.length > 1 ? `; also ${host.addresses.slice(1).join(', ')}` : '' }}), then the code; on a phone they can scan the QR code instead:</p>
+        <div class="qr-row">
         <p class="live-code"><code>{{ host.code }}</code> <button class="link-btn small" :class="{ 'is-busy': isBusy('new-code') }" :disabled="isBusy('new-code')" title="Players need the new code; everyone connected is dropped" @click="newCode">New code</button></p>
+        <QrCode v-if="host.addresses.length" :text="qrLink({ kind: 'join', code: host.code, addresses: host.addresses, port: host.port })" label="The QR code for players' phones to scan" />
+        </div>
         <p class="small">{{ host.players.length ? `Connected: ${host.players.join(', ')}` : 'No players connected yet.' }}
           <span class="muted"> · last sent {{ when(host.published) }}</span></p>
         <div class="actions"><button type="button" :class="{ 'is-busy': isBusy('host') }" :disabled="isBusy('host')" @click="stopHosting">{{ isBusy('host') ? 'Stopping…' : 'Stop hosting' }}</button></div>
@@ -109,6 +121,8 @@ async function go() {
       <label class="small live-switch"><input type="checkbox" :checked="!!sharing.hostOnOpen" @change="setSharing({ hostOnOpen: ($event.target as HTMLInputElement).checked })" />
         <span><b>Host every time this world opens</b>, so players reconnect on their own.</span></label>
     </section>
+
+    <PlayerOnDevice v-if="!android" :stamp="done" />
 
     <p class="small"><b>Shared folder:</b> <template v-if="folder">{{ folder }} <button class="link-btn small" :class="{ 'is-busy': isBusy('pub-folder') }" :disabled="isBusy('pub-folder')" @click="choose">Change…</button></template>
       <template v-else><span class="muted">none</span> <button class="link-btn small" :class="{ 'is-busy': isBusy('pub-folder') }" :disabled="isBusy('pub-folder')" @click="choose">Choose folder…</button></template><br />
@@ -134,13 +148,13 @@ async function go() {
       </template>
       <p v-else class="small">This is the first time this world is shared. Check that your secrets are marked <b>GM only</b> first.</p>
     </template>
-    <p v-else-if="!error" class="muted small">Start hosting or choose a shared folder to share the world.</p>
+    <p v-else-if="!error" class="muted small">Start hosting, choose a shared folder or add a player on this device to share the world.</p>
     <p v-if="done" class="ok">{{ done }}</p>
     <p v-if="error" class="error">{{ error }}</p>
     <div class="actions">
       <button type="button" @click="open = false">Close</button>
-      <button v-if="plan" class="primary" :class="{ 'is-busy': !!busy }" :disabled="!!busy" :title="targets.length === 2 ? 'To the live session and the shared folder' : undefined" @click="go">
-        {{ hosting ? 'Send now' : 'Publish now' }}<template v-if="hosting && nothingNew && !liveBehind"> again</template>
+      <button v-if="plan" class="primary" :class="{ 'is-busy': !!busy }" :disabled="!!busy" :title="targets.length > 1 ? `To ${targets.map(t => TARGET_NAMES[t]).join(', ')}` : undefined" @click="go">
+        {{ hosting || !folder ? 'Send now' : 'Publish now' }}<template v-if="hosting && nothingNew && !liveBehind"> again</template>
       </button>
     </div>
   </ModalFrame>

@@ -9,10 +9,12 @@ copy.
 GM Notes is a desktop app for Windows and macOS. Each world lives in its own folder, as a database plus its pictures,
 files and backups.
 
-- **Install:** on Windows, `GM-Notes-Setup-<version>.exe` installs for your user and updates itself (a bar offers
-  *Restart and update*). On macOS, `GM-Notes-<version>-universal.dmg` runs on Apple Silicon and Intel Macs. It's
-  signed ad hoc, not by an Apple Developer ID, so the first start says Apple couldn't verify it: click *Done*, then
+- **Install:** each release's downloads are named after the system they're for. On Windows,
+  `GM-Notes-<version>-Windows-Setup.exe` installs for your user and updates itself (a bar offers *Restart and
+  update*). On macOS, `GM-Notes-<version>-Mac.dmg` runs on Apple Silicon and Intel Macs. It's signed
+  ad hoc, not by an Apple Developer ID, so the first start says Apple couldn't verify it: click *Done*, then
   *Open Anyway* in System Settings → Privacy & Security (once). A bar says when a new version is out.
+  On Android, open `GM-Notes-<version>-Android.apk` on the phone.
 - **First start:** choose a folder. An empty one gets a new world, starting either with the SRD 5.2.1 content (spells,
   feats, species, backgrounds, tools, the dropdown lists and a standard calendar; shown as *D&D 5e*), empty, or from
   an exported world file. Then pick *I'm the DM* or *I'm a player* (⚙ → *DM mode* switches later).

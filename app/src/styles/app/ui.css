@@ -274,3 +274,18 @@ label.check-chip:has(> input:disabled) { opacity: .6; cursor: default; }
 :is(label.check-chip, .settings-switch) > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
 :is(label.check-chip, .settings-switch) > input[type=checkbox]:checked::after { left: calc(100% - 1.1em); background: var(--on-accent); }
 :is(label.check-chip, .settings-switch) > input[type=checkbox]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- numbered steps (StepTrack.vue): a number each, a tick once done; in a row, or a list to go to one ---------- */
+.step-track { list-style: none; margin: 0 0 .9rem; padding: 0; display: flex; gap: .6rem; flex-wrap: wrap; }
+.step-track li { flex: 1; display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: var(--fs-small); min-width: 8rem; }
+.step-track li.now, .step-track li.done { color: var(--ink); }
+.track-num { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+.step-track li.now .track-num { border-color: var(--accent); color: var(--accent-text); }
+.step-track li.done .track-num { border-color: var(--accent); background: var(--accent); color: var(--bg, #fff); }
+.step-track.list { flex-direction: column; gap: .35rem; }
+.step-track.list li { display: block; min-width: 0; font-size: var(--fs-ui); }
+.track-go { display: flex; align-items: center; gap: .7rem; width: 100%; height: auto; min-height: 52px; padding: .4rem .8rem; text-align: left; font-weight: 400; }
+.step-track.list li.now .track-go { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); font-weight: 600; }
+.track-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.track-note { color: var(--muted); font-size: var(--fs-small); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-track li.open .track-note { color: var(--accent-text); }

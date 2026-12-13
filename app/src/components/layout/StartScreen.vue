@@ -15,7 +15,8 @@ import { HttpStorage } from '../../storage/storage'
 import { DesktopBackend, DevBackend } from '../../storage/backend'
 import { startSharing, syncStatus } from '../../sync/sync'
 import { takeCopies } from '../../data/copyToWorld'
-import { PENDING_JOIN, PENDING_NEW_WORLD } from '../../data/worlds'
+import { PENDING_JOIN, PENDING_NEW_WORLD, worlds } from '../../data/worlds'
+import { returnFromCopy, sayCopyMade } from '../../sync/playerCopy'
 import { takeWorldFile } from '../../data/pendingFile'
 import WorldList from './WorldList.vue'
 
@@ -88,10 +89,13 @@ onMounted(async () => {
     // (a world from a file: the file picked in the world list, read here; its name and who you are are still asked)
     const file = await takeWorldFile()
     if (file) await useWorldFile(file)
-    if (joining) await startWorld()
+    // a joined world is a player's
+    if (joining) { worldMode.value = 'player'; await startWorld() }
   }
   // A world that follows a shared one: up to date on start, then every few minutes; a GM's: hosting, if they asked.
-  else if (phase.value === 'ready') { await startSharing(); await takeCopies() }
+  else if (phase.value === 'ready') { await startSharing(); await takeCopies(); sayCopyMade() }
+  // a new player copy (Share → Add a player on this device), filled: back to the GM's world
+  if (joining && phase.value === 'ready' && await returnFromCopy()) return
   if (joining && syncStatus.note) syncStatus.note = `Joined. ${syncStatus.note}`
 })
 
@@ -114,6 +118,8 @@ async function makeWorld() {
         await save()
       })
     } else await createWorld(state.backend!, state.storage!, worldName.value, worldStart.value, mode)
+    // a player's world opens while GM worlds are locked on this computer (electron/lock.cjs)
+    await desktop?.worlds.markPlayer(mode === 'player')
     phase.value = 'ready'
     // A joined world gets its shared world right away.
     await startSharing()
@@ -168,7 +174,7 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
         </div>
         <p class="muted small"><Ico n="settings" /> → GM mode switches it later.</p>
         <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The GM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
-        <button v-if="desktop && !android" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
+        <button v-if="desktop && !android && !worlds.locked" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>
       <template v-else>
@@ -176,7 +182,7 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
           <h4 class="start-sub">Your worlds</h4>
           <WorldList />
         </template>
-        <p v-if="desktop && !android" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Open its folder…</button></p>
+        <p v-if="desktop && !android && !worlds.locked" class="muted small">New and joined worlds are kept in GM Notes' own folder. Have a world in a folder already? <button class="link-btn" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Open its folder…</button></p>
         <p v-else-if="!desktop">The dev server couldn't open the data.</p>
         <p v-if="startError" class="error">{{ startError }}</p>
       </template>

@@ -42,9 +42,10 @@ export async function startFollowing() {
   if (!desktop) return
   const f = await desktop.shared.get()
   if (!(state.db?.follow || f)) return
-  live.via = { live: !!f?.live, folder: !!f?.folder }
+  // a player copy on this computer reads the GM's publish from a folder too (playerCopy.ts)
+  live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here) }
   if (f?.live) live.player = await desktop.live.follow(whoAmI())
-  if (f?.live && !f.folder) return
+  if (f?.live && !live.via.folder) return
   await checkShared()
   clearInterval(timer)
   timer = window.setInterval(() => checkShared(), 5 * 60 * 1000)

@@ -2,7 +2,10 @@
 // from the app's own storage (Capacitor Filesystem for pictures and files, the native SQLite plugin for the world).
 // Worlds live in the app's private storage, one folder each: files/worlds/<folder>/ (images, files, backups) and a
 // database named after the folder. What can't exist on a phone (hosting, the Drive folder, printing, folders on the
-// disk) answers "nothing there", and the pages hide those controls.
+// disk) answers "nothing there", and the pages hide those controls. Smaller copies of pictures are kept in
+// previews/<width>/ of the world's folder (not part of the world: not logged, not synced), and a world paired with a
+// computer is a light copy there (devicesync/lightCopy.ts): a picture only as its LIGHT_W preview, an attached file
+// only as a marker in previews/remote/, until it's opened.
 import { App } from '@capacitor/app'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Preferences } from '@capacitor/preferences'
@@ -13,6 +16,7 @@ import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
 import { createDevicesClient, type Pair } from './devicesClient'
 import type { SyncBatch } from '../devicesync/merge'
+import { LIGHT_W, keptLight, lightPreview, mapPictures } from '../devicesync/lightCopy'
 
 interface Follow { worldId: string; live?: { host: string; port: number; code: string } }
 interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
@@ -110,6 +114,12 @@ export function createBridge(): Bridge {
   /** Stay in touch with the paired computers of the world that just opened. */
   async function startDevices(w: AndroidWorldDb) { const id = await w.setting('worldId'); devicesClient.start(id ? String(id) : null) }
   const isCurrent = (dir: string) => config.dataDir === dir
+  /** This phone's copy of world `id`, if it has one (the open one first, then the one opened last). */
+  async function copyHere(id: string) {
+    const list = [...config.worlds.filter(x => x.dir === config.dataDir), ...config.worlds]
+    for (const x of list) if (x.id === id && await exists(`${WORLDS}/${x.dir}`)) return x
+    return null
+  }
 
   async function remember(id: string, title: string, dir: string) {
     config.worlds = [{ id, title: title || dir, dir, opened: new Date().toISOString() }, ...config.worlds.filter(x => x.dir !== dir)]
@@ -126,6 +136,30 @@ export function createBridge(): Bridge {
     await remember(worldId, title ?? '', dir)
     return { worldId }
   }
+  // ---------- previews and the light copy ----------
+  const previewOf = (dir: string, rel: string, width: number | 'remote') => `${WORLDS}/${dir}/previews/${width}/${clean(rel)}${width === 'remote' ? '' : '.webp'}`
+  async function readPath(path: string) { try { return await fromBase64(String((await Filesystem.readFile({ path, directory: Directory.Data })).data)) } catch { return null } }
+  async function writePath(path: string, bytes: Uint8Array) { await Filesystem.writeFile({ path, data: await toBase64(bytes), directory: Directory.Data, recursive: true }) }
+  const unlink = (path: string) => Filesystem.deleteFile({ path, directory: Directory.Data }).then(() => true, () => false)
+  /** A picture that changed or went: its previews go too (they'd show the old one). */
+  async function dropPreviews(dir: string, rel: string) {
+    let widths: string[] = []
+    try { widths = (await Filesystem.readdir({ path: `${WORLDS}/${dir}/previews`, directory: Directory.Data })).files.map(f => f.name) } catch { return }
+    for (const w of widths) await unlink(previewOf(dir, rel, w === 'remote' ? 'remote' : Number(w)))
+  }
+  /** Keep a picture or file from the computer as the light copy does: a picture as its preview, a file as a marker
+   * (the whole one goes, if an older one was here). False: it's to be kept whole (a small picture). */
+  async function keepLight(dir: string, rel: string, bytes: Uint8Array) {
+    if (rel.startsWith('files/')) await writePath(previewOf(dir, rel, 'remote'), new Uint8Array())
+    else {
+      const small = await lightPreview(bytes)
+      if (!small) return false
+      await writePath(previewOf(dir, rel, LIGHT_W), small)
+    }
+    await unlink(`${WORLDS}/${dir}/${clean(rel)}`)
+    return true
+  }
+
   async function freeDir(name: string) {
     const base = String(name || 'New world').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'New world'
     let dir = base
@@ -148,9 +182,11 @@ export function createBridge(): Bridge {
         async readFile(p) { try { return await fromBase64(String((await Filesystem.readFile({ path: await pathOf('data', p), directory: Directory.Data })).data)) } catch { return null } },
       }
     },
-    async writeFile(p, bytes, origin) {
-      await Filesystem.writeFile({ path: await pathOf('data', p), data: await toBase64(bytes), directory: Directory.Data, recursive: true })
-      await (await openWorld()).logFile(p, 'put', origin)
+    async writeFile(p, bytes, origin, light) {
+      const w = await openWorld(), dir = worldDir
+      await dropPreviews(dir, p)
+      if (!light || !await keepLight(dir, p, bytes)) await writePath(await pathOf('data', p), bytes)
+      await w.logFile(p, 'put', origin)
     },
   })
   // back in front (Android pauses the page, and the network may have dropped meanwhile): reconnect and send at once
@@ -170,12 +206,25 @@ export function createBridge(): Bridge {
       }
       try { const r = await Filesystem.readFile({ path: await pathOf(root, rel), directory: Directory.Data }); return await fromBase64(String(r.data)) } catch { return null }
     },
-    async previewRead() { return null },
-    async previewWrite() { return false },
+    async previewRead(root, rel, width) {
+      if (root !== 'data') return null
+      await ready
+      if (!config.dataDir) return null
+      const dir = config.dataDir
+      // a picture that's only here as the light copy's preview: that one, whatever the size asked for
+      return await readPath(previewOf(dir, String(rel), Number(width))) ?? (await exists(`${WORLDS}/${dir}/${clean(String(rel))}`) ? null : await readPath(previewOf(dir, String(rel), LIGHT_W)))
+    },
+    async previewWrite(root, rel, width, bytes) {
+      if (root !== 'data') return false
+      await ready
+      if (!config.dataDir) return false
+      await writePath(previewOf(config.dataDir, String(rel), Number(width)), bytes)
+      return true
+    },
     async write(root, rel, bytes) {
       const path = await pathOf(root, rel)
       await Filesystem.writeFile({ path, data: await toBase64(bytes), directory: Directory.Data, recursive: true })
-      if (root === 'data') { await (await openWorld()).logFile(String(rel), 'put'); devicesClient.pushSoon() }
+      if (root === 'data') { await dropPreviews(config.dataDir!, String(rel)); await (await openWorld()).logFile(String(rel), 'put'); devicesClient.changedHere() }
       return true
     },
     async list(root, rel) {
@@ -188,6 +237,7 @@ export function createBridge(): Bridge {
     },
     async remove(root, rel) {
       try { await Filesystem.deleteFile({ path: await pathOf(root, rel), directory: Directory.Data }); if (root === 'data') await (await openWorld()).logFile(String(rel), 'delete') } catch { /* not there */ }
+      if (root === 'data' && config.dataDir) await dropPreviews(config.dataDir, String(rel))
       return true
     },
     async getFolder(root) { await ready; return root === 'data' && config.dataDir && await exists(`${WORLDS}/${config.dataDir}`) ? config.dataDir : null },
@@ -216,7 +266,7 @@ export function createBridge(): Bridge {
         // changes made in a world that's no longer open (a save under way while switching) never go into this one
         if (c?.world && c.world !== await w.setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
         const rev = await w.save(changes)
-        devicesClient.pushSoon()
+        devicesClient.changedHere()
         // A renamed world is renamed in the list of worlds too.
         if (c?.meta?.title) {
           const known = config.worlds.find(x => x.dir === config.dataDir)
@@ -248,30 +298,85 @@ export function createBridge(): Bridge {
         await ready
         const t = typeof target === 'string' ? devicesClient.parseAddress(target) : target
         if (!t?.host) throw new Error("That doesn't look like an address (e.g. 192.168.1.20).")
-        const got = await devicesClient.join(t, String(code ?? ''), devicesClient.progress)
+        const got = await devicesClient.join(t, String(code ?? ''), devicesClient.progress, async id => !!await copyHere(id))
+        // paired again (or with another computer) while this phone has the world already: that copy is paired and
+        // synced (only what differs comes, pictures it has stay), no second copy
+        const mine = got.copy ? null : await copyHere(got.worldId)
+        if (!got.copy) {
+          if (!mine) throw new Error("This phone's copy of the world is gone: join again to copy it.")
+          // the world's other pairings stay when the key is the same (paired with a second computer); another key starts over
+          const old = config.devices?.[got.worldId]?.peers?.[got.device]
+          config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' } } } }
+          await closeWorld()
+          config.dataDir = mine.dir
+          await remember(got.worldId, mine.title, mine.dir)
+          return mine.dir
+        }
+        const world = got.copy
         const dir = await freeDir(got.title || 'World')
         await Filesystem.mkdir({ path: `${WORLDS}/${dir}`, directory: Directory.Data, recursive: true })
         const tmp = `${WORLDS}/${dir}/incoming.sqlite`
-        await Filesystem.writeFile({ path: tmp, data: await toBase64(got.db), directory: Directory.Data })
+        await Filesystem.writeFile({ path: tmp, data: await toBase64(world.db), directory: Directory.Data })
         await closeWorld()
         const copy = await AndroidWorldDb.open(dbName(dir), await device())
-        try { await copy.importFrom(await absolute(tmp)); await copy.startOwnLog() } finally { await copy.close() }
+        // the light copy (devicesync/lightCopy.ts) keeps maps whole: which pictures those are, from the copy itself
+        let maps = new Set<string>()
+        try {
+          await copy.importFrom(await absolute(tmp)); await copy.startOwnLog()
+          try { maps = mapPictures(Object.values(((await copy.load()) as { data: { entries: Record<string, { fields?: Record<string, unknown> }> } }).data.entries)) } catch { /* every picture whole, then */ }
+        } finally { await copy.close() }
         await Filesystem.deleteFile({ path: tmp, directory: Directory.Data }).catch(nothing)
-        for (let i = 0; i < got.files.length; i++) {
-          devicesClient.progress('Copying pictures and files', i, got.files.length)
+        for (let i = 0; i < world.files.length; i++) {
+          const p = world.files[i], light = keptLight(p, maps, got.worldId)
+          devicesClient.progress(light ? 'Copying pictures as previews' : 'Copying pictures and files', i, world.files.length)
+          // an attached file isn't fetched at all in a light copy: it comes when it's opened
+          if (light && p.startsWith('files/')) { await keepLight(dir, p, new Uint8Array()); continue }
           try {
-            const bytes = await got.fetch(got.files[i])
-            if (bytes) await Filesystem.writeFile({ path: `${WORLDS}/${dir}/${got.files[i]}`, data: await toBase64(bytes), directory: Directory.Data, recursive: true })
+            const bytes = await world.fetch(p)
+            if (bytes && !(light && await keepLight(dir, p, bytes))) await writePath(`${WORLDS}/${dir}/${p}`, bytes)
           } catch { /* a picture that didn't come is fetched with the next sync */ }
         }
-        config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { [got.device]: { name: got.name, host: got.host, port: got.port, got: got.seq, log: got.log, since: new Date().toISOString() } } } }
+        config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() } } } }
         config.dataDir = dir
         await remember(got.worldId, got.title, dir)
         return dir
       },
       pull: id => devicesClient.pull(String(id)),
       async pulled(id, upTo, log) { await devicesClient.pulled(String(id), Number(upTo) || 0, String(log ?? '')); return true },
-      async file(id, p, origin) { return devicesClient.fetchFile(String(id), String(p), origin) },
+      async file(id, p, origin, light) { return devicesClient.fetchFile(String(id), String(p), origin, !!light) },
+      async fetchMissing(p) {
+        await ready
+        const rel = clean(String(p)), dir = config.dataDir
+        if (!dir) return false
+        if (await exists(`${WORLDS}/${dir}/${rel}`)) return true
+        const bytes = await devicesClient.fetchAny(rel)
+        if (!bytes) return false
+        // kept from now on, not logged: the world's log has it already, as the computer's
+        await writePath(`${WORLDS}/${dir}/${rel}`, bytes)
+        await unlink(previewOf(dir, rel, 'remote'))
+        return true
+      },
+      async lightFiles() {
+        await ready
+        const dir = config.dataDir
+        if (!dir) return []
+        const ls = async (path: string) => { try { return (await Filesystem.readdir({ path, directory: Directory.Data })).files.map(f => f.name) } catch { return [] } }
+        const out: string[] = []
+        for (const n of await ls(`${WORLDS}/${dir}/previews/${LIGHT_W}/images`)) { const p = `images/${n.replace(/\.webp$/, '')}`; if (!await exists(`${WORLDS}/${dir}/${p}`)) out.push(p) }
+        for (const n of await ls(`${WORLDS}/${dir}/previews/remote/files`)) { const p = `files/${n}`; if (!await exists(`${WORLDS}/${dir}/${p}`)) out.push(p) }
+        return out
+      },
+      async makeLight(paths) {
+        await ready
+        const dir = config.dataDir
+        if (!dir) return 0
+        let n = 0
+        for (const p of paths) {
+          const rel = clean(String(p)), bytes = rel.startsWith('images/') ? await readPath(`${WORLDS}/${dir}/${rel}`) : null
+          if (bytes && await keepLight(dir, rel, bytes)) n++
+        }
+        return n
+      },
       async forget(id) { await devicesClient.forget(String(id)); return true },
       // the phone always asks the computer itself
       async nudge() { return false },
@@ -281,7 +386,9 @@ export function createBridge(): Bridge {
       onJoinProgress: cb => devicesClient.onJoinProgress(cb),
       onPush: nothing, async pushDone() { return true },
     },
-    publish: { async folder() { return null }, async pick() { return null } },
+    publish: { async folder() { return null }, async pick() { return null }, async copies() { return [] }, addCopy: notHere('A player copy on this device') },
+    // the lock on GM worlds is the computer's (a phone isn't shared at the table the same way)
+    lock: { async status() { return { set: false, locked: false } }, set: notHere('Locking GM worlds'), async unlock() { return true }, async lock() { return false } },
     shared: {
       async scan() { return null },
       async follow(_folder, worldId, live) {
@@ -390,6 +497,8 @@ export function createBridge(): Bridge {
         const names = (await Filesystem.readdir({ path: folder, directory: Directory.Data }).catch(() => ({ files: [] }))).files.map(f => f.name).sort()
         return Promise.all(names.map(async name => ({ name, text: new TextDecoder().decode(await fromBase64(String((await Filesystem.readFile({ path: `${folder}/${name}`, directory: Directory.Data })).data))) })))
       },
+      // the lock on GM worlds is the computer's: nothing to mark on a phone
+      async markPlayer() { return false },
       async copyDone(name) { await Filesystem.deleteFile({ path: `${WORLDS}/${config.dataDir}/incoming/${clean(name)}`, directory: Directory.Data }).catch(nothing); return true },
       move: notHere('Moving a world'),
     },

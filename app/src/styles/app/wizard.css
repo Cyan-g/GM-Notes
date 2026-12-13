@@ -345,3 +345,98 @@
 /* the creator's equipment list: what the world doesn't have yet */
 .wz-new { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); margin-left: .15em; }
 .wz-to-choose { color: var(--accent-text); }
+
+/* ---------- the creator on a phone (html.phone, shell.ts): one column, one thing at a time ---------- */
+/* the start page: two big buttons, the guide first */
+.wz-start-phone { display: grid; gap: .8rem; max-width: 40rem; margin: .6rem auto 0; }
+.wz-big { display: grid; gap: .2rem; justify-items: start; height: auto; min-height: 64px; padding: .7rem 1rem; text-align: left; white-space: normal; }
+.wz-big b { font-size: var(--fs-list); }
+.wz-big small { font-size: var(--fs-small); font-weight: 400; }
+/* the frame: the slim head (sticky under the bar on a short screen), the step, Back and Next at the bottom */
+html.phone .wizard-page { height: auto; }
+.wz-phone { padding-bottom: 4.5rem; }
+.wz-phead { display: flex; align-items: stretch; gap: .5rem; margin: 0 0 .7rem; padding: .3rem 0; background: var(--bg); }
+html.short .wz-phead { position: sticky; top: var(--bar-h); z-index: 20; }
+.wz-phead > button { height: auto; min-height: 48px; }
+.wz-phead-step { flex: 1; min-width: 0; display: grid; gap: .2rem; padding: .3rem .8rem .4rem; text-align: left; font-weight: 400; }
+.wz-phead-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ui); }
+.wz-phead-note { margin-left: .7em; color: var(--muted); font-size: var(--fs-small); }
+.wz-phead-note.wz-to-choose { color: var(--accent-text); }
+.wz-ptrack { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.wz-ptrack > span { display: block; height: 100%; background: var(--accent); }
+.wz-phead-char { flex: none; }
+.wz-ppage { padding: .2rem 0 1rem; }
+.wz-parea .rs-options { grid-template-columns: minmax(0, 1fr); }
+/* the bars at the bottom of the screen: Back and Next, a list row's Take, a spell's Take */
+:is(.wz-pbar, .wz-take-bar, .wz-sp-page .wz-spell-pick) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0;
+  padding: .45rem calc(.8rem + var(--cut-r)) .45rem calc(.8rem + var(--cut-l)); background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }
+:is(.wz-pbar, .wz-take-bar, .wz-sp-page .wz-spell-pick) > button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-pbar > button:first-child:not(.primary) { flex: 0 1 auto; }
+/* a phone held upright: "Next to choose" gets a row of its own above Back and Next */
+@media (max-width: 480px) { .wz-pnext-open { order: -1; flex-basis: 100%; } .wz-phone { padding-bottom: 8rem; } }
+.wz-sp-page .wz-spell-pick > span { flex-basis: 100%; }
+.wz-phone:has(.wz-ch-page, .wz-sp-page) .wz-pbar { display: none; }
+.wz-parea, .wz-parea:is(:has(> .wz-chooser), :has(> .wz-spells)) { display: block; overflow: visible; padding: 0; }
+/* the choosers' list: the page itself, a row a line with its fact under the name; the details open as a page */
+.wz-parea .wz-chooser { display: block; height: auto; min-height: 0; }
+.wz-parea .wz-chooser > .wz-ch-detail { display: none; }
+.wz-parea .wz-ch-side { height: auto; margin: 0; padding: 0; }
+.wz-parea .wz-ch-side > .wz-ch-list { max-height: none; overflow: visible; direction: ltr; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.wz-parea .wz-ch-row { flex-wrap: wrap; align-items: center; column-gap: .5rem; row-gap: 0; min-height: 56px; padding: .4rem .7rem; border: 0; border-radius: var(--r-sm); }
+.wz-parea .wz-ch-label { font-size: var(--fs-list); }
+.wz-parea .wz-ch-hint { flex-basis: 100%; padding-left: 1.4em; white-space: normal; }
+.wz-parea .wz-ch-row.shown:not(.on) { background: none; }
+.wz-level-row { display: flex; gap: .6rem; margin: 0 0 .6rem; font-size: var(--fs-ui); }
+.wz-level-row input { width: 5.5rem; }
+.wz-ch-page { padding-bottom: 4.5rem; }
+.wz-ch-back { height: auto; min-height: 44px; margin: 0 0 .7rem; }
+:is(.wz-ch-page, .wz-sp-page) .wz-ch-detail { height: auto; overflow: visible; padding: 0; border: 0; background: none; }
+.wz-ch-page .wz-ch-hint-line { display: none; }
+html.phone :is(.wz-ch-page, .wz-sp-page) .trait-list { display: block; }
+html.phone :is(.wz-ch-page, .wz-sp-page) .trait-list dd { margin: .2rem 0 .9rem; }
+html.phone .wz-race-glance { float: none; width: auto; margin: 0 0 1rem; }
+/* the Spells step: a row per spell with Take beside it; the spell opens as a page */
+.wz-parea .wz-spells { display: block; height: auto; }
+.wz-parea .wz-sp-filters .wz-filter { width: 100%; }
+.wz-parea .wz-sp-grid { grid-template-columns: minmax(0, 1fr) auto; max-height: none; overflow: visible; margin-bottom: 0; }
+.wz-parea .wz-sp-tile { min-height: 56px; }
+.wz-sp-take { height: auto; min-width: 5.5rem; min-height: 56px; }
+.wz-sp-take.on { border-color: var(--accent); color: var(--accent-text); }
+.wz-sp-page { padding-bottom: 5rem; }
+/* the scores as a card each (ScoreTable, also the feats' and the level-up's): name, score and modifier on top, the
+   caller's columns as labelled rows with 44px steppers, what it does under "What it does" */
+html.phone .wz-scores, html.phone .wz-scores tbody { display: block; width: 100%; }
+html.phone .wz-scores thead { display: none; }
+html.phone .wz-scores tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin: 0 0 .55rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: var(--r-md); }
+html.phone .wz-scores tbody tr > * { padding: 0; text-align: left; }
+html.phone .wz-scores tbody th { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; font-size: var(--fs-list); }
+html.phone .wz-scores .st-score b { font-size: var(--fs-h3); }
+html.phone .wz-scores .st-mod { min-width: 2.2em; text-align: right; color: var(--ink-2); }
+html.phone .wz-scores td[data-label] { order: 1; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; }
+html.phone .wz-scores td[data-label]:empty { display: none; }
+html.phone .wz-scores td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: var(--fs-small); }
+html.phone .wz-scores td[data-label] :is(select, input) { width: 7rem; }
+html.phone .wz-scores :is(.wz-buy, .wz-bonus-pick) { gap: .5rem; }
+html.phone .wz-scores :is(.wz-buy, .wz-bonus-pick) .chip-btn { min-width: 44px; min-height: 44px; font-size: var(--fs-list); }
+html.phone .wz-scores .wz-does { order: 2; flex: 1 1 100%; max-width: none; padding: .2rem 0 0; }
+html.phone .wz-scores tr:not(.st-open) .wz-does { display: none; }
+.st-what { font-size: var(--fs-small); font-weight: 400; }
+.wz-left-line { margin: .5rem 0; padding: .3rem .5rem; }
+/* hit points: the same card, the roll under the level */
+html.phone .wz-hp td { flex: 1 1 100%; }
+/* a choice's skills on a phone (SkillGrid: pick list): a big row each; the whole grid behind "See all skills" */
+.skp-hidden { display: none; }
+.skp-list { display: grid; gap: .35rem; margin: .4rem 0; flex-basis: 100%; width: 100%; }
+.skp-row { display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto auto; align-items: center; gap: .6rem; height: auto; min-height: 48px; margin: 0; padding: .3rem .8rem; text-align: left; font-weight: 400; }
+.skp-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.skp-row:disabled { opacity: 1; color: var(--ink-2); cursor: default; }
+.skp-all { margin: .2rem 0 .5rem; }
+/* the other steps: one field a row, the options full width */
+html.phone .wz-score-src { display: grid; grid-template-columns: 1fr; justify-items: start; }
+html.phone .wz-src-label + .seg + .wz-src-label { margin-left: 0; }
+html.phone .wz-who { flex-direction: column; align-items: stretch; }
+html.phone .wz-who > * { flex: none; }
+html.phone :is(.wz-about, .wz-looks-grid) { grid-template-columns: minmax(0, 1fr); }
+html.phone .wz-kit { align-items: center; min-height: 44px; }
+html.phone .wz-feat-levels { display: flex; flex-wrap: wrap; }
+html.phone .wz-feat-levels > button { height: auto; min-height: 44px; }

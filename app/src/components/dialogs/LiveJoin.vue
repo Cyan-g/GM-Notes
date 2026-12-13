@@ -1,9 +1,14 @@
 <script setup lang="ts">
 // Find a GM's live session on this network (or type its address), then check the code. Used to join a world live
-// (the world list) and to connect a world that already follows the GM's world, e.g. through Drive (⚙).
+// (the world list) and to connect a world that already follows the GM's world, e.g. through Drive (⚙). On a phone,
+// scanning the QR code on the GM's screen fills in both.
 import { errorText } from '../../app/errors'
 import { onMounted, ref } from 'vue'
 import { desktop, type FoundSession } from '../../storage/desktop'
+import { android } from '../../app/shell'
+import { targetsOf, type QrLink } from '../../app/qrLink'
+import { unreachable } from '../../devicesync/useDeviceJoin'
+import ScanButton from '../ui/ScanButton.vue'
 
 const props = defineProps<{ /** Only this GM world (connecting a world that already follows it). */ worldId?: string }>()
 const emit = defineEmits<{ chosen: [s: FoundSession, code: string]; cancel: [] }>()
@@ -36,10 +41,21 @@ async function connect() {
     emit('chosen', { host: r.host, port: r.port, worldId: r.worldId, title: r.title }, code.value.trim().toUpperCase())
   } catch (e) { error.value = errorText(e) } finally { checking.value = false }
 }
+/** The GM's QR code scanned: its code, and its addresses tried in turn until one answers. */
+async function scanned(l: QrLink) {
+  code.value = l.code
+  picked.value = null
+  for (const t of targetsOf(l, 47100)) {
+    address.value = t
+    await connect()
+    if (!error.value || !unreachable(error.value)) return
+  }
+}
 </script>
 
 <template>
   <form class="live-join" @submit.prevent="connect">
+    <ScanButton v-if="android" kind="join" @found="scanned" />
     <p v-if="searching" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for sessions on this network…</p>
     <template v-else-if="found">
       <ul v-if="found.length" class="live-found">

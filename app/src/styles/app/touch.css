@@ -42,7 +42,14 @@ html.short .qs { width: calc(100vw - 16px); }
 html.short .qs ul { max-height: calc(100dvh - 90px); }
 
 /* the one-row top bar (TopBar.vue, compact) */
-.topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem 0 max(.5rem, env(safe-area-inset-left)); }
+.topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem; }
+/* the camera's cutout on a phone held sideways (--cut-l, --cut-r: set by android/system.ts, 0 elsewhere): the page
+   draws to the screen's edge and only its content keeps clear of the camera. The bar, the banners and a full-screen
+   dialog reach the edge: their background paints under a transparent border as wide as the cutout. */
+:root { --cut-l: 0px; --cut-r: 0px; }
+body { padding-inline: var(--cut-l) var(--cut-r); }
+:is(.topbar, .save-banner) { margin-inline: calc(-1 * var(--cut-l)) calc(-1 * var(--cut-r)); }
+:is(.topbar, .save-banner), html.short .modal { border-inline: solid transparent; border-inline-width: var(--cut-l) var(--cut-r); }
 .topbar.compact .brand { display: block; max-width: 100%; font-size: var(--fs-lead); overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .topbar.compact .brand-box { flex: 0 1 auto; min-width: 0; margin-right: auto; }
 /* the open page's heading after the world's name (InTopBar.vue): the name gives way to it, down to a third of the bar */
@@ -67,7 +74,7 @@ html.short .list-head:not(:has(> *)) { display: none; }
 .bar-icon { flex: none; min-width: 44px; height: 44px; padding: 0 .6em; display: inline-flex; align-items: center; justify-content: center; gap: .35em; font-size: var(--fs-lead); }
 .bar-icon .save-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted); }
 .bar-icon .save-dot.warn { background: var(--accent); }
-.more-panel { position: fixed; z-index: 40; right: 8px; top: calc(var(--bar-h) - 2px); width: min(22rem, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar-h) - 8px); overflow-y: auto;
+.more-panel { position: fixed; z-index: 40; right: calc(8px + var(--cut-r)); top: calc(var(--bar-h) - 2px); width: min(22rem, calc(100vw - 16px)); max-height: calc(100dvh - var(--bar-h) - 8px); overflow-y: auto;
   display: flex; flex-direction: column; gap: .5rem; padding: .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
 .more-panel .save-status { min-width: 0; text-align: left; }
 .more-panel > * { align-self: stretch; }

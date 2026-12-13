@@ -10,9 +10,10 @@ export const BACKUP_NAME = /^dndesk-(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)\.
 
 /**
  * Which automatic backups to keep: everything from the last 2 hours, then the newest of each hour for 2 days,
- * of each day for 2 months, and of each month for good. Files the app didn't name itself are never touched.
+ * of each day for 2 months, and of each month for good. `light` (a phone paired with a computer, which has the backups
+ * that count): the newest of each day for 7 days only, nothing older. Files the app didn't name itself are never touched.
  */
-export function backupsToDelete(names: string[], now = Date.now()): string[] {
+export function backupsToDelete(names: string[], now = Date.now(), light = false): string[] {
   const dated = names.flatMap(n => {
     const m = n.match(BACKUP_NAME)
     return m ? [{ n, t: new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() }] : []
@@ -23,6 +24,7 @@ export function backupsToDelete(names: string[], now = Date.now()): string[] {
   for (const { n, t } of dated) {
     const age = now - t, at = new Date(t)
     if (age < 2 * H) continue
+    if (light && age >= 7 * D) { drop.push(n); continue }
     const bucket = age < 2 * D ? `h${at.getFullYear()}-${at.getMonth()}-${at.getDate()}-${at.getHours()}`
       : age < 60 * D ? `d${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`
       : `m${at.getFullYear()}-${at.getMonth()}`

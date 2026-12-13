@@ -20,12 +20,15 @@
     "dompurify": "^3.5.0",
     "electron-updater": "^6.8.11",
     "markdown-it": "^15.0.3",
+    "qrcode-generator": "^2.0.4",
     "vue": "^3.5.45"
   },
   "devDependencies": {
     "@capacitor-community/sqlite": "^7.0.3",
+    "@capacitor-mlkit/barcode-scanning": "^7.5.0",
     "@capacitor/android": "^7.6.11",
     "@capacitor/app": "^7.1.2",
+    "@capacitor/camera": "^7.0.5",
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/filesystem": "^7.1.9",
@@ -74,7 +77,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "GM-Notes-Setup-${version}.${ext}"
+      "artifactName": "GM-Notes-${version}-Windows-Setup.${ext}"
     },
     "mac": {
       "target": [
@@ -95,10 +98,10 @@
       "icon": "build/icon.png",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "GM-Notes-${version}-${arch}-mac.${ext}"
+      "artifactName": "GM-Notes-${version}-Mac-update.${ext}"
     },
     "dmg": {
-      "artifactName": "GM-Notes-${version}-${arch}.${ext}"
+      "artifactName": "GM-Notes-${version}-Mac.${ext}"
     },
     "publish": [
       {

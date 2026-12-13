@@ -5,7 +5,10 @@
 // second click (or the card's button) takes it. A cantrip is taken; a spell is prepared (a class without a book), or
 // for a Wizard goes into the spellbook, prepared too while prepared spells are left. Preparing is optional: the
 // Spellbook does it later as well.
+// On a phone it's a list: a row per spell with a Take button beside it, and tapping the spell opens its card as a page,
+// with what taking it means (Take this cantrip, Into the spellbook, Prepare it) in a bar at the bottom.
 import { computed, ref } from 'vue'
+import { phone } from '../../app/shell'
 import type { Entry, Id } from '../../model/types'
 import { extraKnown, ownedSpells, spellChoices, spellCounts, wizard } from '../../character/wizard'
 import { ORD } from '../../model/dnd'
@@ -103,7 +106,13 @@ const tiles = computed(() => {
 // ---- looking and taking: a click looks, a second click takes (or the card's button) ----
 const looked = ref<Id | null>(null)
 const lookedEntry = computed(() => (looked.value ? get(looked.value) : undefined))
-function clickTile(id: Id) { if (looked.value === id) pick(id); else looked.value = id }
+function clickTile(id: Id) {
+  if (phone.value) { looked.value = id; pageOpen.value = true; window.scrollTo(0, 0); return }
+  if (looked.value === id) pick(id); else looked.value = id
+}
+/** On a phone: the spell looked at is open as a page. */
+const pageOpen = ref(false)
+function closePage() { pageOpen.value = false; window.scrollTo(0, 0) }
 function keyTile(ev: KeyboardEvent, id: Id) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); looked.value = id; pick(id) } }
 /** A spellbook class (Wizard): its spells go into the book. */
 const bookCaster = computed(() => counts.value.book != null)
@@ -144,8 +153,8 @@ function pick(id: Id) {
 </script>
 
 <template>
-  <div class="wz-spells">
-    <div class="wz-sp-main">
+  <div class="wz-spells" :class="{ 'wz-sp-page': phone && pageOpen }">
+    <div v-if="!phone || !pageOpen" class="wz-sp-main">
       <p class="small wz-ch-top">
         <template v-if="counts.tiers">Spells known: {{ counts.tiers.map((n, i) => n ? `tier ${i + 1}: ${d.spells.filter(id => Number(get(id)?.fields.level) === i + 1).length} / ${n}` : '').filter(Boolean).join(' · ') }}<template v-if="counts.anyTier"> · {{ counts.anyTier }} more of any tier ({{ Math.max(0, anyLeft) }} left)</template> <span class="muted">(cast with a spellcasting check: d20 + the casting ability against 10 + the tier)</span></template>
         <template v-else-if="counts.cantrips != null">{{ d.cantrips.length }} / {{ counts.cantrips }} cantrips · {{ d.spells.length }} / {{ counts.prepared }} prepared <span class="muted">(optional: the Spellbook prepares them later too)</span></template>
@@ -163,18 +172,23 @@ function pick(id: Id) {
       </FilterBar>
       <!-- the level's spells as tiles -->
       <div class="wz-sp-grid" :class="{ 'wz-todo': tab?.open }" role="listbox" :aria-label="`${tab?.label ?? ''} spells`" aria-multiselectable="true">
-        <button v-for="e in tiles" :key="e.id" type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
+        <template v-for="e in tiles" :key="e.id">
+        <button type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
                 :class="{ on: isPicked(e.id), looked: looked === e.id, had: !!hasIt(e.id) }" :title="hasIt(e.id) ? `Already has it: ${hasIt(e.id)}` : ''"
                 @click="clickTile(e.id)" @keydown="keyTile($event, e.id)">
           <span class="wz-sp-name"><span class="wz-sp-tick"><Ico v-if="isPicked(e.id)" n="done" /></span>{{ e.name }}</span>
           <span class="wz-sp-facts">{{ facts(e).join(' · ') }}<template v-if="bookCaster && d.spells.includes(e.id)"> · prepared</template><template v-else-if="d.book.includes(e.id)"> · in the book</template></span>
         </button>
+        <button v-if="phone" type="button" class="wz-sp-take" :class="{ on: isPicked(e.id) }" :aria-pressed="isPicked(e.id)" :aria-label="`${isPicked(e.id) ? 'Taken' : 'Take'}: ${e.name}`" @click="pick(e.id)"><Ico v-if="isPicked(e.id)" n="done" />{{ isPicked(e.id) ? 'Taken' : 'Take' }}</button>
+        </template>
         <p v-if="!tiles.length" class="muted small">{{ sc.cantrips.length || sc.spells.length ? 'No spell matches.' : 'The world has no spells for this class (a spell\'s Classes field lists who can cast it).' }}</p>
       </div>
     </div>
 
     <!-- the spell looked at -->
-    <div class="wz-ch-detail">
+    <div v-if="!phone || pageOpen" class="wz-ch-detail">
+      <button v-if="phone" type="button" class="wz-ch-back" @click="closePage">‹ {{ tab?.label ?? 'Spells' }}</button>
+      <p v-if="phone && full" class="small wz-need-line" role="status">{{ full }}</p>
       <template v-if="lookedEntry">
         <div class="wz-spell-pick">
           <template v-if="counts.tiers">

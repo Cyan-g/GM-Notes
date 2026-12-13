@@ -4,6 +4,8 @@ import { withProgress } from './progress'
 import { markRaw, reactive } from 'vue'
 import type { EntryType, Id } from '../model/types'
 import { readImport, type ImportPlan } from '../data/transfer'
+import { android } from './shell'
+import { go } from './router'
 
 export const ui = reactive({
   switcher: false,
@@ -34,6 +36,9 @@ export const ui = reactive({
   /** Cards to print (PrintCards.vue): a title for the file, and one or more sets to choose from. */
   printCards: null as null | { name: string; sets: { label: string; ids: Id[] }[] },
 })
+
+/** My devices: a page on a phone (DevicesView.vue), the dialog on a computer (DevicesDialog.vue). */
+export function openDevices() { if (android) go('#/devices'); else ui.devices = true }
 
 /** Opens the card printing for some entries (spells, items); several sets offer a choice (e.g. prepared or known). */
 export function printCards(name: string, sets: { label: string; ids: Id[] }[]) {

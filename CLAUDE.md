@@ -144,7 +144,7 @@ Feature-level ones: `items/ItemRow`, `items/RecipeTable`, `spells/SpellLink`, `s
 
 ## Releasing it
 
-- The version tag's workflow also builds the signed APK (job `android`, `GM-Notes-<version>.apk` in the release) from
+- The version tag's workflow also builds the signed APK (job `android`, `GM-Notes-<version>-Android.apk` in the release) from
   four repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`. Without them the release still goes out, without the APK and without an error.
 - The user keeps the signing key offline. Every update has to be signed with it: with another key, phones can only

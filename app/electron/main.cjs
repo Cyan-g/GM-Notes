@@ -8,7 +8,8 @@ const os = require('node:os')
 const path = require('node:path')
 const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
-const { createDevices } = require('./devices.cjs')
+const { createDevices, ASK_MS } = require('./devices.cjs')
+const lockRules = require('./lock.cjs')
 
 const REPO = { owner: 'Cyan-g', repo: 'GM-Notes' }
 const RELEASES = `https://github.com/${REPO.owner}/${REPO.repo}/releases/latest`
@@ -60,11 +61,16 @@ function rootDir(root) {
   if (root === 'shared') {
     const f = followOf(config.dataDir)
     if (!f) throw new Error('This world follows no shared world')
+    if (f.here) return copyFeed(f.worldId)
     if (!f.folder) throw new Error("Your GM's live session isn't on this network right now. The world updates when they host again.")
     return path.join(f.folder, f.worldId)
   }
   // What a live session serves: the last "Send now" of this world, kept in the app's own folder.
   if (root === 'live') return path.join(app.getPath('userData'), 'live', openWorld().setting('worldId'))
+  // What this world's player copies on this computer read (Share → Add a player on this device), written by "Send now".
+  if (root === 'here') return copyFeed(openWorld().setting('worldId'))
+  // While GM worlds are locked, only a world that follows a GM's opens.
+  if (root === 'data' && !mayOpen(config.dataDir)) throw new Error('GM worlds are locked on this computer: type the PIN in the world list.')
   const key = ROOTS[root]
   if (!key) throw new Error(`Unknown folder "${root}"`)
   const dir = config[key]
@@ -339,6 +345,8 @@ ipcMain.handle('shared:scan', async e => {
 /** The open world follows this published world from now on. */
 /** The open world follows this published world from now on: through a shared folder, a live session, or both. */
 ipcMain.handle('shared:follow', (_e, folder, worldId, liveCfg) => {
+  // while locked, a GM world's folder can't be made a players' world (it would then open without the PIN)
+  if (config.dataDir && !mayOpen(config.dataDir)) notLocked('follow a GM from this world')
   const before = followOf(config.dataDir)
   const keep = before?.worldId === worldId ? before : {}
   const next = { ...keep, worldId, ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
@@ -346,6 +354,97 @@ ipcMain.handle('shared:follow', (_e, folder, worldId, liveCfg) => {
   config.follow = { ...rest, [config.dataDir]: next }
   writeConfig(config)
   return true
+})
+
+// ---------- one computer for a GM and a player: player copies, and the lock on GM worlds (lock.cjs) ----------
+
+/**
+ * A player copy follows a GM world on this computer (its follow entry says `here`): it reads the publish from the
+ * app's own folder (player-copies/<world id>), which the GM's "Send now" writes, so no shared folder or network.
+ */
+const copyFeed = worldId => path.join(app.getPath('userData'), 'player-copies', String(worldId))
+/** The open world's player copies on this computer. */
+ipcMain.handle('publish:copies', () => {
+  const id = openWorld().setting('worldId')
+  return (config.worlds ?? []).filter(x => { const f = followOf(x.dir); return f?.here && f.worldId === id && WorldDb.exists(x.dir) }).map(x => ({ dir: x.dir, title: x.title }))
+})
+/**
+ * Make a player copy of the open world, named `name`: a folder in the app's worlds folder that follows it from this
+ * computer, opened next (the page starts it there as a joined world, from what "Send now" wrote). Returns the folder.
+ */
+ipcMain.handle('publish:add-copy', (_e, name) => {
+  const worldId = openWorld().setting('worldId')
+  if (!worldId) throw new Error('This world has no ID yet.')
+  if (!fs.existsSync(path.join(copyFeed(worldId), 'world.json'))) throw new Error('Nothing was sent for the player copy yet.')
+  const dir = freeWorldDir(String(name ?? '') || 'Player copy')
+  fs.mkdirSync(dir, { recursive: true })
+  config.follow = { ...(config.follow ?? {}), [dir]: { worldId, here: true } }
+  closeWorld()
+  config.dataDir = dir
+  config.worldsDir = appWorldsDir()
+  writeConfig(config)
+  return dir
+})
+
+/** Whether the PIN was typed since the app started (or GM worlds were locked again). Never kept: a restart locks. */
+let unlocked = false
+let pinFails = 0
+/** A PIN being checked: tries come one at a time, so the wait after wrong ones can't be got round by asking at once. */
+let checking = false
+const locked = () => !!config.lock && !unlocked
+const idOf = dir => (config.worlds ?? []).find(x => same(x.dir, dir))?.id
+/**
+ * A players' world, which opens while GM worlds are locked: one that follows a GM's (a player copy, a joined world),
+ * one made as a player or while locked (config.playerWorlds, by world ID), or a folder with no world in it yet.
+ */
+const playersWorld = dir => !!followOf(dir) || (config.playerWorlds ?? []).includes(idOf(dir))
+  || (fs.existsSync(dir) && !WorldDb.exists(dir) && !fs.existsSync(path.join(dir, 'eldoria.json')))
+const mayOpen = dir => lockRules.mayOpen({ lock: config.lock, unlocked, players: playersWorld }, dir)
+function notLocked(what) { if (locked()) throw new Error(`GM worlds are locked on this computer: type the PIN in the world list to ${what}.`) }
+ipcMain.handle('lock:status', () => ({ set: !!config.lock, locked: locked() }))
+/** Set a new PIN, or take the lock away (null); only while unlocked. Only a salted hash of the PIN is kept. */
+ipcMain.handle('lock:set', (_e, pin) => {
+  notLocked('change the lock')
+  if (pin == null) delete config.lock
+  else config.lock = lockRules.makeLock(String(pin))
+  unlocked = !!config.lock
+  writeConfig(config)
+  return { set: !!config.lock, locked: locked() }
+})
+/** Type the PIN: true when it's right (GM worlds open until the app closes or they're locked again). */
+ipcMain.handle('lock:unlock', async (_e, pin) => {
+  if (!config.lock) return true
+  if (checking) return false
+  checking = true
+  try {
+    await new Promise(r => setTimeout(r, lockRules.waitAfter(pinFails)))
+    if (!lockRules.checkPin(config.lock, String(pin ?? ''))) { pinFails++; return false }
+    pinFails = 0
+    unlocked = true
+    return true
+  } finally { checking = false }
+})
+/**
+ * The open world is a player's (`on`: made in player mode), or no longer (switched to GM mode). One made or switched
+ * while locked stays a player's: the lock never shuts a player out of their own world.
+ */
+ipcMain.handle('worlds:mark-player', (_e, on) => {
+  const id = openWorld().setting('worldId')
+  if (!id) return false
+  const rest = (config.playerWorlds ?? []).filter(x => x !== id)
+  config.playerWorlds = on || locked() ? [...rest, id] : rest
+  writeConfig(config)
+  return true
+})
+/** Lock GM worlds now; an open GM world is closed (the page saves first and reloads to the start screen). True when the
+ * open world was closed. */
+ipcMain.handle('lock:lock', () => {
+  if (!config.lock) return false
+  // the open world is closed first (closing still reads its folder), unless it's a players' world
+  const close = !!config.dataDir && !playersWorld(config.dataDir)
+  if (close) closeWorld()
+  unlocked = false
+  return close
 })
 
 // ---------- the user's other devices with the same world (devices.cjs; the merge is in src/devicesync) ----------
@@ -363,6 +462,17 @@ const devices = createDevices({
     pushes.set(reqId, { resolve: r => { clearTimeout(timer); resolve(r) }, reject: e => { clearTimeout(timer); reject(e) } })
     for (const w of BrowserWindow.getAllWindows()) w.webContents.send('devices:push', { reqId, id, batch })
   }),
+  // a device with the right pairing code: whoever is at this computer says whether it may have the world
+  allow: who => new Promise(resolve => {
+    const reqId = crypto.randomUUID()
+    const timer = setTimeout(() => {
+      if (!asks.delete(reqId)) return
+      for (const w of BrowserWindow.getAllWindows()) { w.flashFrame(false); w.webContents.send('devices:pair-ask-done', reqId) }
+      resolve('late')
+    }, ASK_MS)
+    asks.set(reqId, yes => { clearTimeout(timer); resolve(yes === true) })
+    for (const w of BrowserWindow.getAllWindows()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); w.flashFrame(true); w.webContents.send('devices:pair-ask', { reqId, ...who }) }
+  }),
   acceptFile: async (_id, p, data, origin) => {
     const f = inside('data', p)
     fs.mkdirSync(path.dirname(f), { recursive: true })
@@ -372,6 +482,14 @@ const devices = createDevices({
 })
 /** Pushed batches waiting for the window's answer, by request. */
 const pushes = new Map()
+/** Devices asking to pair, waiting for the user's yes or no, by request. */
+const asks = new Map()
+ipcMain.handle('devices:pair-answer', (_e, reqId, yes) => {
+  const a = asks.get(String(reqId)); asks.delete(String(reqId))
+  for (const w of BrowserWindow.getAllWindows()) w.flashFrame(false)
+  a?.(yes === true)
+  return !!a
+})
 ipcMain.handle('devices:push-done', (_e, reqId, result) => {
   const w = pushes.get(String(reqId)); pushes.delete(String(reqId))
   if (!w) return false
@@ -397,22 +515,41 @@ ipcMain.handle('devices:set-name', (_e, name) => { config.deviceName = String(na
  * Join a world another device is pairing (found by devices:find, or typed: "192.168.1.20[:47110]"): the copy goes
  * into a new folder in the app's worlds folder, with a change log of its own, and is opened (the page reloads).
  */
+/** This computer's copy of world `id`, if it has one (the open one first, then the one opened last). */
+function copyHere(id) {
+  const list = [...(config.worlds ?? []).filter(x => same(x.dir, config.dataDir ?? '')), ...(config.worlds ?? [])]
+  return list.find(x => x.id === id && fs.existsSync(path.join(x.dir, 'dndesk.sqlite'))) ?? null
+}
 handleTimed('devices:join', async (e, target, code) => {
   const t = typeof target === 'string' ? devices.parseAddress(target) : target
   if (!t?.host) throw new Error("That doesn't look like an address (e.g. 192.168.1.20).")
   const progress = (label, done, total) => e.sender.send('devices:join-progress', { label, done, total })
-  const got = await devices.join(t, String(code ?? ''), progress)
+  const got = await devices.join(t, String(code ?? ''), progress, id => !!copyHere(id))
+  // paired again (or with another computer) while this one has the world already: that copy is paired and synced
+  // (only what differs comes, pictures it has stay), no second copy
+  const mine = got.copy ? null : copyHere(got.worldId)
+  if (!got.copy) {
+    if (!mine) throw new Error("This computer's copy of the world is gone: join again to copy it.")
+    // the world's other pairings stay when the key is the same (paired with a second computer); another key starts over
+    const old = config.devices?.[got.worldId]?.peers?.[got.device]
+    config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' } } } }
+    closeWorld()
+    config.dataDir = mine.dir
+    remember(got.worldId, mine.title, mine.dir)
+    return mine.dir
+  }
+  const world = got.copy
   const dir = freeWorldDir(got.title || 'World')
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, 'dndesk.sqlite'), got.db)
-  for (const f of got.files) {
+  fs.writeFileSync(path.join(dir, 'dndesk.sqlite'), world.db)
+  for (const f of world.files) {
     const to = path.resolve(dir, ...f.path.split('/'))
     if (!to.startsWith(path.resolve(dir) + path.sep)) continue   // never outside the new world's folder
     fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data)
   }
   const copy = new WorldDb(dir, { device: device() })
   try { copy.startOwnLog() } finally { copy.close() }
-  config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { [got.device]: { name: got.name, host: got.host, port: got.port, got: got.seq, log: got.log, since: new Date().toISOString() } } } }
+  config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() } } } }
   closeWorld()
   config.dataDir = dir
   config.worldsDir = appWorldsDir()
@@ -469,7 +606,10 @@ ipcMain.handle('worlds:list', () => {
   return {
     current,
     worldsDir: appWorldsDir(),
-    worlds: (config.worlds ?? []).map(x => ({ ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir) })),
+    // while GM worlds are locked, only those that may open are listed (the list shows a "GM… 🔒" row for the rest)
+    worlds: (config.worlds ?? []).filter(x => mayOpen(x.dir))
+      .map(x => ({ ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir), ...(followOf(x.dir)?.here ? { playerCopy: true } : {}) })),
+    locked: locked(), lockSet: !!config.lock,
   }
 })
 /**
@@ -478,6 +618,7 @@ ipcMain.handle('worlds:list', () => {
  * something went wrong. Returns the new folder.
  */
 ipcMain.handle('worlds:move', (_e, dir) => {
+  notLocked('move a world')
   if (!dir || !WorldDb.exists(dir)) throw new Error('There is no world in that folder.')
   if (inAppWorlds(dir)) return dir
   const known = (config.worlds ?? []).find(x => same(x.dir, dir))
@@ -505,6 +646,7 @@ ipcMain.handle('worlds:move', (_e, dir) => {
 function otherWorld(dir) {
   if (!dir || !(config.worlds ?? []).some(x => same(x.dir, dir)) || (config.dataDir && same(config.dataDir, dir))) throw new Error('That isn\'t one of your other worlds.')
   if (!WorldDb.exists(dir)) throw new Error('There is no world in that folder any more.')
+  if (!mayOpen(dir)) throw new Error('GM worlds are locked on this computer.')
   return dir
 }
 /** Another world's entries, just enough to tell what it has (id, type, name, other names). */
@@ -537,13 +679,18 @@ ipcMain.handle('worlds:copy-done', (_e, name) => {
 /** Open another world (the pages reload afterwards). */
 ipcMain.handle('worlds:switch', (_e, dir) => {
   if (!dir || !WorldDb.exists(dir)) throw new Error('There is no world in that folder any more.')
+  if (!mayOpen(dir)) throw new Error('GM worlds are locked on this computer: type the PIN in the world list.')
   closeWorld()
+  // handing the computer to the player: opening a players' world locks GM worlds again (when there's a PIN; after the
+  // open world is closed, which still reads its folder)
+  if (config.lock && playersWorld(dir)) unlocked = false
   config.dataDir = dir
   writeConfig(config)
   return true
 })
 /** Take a world off the list. Its folder and data stay where they are. */
 ipcMain.handle('worlds:forget', (_e, dir) => {
+  if (!mayOpen(dir)) notLocked('take a world off the list')
   config.worlds = (config.worlds ?? []).filter(x => !same(x.dir, dir))
   writeConfig(config)
   return true
@@ -616,13 +763,15 @@ handleTimed('db:restore', (_e, name) => {
 
 ipcMain.handle('folder:get', (_e, root) => {
   const dir = config[ROOTS[root]]
-  return dir && fs.existsSync(dir) ? dir : null
+  // a locked GM world isn't opened on start: the start screen lists what may open
+  return dir && fs.existsSync(dir) && (root !== 'data' || mayOpen(dir)) ? dir : null
 })
 /**
  * Pick a folder with the system dialog. For the data folder, picking the folder that holds `data`
  * (the app's folder on the stick) works too.
  */
 ipcMain.handle('folder:pick', async (e, root) => {
+  if (root === 'data') notLocked('open a world from its folder')
   const win = BrowserWindow.fromWebContents(e.sender)
   const r = await dialog.showOpenDialog(win, {
     title: root === 'data' ? 'Choose the data folder' : 'Choose where to copy backups',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ask } from '../app/ask'
+import { short } from '../app/shell'
 import { abilitiesBeside, term } from '../rules/rules'
 import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
@@ -271,7 +272,8 @@ async function remove() {
         <!-- a character: attacks, spellcasting and proficiencies first, where the character's page has them (its picture is
              top left on the sheet, as there) -->
         <div v-if="e.type === 'pc'" class="card build-side-card"><BuildSide :pc="e" /></div>
-        <div v-else class="card">
+        <!-- a phone hides the sheet's portrait (no room): a character's picture is added here instead -->
+        <div v-if="e.type !== 'pc' || short" class="card">
           <h3>Picture</h3>
           <ImageInput :model-value="e.image" :hint="e.name" @update:model-value="setImage" />
         </div>

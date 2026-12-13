@@ -4,6 +4,8 @@
 # The release is made once, as a draft, before the builds; each build uploads its own files into it with the GitHub
 # CLI (an upload that fails fails the run), and it's published only when the Windows installer and the Mac downloads
 # are all there. The Mac app is one universal build (Apple Silicon and Intel), signed ad hoc (no Apple Developer ID).
+# The downloads are named after the system they're for (…-Windows-Setup.exe, …-Mac.dmg, …-Android.apk), and the
+# release notes start with which one to take; the rest (.blockmap, .yml, …-Mac-update.zip) are for the updates.
 name: Release desktop app
 
 on:
@@ -28,7 +30,13 @@ jobs:
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=true
           else
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --title "GM Notes ${TAG#v}" --generate-notes
+            V=${TAG#v}
+            printf '%s\n' "### Which file do I download?" "" "| Your device | File |" "|---|---|" \
+              "| Windows | GM-Notes-$V-Windows-Setup.exe |" \
+              "| Mac (Apple Silicon or Intel) | GM-Notes-$V-Mac.dmg |" \
+              "| Android phone or tablet | GM-Notes-$V-Android.apk: open it on the phone, and allow installing from your browser when it asks |" "" \
+              "The other files (.blockmap, .yml, -Mac-update.zip) are for the apps' own updates: you don't need them." > notes.md
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --title "GM Notes $V" --notes-file notes.md --generate-notes
           fi
 
   build:
@@ -63,9 +71,9 @@ jobs:
       # Upload exactly the files this platform makes; a missing one fails the build.
       - run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            files=("GM-Notes-Setup-$V.exe" "GM-Notes-Setup-$V.exe.blockmap" "latest.yml")
+            files=("GM-Notes-$V-Windows-Setup.exe" "GM-Notes-$V-Windows-Setup.exe.blockmap" "latest.yml")
           else
-            files=("GM-Notes-$V-universal.dmg" "GM-Notes-$V-universal.dmg.blockmap" "GM-Notes-$V-universal-mac.zip" "GM-Notes-$V-universal-mac.zip.blockmap" "latest-mac.yml")
+            files=("GM-Notes-$V-Mac.dmg" "GM-Notes-$V-Mac.dmg.blockmap" "GM-Notes-$V-Mac-update.zip" "GM-Notes-$V-Mac-update.zip.blockmap" "latest-mac.yml")
           fi
           cd release
           ls -la
@@ -117,8 +125,8 @@ jobs:
         run: ./gradlew assembleRelease
       - if: env.SKIP != '1'
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "GM-Notes-$V.apk"
-          gh release upload "$TAG" "GM-Notes-$V.apk" --clobber -R "$GITHUB_REPOSITORY"
+          cp android/app/build/outputs/apk/release/app-release.apk "GM-Notes-$V-Android.apk"
+          gh release upload "$TAG" "GM-Notes-$V-Android.apk" --clobber -R "$GITHUB_REPOSITORY"
 
   publish:
     # waits for the Android build too, but doesn't need it to have worked
@@ -131,7 +139,7 @@ jobs:
           V=${TAG#v}
           have=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
           echo "$have"
-          for f in "GM-Notes-Setup-$V.exe" "latest.yml" "GM-Notes-$V-universal.dmg" "GM-Notes-$V-universal-mac.zip" "latest-mac.yml"; do
+          for f in "GM-Notes-$V-Windows-Setup.exe" "latest.yml" "GM-Notes-$V-Mac.dmg" "GM-Notes-$V-Mac-update.zip" "latest-mac.yml"; do
             grep -qxF "$f" <<< "$have" || { echo "::error::$f is missing from the release"; exit 1; }
           done
       - run: gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest

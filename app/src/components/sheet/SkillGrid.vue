@@ -5,7 +5,10 @@
 // rest shown but locked. `compact`: one line per skill in six narrow columns (a choice, the level-up); otherwise the
 // sheet's cards. The sheet puts its own parts in through the slots (the score field, the save button, the foot, a
 // skill's advantage marker) and its numbers through `bonusOf`/`levelOf`.
-import { computed } from 'vue'
+// On a phone, a choice (`compact`, or `pickList`) lists only the skills it can pick, a big row each, and the whole
+// grid waits behind "See all skills".
+import { computed, ref } from 'vue'
+import { phone } from '../../app/shell'
 import type { CharacterSheet } from '../../model/types'
 import { ABILITIES, SKILLS, mod, signed, type Ability } from '../../model/dnd'
 import { saveBonus, score, skillBonus, skillLevel } from '../../character/sheet'
@@ -26,6 +29,8 @@ const props = defineProps<{
   noSaves?: boolean
   /** Leave out the skills (a preset without skills: checks are plain ability checks). */
   noSkills?: boolean
+  /** A choice, though not compact (the creator's skills): on a phone, its picks as a list (compact ones always are). */
+  pickList?: boolean
 }>()
 const MARK = ['○', '●', '◉']
 const LEVEL = ['not proficient', 'proficient', 'expertise']
@@ -45,11 +50,30 @@ function title(n: string) {
   return parts.join(' · ')
 }
 const locked = computed(() => !props.frame)
+/** On a phone, a choice's skills as a list of what it can pick (and what it picked); the grid behind a button. */
+const listed = computed(() => phone.value && !!props.frame && !props.noSkills && (props.compact || props.pickList))
+const pickable = computed(() => SKILLS.filter(x => !!act(x.name) || !!props.frame?.mark?.(x.name)))
+const shortOf = (a: Ability) => ABILITIES.find(x => x.key === a)?.short ?? ''
+const allShown = ref(false)
 </script>
 
 <template>
   <!-- in a wrapper the compact columns follow (six, three or two by its width, never one left over) -->
-  <div class="sg-wrap" :class="{ compact }"><section class="cs-abilities skill-grid" :class="{ compact, locked }">
+  <div class="sg-wrap" :class="{ compact }">
+  <template v-if="listed">
+    <div class="skp-list" role="group" aria-label="Skills to pick">
+      <button v-for="sk in pickable" :key="sk.name" type="button" class="skp-row" :class="{ on: levelShown(sk.name) > 0, [`sg-${frame?.mark?.(sk.name)}`]: !!frame?.mark?.(sk.name) }"
+              :disabled="!act(sk.name)" :aria-pressed="levelShown(sk.name) > 0" :title="title(sk.name)" @click="act(sk.name)?.go()">
+        <span class="cs-dot">{{ MARK[levelShown(sk.name)] ?? '○' }}</span>
+        <span class="skp-name">{{ sk.name }} <small class="muted">{{ shortOf(sk.ability) }}</small></span>
+        <b>{{ signed(bonusShown(sk.name)) }}</b>
+        <small v-if="act(sk.name)?.gain" class="sg-then">→ {{ signed(bonusShown(sk.name) + act(sk.name)!.gain!) }}</small>
+      </button>
+      <p v-if="!pickable.length" class="muted small">No skills to pick here.</p>
+    </div>
+    <button type="button" class="link-btn skp-all" :aria-expanded="allShown" @click="allShown = !allShown">{{ allShown ? 'Hide all skills' : 'See all skills' }}</button>
+  </template>
+  <section class="cs-abilities skill-grid" :class="{ compact, locked, 'skp-hidden': listed && !allShown }">
     <div v-for="a in ABILITIES" :key="a.key" class="cs-ability">
       <div class="cs-ab-head">
         <span class="cs-short" :title="a.label">{{ a.short }}</span>

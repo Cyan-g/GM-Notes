@@ -10,7 +10,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { printPage } from '../../app/printPage'
 import { playerMode, setMode, state } from '../../data/store'
 import { daysSince } from '../../data/backup'
-import { pickImport, ui } from '../../app/ui'
+import { openDevices, pickImport, ui } from '../../app/ui'
 import { go } from '../../app/router'
 import ThemeDialog from '../dialogs/ThemeDialog.vue'
 import { devices } from '../../devicesync/devices'
@@ -32,7 +32,7 @@ defineExpose({ toggle })
 function importFile() { open.value = null; pickImport() }
 function exportWorld() { open.value = null; ui.worldExport = true }
 function print() { open.value = null; void nextTick(printPage) }
-function myDevices() { open.value = null; ui.devices = true }
+function myDevices() { open.value = null; openDevices() }
 const paired = computed(() => devices.status?.devices.length ?? 0)
 function data() { open.value = null; go('#/data') }
 const root = ref<HTMLElement | null>(null)

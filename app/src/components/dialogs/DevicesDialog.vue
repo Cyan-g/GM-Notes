@@ -2,8 +2,8 @@
 import { android } from '../../app/shell'
 // "My devices": this world kept in sync with the user's other computers (devicesync/, electron/devices.cjs). This
 // device's name, the paired devices (reachable or not, last sync, a clock that's off, why the last try failed), "Sync now" and "Forget", and
-// adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
-// device…), which then gets a copy of the world.
+// adding a device: a code shown here for ten minutes, typed in on the other one (world list → Pair with my other
+// device…, on a phone the Worlds page → From my computer), which then gets a copy of the world (or syncs the copy it has, when paired again).
 import { errorText } from '../../app/errors'
 import { agoText } from '../../app/dates'
 import { ask } from '../../app/ask'
@@ -12,6 +12,8 @@ import ModalFrame from '../ui/ModalFrame.vue'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../../devicesync/devices'
 import { state } from '../../data/store'
 import AppIcon from '../ui/AppIcon.vue'
+import QrCode from '../ui/QrCode.vue'
+import { qrLink } from '../../app/qrLink'
 import { busy, isBusy } from '../../app/busy'
 
 const emit = defineEmits<{ close: [] }>()
@@ -75,8 +77,11 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
 
     <h4>Add a device</h4>
     <div v-if="s?.pairing" class="dev-pairing">
-      <p class="small">On the other computer, in GM Notes: click the world's name at the top left, then <b>Join from my other device…</b>, and enter this code:</p>
-      <p class="dev-code">{{ s.pairing.code }}</p>
+      <p class="small">On the other device, in GM Notes: on a phone, tap the world's name, then <b>From my computer</b>; on a computer, click the world's name at the top left, then <b>Pair with my other device…</b>. Enter this code, or scan the QR code with the phone. You'll be asked here to allow it.</p>
+      <div class="qr-row">
+        <p class="dev-code">{{ s.pairing.code }}</p>
+        <QrCode v-if="s.addresses.length" :text="qrLink({ kind: 'pair', code: s.pairing.code, addresses: s.addresses, port: s.port ?? undefined })" label="The QR code for the phone to scan" />
+      </div>
       <p class="muted small">Open for {{ left }}. If it isn't found by itself, enter this computer's address there: {{ s.addresses.map(a => s!.port && s!.port !== 47110 ? `${a}:${s!.port}` : a).join(' or ') }}.</p>
       <button type="button" :class="{ 'is-busy': isBusy('dev-stop') }" :disabled="isBusy('dev-stop')" @click="run('dev-stop', 'Stopping pairing', stopPairing)">Stop</button>
     </div>

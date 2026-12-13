@@ -7,32 +7,24 @@
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
+// On a phone (`phone`, shell.ts) it's one column, one thing at a time: a slim head ("Step 4 of 15 · Species" with a
+// progress bar) that opens the Steps page, a Character button that opens the character so far as a page, the step,
+// and Back / Next in a bar at the bottom of the screen. The level is set on the Class step there.
 import InTopBar from '../components/ui/InTopBar.vue'
 import { ask } from '../app/ask'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../character/wizard'
+import { draftEmpty, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../character/wizard'
 import { subclassLevelOf } from '../character/classRules'
 import { levelCap } from '../rules/rules'
+import { phone } from '../app/shell'
 import { playerMode } from '../data/store'
 import { setCurrent } from '../character/sheet'
 import { go, hrefEntry } from '../app/router'
 import AppIcon from '../components/ui/AppIcon.vue'
-import WzRulesStep from '../components/wizard/WzRulesStep.vue'
-import WzClassStep from '../components/wizard/WzClassStep.vue'
-import WzSubclassStep from '../components/wizard/WzSubclassStep.vue'
-import WzSpeciesStep from '../components/wizard/WzSpeciesStep.vue'
-import WzSubraceStep from '../components/wizard/WzSubraceStep.vue'
-import WzBackgroundStep from '../components/wizard/WzBackgroundStep.vue'
-import WzScoresStep from '../components/wizard/WzScoresStep.vue'
-import WzProfsStep from '../components/wizard/WzProfsStep.vue'
-import WzFeaturesStep from '../components/wizard/WzFeaturesStep.vue'
-import WzFeatsStep from '../components/wizard/WzFeatsStep.vue'
-import WzHpStep from '../components/wizard/WzHpStep.vue'
-import WzGearStep from '../components/wizard/WzGearStep.vue'
-import WzSpellsStep from '../components/wizard/WzSpellsStep.vue'
-import WzStoryStep from '../components/wizard/WzStoryStep.vue'
-import WzSummaryStep from '../components/wizard/WzSummaryStep.vue'
+import WzStep from '../components/wizard/WzStep.vue'
+import WzLevel from '../components/wizard/WzLevel.vue'
 import WzStats from '../components/wizard/WzStats.vue'
+import StepTrack from '../components/ui/StepTrack.vue'
 import EntryPopup from '../components/entry/EntryPopup.vue'
 
 const d = computed(() => wizard.d)
@@ -42,7 +34,7 @@ const step = computed(() => all.value.find(s => s.id === wizard.step) ?? all.val
 watch(() => step.value.id, id => { if (!(wizard.d.seen ?? []).includes(id)) wizard.d.seen = [...(wizard.d.seen ?? []), id] }, { immediate: true })
 const isDone = (s: Step, i: number) => !s.open.length && i < all.value.length - 1 && ((wizard.d.seen ?? []).includes(s.id) || !!s.chosen && !['gear', 'hp'].includes(s.id))
 const at = computed(() => all.value.findIndex(s => s.id === step.value.id))
-const move = (by: number) => { const s = all.value[at.value + by]; if (s) { wizard.step = s.id; area.value?.scrollTo(0, 0) } }
+const move = (by: number) => { const s = all.value[at.value + by]; if (s) { wizard.step = s.id; area.value?.scrollTo(0, 0); if (phone.value) window.scrollTo(0, 0) } }
 /** The step's scrolling part, and the first thing in it still to pick. */
 const area = ref<HTMLElement | null>(null)
 function nextOpen() {
@@ -94,6 +86,8 @@ async function startOver() { if (await ask({ title: 'Start over?', text: 'Everyt
 // ---- the start page ----
 const starting = computed(() => !wizard.started && draftEmpty(d.value))
 const blankName = ref('')
+/** On a phone: the blank sheet's name field shows once its button is tapped. */
+const blankOpen = ref(false)
 function startGuide() { wizard.started = true; wizard.step = steps(wizard.d)[0].id }
 function makeBlank() {
   const e = makeBlankCharacter(blankName.value)
@@ -101,6 +95,15 @@ function makeBlank() {
   blankName.value = ''
   go(hrefEntry(e.id, true))
 }
+// ---- on a phone: the step, the Steps page or the character so far, one at a time ----
+const view = ref<'step' | 'steps' | 'character'>('step')
+watch(() => wizard.step, () => { view.value = 'step' })
+function show(v: 'steps' | 'character') { view.value = view.value === v ? 'step' : v; window.scrollTo(0, 0) }
+/** How far along: the steps done, of all but the summary. */
+const progress = computed(() => Math.round((100 * all.value.filter((s, i) => isDone(s, i)).length) / Math.max(1, all.value.length - 1)))
+const track = computed(() => all.value.map((s, i) => ({ label: s.label, done: isDone(s, i), open: !!s.open.length,
+  note: s.open.length ? `${s.open.length} to choose: ${s.open.join(', ')}` : s.chosen })))
+function goStep(i: number) { const s = all.value[i]; if (s) { wizard.step = s.id; view.value = 'step'; window.scrollTo(0, 0) } }
 </script>
 
 <template>
@@ -108,12 +111,24 @@ function makeBlank() {
     <EntryPopup v-if="popup" :id="popup" follow teleport class="entry-modal" @close="popup = null" />
     <header class="list-head">
       <InTopBar><h1><span class="icon"><AppIcon type="pc" /></span>New character</h1></InTopBar>
-      <span v-if="!starting" class="muted small">Step by step; every step can be changed until the character is made.
+      <span v-if="!starting && !phone" class="muted small">Step by step; every step can be changed until the character is made.
         <button class="link-btn" @click="startOver">Start over</button></span>
     </header>
 
+    <!-- the start page on a phone: two big buttons, the guide first; the blank sheet asks for its name once tapped -->
+    <div v-if="starting && phone" class="wz-start-phone">
+      <button type="button" class="primary wz-big" @click="startGuide"><b>Step by step</b>
+        <small>Class, species, background, scores, skills, equipment and spells, one at a time. The world's rules apply.</small></button>
+      <button type="button" class="wz-big" :aria-expanded="blankOpen" @click="blankOpen = !blankOpen"><b>Just a blank sheet</b>
+        <small>Only a name; fill in the rest yourself on its Edit page.</small></button>
+      <form v-if="blankOpen" class="wz-start-blank" @submit.prevent="makeBlank">
+        <input v-model="blankName" type="text" placeholder="Name" aria-label="The character's name" />
+        <button type="submit" class="primary">Make the sheet</button>
+      </form>
+    </div>
+
     <!-- the start page: the guide, or a blank sheet with just a name -->
-    <div v-if="starting" class="wz-start">
+    <div v-else-if="starting" class="wz-start">
       <section class="card wz-start-card">
         <h2>Guided</h2>
         <p>Step by step through class, species, background, ability scores, proficiencies, features, feats, equipment and spells.
@@ -134,6 +149,33 @@ function makeBlank() {
       </section>
     </div>
 
+    <!-- a phone: the slim head, then the step (or the Steps page, or the character), Back and Next at the bottom -->
+    <div v-else-if="phone" class="wz-phone">
+      <div class="wz-phead">
+        <button type="button" class="wz-phead-step" :aria-expanded="view === 'steps'" @click="show('steps')">
+          <span class="wz-phead-line"><b>Step {{ at + 1 }} of {{ all.length }}</b> · {{ step.label }}<small v-if="step.open.length || step.chosen" class="wz-phead-note" :class="{ 'wz-to-choose': step.open.length }">{{ step.open.length ? `${step.open.length} to choose` : step.chosen }}</small></span>
+          <span class="wz-ptrack" aria-hidden="true"><span :style="{ width: `${progress}%` }" /></span>
+        </button>
+        <button type="button" class="wz-phead-char" :aria-pressed="view === 'character'" @click="show('character')">Character</button>
+      </div>
+      <section v-if="view === 'steps'" class="wz-ppage" aria-label="Steps">
+        <StepTrack list :steps="track" :at="at" @go="goStep" />
+        <p class="small muted">Every step can be changed until the character is made. <button type="button" class="link-btn" @click="startOver">Start over</button></p>
+      </section>
+      <section v-else-if="view === 'character'" class="wz-ppage" aria-label="The character so far"><WzStats /></section>
+      <div v-else ref="area" class="wz-area wz-parea">
+        <WzStep v-model:filter="spellFilter" :id="step.id" :open="all.flatMap(s => s.open)" />
+      </div>
+      <nav class="wz-pbar" aria-label="Back and next">
+        <button v-if="view !== 'step'" type="button" class="primary" @click="view = 'step'">Back to {{ step.label }}</button>
+        <template v-else>
+          <button type="button" :disabled="!at" @click="move(-1)">← Back</button>
+          <button v-if="step.open.length" type="button" class="wz-pnext-open" @click="nextOpen">Next to choose ({{ step.open.length }})</button>
+          <button v-if="at < all.length - 1" type="button" :class="{ primary: !step.open.length }" @click="move(1)">Next: {{ all[at + 1].label }} →</button>
+        </template>
+      </nav>
+    </div>
+
     <div v-else class="wizard-grid">
       <section class="card wizard-body">
         <!-- the steps across the top, and the step's title with Back and Next: they stay in view together -->
@@ -151,8 +193,7 @@ function makeBlank() {
         <!-- the step's title, the level (it changes what most steps offer) and what's still to choose here -->
         <div class="wizard-head">
           <h2>{{ step.label }}</h2>
-          <label class="wz-head-level" title="The character's level: what the class gives, its spells, feats and hit points follow it">Level
-            <input type="number" min="1" :max="levelCap(draftRules())" :value="d.level" @change="wizard.d.level = Math.min(levelCap(draftRules()), Math.max(1, Number(($event.target as HTMLInputElement).value) || 1))" /></label>
+          <WzLevel />
           <span v-if="step.open.length" class="wz-head-open small" :title="`Still to choose here: ${step.open.join(', ')}`">Still to choose: {{ step.open.join(', ') }}</span>
           <span class="wz-nav">
             <button v-if="step.open.length" type="button" class="link-btn wz-next-open" :title="`Still to choose here: ${step.open.join(', ')}`" @click="nextOpen">Next open pick ↓</button>
@@ -166,21 +207,7 @@ function makeBlank() {
         <div class="wz-main" :class="{ 'with-stats': stats }">
         <div ref="area" class="wz-area">
 
-        <WzRulesStep v-if="step.id === 'rules'" />
-        <WzClassStep v-else-if="step.id === 'class'" />
-        <WzSubclassStep v-else-if="step.id === 'subclass'" />
-        <WzSpeciesStep v-else-if="step.id === 'species'" />
-        <WzSubraceStep v-else-if="step.id === 'subrace'" />
-        <WzBackgroundStep v-else-if="step.id === 'background'" />
-        <WzScoresStep v-else-if="step.id === 'scores'" />
-        <WzProfsStep v-else-if="step.id === 'profs'" />
-        <WzFeaturesStep v-else-if="step.id === 'features'" />
-        <WzFeatsStep v-else-if="step.id === 'feats'" />
-        <WzHpStep v-else-if="step.id === 'hp'" />
-        <WzGearStep v-else-if="step.id === 'gear'" />
-        <WzSpellsStep v-else-if="step.id === 'spells'" v-model:filter="spellFilter" />
-        <WzStoryStep v-else-if="step.id === 'details'" />
-        <WzSummaryStep v-else-if="step.id === 'summary'" :open="all.flatMap(s => s.open)" />
+        <WzStep v-model:filter="spellFilter" :id="step.id" :open="all.flatMap(s => s.open)" />
         </div>
         <aside v-if="stats" class="wz-side" aria-label="The character so far"><WzStats /></aside>
         </div>

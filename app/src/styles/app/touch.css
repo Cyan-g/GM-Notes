@@ -59,7 +59,7 @@ html.short .qs ul { max-height: calc(100dvh - 90px); }
 .bar-slot:not(:has(> *)) { display: none; }
 .bar-slot .bar-label { display: none; }
 .bar-slot :is(button, .button) { min-height: 40px; height: 40px; padding: 0 .7em; white-space: nowrap; }
-.bar-slot .head-actions, .bar-slot .enc-tools { position: static; display: flex; align-items: center; gap: .3rem; margin: 0; flex-wrap: nowrap; }
+.bar-slot .head-tools, .bar-slot .enc-tools { position: static; display: flex; align-items: center; gap: .3rem; margin: 0; flex-wrap: nowrap; }
 .bar-slot .split-btn :is(.edit-btn, .split-more) { height: 40px; }
 /* a page's heading row with nothing left in it */
 html.short .list-head:not(:has(> *)) { display: none; }
@@ -103,6 +103,9 @@ html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-sel
 /* a character's header becomes one compact block: no breadcrumb, buttons beside the name, no portrait, a one-row strip */
 html.short .crumbs { display: none; }
 html.short .title-line { margin: 0 0 .1rem; }
+/* an entry's badges (shared, removed from a campaign) and Remove, without its buttons (in the top bar): a row of their own */
+html.short .head-actions { position: static; justify-content: flex-start; flex-wrap: wrap; margin: 0 0 .3rem; }
+html.short .head-actions:not(:has(> :not(.head-tools))) { display: none; }
 html.short .entry-head .sub { gap: .3rem; }
 /* the tapered rule under a page's header, and the tabs under it: closer */
 html.short :is(.entry-head, .list-head, .home > header)::after { margin-top: .3rem; }

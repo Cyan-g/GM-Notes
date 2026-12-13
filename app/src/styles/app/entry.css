@@ -27,6 +27,8 @@
 
 /* the header's actions (Edit, favourite) at the top right */
 .head-actions { position: absolute; right: 0; top: 0; display: flex; gap: .4rem; }
+/* (its buttons in groups only so a short screen can move them into the top bar, InTopBar.vue) */
+.head-tools { display: contents; }
 @media (max-width: 1200px) {
   .head-actions { position: static; justify-content: flex-end; flex-wrap: wrap; margin-bottom: .4rem; }
   .title-line { padding-right: 0; }

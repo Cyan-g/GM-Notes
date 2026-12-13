@@ -4,6 +4,7 @@
 import { desktop } from '../storage/desktop'
 import { finish, stage } from './progress'
 import { tell } from './ask'
+import { withFullLayout } from './shell'
 
 /** US and Canadian systems print on Letter, everyone else on A4. */
 const paper = (): 'A4' | 'Letter' => (/^en-(US|CA)\b/i.test(navigator.language) ? 'Letter' : 'A4')
@@ -14,6 +15,6 @@ export async function printPage() {
   const name = document.title.split(' · ')[0] || 'GM Notes'
   try {
     await stage('Printing the page', 'Making the PDF')
-    try { await desktop.pagePdf(paper(), name) } finally { finish() }
+    try { await withFullLayout(() => desktop!.pagePdf(paper(), name)) } finally { finish() }
   } catch (e) { void tell("The page couldn't be printed", (e as Error).message) }
 }

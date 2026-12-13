@@ -174,6 +174,10 @@ input, select, textarea {
 /* an icon next to words gets a little room; an icon alone on a button is centred */
 .ai + :not(.ai), :not(.ai) + .ai { margin-inline-start: 0; }
 button:has(> .ai:only-child), a:has(> .ai:only-child) { display: inline-flex; align-items: center; justify-content: center; }
+/* (and an icon with its label in a span: a label a short screen leaves out, InTopBar.vue and JournalBook.vue) */
+:is(button, a):has(> .ai:first-child + :is(.bar-label, .jlabel):last-child) { display: inline-flex; align-items: center; justify-content: center; }
+/* (there the icon keeps the place it had as the only element, before its label was a span) */
+:is(button, a) > .ai:first-child:has(+ :is(.bar-label, .jlabel):last-child) { margin-inline-end: 0; }
 :is(button, a, span, small, h3, h4, p) > .ai:not(:last-child) { margin-inline-end: .35em; }
 :is(button, a, span) > .ai:not(:first-child):last-child { margin-inline-start: .3em; }
 /* the same caret drawn by CSS (dropdowns, the search pickers): icons/actions.ts caret */

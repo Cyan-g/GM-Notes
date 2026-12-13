@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../components/ui/InTopBar.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import { DASHBOARDS } from '../entries/dashboards'
@@ -20,8 +21,8 @@ const cols = computed(() => (view.value?.cols ?? []).filter(c => c !== '@margin'
   <div v-if="dash && view" class="dashboard table-page">
     <div v-stick>
     <header class="list-head">
-      <h1><span class="icon"><AppIcon :ui="dash.uiIcon" :type="dash.typeIcon" :text="dash.icon" /></span>{{ dash.title }}</h1>
-      <button v-if="view.creates" class="primary" @click="newEntry(view.creates, view.createFields)"><Ico n="plus" /> New</button>
+      <InTopBar><h1><span class="icon"><AppIcon :ui="dash.uiIcon" :type="dash.typeIcon" :text="dash.icon" /></span>{{ dash.title }}</h1></InTopBar>
+      <InTopBar v-if="view.creates" tools><button class="primary" title="New" @click="newEntry(view.creates, view.createFields)"><Ico n="plus" /><span class="bar-label">New</span></button></InTopBar>
     </header>
     <nav v-if="dash.views.length > 1" class="tabs">
       <a v-for="v in dash.views" :key="v.name" :href="hrefDashboard(dash.id, v.name)" :class="{ on: v === view }">{{ v.name }}</a>

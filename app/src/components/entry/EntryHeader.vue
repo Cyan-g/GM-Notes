@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../ui/InTopBar.vue'
 import { android } from '../../app/shell'
 // The head of an entry's page: its actions (favourite, card, and Edit with a menu: level up, history, export, copy
 // to another world), its picture, and under its name
@@ -95,9 +96,10 @@ watch(() => route.current, () => { menu.value = false })
 
 <template>
   <header class="entry-head" :class="{ 'has-portrait': e.image && e.type !== 'pc' && e.type !== 'item' }">
+    <InTopBar tools>
     <div class="head-actions">
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
-      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /> Card</button>
+      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <div ref="menuEl" class="split-btn">
@@ -129,6 +131,7 @@ watch(() => route.current, () => { menu.value = false })
       <span v-if="player?.gone" class="badge" title="Its player unlinked it from your campaign or deleted it; this is the last version they sent">no longer shared</span>
       <button v-if="player && e.type === 'pc'" class="export-btn danger" title="Remove this character from your world" @click="removeIt">Remove</button>
     </div>
+    </InTopBar>
     <ExportDialog v-if="canExport(e)" v-model="exporting" :id="e.id" />
     <CopyDialog v-if="copying" v-model="copying" :id="e.id" />
     <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
@@ -136,7 +139,7 @@ watch(() => route.current, () => { menu.value = false })
     <DataImage v-if="e.image && e.type !== 'pc' && e.type !== 'item'" :path="e.image" :alt="e.name" class="portrait head-portrait" />
     <div class="head-text">
     <div class="title-line">
-      <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
+      <InTopBar><h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1></InTopBar>
       <div class="sub">
         <!-- the kind (a place's, an item's) or "Player character" for a party member; the type itself is in the crumbs
              above and the icon, so no badge repeats it -->

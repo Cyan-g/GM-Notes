@@ -4,6 +4,7 @@
 // (tactics, terrain, treasure). No picture or relations.
 import { ask } from '../app/ask'
 import { presets } from '../rules/rules'
+import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref } from 'vue'
@@ -56,6 +57,7 @@ async function remove() {
 
 <template>
   <article v-if="e" class="entry encounter-page">
+    <InTopBar bar-only><h1><span class="icon"><TypeIcon type="encounter" /></span>{{ e.name }}</h1></InTopBar>
     <header class="enc-head">
       <span class="icon"><TypeIcon type="encounter" /></span>
       <input class="name-input" :value="e.name" aria-label="Name" @change="setName(($event.target as HTMLInputElement).value)" />
@@ -63,10 +65,12 @@ async function remove() {
       <!-- Delete small and apart: Run is what this page is for -->
       <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
+      <InTopBar tools><span class="enc-tools">
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites' : 'Add to favourites'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
-      <button class="export-btn" title="Earlier versions of this encounter" @click="showHistory = true"><AppIcon ui="history" /> History</button>
-      <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
+      <button class="export-btn" title="Earlier versions of this encounter" @click="showHistory = true"><AppIcon ui="history" /><span class="bar-label"> History</span></button>
       <button class="primary" :disabled="!lines.length && !party.length" title="Load it into Combat, with this party" @click="run"><Ico n="play" /> Run</button>
+      </span></InTopBar>
+      <HistoryDialog v-if="showHistory" :entry="e" @close="showHistory = false" />
     </header>
 
     <div class="enc-grid">

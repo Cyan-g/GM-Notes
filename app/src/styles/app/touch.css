@@ -43,8 +43,26 @@ html.short .qs ul { max-height: calc(100dvh - 90px); }
 
 /* the one-row top bar (TopBar.vue, compact) */
 .topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem 0 max(.5rem, env(safe-area-inset-left)); }
-.topbar.compact .brand { font-size: var(--fs-lead); flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-.topbar.compact .brand-box { flex: 1 1 0; min-width: 0; margin-right: auto; }
+.topbar.compact .brand { display: block; max-width: 100%; font-size: var(--fs-lead); overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.topbar.compact .brand-box { flex: 0 1 auto; min-width: 0; margin-right: auto; }
+/* the open page's heading after the world's name (InTopBar.vue): the name gives way to it, down to a third of the bar */
+.topbar.compact:has(.bar-title > *) .brand-box { max-width: 33%; margin-right: 0; }
+.bar-title { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .45rem; margin-right: auto; }
+.bar-title:not(:has(> *)) { display: none; }
+.bar-title::before { content: '›'; flex: none; color: var(--muted); font-size: var(--fs-lead); }
+.bar-title > h1 { min-width: 0; margin: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--fs-lead); line-height: 1.3; letter-spacing: .01em; font-variant: normal; }
+.bar-title > h1 .icon { margin-right: .3em; }
+.bar-title > h1 :is(.count, .head-of, .era, .round-badge) { font-size: var(--fs-small); }
+/* its main buttons, before Search: compact, their labels left out (InTopBar.vue, tools) */
+.bar-slot { flex: none; display: flex; align-items: center; gap: .3rem; }
+.bar-slot:not(:has(> *)) { display: none; }
+.bar-slot .bar-label { display: none; }
+.bar-slot :is(button, .button) { min-height: 40px; height: 40px; padding: 0 .7em; white-space: nowrap; }
+.bar-slot .head-actions, .bar-slot .enc-tools { position: static; display: flex; align-items: center; gap: .3rem; margin: 0; flex-wrap: nowrap; }
+.bar-slot .split-btn :is(.edit-btn, .split-more) { height: 40px; }
+/* a page's heading row with nothing left in it */
+html.short .list-head:not(:has(> *)) { display: none; }
 .topbar.compact .nav-back { width: 44px; height: 44px; margin: 0; }
 .bar-icon { flex: none; min-width: 44px; height: 44px; padding: 0 .6em; display: inline-flex; align-items: center; justify-content: center; gap: .35em; font-size: var(--fs-lead); }
 .bar-icon .save-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted); }
@@ -84,10 +102,21 @@ html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-sel
 /* ---------- play screens on a short screen (phase 4) ---------- */
 /* a character's header becomes one compact block: no breadcrumb, buttons beside the name, no portrait, a one-row strip */
 html.short .crumbs { display: none; }
-html.short .head-actions { position: absolute; right: 0; top: 0; margin: 0; flex-wrap: nowrap; }
-html.short .title-line { padding-right: 8.5rem; margin: 0 0 .1rem; }
+html.short .title-line { margin: 0 0 .1rem; }
 html.short .entry-head .sub { gap: .3rem; }
-html.short .entry-head::after { margin-top: .4rem; }
+/* the tapered rule under a page's header, and the tabs under it: closer */
+html.short :is(.entry-head, .list-head, .home > header)::after { margin-top: .3rem; }
+html.short .list-head { margin-bottom: .5rem; }
+html.short .tabs a { padding: .25rem .7rem .3rem; }
+/* Home: the world's name is in the bar already */
+html.short .home > header > h1 { display: none; }
+/* the Atlas: its count at the tabs' end */
+html.short .atlas .list-head { display: none; }
+html.short .atlas .tabs-end { display: block; flex: none; margin-left: auto; align-self: center; padding-left: .6rem; }
+/* edit pages and encounters: the name is in the bar (and Done, Run); the page keeps a slim line and a smaller field */
+html.short .edit-bar { padding: .2rem 0; margin-bottom: .3rem; }
+html.short :is(.edit-head, .enc-head) .name-input { font-size: var(--fs-h3); }
+html.short .enc-head { margin-bottom: .5rem; }
 html.short .tabs { margin-bottom: .5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 html.short .tabs::-webkit-scrollbar { display: none; }
 html.short .cs-top.with-portrait, html.short .cs-top.with-portrait.no-portrait { grid-template-columns: 1fr; }
@@ -98,8 +127,22 @@ html.short .cs-strip .cs-title { min-width: 11rem; }
 
 /* maps: the picture fills what is left of the screen, no 360px minimum */
 html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 70dvh); min-height: 0; }
-/* the journal book fills the screen under the bar (one scroller, not two) */
-html.short .book { height: calc(100dvh - var(--bar-h) - 1rem); min-height: 0; }
+/* the journal fills the screen under the bar (one scroller, not two); its name is in the bar, its buttons one slim
+   row: ☆ ◀ the page ▶ ✎ (Party and Last are a swipe or the edge arrows away) */
+html.short .journal { height: calc(100dvh - var(--bar-h) - 1rem); }
+html.short .main:has(> .journal-entry) { padding-bottom: .4rem; }
+html.short .journal .book { min-height: 0; }
+html.short .journal-head { align-items: center; gap: .4rem; margin-bottom: .4rem; }
+html.short :is(.journal-name, .journal-head > .spacer, .journal-nav .jump, .journal-head .jlabel) { display: none; }
+html.short .journal-nav { display: contents; }
+html.short .journal-current { order: 1; }
+html.short .jprev { order: 2; }
+html.short .journal-where { order: 3; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+html.short .jnext { order: 4; }
+html.short .journal-edit { order: 5; }
+html.short .jbody { padding: .8rem 1.2rem .6rem; }
+html.short .jcover-title { font-size: var(--fs-h2); }
+html.short .jpage-title { font-size: var(--fs-h3); margin: .1rem 0 .5rem; }
 /* the calendar keeps its day panel beside the month, in a narrower column, with shorter days */
 html.short .cal-layout { grid-template-columns: minmax(0, 1fr) 240px; gap: .6rem; }
 html.short .cal-cell { min-height: 44px; }

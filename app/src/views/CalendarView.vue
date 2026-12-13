@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // A month of the world calendar: holidays, events, sessions and moon phases, plus moving "today".
+import InTopBar from '../components/ui/InTopBar.vue'
 import MoonPhase from '../components/ui/MoonPhase.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
@@ -88,7 +89,7 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
 <template>
   <div class="calendar-view">
     <header v-stick class="list-head">
-      <h1><span class="icon"><AppIcon ui="calendar" /></span>{{ cal.months[month - 1]?.name }} <input class="year-input" type="number" :value="year" :style="{ width: `${String(year).length + 0.4}ch` }" title="Type a year to jump to it" @change="yearInput(($event.target as HTMLInputElement).value)" /> <span class="muted era">{{ era }}</span></h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="calendar" /></span>{{ cal.months[month - 1]?.name }} <input class="year-input" type="number" :value="year" :style="{ width: `${String(year).length + 0.4}ch` }" title="Type a year to jump to it" @change="yearInput(($event.target as HTMLInputElement).value)" /> <span class="muted era">{{ era }}</span></h1></InTopBar>
       <div class="cal-nav">
         <button title="Previous month" @click="shift(-1)">‹</button>
         <button :data-href="href(today.year, today.month ?? 1)" @click="go(href(today.year, today.month ?? 1))">Today</button>

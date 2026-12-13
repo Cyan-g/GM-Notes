@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { newEntry } from '../app/ui'
 import { playerMode } from '../data/store'
@@ -33,7 +34,7 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
 <template>
   <div class="timeline-view">
     <header v-if="!embedded" class="list-head">
-      <h1><span class="icon"><AppIcon ui="timeline" /></span>Timeline <span class="count">{{ items.length }}</span></h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="timeline" /></span>Timeline <span class="count">{{ items.length }}</span></h1></InTopBar>
       <span class="muted">Today: <b>{{ formatDate(db().meta.today) }}</b></span>
     </header>
     <p v-else class="muted small tl-count">{{ items.length }} on the timeline · today is <b>{{ formatDate(db().meta.today) }}</b></p>

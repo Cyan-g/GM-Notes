@@ -4,6 +4,7 @@
 // page for the next session. ← and → (or the arrows at the edges) turn the pages; the address follows the session
 // open, without a step in the history for every page; Home is the cover, End the blank page. A narrow window shows one page
 // at a time.
+import InTopBar from '../ui/InTopBar.vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import { sessionsOf, setCurrentCampaign } from '../../world/sessions'
@@ -322,22 +323,22 @@ function remembered() { return lastOpenByCampaign }
 <template>
   <div class="journal">
     <header class="journal-head">
-      <div>
+      <div class="journal-name">
         <nav class="crumbs"><a class="crumb-root" :href="hrefList('campaign')">Campaigns</a></nav>
-        <h1 class="journal-title">{{ campaign.name }}</h1>
+        <InTopBar><h1 class="journal-title">{{ campaign.name }}</h1></InTopBar>
       </div>
       <span class="spacer" />
       <!-- the campaign the app's Campaign menu opens (and home shows): marked here -->
       <button type="button" class="chip-btn journal-current" :class="{ on: isCurrent }" :title="isCurrent ? 'The Campaign menu opens this journal' : 'Open this journal from the Campaign menu'" @click="setCurrentCampaign(isCurrent ? undefined : campaign.id)">
-        <AppIcon ui="star" :class="{ off: !isCurrent }" /> {{ isCurrent ? 'Current campaign' : 'Make current' }}</button>
+        <AppIcon ui="star" :class="{ off: !isCurrent }" /> <span class="jlabel">{{ isCurrent ? 'Current campaign' : 'Make current' }}</span></button>
       <span class="muted small journal-where">{{ where }}</span>
       <div class="journal-nav">
-        <button type="button" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
-        <button type="button" title="The page before (←)" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
-        <button type="button" title="The page after (→)" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
-        <button type="button" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
+        <button type="button" class="jump" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
+        <button type="button" class="jprev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
+        <button type="button" class="jnext" title="The page after (→)" aria-label="The page after" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
+        <button type="button" class="jump" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
       </div>
-      <a v-if="editable" class="button" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour"><Ico n="edit" /> Campaign</a>
+      <a v-if="editable" class="button journal-edit" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour" aria-label="Edit the campaign"><Ico n="edit" /><span class="jlabel">Campaign</span></a>
     </header>
 
     <div class="book" :class="{ single: narrow }">

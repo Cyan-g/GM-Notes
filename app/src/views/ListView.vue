@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { computed } from 'vue'
 import type { EntryType } from '../model/types'
@@ -51,8 +52,8 @@ const cfg = computed(() => {
 <template>
   <div class="list-view table-page">
     <header v-stick class="list-head">
-      <h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1>
-      <button class="primary" @click="newEntry(type)"><Ico n="plus" /> New {{ typeWord(type) }}</button>
+      <InTopBar><h1><span class="icon"><TypeIcon :type="type" /></span>{{ def.plural }} <span class="count">{{ rows.length }}</span></h1></InTopBar>
+      <InTopBar tools><button class="primary" :title="`New ${typeWord(type)}`" @click="newEntry(type)"><Ico n="plus" /><span class="bar-label">New {{ typeWord(type) }}</span></button></InTopBar>
     </header>
     <DataTable :key="type" :rows="rows" :cols="cfg.cols" :facets="cfg.facets" :sort="cfg.sort" :tree="cfg.tree" :groups="cfg.groups" :type="type" />
   </div>

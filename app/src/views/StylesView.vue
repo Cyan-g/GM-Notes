@@ -3,6 +3,7 @@
 // fields, HP bars, chips, charges, death saves, a checkbox, tabs, stat boxes, a list table, a menu, a tooltip — in
 // every style (styles/), side by side, in a light and a dark theme. One look (or one screenshot) checks a change to a
 // style everywhere. Each box carries its own theme colours and style, so the page doesn't change the window's.
+import InTopBar from '../components/ui/InTopBar.vue'
 import Dropdown from '../components/ui/Dropdown.vue'
 import ScrollTable from '../components/ui/ScrollTable.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
@@ -23,7 +24,7 @@ onUnmounted(applyTheme)
 <template>
   <div class="styles-view">
     <header class="list-head">
-      <h1>Styles</h1>
+      <InTopBar><h1>Styles</h1></InTopBar>
     </header>
     <p class="muted small">Every style on the same parts, in your theme and in a light and a dark one, to compare them before you pick one.
       A hovered or pressed row doesn't show here: look at a menu or a table in the app to see it.</p>

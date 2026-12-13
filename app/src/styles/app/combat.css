@@ -146,6 +146,8 @@ input.init { width: 4em; }
 .enc-head .icon { font-size: var(--fs-h2); }
 .enc-head .name-input { flex: 1 1 24rem; min-width: 0; }
 .enc-head .spacer { flex: 1; }
+/* (Favourite, History and Run: one group only so a short screen can move them into the top bar, InTopBar.vue) */
+.enc-tools { display: contents; }
 .enc-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
 @media (max-width: 900px) { .enc-grid { grid-template-columns: 1fr; } }
 .enc-setup { display: flex; flex-direction: column; gap: .6rem; }

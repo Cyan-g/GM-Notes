@@ -3,6 +3,7 @@
 // pouch, and the tools when there's no current character. Crafting takes the ingredients out of the pouch and
 // puts the item in the inventory.
 // With a current character it's theirs: recipes and tools on their sheet, ingredients and crafted things in their inventory.
+import InTopBar from '../components/ui/InTopBar.vue'
 import ChipPicker from '../components/ui/ChipPicker.vue'
 import { ask } from '../app/ask'
 import { formatMoney } from '../rules/rules'
@@ -79,7 +80,7 @@ const ingredientIds = computed(() => (byType.value.get('item') ?? []).filter(e =
     <fieldset class="ro-fieldset" :disabled="ro">
     <!-- on a character's own tab the tab is the heading: no empty header line under it -->
     <header v-if="!pc" class="list-head">
-      <h1><span class="icon"><AppIcon ui="workbench" /></span>Workbench<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="workbench" /></span>Workbench<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1></InTopBar>
     </header>
 
     <div class="wb-grid">

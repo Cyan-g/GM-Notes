@@ -122,6 +122,8 @@ h1 input.year-input:is(:hover, :focus) { border-color: var(--line-strong); backg
 .favourites li:hover .unfav, .favourites .unfav:focus { opacity: 1; }
 
 /* ---------- atlas ---------- */
+/* (the count at the tabs' end: a short screen only, styles/app/touch.css) */
+.atlas .tabs-end { display: none; }
 .atlas-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 1rem; align-items: start; }
 @media (max-width: 1000px) { .atlas-grid { grid-template-columns: 1fr; } }
 .atlas-main, .atlas-side { display: grid; gap: 1rem; }

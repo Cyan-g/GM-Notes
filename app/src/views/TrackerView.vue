@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
+import InTopBar from '../components/ui/InTopBar.vue'
 import ToggleChip from '../components/ui/ToggleChip.vue'
 import { ask } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
@@ -210,7 +211,7 @@ import { conditionName } from '../rules/conditionList'
   </div>
   <div v-else class="tracker-view">
     <header v-stick class="list-head">
-      <h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1></InTopBar>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <span class="spacer" />
       <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->

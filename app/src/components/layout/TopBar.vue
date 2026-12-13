@@ -107,7 +107,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
 watch(() => route.current, close)
 watch(visibleMenus, close)
 
-// A short screen (a phone held sideways) gets one row: ← the world's name, Search, ☰ (the menus, drilled into with
+// A short screen (a phone held sideways) gets one row: ← the world's name › the page's heading (InTopBar.vue), Search, ☰ (the menus, drilled into with
 // the panel's Back row) and ⋯ (everything else the bar carries).
 const drawer = ref(false), moreOpen = ref(false)
 const drawerAnchor = ref<DOMRect | null>(null)
@@ -148,6 +148,10 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
         <WorldList @done="worldsOpen = false" />
       </div>
     </div>
+    <!-- the open page's heading, moved up here from the page (InTopBar.vue) -->
+    <div id="bar-title" class="bar-title" />
+    <!-- and its main buttons: New…, Edit, Done (InTopBar.vue, tools) -->
+    <div id="bar-tools" class="bar-slot" />
     <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn`"><AppIcon ui="combat" /> R{{ fight.round }}</a>
     <button class="bar-icon" aria-label="Search" @click="$emit('search')">⌕</button>
     <button class="bar-icon drawer-btn" :aria-expanded="drawer" aria-haspopup="menu" aria-label="Menus" @click="openDrawer">☰</button>

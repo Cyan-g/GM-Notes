@@ -1,5 +1,5 @@
 // What the screen's shape asks of the layout, shared by the stylesheets (html.short) and the components (`short`).
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 
 /** True in the Android app: no printing, no folders of the computer. */
@@ -12,9 +12,21 @@ export const short = ref(false)
 /** The system's font size setting (Android), 1 = normal; multiplied into --fs-k by theme.ts. */
 export const sysScale = ref(1)
 
+let mq: MediaQueryList | undefined
+const apply = (v: boolean) => { short.value = v; document.documentElement.classList.toggle('short', v) }
+
 export function startShell() {
-  const mq = matchMedia(`(max-height: ${SHORT_PX}px)`)
-  const set = () => { short.value = mq.matches; document.documentElement.classList.toggle('short', mq.matches) }
+  mq = matchMedia(`(max-height: ${SHORT_PX}px)`)
+  const set = () => apply(mq!.matches)
   set()
   mq.addEventListener('change', set)
+}
+
+/** Runs `job` with the page laid out as on a larger screen, then as the screen is again: printing from a short
+ * window, where the page's heading would be in the top bar (InTopBar.vue), which doesn't print. */
+export async function withFullLayout<T>(job: () => Promise<T>): Promise<T> {
+  if (!short.value) return job()
+  apply(false)
+  await nextTick()
+  try { return await job() } finally { apply(mq?.matches ?? false) }
 }

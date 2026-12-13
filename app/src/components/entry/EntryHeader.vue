@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../ui/InTopBar.vue'
 import { android } from '../../app/shell'
 // The head of an entry's page: its actions (favourite, card, and Edit with a menu: level up, history, export, copy
 // to another world), its picture, and under its name
@@ -95,11 +96,15 @@ watch(() => route.current, () => { menu.value = false })
 
 <template>
   <header class="entry-head" :class="{ 'has-portrait': e.image && e.type !== 'pc' && e.type !== 'item' }">
+    <!-- (on a short screen its buttons go into the top bar; its badges, and Remove, stay here) -->
     <div class="head-actions">
+      <InTopBar tools><span class="head-tools">
       <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
-      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /> Card</button>
+      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
+      </span></InTopBar>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
+      <InTopBar tools><span class="head-tools">
       <div ref="menuEl" class="split-btn">
         <a v-if="!shared" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
         <button type="button" class="split-more" :class="{ alone: shared, ready }" aria-haspopup="menu" :aria-expanded="menu"
@@ -125,6 +130,7 @@ watch(() => route.current, () => { menu.value = false })
           <button v-if="canVariant" type="button" class="menu-row" role="menuitem" :title="e.type === 'item' ? 'A new item with the same fields, effects, spells and features: a +2 version, a cursed one' : 'A new spell with the same stats, rolls and text, to make a variant of it'" @click="pick(variant)"><AppIcon ui="scrolls" /><span class="menu-label">Copy as new {{ e.type }}</span></button>
         </div>
       </div>
+      </span></InTopBar>
       <span v-for="c in removed" :key="c" class="badge" title="You took it out of this campaign. Its player's app takes it out too; they can link it again, and then it comes back">removed from {{ state.db?.entries[c]?.name ?? 'a campaign' }}</span>
       <span v-if="player?.gone" class="badge" title="Its player unlinked it from your campaign or deleted it; this is the last version they sent">no longer shared</span>
       <button v-if="player && e.type === 'pc'" class="export-btn danger" title="Remove this character from your world" @click="removeIt">Remove</button>
@@ -136,7 +142,7 @@ watch(() => route.current, () => { menu.value = false })
     <DataImage v-if="e.image && e.type !== 'pc' && e.type !== 'item'" :path="e.image" :alt="e.name" class="portrait head-portrait" />
     <div class="head-text">
     <div class="title-line">
-      <h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1>
+      <InTopBar><h1><span class="icon"><EntryIcon :e="e" /></span><span class="entry-name">{{ e.name }}</span></h1></InTopBar>
       <div class="sub">
         <!-- the kind (a place's, an item's) or "Player character" for a party member; the type itself is in the crumbs
              above and the icon, so no badge repeats it -->

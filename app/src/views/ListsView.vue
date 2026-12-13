@@ -2,6 +2,7 @@
 // Archive → Lists: every dropdown's options (model/lists.ts). Entries store an option's id, so renaming an
 // option here renames it everywhere at once. An option in use can't be removed, and the ones the app relies on
 // (🔒) can be renamed but never removed. Item kinds carry their subtypes, which an item's Subtype field offers.
+import InTopBar from '../components/ui/InTopBar.vue'
 import MoveButtons from '../components/ui/MoveButtons.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import FilterBar from '../components/ui/FilterBar.vue'
@@ -98,7 +99,7 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
   <div class="lists-page">
     <div v-stick>
     <header class="list-head">
-      <h1><span class="icon"><AppIcon ui="lists" /></span>Lists</h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="lists" /></span>Lists</h1></InTopBar>
     </header>
     <!-- the Ruleset's pages together: rules, conditions, the dropdowns' lists -->
     <nav class="tabs">

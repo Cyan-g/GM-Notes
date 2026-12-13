@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../components/ui/InTopBar.vue'
 import { android } from '../app/shell'
 import { errorText } from '../app/errors'
 import { dateTimeText } from '../app/dates'
@@ -117,7 +118,7 @@ const when = (t: string | number | Date) => dateTimeText(t)
 
 <template>
   <div class="data-view">
-    <header class="list-head"><h1><span class="icon"><AppIcon ui="save" /></span>Data & backups</h1></header>
+    <header class="list-head"><InTopBar><h1><span class="icon"><AppIcon ui="save" /></span>Data & backups</h1></InTopBar></header>
 
     <div class="home-grid">
       <section class="card">

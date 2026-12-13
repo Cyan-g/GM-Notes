@@ -7,6 +7,7 @@
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
+import InTopBar from '../components/ui/InTopBar.vue'
 import { ask } from '../app/ask'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { draftEmpty, draftRules, makeBlankCharacter, resetWizard, steps, wizard, type Step } from '../character/wizard'
@@ -106,7 +107,7 @@ function makeBlank() {
   <div class="wizard-page" @click="linkClick">
     <EntryPopup v-if="popup" :id="popup" follow teleport class="entry-modal" @close="popup = null" />
     <header class="list-head">
-      <h1><span class="icon"><AppIcon type="pc" /></span>New character</h1>
+      <InTopBar><h1><span class="icon"><AppIcon type="pc" /></span>New character</h1></InTopBar>
       <span v-if="!starting" class="muted small">Step by step; every step can be changed until the character is made.
         <button class="link-btn" @click="startOver">Start over</button></span>
     </header>

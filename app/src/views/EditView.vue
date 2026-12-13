@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ask } from '../app/ask'
 import { abilitiesBeside, term } from '../rules/rules'
+import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { isShared, sharedBy } from '../sync/sync'
 // Edit mode for one entry. Every change saves itself a moment later.
@@ -167,12 +168,13 @@ async function remove() {
     </section>
   </article>
   <article v-else-if="e && def" class="entry editing">
+    <InTopBar bar-only><h1>Editing {{ e.name }}</h1></InTopBar>
     <div class="edit-bar">
       <span class="muted small">Editing · changes save automatically</span>
       <!-- Delete apart from Done, small: not the button next to the one pressed at the end of every edit -->
       <button type="button" class="link-btn small edit-delete" @click="remove">Delete…</button>
       <span class="spacer" />
-      <a class="button primary" :href="hrefEntry(e.id)">Done</a>
+      <InTopBar tools><a class="button primary" :href="hrefEntry(e.id)">Done</a></InTopBar>
     </div>
 
     <header class="entry-head edit-head">

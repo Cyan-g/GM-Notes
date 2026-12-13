@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The People menu's front page: every organization as a card, grouped by the region its seat is in, with its leader,
 // members and ranks at a glance; and the people tables beside it (All NPCs among them).
+import InTopBar from '../components/ui/InTopBar.vue'
 import { playerMode } from '../data/store'
 import AppIcon from '../components/ui/AppIcon.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
@@ -71,7 +72,7 @@ const people = computed(() => [
 <template>
   <div class="orgs-page">
     <header v-stick class="list-head">
-      <h1><span class="icon"><AppIcon ui="overview" /></span>People</h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="overview" /></span>People</h1></InTopBar>
       <span class="muted">{{ npcs.length }} NPCs · {{ orgs.length }} organizations · {{ inOrg.size }} NPCs belong to one</span>
       <span class="spacer" />
       <button @click="newEntry('npc')"><Ico n="plus" /> NPC</button>

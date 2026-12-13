@@ -65,13 +65,15 @@ Check `components/ui` first. Use what's there instead of writing the markup agai
 | Pick several | `ChipPicker` (`AbilityPicker` for STR…CHA) |
 | A named on/off | `ToggleChip` |
 | A list of entries | `entry/EntryLinkList` |
+| A page's heading and its main buttons | `InTopBar` (in the top bar on a phone; `tools` for buttons) |
 
 Feature-level ones: `items/ItemRow`, `items/RecipeTable`, `spells/SpellLink`, `spells/SpellPickTable`,
 `spells/CastButtons`, `world/ProgressionTable`, `combat/FighterStatblock`.
 
 - The second time the same markup is needed, make it a component (in `ui/` if it's generic) instead of copying it.
   Change the component when a case needs more; don't fork a copy.
-- Page heads are `header.list-head` (h1 with its icon) with `v-stick`, together with the page's tabs.
+- Page heads are `header.list-head` (h1 with its icon) with `v-stick`, together with the page's tabs. The h1 goes in
+  `InTopBar`, and so do the head's main buttons (`InTopBar tools`; a label in `.bar-label` is left out in the bar).
 - A page that is only a table gets `.table-page`, so the table scrolls inside and the page doesn't.
 
 ## Styles

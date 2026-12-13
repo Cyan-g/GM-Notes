@@ -5,6 +5,7 @@
 // its choices with what they do, and the search finds rules by name, text or keyword. A rule changed from the standard
 // is marked. The currency belongs to the world, the same for every preset. Players see the presets, read-only; a world
 // that follows a shared one has the GM's ruleset (sync.ts). The preset's conditions have a tab (#/rules/conditions).
+import InTopBar from '../components/ui/InTopBar.vue'
 import { errorText } from '../app/errors'
 import { ask, tell } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
@@ -98,7 +99,7 @@ onMounted(() => {
     <!-- the title and the tabs stay in view; the preset (it holds both the rules and the conditions) scrolls away -->
     <div v-stick>
     <header class="list-head">
-      <h1><span class="icon"><AppIcon ui="scales" /></span>Ruleset</h1>
+      <InTopBar><h1><span class="icon"><AppIcon ui="scales" /></span>Ruleset</h1></InTopBar>
       <span class="muted small">How the rules work in this world. Every character plays by one preset; the default is what new characters get.</span>
     </header>
     <nav class="tabs">

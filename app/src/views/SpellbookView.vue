@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InTopBar from '../components/ui/InTopBar.vue'
 import { android, short } from '../app/shell'
 // The caster's spellbook: attack bonus and save DC, spell slots to tick off, and the prepared spells
 // with their attack or save worked out.
@@ -501,7 +502,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
     <fieldset class="ro-fieldset" :disabled="ro">
     <!-- the world's own Spellbook page only: on a character the header's menu has the buttons (no empty rule here) -->
     <header v-if="!pc" v-stick class="list-head">
-      <h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1>
+      <InTopBar><h1 v-if="!pc"><span class="icon"><AppIcon ui="spellbook" /></span>Spellbook<span v-if="owner" class="head-of">of <EntryLink :id="owner.id" /></span></h1></InTopBar>
       <div v-if="!pc" class="row-btns">
         <button v-if="listClasses.length" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>
         <button v-if="showBook && !byChecks" title="The spells in the book: add, prepare, remove" @click="bookOpen = true"><AppIcon ui="spellbook" /> Known spells…</button>

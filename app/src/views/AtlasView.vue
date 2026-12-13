@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The World menu's dashboard: the whole world as rings, every map, what's coming up in the calendar,
 // and the factions at a glance.
+import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { newEntry } from '../app/ui'
 import { playerMode } from '../data/store'
@@ -70,13 +71,15 @@ const seat = (o: Entry) => o.fields.seat
   <div class="atlas">
     <div v-stick>
     <header class="list-head">
-      <h1><span class="icon"><AppIcon ui="atlas" /></span>Atlas</h1>
-      <span class="muted">{{ places.length }} places · {{ maps.length }} maps</span>
+      <InTopBar><h1><span class="icon"><AppIcon ui="atlas" /></span>Atlas</h1></InTopBar>
+      <span class="muted atlas-count">{{ places.length }} places · {{ maps.length }} maps</span>
     </header>
     <nav class="tabs">
       <a href="#/atlas" :class="{ on: tab !== 'timeline' }"><AppIcon ui="atlas" /> Atlas</a>
       <a href="#/atlas/timeline" :class="{ on: tab === 'timeline' }"><AppIcon ui="timeline" /> Timeline</a>
       <a href="#/calendar"><AppIcon ui="calendar" /> Calendar</a>
+      <!-- the count, at the tabs' end on a short screen (the heading row is gone there) -->
+      <span class="muted small tabs-end">{{ places.length }} places · {{ maps.length }} maps</span>
     </nav>
     </div>
 

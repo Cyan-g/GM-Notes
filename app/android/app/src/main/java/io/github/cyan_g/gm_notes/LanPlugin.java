@@ -1,6 +1,9 @@
 package io.github.cyan_g.gm_notes;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
 import android.util.Base64;
 import com.getcapacitor.JSArray;
@@ -34,6 +37,8 @@ import org.json.JSONObject;
  * The phone's side of the local network, for what the web page can't do: plain HTTP to another device on the Wi-Fi
  * (the page's own origin is https, which may not call http), a server-sent event stream kept open, and the UDP
  * broadcast that finds a GM's session or a computer pairing. The phone only ever connects out; it runs no server.
+ * What goes to the home network goes over the Wi-Fi (or Ethernet) itself: Android may send ordinary connections over
+ * mobile data when it rates the Wi-Fi as weak, and from there the computer on the Wi-Fi can't be reached.
  */
 @CapacitorPlugin(name = "Lan")
 public class LanPlugin extends Plugin {
@@ -146,6 +151,8 @@ public class LanPlugin extends Plugin {
                 final int port = call.getInt("port", 47100);
                 final int ms = call.getInt("ms", 1500);
                 sock = new DatagramSocket();
+                Network local = localNetwork();
+                if (local != null) { try { local.bindSocket(sock); } catch (Exception e) { /* the default network */ } }
                 sock.setBroadcast(true);
                 sock.setSoTimeout(200);
                 byte[] msg = hello.getBytes(StandardCharsets.UTF_8);
@@ -189,9 +196,28 @@ public class LanPlugin extends Plugin {
         }).start();
     }
 
+    /** The Wi-Fi (or Ethernet) network, not a VPN on it; null when there is none (then the phone's default network). */
+    private Network localNetwork() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return null;
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc == null || nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+                if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return n;
+            }
+        } catch (Exception e) { /* no permission or no service: the default network */ }
+        return null;
+    }
+
     private HttpURLConnection open(String host, int port, String path, JSObject headers) throws Exception {
         if (host == null || host.isEmpty()) throw new Exception("No address");
-        HttpURLConnection c = (HttpURLConnection) new URL("http", host, port, path.startsWith("/") ? path : "/" + path).openConnection();
+        URL url = new URL("http", host, port, path.startsWith("/") ? path : "/" + path);
+        // an address on a home network (192.168.x, 10.x, 172.16-31.x) over the Wi-Fi; any other (one reached through a
+        // VPN, say) the phone's usual way
+        InetAddress at = InetAddress.getByName(host);
+        Network local = at.isSiteLocalAddress() || at.isLinkLocalAddress() ? localNetwork() : null;
+        HttpURLConnection c = (HttpURLConnection) (local != null ? local.openConnection(url) : url.openConnection());
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(false); // a device on the network can't send the stamped request on somewhere else
         if (headers != null) {

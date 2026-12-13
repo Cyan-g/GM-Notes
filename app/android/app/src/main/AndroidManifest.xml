@@ -42,4 +42,6 @@
     <!-- finding a DM or a computer on the Wi-Fi: the UDP broadcast needs the multicast lock -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- connections to the Wi-Fi's devices go over the Wi-Fi itself, never mobile data (LanPlugin.localNetwork) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>

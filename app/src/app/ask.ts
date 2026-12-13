@@ -18,14 +18,19 @@ export interface Question {
 
 /** The question shown now, if any (AskDialog.vue). */
 export const asking = reactive<{ q: Question | null; n: number }>({ q: null, n: 0 })
-let resolve: ((yes: boolean) => void) | null = null
+let resolve: ((yes: boolean | null) => void) | null = null
 
 /** Ask, and wait for the answer: true to go ahead. A new question answers one still open with "no". */
-export function ask(q: Question): Promise<boolean> {
-  resolve?.(false)
+export async function ask(q: Question): Promise<boolean> { return (await askOrNot(q).answer) === true }
+
+/** Ask, where it matters whether the user answered at all: null when the question was closed without an answer (another
+ * question took its place, or `close()`, e.g. when what it asked about went away). */
+export function askOrNot(q: Question): { answer: Promise<boolean | null>; close: () => void } {
+  resolve?.(null)
   asking.q = q
-  asking.n++
-  return new Promise(r => { resolve = r })
+  const n = ++asking.n
+  const answer = new Promise<boolean | null>(r => { resolve = r })
+  return { answer, close: () => { if (asking.n === n && asking.q) { const r = resolve; resolve = null; asking.q = null; r?.(null) } } }
 }
 
 /** A message with one OK button (an error, a refusal), instead of the system's alert() box. */

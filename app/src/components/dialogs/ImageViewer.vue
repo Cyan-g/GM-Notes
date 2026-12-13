@@ -3,6 +3,7 @@
 // brightness (dark themes dim pictures in the page, styles/app/base.css). Esc, ×, or a click beside it closes it.
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useDialog } from '../../composables/useDialog'
+import { openFull } from '../../devicesync/openFull'
 
 const src = ref('')
 const alt = ref('')
@@ -15,6 +16,9 @@ function onClick(ev: MouseEvent) {
   ev.preventDefault()
   src.value = img.currentSrc
   alt.value = img.alt
+  // a phone's light copy shows a preview in the text: the whole picture comes from the computer for this
+  const path = img.dataset.path, was = src.value
+  if (path) void openFull(path, true).then(u => { if (u && src.value === was) src.value = u })
 }
 onMounted(() => document.addEventListener('click', onClick))
 onUnmounted(() => document.removeEventListener('click', onClick))

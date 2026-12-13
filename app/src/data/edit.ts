@@ -2,6 +2,7 @@
 import type { Entry, EntryType, Id, Relation, RelationKind } from '../model/types'
 import { db, get, playerMode, state, touch } from './store'
 import { slug } from '../model/text'
+import { android } from '../app/shell'
 import { byKey } from '../model/schema'
 
 export function newId(name: string): Id {
@@ -99,9 +100,14 @@ export function relationChanged(r: Relation) {
 /** Store a pasted or dropped picture in data/images and return its Markdown path. */
 export async function saveImage(file: File | Blob, hint = 'image'): Promise<string> {
   const s = state.storage!
+  // a phone photo is made smaller first (android/photo.ts); a computer keeps the picture as it is
+  if (android) file = await (await import('../android/photo')).shrinkPhoto(file)
   const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg')
   const base = ('name' in file && file.name ? file.name.replace(/\.[^.]+$/, '') : hint).replace(/[^\w\- ]+/g, '').trim() || 'image'
   const existing = new Set(await s.list('images'))
+  // a light copy's pictures kept only as previews (android/bridge.ts) are taken names too: the same name would replace
+  // that picture on the computer when it syncs
+  if (android) for (const p of await (await import('../storage/desktop')).desktop?.devices.lightFiles?.() ?? []) if (p.startsWith('images/')) existing.add(p.slice(7))
   let name = `${base}.${ext}`, i = 2
   while (existing.has(name)) name = `${base} ${i++}.${ext}`
   await s.writeBlob(`images/${name}`, file)

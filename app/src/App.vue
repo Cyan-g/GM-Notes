@@ -31,6 +31,8 @@ import AtlasView from './views/AtlasView.vue'
 import OrgsView from './views/OrgsView.vue'
 import MapPage from './views/MapPage.vue'
 import DataView from './views/DataView.vue'
+import DevicesView from './views/DevicesView.vue'
+import WorldsView from './views/WorldsView.vue'
 import StylesView from './views/StylesView.vue'
 import ListsView from './views/ListsView.vue'
 import RulesetView from './views/RulesetView.vue'
@@ -190,6 +192,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <AtlasView v-else-if="route.current.name === 'atlas'" :tab="route.current.tab" />
       <OrgsView v-else-if="route.current.name === 'orgs'" />
       <DataView v-else-if="route.current.name === 'data'" />
+      <DevicesView v-else-if="route.current.name === 'devices'" :add="route.current.add" />
+      <WorldsView v-else-if="route.current.name === 'worlds'" />
       <StylesView v-else-if="route.current.name === 'styles'" />
       <ListsView v-else-if="route.current.name === 'lists'" />
       <RulesetView v-else-if="route.current.name === 'rules'" :tab="route.current.tab" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The wizard's class step: the classes as a list (hit die and saves beside each), the level above it, and the class
 // looked at beside the list: what it gives up to the chosen level first, then its description, table and features.
-// The subclass is a step of its own (WzSubclassStep).
+// The subclass is a step of its own (WzSubclassStep). On a phone the level is set here, above the classes.
 import { dupTag } from '../../entries/dupes'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
@@ -13,6 +13,8 @@ import { useDraft } from '../../composables/useDraft'
 import { inputValue as val } from '../../app/dom'
 import WizardPage from '../world/WizardPage.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
+import WzLevel from './WzLevel.vue'
+import { phone } from '../../app/shell'
 
 const { d, r, classes } = useDraft()
 // the world's classes first; one it has no page for (a class made by hand) after them, in a group of its own
@@ -32,6 +34,7 @@ function setClass(cls: string) {
 <template>
   <WzChooser :items="items" :picked="d.cls" label="Classes" :need="!d.cls" intro="Click a class on the left to see its hit die, saving throws, proficiencies and what it gets at each level. Clicking takes it; set the level in the header." @pick="setClass">
     <template #top>
+      <WzLevel v-if="phone" class="wz-level-row" />
       <div v-if="d.cls && !r" class="wz-row wz-ch-top">
         <label>Hit die
           <Dropdown :value="dieOfDraft(d)" @change="wizard.d.die = val($event)"><option v-for="x in DICE" :key="x" :value="x">{{ x }}</option></Dropdown>

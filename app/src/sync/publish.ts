@@ -30,8 +30,9 @@ export interface PublishPlan {
   previous?: string
 }
 
-/** Where a publish goes: the shared folder ('publish') and/or the live session ('live'). */
-export type PublishTarget = 'publish' | 'live'
+/** Where a publish goes: the shared folder ('publish'), the live session ('live') and/or the player copies on this
+ * computer ('here', playerCopy.ts). */
+export type PublishTarget = 'publish' | 'live' | 'here'
 
 /**
  * What a publish would send now: shared entries (no characters), compared with the last publish to `since` (the
@@ -103,7 +104,8 @@ export async function publish(p: PublishPlan, progress?: (done: number, total: n
     for (const name of have) if (!p.sources.has(name)) await desktop!.remove(root, `files/${name}`)
   }
   if (targets.includes('live')) await desktop!.live.sent()
-  db().meta.lastPublished = p.pub.published
+  // the players' publish (a player copy on this computer alone isn't one)
+  if (targets.some(t => t !== 'here')) db().meta.lastPublished = p.pub.published
   touch()
   await save()
 }
@@ -149,7 +151,9 @@ export async function sendChanges() {
   try {
     const p = await planPublish('live')
     if (p.previous && p.previous === live.host.published && !hasChanges(p)) return
-    await publish(p, undefined, ['live'])
+    // the player copies on this computer get it too (playerCopy.ts)
+    const here = (await desktop.publish.copies().catch(() => [])).length ? ['here' as const] : []
+    await publish(p, undefined, ['live', ...here])
     live.host = await desktop.live.hostStatus()
     autoSend.sent = p.pub.published
     autoSend.error = ''

@@ -1,38 +1,22 @@
 <script setup lang="ts">
 // Joining a world from another of the user's devices (it shows a code in ⚙ → My devices → Add a device): the
 // computers pairing on this network are found by themselves; one elsewhere (Tailscale) is typed in by address. The
-// copy of the world (pictures included) arrives in GM Notes' own folder and opens.
-import { errorText } from '../../app/errors'
-import { onMounted, ref } from 'vue'
-import { findPairing, joinDevice } from '../../devicesync/devices'
-import { desktop } from '../../storage/desktop'
+// copy of the world (pictures included) arrives in GM Notes' own folder and opens; a world this device has already
+// (paired again) is paired and synced as it is, not copied a second time.
+import { computed, ref, watch } from 'vue'
+import { useDeviceJoin } from '../../devicesync/useDeviceJoin'
 
 const emit = defineEmits<{ cancel: [] }>()
-const found = ref<{ host: string; port: number; title: string; name: string }[]>([])
-const looking = ref(false)
+const { found, looking, progress, error, look, join: joinWith } = useDeviceJoin()
 const chosen = ref('')
 const address = ref('')
 const code = ref('')
-const busy = ref('')
-const error = ref('')
-async function look() {
-  looking.value = true
-  try { found.value = await findPairing() } catch { found.value = [] } finally { looking.value = false }
-  if (found.value.length === 1 && !chosen.value) chosen.value = `${found.value[0].host}:${found.value[0].port}`
-}
-onMounted(() => {
-  void look()
-  desktop?.devices.onJoinProgress(p => { busy.value = p.total > 1 ? `${p.label}: ${p.done} of ${p.total}` : `${p.label}…` })
-})
+const busy = computed(() => { const p = progress.value; return !p ? '' : p.total > 1 ? `${p.label}: ${p.done} of ${p.total}` : `${p.label}…` })
+watch(found, f => { if (f.length === 1 && !chosen.value) chosen.value = `${f[0].host}:${f[0].port}` })
 async function join() {
   const target = chosen.value === 'typed' || !chosen.value ? address.value.trim() : chosen.value
   if (!target || !code.value.trim()) return
-  error.value = ''
-  busy.value = 'Pairing…'
-  try { await joinDevice(target, code.value) } catch (e) {
-    error.value = errorText(e)
-    busy.value = ''
-  }
+  await joinWith(target, code.value)
 }
 </script>
 

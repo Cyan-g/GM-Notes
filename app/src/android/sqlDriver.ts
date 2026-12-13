@@ -20,7 +20,12 @@ export class SqlDriver {
     } catch (e) {
       // two opens of the same world at once (a list and a create): the second takes the connection the first made
       if (!/already exists/i.test(String((e as Error)?.message ?? e))) throw e
-      db = await sqlite.retrieveConnection(name, readOnly)
+      try { db = await sqlite.retrieveConnection(name, readOnly) } catch {
+        // left open by the page before a reload (the native side keeps connections the page has forgotten): the
+        // plugin closes what the page doesn't know of, then it opens afresh
+        await sqlite.checkConnectionsConsistency().catch(() => undefined)
+        db = await sqlite.createConnection(name, false, 'no-encryption', 1, readOnly)
+      }
     }
     await db.open()
     return new SqlDriver(db, name, readOnly)

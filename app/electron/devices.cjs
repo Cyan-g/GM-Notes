@@ -6,7 +6,8 @@
 // Everything after pairing is sealed with the world's key (AES-256-GCM): requests carry a sealed stamp (the path and
 // the time), answers are sealed. Pairing itself: the joining device fetches a salt, turns the code into a key with
 // scrypt, and sends its name sealed with that; a device that can open it knows the code, and gets the world's key
-// back sealed the same way. Five wrong tries end pairing; pairing ends by itself after ten minutes.
+// back sealed the same way, once whoever is at the showing device allows it (asked in its window; no answer in 90 s is
+// a no, and a no ends pairing). Five wrong tries end pairing; pairing ends by itself after ten minutes.
 //
 // Swapping changes: each device keeps an event stream open to each other device it found; "changed" on that stream
 // (sent after every save) tells the window to ask for the changes after the last point it got (GET /changes).
@@ -22,6 +23,8 @@ const PORT = 47110
 const HELLO = 'gm-notes-devices'
 const FILE = /^(images|files)\/[^/\\]+$/
 const PAIR_MS = 10 * 60_000
+/** How long a device with the right code waits for the user at this one to allow it. */
+const ASK_MS = 90_000
 /** A request's stamp may be this far off (clocks between devices differ a little). */
 const STAMP_MS = 10 * 60_000
 /** The most a request body may weigh (pairing sends a name). */
@@ -72,7 +75,9 @@ function parseAddress(s) {
  *   pairs: () => Record<string, any>, savePairs: () => void,
  *   apply: (id: string, batch: any) => Promise<{ files: { p: string, origin?: { at: string, device: string } }[] }>,
  *   acceptFile: (id: string, p: string, data: Buffer, origin?: { at: string, device: string }) => Promise<void>,
+ *   allow: (who: { name: string, host: string, title: string }) => Promise<true | false | 'late'>,
  * }} hooks  send: to the window. me: this device. world: the open world. pairs: config.devices (by world ID), kept by main.cjs.
+ *   allow: asks the window whether a device with the right code may pair ('late': nobody answered within ASK_MS).
  */
 function createDevices(hooks) {
   /** @type {null | { server: http.Server, udp: dgram.Socket | null, port: number, worldId: string, beat: NodeJS.Timeout, fails: Map<string, { n: number, until: number }> }} */
@@ -143,8 +148,22 @@ function createDevices(hooks) {
         return json(res, 401, { error: 'Wrong code.' })
       }
       if (!who?.id || typeof who.id !== 'string') return json(res, 400, { error: 'No device.' })
+      // the right code isn't enough: whoever is at this computer allows it (anyone nearby may have seen the code)
+      if (pairing.asking) return json(res, 409, { error: 'The computer is asking about another device right now. Try again in a moment.' })
+      const name = String(who.name ?? 'Another device').slice(0, 60), host = ip.replace(/^::ffff:/, ''), asked = pairing
+      asked.asking = true
+      asked.until = Math.max(asked.until, Date.now() + ASK_MS + 10_000)
+      tell()
+      const yes = await hooks.allow({ name, host, title: w.title }).catch(() => false)
+      asked.asking = false
+      if (pairing !== asked || hooks.world()?.worldId !== w.worldId) return json(res, 404, { error: 'This device isn\'t pairing right now.' })
+      if (yes !== true) {
+        pairing = null
+        tell()
+        return json(res, 403, { error: yes === 'late' ? 'Nobody allowed it on the computer in time.' : 'It wasn\'t allowed on the computer.' })
+      }
       const pair = pairOf(w.worldId)
-      pair.peers[who.id] = { name: String(who.name ?? 'Another device').slice(0, 60), got: 0, log: '', since: new Date().toISOString(), host: ip.replace(/^::ffff:/, ''), port: Number(who.port) || PORT }
+      pair.peers[who.id] = { name, got: 0, log: '', since: new Date().toISOString(), host, port: Number(who.port) || PORT }
       hooks.savePairs()
       const me = hooks.me()
       sealed(res, pairing.key, { key: pair.key, worldId: w.worldId, title: w.title, device: me.id, name: me.name })
@@ -318,7 +337,7 @@ function createDevices(hooks) {
       if (r.status !== 200) throw new Error(errorOf(r))
       batch = unsealJson(key, r.body)
     }
-    return { batch, since: saved.since || '' }
+    return { batch, since: saved.since || '', first: !saved.got }
   }
   /** The window took a batch in: remember how far, and when they last talked. */
   function pulled(id, upTo, log) {
@@ -424,17 +443,21 @@ function createDevices(hooks) {
   /**
    * Join a world another device is pairing: with its code, at `target` ({ host, port }). Returns what the window
    * needs to make the local copy: the key, the world's ID and title, the other device, the database (base64), its
-   * log position, and the pictures to fetch. Nothing is written here; main.cjs makes the folder.
+   * log position, and the pictures to fetch. Nothing is written here; main.cjs makes the folder. When `have(worldId)`
+   * says this computer has that world already (paired again), only the pairing comes (`copy: null`).
    */
-  async function join(target, code, onProgress = () => {}) {
+  async function join(target, code, onProgress = () => {}, have = () => false) {
     let r = await request(target, 'pair-salt', null, 10_000)
     if (r.status !== 200) throw new Error(errorOf(r))
     const { salt } = JSON.parse(r.body.toString())
     const k = codeKey(code, salt), me = hooks.me()
-    r = await request(target, 'pair', null, 15_000, 'POST', seal(k, { id: me.id, name: me.name, port: srv?.port ?? PORT }))
+    onProgress('Waiting for a yes on the other device', 0, 1)
+    r = await request(target, 'pair', null, ASK_MS + 30_000, 'POST', seal(k, { id: me.id, name: me.name, port: srv?.port ?? PORT }))
     if (r.status !== 200) throw new Error(errorOf(r))
     const got = unsealJson(k, r.body)
     const key = Buffer.from(got.key, 'base64')
+    const pairing = { key: got.key, worldId: got.worldId, title: got.title, device: got.device, name: got.name, host: target.host, port: target.port }
+    if (have(got.worldId)) return { ...pairing, copy: null }
     onProgress('Copying the world', 0, 1)
     // the copy is asked for as this device, now one of the world's devices
     const asMe = (rel, t) => {
@@ -458,7 +481,7 @@ function createDevices(hooks) {
       const f = await asMe(`file?p=${encodeURIComponent(p)}`, 120_000)
       if (f.status === 200) files.push({ path: p, data: unseal(key, f.body) })
     }
-    return { key: got.key, worldId: got.worldId, title: got.title, device: got.device, name: got.name, host: target.host, port: target.port, seq: world.seq, log: world.log, db: Buffer.from(world.db, 'base64'), files }
+    return { ...pairing, copy: { seq: world.seq, log: world.log, db: Buffer.from(world.db, 'base64'), files } }
   }
 
   /** Forget a paired device (it can't sync with this world any more until paired again). */
@@ -474,7 +497,19 @@ function createDevices(hooks) {
     tell()
   }
 
-  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, parseAddress }
+  /**
+   * "Sync now" with a device that only connects out (a phone runs no server, so it can't be asked for its changes): it
+   * is told on its event stream to sync (it then sends its changes and gets this one's). False when it holds no stream
+   * here, or this device reaches it itself (then it is pulled from as usual).
+   */
+  function nudge(id) {
+    const held = [...streams].filter(s => s.id === id)
+    if (!held.length || peers.get(id)?.state === 'connected') return false
+    for (const s of held) s.res.write('event: sync\ndata: 1\n\n')
+    return true
+  }
+
+  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, nudge, parseAddress }
 }
 
-module.exports = { createDevices, seal, unseal }
+module.exports = { createDevices, seal, unseal, ASK_MS }

@@ -1,0 +1,9 @@
+/* Getting a picture (PicturePick.vue): on a computer it's one button in its parent's row; on a phone "Take a photo"
+   and "From the gallery", big enough for a thumb, or just their icons in the sheet's slim portrait spot (PcPortrait.vue).
+   Part of style.css, in its order. */
+.picture-pick { display: contents; }
+.picture-pick.phone button { min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; }
+.picture-pick.phone button .gi { width: 1.2em; height: 1.2em; }
+.picture-pick.phone.compact button { min-width: 44px; justify-content: center; padding: 0 .5rem; }
+.pc-portrait-empty.picks { cursor: default; }
+.pc-portrait-empty.picks .row { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: center; }

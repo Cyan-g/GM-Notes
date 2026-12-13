@@ -1,0 +1,69 @@
+/* Syncing with the user's other devices on a phone: My devices as a page (DevicesView.vue), the Add a device steps
+   (AddDevice.vue), the Worlds page and the world list's phone layout (WorldsView.vue, WorldList.vue), the quiet sync
+   pill in the top bar (SyncChip.vue). Part of style.css, in its order. */
+
+/* ---------- My devices: how syncing stands, then the devices ---------- */
+.dv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+@media (max-width: 640px) { .dv-grid { grid-template-columns: 1fr; } }
+.dv-status h2 { margin: 0; font-size: var(--fs-h3, 1.15rem); }
+.dv-status h3 { margin: .9rem 0 .3rem; font-size: var(--fs-list); color: var(--accent-text); }
+.dv-status p { margin: .15rem 0 0; }
+.dv-status.ok { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.dv-status.trouble { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); background: var(--warn); }
+.dv-head { display: flex; gap: .8rem; align-items: center; }
+.dv-badge { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
+  background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
+.dv-status.ok .dv-badge { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+.dv-status.trouble .dv-badge { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
+.dv-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.dv-check { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.dv-side { display: grid; gap: .6rem; }
+.dv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.dv-list li { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; min-height: 44px; }
+.dv-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dv-name input { margin-top: .2rem; max-width: 16em; }
+.dv-add { justify-self: start; }
+.dv-home { justify-self: start; display: inline-flex; align-items: center; gap: .4rem; margin: .8rem 0 .2rem; }
+.add-details { margin-top: .5rem; font-size: var(--fs-small); color: var(--muted); }
+.add-details summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.add-details p { margin: .3rem 0; }
+
+/* ---------- Add a device: three numbered steps ---------- */
+.add-device { margin-top: .6rem; }
+/* its numbered steps: StepTrack (ui.css) */
+.add-body h3 { margin: 0 0 .5rem; font-size: var(--fs-list); color: var(--accent-text); }
+.add-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2rem; }
+@media (max-width: 560px) { .add-two { grid-template-columns: 1fr; } }
+.add-how { margin: 0 0 .5rem; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.add-choice { display: flex; align-items: center; gap: .6rem; min-height: 52px; padding: .45rem .8rem; margin-bottom: .45rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.add-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.add-looking { display: flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; }
+.add-address { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; }
+.add-address input { flex: 1; min-width: 0; }
+.add-nav { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .8rem; }
+.add-nav button { min-height: 44px; min-width: 6rem; }
+.add-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; max-width: 32rem; margin: 0 auto; }
+.add-center .add-nav { justify-content: center; }
+.add-code { font: 600 1.7rem ui-monospace, Consolas, monospace; letter-spacing: .18em; text-align: center; text-transform: uppercase; width: 14ch; min-height: 3.2rem; padding: .2rem .5rem; box-sizing: content-box; }
+.add-progress { width: 100%; height: .6rem; margin: .4rem 0; accent-color: var(--accent); }
+.add-note { margin: .4rem 0 0; color: var(--muted); }
+.add-center h3 { display: flex; align-items: center; gap: .4rem; }
+
+/* ---------- the world list on a phone: a status line under each name, adding a world by what it is ---------- */
+.world-list.phone .world-open { min-height: 48px; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+.world-list.phone li { border-bottom: 1px solid var(--line); }
+.world-list.phone .world-open .hint { margin: 0; font-size: var(--fs-small); font-weight: normal; color: var(--muted); }
+.world-list .world-sub { margin: .6rem 0 .3rem; font: 600 var(--fs-list) var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--accent-text); }
+.world-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .5rem; margin-top: .3rem; }
+.world-add button { display: flex; align-items: center; gap: .7rem; min-height: 56px; text-align: left; justify-content: flex-start; }
+.world-add button > span { display: flex; flex-direction: column; }
+.world-add .hint { font-size: var(--fs-small); color: var(--muted); font-weight: normal; }
+.worlds-page { display: grid; }
+
+/* ---------- the quiet sync pill in a phone's top bar: only when it needs you ---------- */
+.sync-chip.quiet { max-width: none; border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: var(--warn); color: var(--ink); min-height: 32px; }
+
+/* ---------- On this phone: a light copy or everything ---------- */
+.dv-keep h3 { margin: 0 0 .5rem; font-size: var(--fs-list); color: var(--accent-text); }
+.dv-keep .add-choice > span { display: flex; flex-direction: column; }
+.dv-keep > p { margin: .4rem 0; }

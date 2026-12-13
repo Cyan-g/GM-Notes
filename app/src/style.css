@@ -9,9 +9,13 @@
 @import './styles/app/combat.css';
 @import './styles/app/sheet.css';
 @import './styles/app/world.css';
+@import './styles/app/devices.css';
+@import './styles/app/photo.css';
+@import './styles/app/qr.css';
 @import './styles/app/items.css';
 @import './styles/app/print.css';
 @import './styles/app/dialogs.css';
+@import './styles/app/share.css';
 @import './styles/app/wizard.css';
 @import './styles/app/journal.css';
 @import './styles/app/board.css';

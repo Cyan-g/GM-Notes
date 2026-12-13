@@ -8,11 +8,15 @@
 //   top     slot above the list (the level, a filter); `detail` slot: the item looked at
 //   need    still to pick here: the list is marked (accent outline), with `needText` as its tag
 // Nothing is looked at until a row is clicked (or picked before): the details side says how to choose instead.
+// On a phone (`phone`) the list is the page, a row a line of its own with its fact under the name; tapping a row opens
+// its details as a page with a big Take button at the bottom (looking no longer takes it); taking goes back to the
+// list. `toggles`: the step leaves the picked one out when it's picked again (a subclass), so its page offers that.
 import { computed, nextTick, ref, watch } from 'vue'
+import { phone } from '../../app/shell'
 
 /** `off`: can't be taken now (its prerequisite): shown dimmed, the reason in `hint`. */
 export interface ChooserItem { id: string; label: string; hint?: string; group?: string; mark?: string; title?: string; off?: boolean }
-const props = defineProps<{ items: ChooserItem[]; picked?: string | string[] | null; label: string; empty?: string; need?: boolean; needText?: string; intro?: string }>()
+const props = defineProps<{ items: ChooserItem[]; picked?: string | string[] | null; label: string; empty?: string; need?: boolean; needText?: string; intro?: string; toggles?: boolean }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 
 const isPicked = (id: string) => (Array.isArray(props.picked) ? props.picked.includes(id) : props.picked === id)
@@ -25,7 +29,20 @@ const marked = computed(() => !!looked.value || props.items.some(x => isPicked(x
 watch(() => props.picked, p => { if (typeof p === 'string' && p) looked.value = p })
 
 const list = ref<HTMLElement | null>(null)
-function click(x: ChooserItem) { looked.value = x.id; emit('pick', x.id) }
+function click(x: ChooserItem) {
+  looked.value = x.id
+  if (phone.value) { page.value = true; window.scrollTo(0, 0) } else emit('pick', x.id)
+}
+// ---- on a phone: the row looked at as a page of its own ----
+const page = ref(false)
+/** Back to the list, the row looked at in view. */
+async function close() {
+  page.value = false
+  await nextTick()
+  list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(looked.value ?? '')}"]`)?.scrollIntoView({ block: 'center' })
+}
+function take() { if (shown.value && !isPicked(shown.value.id)) emit('pick', shown.value.id); void close() }
+function untake() { if (shown.value && isPicked(shown.value.id)) emit('pick', shown.value.id); void close() }
 async function move(by: number) {
   const i = props.items.findIndex(x => x.id === shown.value?.id)
   const next = props.items[i < 0 ? 0 : Math.max(0, Math.min(props.items.length - 1, i + by))]
@@ -50,7 +67,18 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
 </script>
 
 <template>
-  <div class="wz-chooser">
+  <div v-if="phone && page && shown" class="wz-ch-page">
+    <button type="button" class="wz-ch-back" @click="close">‹ {{ label }}</button>
+    <div class="wz-ch-detail"><slot name="detail" :item="shown" :picked="isPicked(shown.id)" /></div>
+    <div class="wz-take-bar">
+      <template v-if="isPicked(shown.id)">
+        <button type="button" class="primary" @click="close"><Ico n="done" /> Taken · back to the list</button>
+        <button v-if="toggles" type="button" @click="untake">Leave it out</button>
+      </template>
+      <button v-else type="button" class="primary" @click="take">Take {{ shown.label }}</button>
+    </div>
+  </div>
+  <div v-else class="wz-chooser">
     <div class="wz-ch-side">
       <slot name="top" />
       <div ref="list" class="wz-ch-list" :class="{ 'wz-todo': need }" role="listbox" tabindex="0" :aria-label="label" :aria-activedescendant="shown ? `wzc-${shown.id}` : undefined" @keydown="key">

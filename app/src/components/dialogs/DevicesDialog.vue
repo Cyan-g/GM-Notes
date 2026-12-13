@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { android } from '../../app/shell'
 // "My devices": this world kept in sync with the user's other computers (devicesync/, electron/devices.cjs). This
-// device's name, the paired devices (reachable or not, last sync, a clock that's off), "Sync now" and "Forget", and
-// adding a device: a code shown here for ten minutes, typed in on the other one (world list → Join from my other
-// device…), which then gets a copy of the world.
+// device's name, the paired devices (reachable or not, last sync, a clock that's off, why the last try failed), "Sync now" and "Forget", and
+// adding a device: a code shown here for ten minutes, typed in on the other one (world list → Pair with my other
+// device…, on a phone the Worlds page → From my computer), which then gets a copy of the world (or syncs the copy it has, when paired again).
 import { errorText } from '../../app/errors'
 import { agoText } from '../../app/dates'
 import { ask } from '../../app/ask'
@@ -12,6 +12,8 @@ import ModalFrame from '../ui/ModalFrame.vue'
 import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../../devicesync/devices'
 import { state } from '../../data/store'
 import AppIcon from '../ui/AppIcon.vue'
+import QrCode from '../ui/QrCode.vue'
+import { qrLink } from '../../app/qrLink'
 import { busy, isBusy } from '../../app/busy'
 
 const emit = defineEmits<{ close: [] }>()
@@ -62,6 +64,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
         <span class="dev-name"><b>{{ d.name }}</b>
           <span class="muted small">{{ STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
           <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time, or the wrong change may win.</span>
+          <span v-if="d.error" class="warn-text small">{{ d.error }}</span>
         </span>
         <button type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
         <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>
@@ -74,8 +77,11 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
 
     <h4>Add a device</h4>
     <div v-if="s?.pairing" class="dev-pairing">
-      <p class="small">On the other computer, in GM Notes: click the world's name at the top left, then <b>Join from my other device…</b>, and enter this code:</p>
-      <p class="dev-code">{{ s.pairing.code }}</p>
+      <p class="small">On the other device, in GM Notes: on a phone, tap the world's name, then <b>From my computer</b>; on a computer, click the world's name at the top left, then <b>Pair with my other device…</b>. Enter this code, or scan the QR code with the phone. You'll be asked here to allow it.</p>
+      <div class="qr-row">
+        <p class="dev-code">{{ s.pairing.code }}</p>
+        <QrCode v-if="s.addresses.length" :text="qrLink({ kind: 'pair', code: s.pairing.code, addresses: s.addresses, port: s.port ?? undefined })" label="The QR code for the phone to scan" />
+      </div>
       <p class="muted small">Open for {{ left }}. If it isn't found by itself, enter this computer's address there: {{ s.addresses.map(a => s!.port && s!.port !== 47110 ? `${a}:${s!.port}` : a).join(' or ') }}.</p>
       <button type="button" :class="{ 'is-busy': isBusy('dev-stop') }" :disabled="isBusy('dev-stop')" @click="run('dev-stop', 'Stopping pairing', stopPairing)">Stop</button>
     </div>

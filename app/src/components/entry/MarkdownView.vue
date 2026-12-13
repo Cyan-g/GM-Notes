@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { renderMarkdown } from '../../text/markdown'
 import { toggleTask } from '../../text/checklist'
 import { state } from '../../data/store'
+import { openFull } from '../../devicesync/openFull'
 
 /** `tasks`: checklist boxes can be ticked; each tick sends the changed text as `update:source`. */
 /** `keepEnd`: the text goes on below (a card inserted after it), so a heading at its end isn't empty. */
@@ -32,7 +33,7 @@ async function resolveFiles() {
   for (const a of el.querySelectorAll<HTMLAnchorElement>('a.file[data-path]')) {
     a.onclick = async (ev) => {
       ev.preventDefault()
-      const url = await s.fileUrl(a.dataset.path!)
+      const url = await openFull(a.dataset.path!)
       if (url) window.open(url, '_blank')
     }
   }

@@ -14,6 +14,7 @@ import { isShared } from '../../sync/sync'
 import { childrenOf, formatDate, get, hiddenFromPlayers, state } from '../../data/store'
 import { changed } from '../../data/edit'
 import { hrefEntry, hrefMap } from '../../app/router'
+import { openFull } from '../../devicesync/openFull'
 import EntryPicker from '../edit/EntryPicker.vue'
 
 const props = withDefaults(defineProps<{ place: Entry; editable?: boolean; tall?: boolean; focusPin?: string; banner?: boolean }>(), { editable: false, tall: false, banner: false })
@@ -21,7 +22,7 @@ const props = withDefaults(defineProps<{ place: Entry; editable?: boolean; tall?
 const url = ref<string | null>(null)
 const natural = reactive({ w: 1, h: 1 })
 watch(() => props.place.fields.map, async p => {
-  url.value = p && state.storage ? await state.storage.fileUrl(String(p)) : null
+  url.value = p && state.storage ? await openFull(String(p), true) : null
 }, { immediate: true })
 function onLoad(ev: Event) {
   const img = ev.target as HTMLImageElement

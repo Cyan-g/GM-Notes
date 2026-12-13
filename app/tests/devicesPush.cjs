@@ -1,4 +1,5 @@
-// A device that only connects out (a phone) joins with a code, pulls changes, and pushes its own changes and pictures
+// A device that only connects out (a phone) joins with a code once the user at the computer allows it (a refusal ends
+// pairing), pulls changes, and pushes its own changes and pictures
 // with POST /changes and POST /file (electron/devices.cjs). Runs a computer's side in this process on a small world
 // built for the test, and plays the phone with Node's own crypto (the page's sealing is checked against it in
 // devicesCrypto.mjs). npx jiti tests/devicesPush.cjs
@@ -11,13 +12,16 @@ const { makeWorld } = require('./fixtureWorld.cjs')
 const world = makeWorld('gm-push-test-'), dir = world.dir
 const db = new WorldDb(dir, { device: 'desk' })
 const pairs = {}
-const applied = [], files = []
+const applied = [], files = [], asked = []
+/** What the user at the computer answers to the next device asking to pair. */
+let answer = true
 const d = createDevices({
   send() {}, me: () => ({ id: 'desk', name: 'Desktop' }),
   world: () => ({ db, worldId: db.setting('worldId') ?? 'w1', title: 'Test world', dir }),
   pairs: () => pairs, savePairs() {},
   apply: async (id, batch) => { applied.push({ id, batch }); return { files: batch.items.filter(x => x.kind === 'file').map(x => ({ p: x.key, origin: { at: x.at, device: x.device } })) } },
   acceptFile: async (id, p, data, origin) => { files.push({ id, p, data, origin }) },
+  allow: async who => { asked.push(who); return answer },
 })
 const ok = (name, f) => f().then(() => console.log('ok  ', name))
 
@@ -36,10 +40,28 @@ const request = (port, rel, { key, id, method = 'GET', body } = {}) => new Promi
   await ok('the first pairing of a world keeps its code (the server starting must not end it)', async () => { assert.ok(st.pairing?.code); assert.ok(st.port) })
   const port = st.port
   let key, phone = 'phone-1'
-  await ok('a phone pairs with the code and gets the world key', async () => {
+  const tryPair = async (id, name) => {
     const salt = JSON.parse((await request(port, 'pair-salt')).body.toString()).salt
     const k = crypto.scryptSync(plainCode(st.pairing.code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
-    const r = await request(port, 'pair', { method: 'POST', body: seal(k, { id: phone, name: 'Phone', port: 47110 }) })
+    return { k, r: await request(port, 'pair', { method: 'POST', body: seal(k, { id, name, port: 47110 }) }) }
+  }
+  await ok('the right code alone isn\'t enough: refused at the computer, the device gets nothing and pairing ends', async () => {
+    answer = false
+    const { r } = await tryPair('stranger-phone', 'Not mine')
+    assert.equal(r.status, 403)
+    assert.equal(asked.at(-1).name, 'Not mine'); assert.equal(asked.at(-1).title, 'Test world')
+    assert.ok(!pairs[db.setting('worldId') ?? 'w1']?.peers['stranger-phone'])
+    assert.equal(d.status().pairing, null)
+  })
+  await ok('no answer in time is a no too', async () => {
+    st = await d.startPairing(); answer = 'late'
+    const { r } = await tryPair('slow-phone', 'Slow')
+    assert.equal(r.status, 403)
+    assert.match(JSON.parse(r.body.toString()).error, /in time/)
+  })
+  await ok('a phone pairs with the code, once allowed, and gets the world key', async () => {
+    st = await d.startPairing(); answer = true
+    const { k, r } = await tryPair(phone, 'Phone')
     assert.equal(r.status, 200)
     key = Buffer.from(JSON.parse(unseal(k, r.body).toString()).key, 'base64')
     assert.ok(pairs[db.setting('worldId') ?? 'w1'].peers[phone])

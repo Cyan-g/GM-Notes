@@ -10,6 +10,7 @@ import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
 import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
+import { lightState } from '../devicesync/lightCopy'
 import SYNC_KEYS from '../../electron/syncKeys.json'
 
 /** The play state (the fight, the world's own spellbook and workbench): saved like the rest, but not a "world edit". */
@@ -191,7 +192,7 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
       syncSave.removals = 0
       recordSaved(c, json)
       if (backupDue && !b.readOnly) {
-        for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR))) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
+        for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR), Date.now(), lightState.on())) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
         state.lastBackup = Date.now()
       }
     }
@@ -286,6 +287,9 @@ export function setMode(mode: 'dm' | 'player') {
   const m = db().meta
   if (mode === 'dm') delete m.mode; else m.mode = mode
   touch()
+  // a world switched to GM mode no longer opens while GM worlds are locked (electron/lock.cjs; unless switched while locked)
+  // (imported here, not on top: the store also loads outside the window, in the tests)
+  if (mode === 'dm') void import('../storage/desktop').then(m => m.desktop?.worlds.markPlayer(false)).catch(() => {})
 }
 
 /** What every new world starts with: src/seed/world.json, made by `npm run seed` from the GM's world. */

@@ -8,8 +8,9 @@ const config: CapacitorConfig = {
   appId: 'io.github.cyan_g.gm_notes',
   appName: 'GM Notes',
   webDir: 'dist',
-  // Android 15 draws the page under the status bar and the navigation bar; 'force' gives the page margins for them.
-  android: { backgroundColor: '#14110f', adjustMarginsForEdgeToEdge: 'force' } as CapacitorConfig['android'],
+  // The page's margins for the system bars are MainActivity's (Capacitor's own would add the camera's cutout too: an
+  // empty strip beside the camera on a phone held sideways); the page keeps its content clear of the camera itself.
+  android: { backgroundColor: '#14110f', adjustMarginsForEdgeToEdge: 'disable' } as CapacitorConfig['android'],
   ...(dev ? { server: { url: dev, cleartext: true } } : {}),
 }
 export default config

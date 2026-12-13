@@ -1,5 +1,5 @@
-# Campaign data: protected by the app's backups (💾 Data & backups), not by git
-data/
+# Campaign data: protected by the app's backups (💾 Data & backups), not by git (the top folder's only: app/src/data is code)
+/data/
 # the old folder after the world moved into the app's own folder
 data (moved to GM Notes*/
 

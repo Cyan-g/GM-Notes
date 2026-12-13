@@ -1,5 +1,6 @@
 // What the Android system asks of an app that a desktop window never does: the Back button, going to the background
-// (anything not saved yet is saved at once, as Android may end the app without a word), and coming back.
+// (anything not saved yet is saved at once, as Android may end the app without a word), and coming back; the camera's
+// cutout, which the page's content keeps clear of (--cut-l, --cut-r: touch.css).
 import { App } from '@capacitor/app'
 import { registerPlugin } from '@capacitor/core'
 import { watch } from 'vue'
@@ -22,7 +23,18 @@ function back() {
 /** Saved before the app goes away (a pause is the last thing Android reliably tells us). */
 function flush() { if (state.db && (state.dirty || state.saving) && !state.readOnly) void save() }
 
-const system = registerPlugin<{ fontScale(): Promise<{ scale: number }> }>('System')
+const system = registerPlugin<{ fontScale(): Promise<{ scale: number }>; cutout(): Promise<{ left: number; right: number }> }>('System')
+/** The camera's cutout beside the page: asked at start, when the app comes back and when the screen turns. */
+async function readCutout() {
+  try {
+    const c = await system.cutout()
+    document.documentElement.style.setProperty('--cut-l', `${Math.round(c.left)}px`)
+    document.documentElement.style.setProperty('--cut-r', `${Math.round(c.right)}px`)
+  } catch { /* an older build without it: no cutout */ }
+}
+let turning: number | undefined
+/** A turn of the screen: its new cutout settles a moment after the page's new size. */
+function turned() { clearTimeout(turning); void readCutout(); turning = window.setTimeout(readCutout, 400) }
 /** The system font size: asked at start and whenever the app comes back (it is changed in Android's settings). */
 async function readFontScale() {
   try { sysScale.value = (await system.fontScale()).scale || 1 } catch { /* an older build without the plugin */ }
@@ -30,8 +42,10 @@ async function readFontScale() {
 
 export function startAndroid() {
   void readFontScale()
+  void readCutout()
   watch(sysScale, applyTheme)
-  void App.addListener('resume', readFontScale)
+  void App.addListener('resume', () => { void readFontScale(); void readCutout() })
+  window.addEventListener('resize', turned)
   void App.addListener('backButton', back)
   void App.addListener('pause', flush)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })

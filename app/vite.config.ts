@@ -95,10 +95,11 @@ function devDb(): Plugin {
 
 // Built pages only (the dev server needs its own scripts): a content security policy, so even HTML that got past the
 // cleaning of entry text (markdown.ts) can't run code. Scripts only from the app's own files (no inline ones, no
-// onerror=…), no frames or plugins; pictures also from data: and blob: URLs (the data folder's) and the web.
+// onerror=…), no frames or plugins; pictures also from data: and blob: URLs (the data folder's) and the web; requests only
+// to the app itself and GitHub's API (the Android app's check for a newer release, src/android/bridge.ts).
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
-  "font-src 'self' data:", "media-src 'self' data: blob:", "connect-src 'self' data: blob:",
+  "font-src 'self' data:", "media-src 'self' data: blob:", "connect-src 'self' data: blob: https://api.github.com",
   "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ')
 function csp(): Plugin {

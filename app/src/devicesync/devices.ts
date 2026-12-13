@@ -1,17 +1,22 @@
 // Taking the user's other devices' changes into the open world. The network side is electron/devices.cjs: it
 // finds the devices and says when one of them changed something; here those changes are fetched, merged (merge.ts)
 // into the world in memory and saved, each marked as the other device's in the change log (so it isn't sent back as
-// new), every replaced entry kept in History; pictures the changes point to are fetched after.
+// new), every replaced entry kept in History; pictures the changes point to are fetched after (on a phone as its
+// light copy keeps them, lightCopy.ts).
 import { reactive } from 'vue'
+import { askOrNot } from '../app/ask'
 import { desktop, type DeviceStatus } from '../storage/desktop'
 import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
+import { WAIT_MS, keepsEverything, keptLight, lightState, mapPictures, setKeepEverything } from './lightCopy'
 
 export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }
 
 /** What the window shows about syncing: the devices, and what the last syncs brought (for a notice). */
 export const devices = reactive({
   status: null as DeviceStatus | null,
+  /** "Keep everything on this phone" for the open world (lightCopy.ts); a computer always does. */
+  keepAll: false,
   /** Changed on both devices since they last talked, newest last (cleared when the notice is closed). */
   conflicts: [] as (Conflict & { device: string })[],
   /** The last sync's error, if any. */
@@ -63,6 +68,16 @@ async function pullAll() {
 }
 // ---- pictures that didn't come (a network hiccup): kept per device and tried again at its next sync ----
 type Later = { p: string; origin?: Line }
+/** Whether a picture or file coming from a computer is kept light here: only on a phone (which can say what it has as
+ * previews), never a map. */
+const light = (p: string) => !!desktop?.devices.lightFiles && keptLight(p, mapPictures(Object.values(db().entries)), state.worldId)
+/** The open world's light copy settings: its backups thin faster while a phone is paired and keeps it light, unless
+ * changes made here have waited over an hour for a computer (they're only on this phone meanwhile). */
+function lightNow() {
+  devices.keepAll = keepsEverything(state.worldId)
+  lightState.on = () => !!desktop?.devices.lightFiles && !!devices.status?.devices.length && !devices.keepAll
+    && !devices.status.devices.some(d => d.waitingSince && Date.now() - Date.parse(d.waitingSince) > WAIT_MS)
+}
 const LATER_KEY = 'gm-notes-device-files-later'
 const readLater = (): Record<string, Later[]> => { try { return JSON.parse(localStorage.getItem(LATER_KEY) ?? '{}') } catch { return {} } }
 const writeLater = (m: Record<string, Later[]>) => { try { localStorage.setItem(LATER_KEY, JSON.stringify(m)) } catch { /* private storage off: tried again only this time */ } }
@@ -75,7 +90,7 @@ async function retryFiles(id: string) {
   const m = readLater(), l = m[id] ?? []
   if (!l.length) return
   const left: Later[] = []
-  for (const x of l) { try { await desktop!.devices.file(id, x.p, x.origin) } catch { left.push(x) } }
+  for (const x of l) { try { await desktop!.devices.file(id, x.p, x.origin, light(x.p)) } catch { left.push(x) } }
   if (left.length) m[id] = left; else delete m[id]
   writeLater(m)
 }
@@ -85,12 +100,18 @@ async function pullFrom(id: string) {
   await retryFiles(id)
   for (let round = 0; round < 50; round++) {
     if (!state.db || state.readOnly) return
-    const { batch, since } = await desktop!.devices.pull(id)
+    const { batch, since, first } = await desktop!.devices.pull(id)
     const r = await mergeBatch(batch, since)
     const name = devices.status?.devices.find(d => d.id === id)?.name ?? 'another device'
     devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
-    for (const p of r.files.need) {
-      try { await desktop!.devices.file(id, p, r.origin[`file:${p}`]) } catch { laterFiles(id, p, r.origin[`file:${p}`]) }
+    // the first sync after pairing names every picture of the world: the ones here already (a copy paired again) stay
+    let need = r.files.need
+    if (first && need.length) {
+      const here = await desktop!.stats('data', need), previews = new Set(await desktop!.devices.lightFiles?.() ?? [])
+      need = need.filter((p, i) => !here[i] && !previews.has(p))
+    }
+    for (const p of need) {
+      try { await desktop!.devices.file(id, p, r.origin[`file:${p}`], light(p)) } catch { laterFiles(id, p, r.origin[`file:${p}`]) }
     }
     await desktop!.devices.pulled(id, batch.upTo, batch.log)
     if (!batch.more) return
@@ -100,13 +121,44 @@ async function pullFrom(id: string) {
 // ---- what the screens use (DevicesDialog, DeviceJoin) ----
 const plainError = (e: unknown) => new Error(String((e as Error).message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
 async function call<T>(job: () => Promise<T>): Promise<T> { try { return await job() } catch (e) { throw plainError(e) } }
-export async function refreshDevices() { if (desktop?.devices) devices.status = await desktop.devices.status() }
+export async function refreshDevices() { if (desktop?.devices) { devices.status = await desktop.devices.status(); lightNow() } }
+/** "Keep everything on this phone" on or off for the open world. On: what's only a preview or on the computer comes
+ * now (`progress` as it goes; how many couldn't). Off: the whole pictures that aren't maps become previews again. */
+export async function setKeepAll(on: boolean, progress: (done: number, total: number) => void = () => {}) {
+  if (!state.worldId || !desktop?.devices.lightFiles) return 0
+  setKeepEverything(state.worldId, on)
+  lightNow()
+  if (on) {
+    const list = await desktop.devices.lightFiles()
+    let failed = 0
+    for (let i = 0; i < list.length; i++) { progress(i, list.length); if (!await desktop.devices.fetchMissing!(list[i]).catch(() => false)) failed++ }
+    return failed
+  }
+  return freeUpSpace(progress)
+}
+/** The whole pictures here that the light copy keeps as previews (not maps), made previews again; how many. Only ones
+ * that came from another device: a picture added on this phone may not have reached the computer yet. */
+export async function freeUpSpace(progress: (done: number, total: number) => void = () => {}) {
+  const me = devices.status?.me.id
+  if (!desktop?.devices.makeLight || !devices.status?.devices.length || !me) return 0
+  const maps = mapPictures(Object.values(db().entries))
+  const pics = (await desktop.list('data', 'images')).map(n => `images/${n}`).filter(p => !maps.has(p))
+  const lines = await desktop.sync.lines(pics.map(p => `file:${p}`))
+  const all = pics.filter(p => { const l = lines[`file:${p}`]; return !!l && l.device !== me })
+  let n = 0
+  for (let i = 0; i < all.length; i += 20) { progress(i, all.length); n += await desktop.devices.makeLight(all.slice(i, i + 20)) }
+  return n
+}
 export async function setDeviceName(name: string) { devices.status = await call(() => desktop!.devices.setName(name)) }
 export async function startPairing() { devices.status = await call(() => desktop!.devices.pairStart()) }
 export async function stopPairing() { await call(() => desktop!.devices.pairStop()); await refreshDevices() }
 export async function forgetDevice(id: string) { await call(() => desktop!.devices.forget(id)); await refreshDevices() }
 /** Get a device's latest changes now (also happens by itself after each change there). */
-export async function syncNow(id: string) { queue.add(id); await pullAll(); if (devices.error) throw new Error(devices.error) }
+export async function syncNow(id: string) {
+  // a phone runs no server: it is told to sync instead (it sends its changes, then gets this one's)
+  if (await desktop?.devices.nudge(id)) return
+  queue.add(id); await pullAll(); if (devices.error) throw new Error(devices.error)
+}
 /** Computers on this network showing a pairing code. */
 export const findPairing = () => call(() => desktop!.devices.find())
 /**
@@ -122,7 +174,7 @@ export async function joinDevice(target: string, code: string) {
 /** Listen to the network side: device status, and "this device changed something". */
 export function startDeviceSync() {
   if (!desktop?.devices) return
-  desktop.devices.onStatus(s => { devices.status = s })
+  desktop.devices.onStatus(s => { devices.status = s; lightNow() })
   desktop.devices.onChanged(id => { queue.add(id); void pullAll() })
   // a device that only connects out pushes its changes (and then its pictures): taken in one after the other
   let pushing: Promise<unknown> = Promise.resolve()
@@ -137,5 +189,20 @@ export function startDeviceSync() {
       } catch (e) { await desktop!.devices.pushDone(m.reqId, { error: (e as Error).message }) }
     })
   })
-  desktop.devices.status().then(s => { devices.status = s }).catch(() => {})
+  // the right code isn't enough: the user here allows the device (someone nearby may have seen the code)
+  // its question closes when the computer stops waiting (no answer in time, pairing stopped); one closed without an
+  // answer (another question took its place) isn't a no: the computer then waits until its time is up
+  const open = new Map<string, () => void>()
+  desktop.devices.onPairAsk?.(async m => {
+    const q = askOrNot({ title: `Let “${m.name}” pair with ${m.title ? `“${m.title}”` : 'this world'}?`,
+      text: `It typed the right code, from ${m.host}. Once allowed, it gets a full copy of the world, GM secrets included, and keeps syncing with it.\n\nOnly allow your own devices. Not yours? Choose Don't allow, and pairing stops.`,
+      // the safe answer has the focus: a stray Enter mustn't let a device in
+      yes: 'Allow', no: "Don't allow", danger: true })
+    open.set(m.reqId, q.close)
+    const yes = await q.answer
+    open.delete(m.reqId)
+    if (yes !== null) await desktop!.devices.pairAnswer?.(m.reqId, yes)
+  })
+  desktop.devices.onPairAskDone?.(reqId => { open.get(reqId)?.() })
+  desktop.devices.status().then(s => { devices.status = s; lightNow() }).catch(() => {})
 }

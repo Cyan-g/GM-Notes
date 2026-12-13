@@ -6,7 +6,7 @@ import { visibleMenus, type MenuNode } from '../../app/menu'
 import { android, short } from '../../app/shell'
 import { db, playerMode, save, setMode, state } from '../../data/store'
 import { newEntry } from '../../app/ui'
-import { goBack, goForward, nav, route } from '../../app/router'
+import { go, goBack, goForward, nav, route } from '../../app/router'
 import MenuPanel from '../ui/MenuPanel.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import WorldList from './WorldList.vue'
@@ -27,6 +27,8 @@ function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.valu
 onMounted(() => document.addEventListener('pointerdown', brandOutside))
 onUnmounted(() => document.removeEventListener('pointerdown', brandOutside))
 watch(() => route.current, () => { worldsOpen.value = false })
+/** The world's name: on a phone the Worlds page, on a computer the panel under it. */
+function worldsClick() { if (android) go('#/worlds'); else worldsOpen.value = !worldsOpen.value }
 
 defineEmits<{ search: [] }>()
 
@@ -140,7 +142,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
   <header v-if="short" class="topbar compact">
     <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack">←</button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
+      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -153,6 +155,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     <!-- and its main buttons: New…, Edit, Done (InTopBar.vue, tools) -->
     <div id="bar-tools" class="bar-slot" />
     <a v-if="fight" class="fight-chip" href="#/tracker" :title="`Combat, round ${fight.round}: ${fight.who}'s turn`"><AppIcon ui="combat" /> R{{ fight.round }}</a>
+    <SyncChip v-if="android" quiet />
     <button class="bar-icon" aria-label="Search" @click="$emit('search')">⌕</button>
     <button class="bar-icon drawer-btn" :aria-expanded="drawer" aria-haspopup="menu" aria-label="Menus" @click="openDrawer">☰</button>
     <button class="bar-icon more-btn" :aria-expanded="moreOpen" aria-haspopup="dialog" aria-label="More" @click="moreOpen = !moreOpen; drawer = false">⋯<span v-if="savePending" class="save-dot" :class="{ warn: !!state.error }" /></button>
@@ -168,16 +171,16 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       </span>
       <SyncChip />
       <SessionButton />
-      <button class="mode-tag" :class="{ player: playerMode }" :disabled="!!state.db?.follow || !!state.readOnly" :aria-pressed="playerMode"
-              @click.stop="setMode(playerMode ? 'dm' : 'player')">{{ playerMode ? 'Player mode' : 'GM mode' }}</button>
-      <SettingsMenu />
+      <!-- a world the GM shares is always in player mode: said here, as the settings have no GM mode switch for it -->
+      <button v-if="state.db?.follow" type="button" class="mode-tag player" disabled>Player mode</button>
+      <SettingsMenu inline />
     </div>
   </header>
   <header v-else class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
     <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward">→</button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
+      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -209,7 +212,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
       </span>
       <!-- a shared world's updates coming in, or changes going out to the players -->
       <span v-if="syncStatus.busy || autoSend.busy" class="save-status" role="status"><span class="spinner" aria-hidden="true" />{{ syncStatus.busy ? 'Getting updates…' : 'Sending to players…' }}</span>
-      <SyncChip />
+      <SyncChip :quiet="android" />
       <SessionButton />
       <!-- the mode, switched right here: player mode shows only what the players know -->
       <button class="mode-tag" :class="{ player: playerMode }" :disabled="!!state.db?.follow || !!state.readOnly" :aria-pressed="playerMode"

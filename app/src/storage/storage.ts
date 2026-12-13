@@ -14,6 +14,9 @@ export interface Storage {
   fileUrl(path: string): Promise<string | null>
   /** A URL of the picture scaled down to about `width` pixels, for small tiles (the picture itself where there are no previews). */
   previewUrl?(path: string, width: number): Promise<string | null>
+  /** The whole picture or file, for opening it large: on a phone's light copy fetched from the computer first, when
+   * only a preview is here (null: it couldn't be had). Elsewhere the same as fileUrl. */
+  fullUrl?(path: string): Promise<string | null>
 }
 
 // ---------- dev server (npm run dev) ----------

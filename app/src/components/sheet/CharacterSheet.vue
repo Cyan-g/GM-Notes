@@ -268,7 +268,8 @@ onBeforeUnmount(() => {
     <!-- attacks and spellcasting: in the side column, but on a narrow window (where that column drops below the whole
          sheet) this copy shows here, right under HP and the uses (styles: .atk-narrow) -->
     <AttacksCard v-if="!build" class="atk-narrow" :pc="pc" />
-    <!-- abilities, then attacks, spellcasting and proficiencies, in the same column -->
+    <!-- abilities, then attacks, spellcasting and proficiencies, in the same column; on a phone the abilities move up,
+         right under the hit points (styles: sheet.css, "a phone") -->
     <div class="cs-grid">
       <!-- one card per ability: score, modifier, saving throw and the skills that use it (SkillGrid, as everywhere);
            editing, any skill cycles ○ → ● → ◉ (the free frame) -->
@@ -281,7 +282,7 @@ onBeforeUnmount(() => {
         <template #score="{ a }"><input v-flash="scoreOf(a)" class="cs-score" type="number" min="1" max="30" :value="locked ? scoreOf(a) : s.abilities[a]" :disabled="locked" :title="scoreTip(a) ? undefined : `${ABILITY_NAME[a]} score`" @change="edit(x => x.abilities[a] = num($event) ?? 10)" /></template>
         <template #save="{ a }">
           <button class="cs-skill cs-save" :class="{ on: s.saves.includes(a) }" :disabled="locked" :title="build ? `${ABILITY_NAME[a]} saving throw: click for proficiency` : `${ABILITY_NAME[a]} saving throw`" @click="toggleSave(a)">
-            <span class="cs-dot">{{ s.saves.includes(a) ? '●' : '○' }}</span><b v-flash="saveBonus(s, a, prof)" :class="{ 'gear-mod': saveParts(a).length, 'gear-down': partsDown(saveParts(a)), tip: saveParts(a).length }" :data-tip="tipOf(saveBonus(s, a, prof), saveParts(a))">{{ signed(saveBonus(s, a, prof)) }}</b><span>Saving throw</span><i v-if="saveAdv(a).tip" class="cs-adv tip" :class="saveAdv(a).mode" :data-tip="saveAdv(a).tip">{{ saveAdv(a).mode ?? '±' }}</i>
+            <span class="cs-dot">{{ s.saves.includes(a) ? '●' : '○' }}</span><b v-flash="saveBonus(s, a, prof)" :class="{ 'gear-mod': saveParts(a).length, 'gear-down': partsDown(saveParts(a)), tip: saveParts(a).length }" :data-tip="tipOf(saveBonus(s, a, prof), saveParts(a))">{{ signed(saveBonus(s, a, prof)) }}</b><span class="cs-save-word">Saving throw</span><i v-if="saveAdv(a).tip" class="cs-adv tip" :class="saveAdv(a).mode" :data-tip="saveAdv(a).tip">{{ saveAdv(a).mode ?? '±' }}</i>
           </button>
         </template>
         <template #extra="{ name }"><i v-if="skillAdv(name).tip" class="cs-adv tip" :class="skillAdv(name).mode" :data-tip="skillAdv(name).tip">{{ skillAdv(name).mode ?? '±' }}</i></template>

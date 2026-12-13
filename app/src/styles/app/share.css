@@ -1,0 +1,15 @@
+/* One computer for a GM and a player (components/share): the player copy's box in Share with players (laid out as the
+   live session's .live-box), the lock on GM worlds there, the PIN box, and the "GM…" row in the world list. */
+.here-box .device-lock { margin-top: .5rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.device-lock summary { cursor: pointer; }
+.device-lock p { margin: .3rem 0; }
+.device-lock .actions { margin-top: .3rem; }
+.lock-form, .world-pin { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .4rem 0; }
+.lock-form .error, .world-pin p { flex-basis: 100%; margin: 0; }
+.pin-input { letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+/* a short box, also inside dialogs (whose inputs take the whole width) */
+.lock-form input.pin-input, .world-pin input.pin-input { width: 11em; flex: none; }
+.pin-input::placeholder { letter-spacing: normal; }
+.world-lock { margin: 0 0 .5rem; }
+.world-lock .world-open { width: 100%; }
+.world-lock .world-name { display: inline-flex; align-items: center; gap: .3rem; }

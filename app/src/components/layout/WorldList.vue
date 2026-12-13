@@ -2,13 +2,18 @@
 import { android } from '../../app/shell'
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the GM's live session on this network) and online (the GM's shared
-// folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen.
+// folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen. On a phone
+// the ways to get another are what it is instead (From my computer: AddDevice.vue's steps; My GM's game; a new world;
+// from a file), and each world says whether it syncs or is another copy; `page`: on the Worlds page (#/worlds).
 import { errorText } from '../../app/errors'
 import { dayText } from '../../app/dates'
 import { ask, tell } from '../../app/ask'
 import AppIcon from '../ui/AppIcon.vue'
 import LiveJoin from '../dialogs/LiveJoin.vue'
 import DeviceJoin from '../dialogs/DeviceJoin.vue'
+import AddDevice from '../devices/AddDevice.vue'
+import WorldLock from '../share/WorldLock.vue'
+import { devices } from '../../devicesync/devices'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { forgetWorld, joinLive, joinWorld, loadWorlds, moveWorld, newWorld, openWorldFolder, switchWorld, worlds } from '../../data/worlds'
 import { desktop } from '../../storage/desktop'
@@ -16,6 +21,7 @@ import { FORMAT as EXPORT_FORMAT } from '../../data/transfer'
 import { keepWorldFile } from '../../data/pendingFile'
 import { busy as run, isBusy } from '../../app/busy'
 
+defineProps<{ page?: boolean }>()
 const emit = defineEmits<{ done: [] }>()
 const naming = ref(false)
 /** The new world's name box: it has the focus as soon as it shows. */
@@ -24,6 +30,16 @@ watch(naming, on => { if (on) void nextTick(() => nameBox.value?.focus()) })
 const name = ref('')
 onMounted(loadWorlds)
 const when = (iso: string) => dayText(iso)
+/** What the list says after a world's name: when it was opened; on a phone also whether it syncs, or that it's another
+ * copy of the open world (copies share the world's ID, and only the open one syncs). */
+function hintOf(w: import('../../data/worlds').KnownWorld) {
+  if (!w.exists) return 'folder missing'
+  if (!android) return w.current ? 'open' : when(w.opened)
+  const paired = devices.status?.devices ?? []
+  if (w.current) return paired.length ? `open · syncs with ${paired.map(d => d.name).join(' and ')}` : 'open'
+  const open = worlds.list.find(x => x.current)
+  return open && open.id === w.id ? `another copy · not synced · opened ${when(w.opened)}` : `opened ${when(w.opened)}`
+}
 /** Join: the worlds found in a shared folder. */
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
 /** Taking a world off the list; on a phone that deletes it, so it asks first. */
@@ -78,23 +94,48 @@ async function readWorldFile(file: File) {
 </script>
 
 <template>
-  <div class="world-list">
+  <div class="world-list" :class="{ phone: android }">
+    <h5 v-if="page && worlds.list.length" class="world-sub">On this phone</h5>
     <ul v-if="worlds.list.length">
       <li v-for="w in worlds.list" :key="w.dir" :class="{ current: w.current, gone: !w.exists }">
         <button class="world-open" :class="{ 'is-busy': isBusy(`open:${w.dir}`) }" :disabled="w.current || !w.exists || isBusy(`open:${w.dir}`)" :title="w.dir" @click="open(w)">
           <span class="world-name">{{ w.current ? '● ' : '' }}{{ w.title }}</span>
-          <span class="hint">{{ w.current ? 'open' : !w.exists ? 'folder missing' : when(w.opened) }}</span>
+          <span class="hint">{{ hintOf(w) }}</span>
         </button>
-        <button v-if="w.exists && !w.inApp" class="link-btn small" :title="`${w.dir}: move it into GM Notes' own folder, where new worlds go (the old folder is renamed, not deleted)`" :disabled="!!busy" @click="moving(w)">Move into GM Notes' folder</button>
+        <button v-if="w.exists && !w.inApp && !worlds.locked" class="link-btn small" :title="`${w.dir}: move it into GM Notes' own folder, where new worlds go (the old folder is renamed, not deleted)`" :disabled="!!busy" @click="moving(w)">Move into GM Notes' folder</button>
         <button v-if="!w.current" class="link-btn x" :class="{ 'is-busy': isBusy(`forget:${w.dir}`) }" :disabled="isBusy(`forget:${w.dir}`)" :title="android ? `Delete ${w.title} from this device` : `Take ${w.title} off the list (its folder stays)`" :aria-label="android ? `Delete ${w.title}` : `Take ${w.title} off the list`" @click="removing(w)"><Ico v-if="!isBusy(`forget:${w.dir}`)" n="close" /></button>
       </li>
     </ul>
-    <p v-else-if="worlds.loaded" class="muted small">No worlds yet.</p>
-    <p v-else class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
+    <p v-else-if="worlds.loaded && !worlds.locked" class="muted small">No worlds yet.</p>
+    <p v-else-if="!worlds.loaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
+    <!-- GM worlds locked on this computer: a "GM…" row asks for the PIN (a player can still add worlds of their own) -->
+    <WorldLock />
     <!-- a phone keeps its worlds only in the app: nothing else holds a copy unless a computer is paired -->
-    <p v-if="android && worlds.list.length" class="muted small">These worlds are kept only in this app. Deleting one, or uninstalling GM Notes, removes it for good. To keep a copy, pair this device with a computer (Pair with my other device).</p>
+    <p v-if="android && worlds.list.length" class="muted small">Kept only in this app: deleting one, or uninstalling GM Notes, removes it for good. A world from your computer has its copy there.</p>
     <p v-if="busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />{{ busy }} (a big world takes a moment)</p>
 
+    <!-- a phone: a world by what it is, one way at a time -->
+    <section v-if="android" class="world-section">
+      <h5>Add a world</h5>
+      <AddDevice v-if="joiningDevice" @cancel="joiningDevice = false" />
+      <div v-else-if="joiningLive" class="world-join">
+        <p v-if="isBusy('join-live')" class="small" role="status"><span class="spinner" aria-hidden="true" />Joining the session…</p>
+        <LiveJoin v-else @chosen="joinSession" @cancel="joiningLive = false" />
+      </div>
+      <form v-else-if="naming" class="world-new" @submit.prevent="create">
+        <input ref="nameBox" v-model="name" placeholder="Name of the new world" aria-label="Name of the new world" />
+        <button type="submit" class="primary" :class="{ 'is-busy': isBusy('create') }" :disabled="!name.trim() || isBusy('create')">{{ isBusy('create') ? 'Creating…' : 'Create' }}</button>
+        <button type="button" @click="naming = false">Cancel</button>
+      </form>
+      <div v-else class="world-add">
+        <button v-if="desktop?.devices" type="button" @click="joiningDevice = true"><AppIcon ui="link" /><span><b>From my computer</b><span class="hint">a world of yours, kept in sync with it</span></span></button>
+        <button type="button" @click="joiningLive = true"><AppIcon ui="share" /><span><b>My GM's game</b><span class="hint">their live session, on this Wi-Fi</span></span></button>
+        <button type="button" @click="naming = true"><Ico n="plus" /><span><b>A new world</b><span class="hint">empty, on this phone</span></span></button>
+        <button type="button" :class="{ 'is-busy': isBusy('from-file') }" :disabled="isBusy('from-file')" @click="fileInput?.click()"><AppIcon v-if="!isBusy('from-file')" ui="download" /><span><b>From a file</b><span class="hint">a world's file, made with Export the world</span></span></button>
+      </div>
+      <p v-if="fileError" class="warn-text small">{{ fileError }}</p>
+    </section>
+    <template v-else>
     <!-- an offline world: on this computer, no connection needed -->
     <section class="world-section">
       <h5>Offline world</h5>
@@ -110,12 +151,11 @@ async function readWorldFile(file: File) {
         <div class="world-actions">
           <button type="button" @click="naming = true"><Ico n="plus" /> New world…</button>
           <button type="button" title="A world's file, made with Settings → Export the world" :class="{ 'is-busy': isBusy('from-file') }" :disabled="isBusy('from-file')" @click="fileInput?.click()"><AppIcon v-if="!isBusy('from-file')" ui="download" /> {{ isBusy('from-file') ? 'Reading the file…' : 'From a file…' }}</button>
-          <button v-if="desktop?.devices" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
+          <button v-if="desktop?.devices && !worlds.locked" type="button" title="A world of yours on another computer, kept in sync with it" @click="joiningDevice = true"><AppIcon ui="link" /> Pair with my other device…</button>
         </div>
-        <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="fromFile" />
         <p v-if="fileError" class="warn-text small">{{ fileError }}</p>
         <!-- worlds live in GM Notes' own folder; one kept elsewhere (a USB stick, a synced folder) is rare -->
-        <p v-if="!android" class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('open-folder') }" :disabled="isBusy('open-folder')" @click="openFolder">Open it from its folder…</button></p>
+        <p v-if="!android && !worlds.locked" class="muted small world-elsewhere">A world kept somewhere else (a USB stick, a synced folder)? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('open-folder') }" :disabled="isBusy('open-folder')" @click="openFolder">Open it from its folder…</button></p>
       </template>
     </section>
     <!-- a local session: the GM's live session at the table -->
@@ -149,5 +189,7 @@ async function readWorldFile(file: File) {
         <div class="world-actions"><button type="button" :class="{ 'is-busy': isBusy('scan') }" :disabled="isBusy('scan')" @click="scan"><AppIcon v-if="!isBusy('scan')" ui="download" /> Join a shared folder…</button></div>
       </template>
     </section>
+    </template>
+    <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="fromFile" />
   </div>
 </template>

@@ -5,9 +5,11 @@ import { desktop } from '../storage/desktop'
 import { save, state } from './store'
 import { withProgress } from '../app/progress'
 
-export interface KnownWorld { id: string; title: string; dir: string; opened: string; exists: boolean; current: boolean; inApp?: boolean }
+/** `playerCopy`: a player copy of a GM world on this computer (sync/playerCopy.ts). */
+export interface KnownWorld { id: string; title: string; dir: string; opened: string; exists: boolean; current: boolean; inApp?: boolean; playerCopy?: boolean }
 
-export const worlds = reactive({ list: [] as KnownWorld[], worldsDir: null as string | null, loaded: false })
+/** `locked`: GM worlds are locked on this computer (data/lock.ts), so the list holds only players' worlds; `lockSet`: there's a PIN. */
+export const worlds = reactive({ list: [] as KnownWorld[], worldsDir: null as string | null, loaded: false, locked: false, lockSet: false })
 
 /** Read the list of known worlds (desktop only). */
 export async function loadWorlds() {
@@ -15,6 +17,8 @@ export async function loadWorlds() {
   const r = await desktop.worlds.list()
   worlds.list = r.worlds
   worlds.worldsDir = r.worldsDir
+  worlds.locked = !!r.locked
+  worlds.lockSet = !!r.lockSet
   worlds.loaded = true
 }
 

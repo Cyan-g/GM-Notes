@@ -303,11 +303,22 @@ function claimFollow(dir, worldId) {
   config.follow = { ...rest, [dir]: moved[1] }
   writeConfig(config)
 }
-/** Entries from before `me`: stamped once, with the world each folder held when it was last opened. */
+/** Whether the world in `dir` is a GM's own: it follows nobody and has entries (a joined world or a player copy whose
+ * first update never came is empty, and keeps its entry); can't tell: as if it weren't. */
+function ownWorld(dir) {
+  try {
+    const w = new WorldDb(dir, { readOnly: true })
+    try { if (w.setting('follow')) return false; return Object.keys(w.load().data?.entries ?? {}).length > 0 } finally { w.close() }
+  } catch { return false }
+}
+/** Entries from before `me`: stamped once, with the world each folder holds; one whose folder holds a GM's own world
+ * (a new world made where a joined one was) is an old entry, and goes. */
 function stampFollows() {
   let changed = false
   for (const [d, f] of Object.entries(config.follow ?? {})) {
-    const id = f.me ? undefined : idOf(d)
+    if (f.me || !WorldDb.exists(d)) continue
+    if (ownWorld(d)) { delete config.follow[d]; changed = true; continue }
+    const id = idOf(d)
     if (id) { f.me = id; changed = true }
   }
   if (changed) writeConfig(config)
@@ -541,6 +552,8 @@ let copyPending = false
 const devices = createDevices({
   send: (channel, data) => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, data) },
   me: () => ({ id: device(), name: config.deviceName || os.hostname() }),
+  // the open world's ID while it waits for the copy question (a paired device is told so)
+  waiting: () => (world && copyPending ? world.setting('worldId') : null),
   world: () => (world && !copyPending ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
   pairs: () => (config.devices ??= {}),
   savePairs: () => writeConfig(config),

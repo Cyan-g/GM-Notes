@@ -128,7 +128,7 @@ export function createBridge(): Bridge {
   }
 
   /** Put a world first in the list (`extra`: { unsettled: true } for a copy not settled yet). */
-  async function remember(id: string, title: string, dir: string, extra: { unsettled?: boolean } = {}) {
+  async function remember(id: string, title: string, dir: string, extra: { unsettled?: boolean; older?: boolean } = {}) {
     config.worlds = [{ id, title: title || dir, dir, opened: new Date().toISOString(), ...extra }, ...config.worlds.filter(x => x.dir !== dir)]
     await saveConfig()
   }
@@ -145,7 +145,13 @@ export function createBridge(): Bridge {
     if (!worldId) { worldId = crypto.randomUUID(); await w.setSetting('worldId', worldId) }
     const other = await copyOfHere(worldId)
     // listed as a copy not settled yet, so it can be found again (and renamed) until the user says which it is
-    if (other) { devicesClient.start(null); await remember(worldId, title ?? '', dir, { unsettled: true }); return { worldId, copyOf: { title: other.title, dir: other.dir } } }
+    if (other) {
+      devicesClient.start(null)
+      // an older copy opened to look at it stays an older copy (else the kept one would count it again and ask anew)
+      const older = config.worlds.find(x => x.dir === dir)?.older
+      await remember(worldId, title ?? '', dir, older ? { older } : { unsettled: true })
+      return { worldId, copyOf: { title: other.title, dir: other.dir } }
+    }
     // rows of this ID whose folder is gone go (an older copy set aside stays listed)
     const gone = new Set<string>()
     for (const x of config.worlds) if (x.id === worldId && x.dir !== dir && !await exists(`${WORLDS}/${x.dir}`)) gone.add(x.dir)

@@ -409,9 +409,11 @@ export async function takeHandIns() {
     let msg: unknown
     try { msg = JSON.parse(h.text) } catch { continue }
     if (!isObj(msg) || msg.player !== h.player) continue
-    await (queue = queue.then(() => receive(msg, true)).catch(e => console.error('A player copy\'s characters', e)))
+    // marked as taken only when it was (a failed one is tried again the next time this world opens)
+    let ok = false
+    await (queue = queue.then(async () => { await receive(msg, true); ok = true }).catch(e => console.error('A player copy\'s characters', e)))
     const p = db().meta.fromPlayers?.[h.player]
-    if (p) { p.handedIn = h.at; touch() }
+    if (ok && p) { p.handedIn = h.at; touch() }
   }
   if (herePlayers.size) shareSoon(1000)
 }

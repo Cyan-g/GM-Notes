@@ -198,6 +198,9 @@ function createDevices(hooks) {
     if (!a) {
       // a device of another world here, while that one isn't open: no wrong try (it would lock the device out), just say so
       const id = String(req.headers['x-gm-device'] ?? ''), open = hooks.world()?.worldId
+      // the open world waits for the copy question there (main.cjs copyPending): say so, no wrong try
+      const waiting = hooks.waiting?.()
+      if (id && waiting && pairOf(waiting)?.peers?.[id]) return json(res, 409, { error: 'The world there looks like a copy: answer the question at its top first.' })
       if (id && !pairOf(open)?.peers?.[id] && Object.entries(hooks.pairs()).some(([wid, p]) => wid !== open && p?.peers?.[id])) return json(res, 409, { error: 'Another world is open there right now.' })
       failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' })
     }

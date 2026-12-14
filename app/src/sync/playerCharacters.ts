@@ -355,7 +355,7 @@ async function sendShared() {
   const d = state.db
   const viaLive = !!desktop?.live?.sendShared && live.host.hosting
   const viaHere = !!desktop?.publish?.handBack && herePlayers.size > 0
-  if (!d || d.follow || state.readOnly || !(viaLive || viaHere) || sharing) return
+  if (!d || d.follow || state.readOnly || state.copyOf || !(viaLive || viaHere) || sharing) return
   sharing = true
   try {
     const known: string[] = []
@@ -380,9 +380,12 @@ async function sendShared() {
       // not connected now: it goes when they connect
       if (r.ok && r.sent) sharedSent.set(player, text)
     }
+    // made known so the player sees what they were given; it goes out with the next send (now, with "Send changes as
+    // I make them" on while hosting; otherwise when the GM sends: other unsent changes must not go along unasked)
     if (known.length) {
-      syncStatus.note = `Now known to players (given to a character): ${[...new Set(known)].join(', ')}.`
-      await sendChanges()
+      const names = [...new Set(known)], auto = !!d.meta.sharing?.autoSend && live.host.hosting
+      syncStatus.note = `Now known to players (given to a character): ${names.join(', ')}.${auto ? '' : ` Send now to give ${names.length > 1 ? 'them' : 'it'} to the player.`}`
+      if (auto) await sendChanges()
     }
   } catch (e) { console.error('Sending players their characters', e) } finally { sharing = false }
 }

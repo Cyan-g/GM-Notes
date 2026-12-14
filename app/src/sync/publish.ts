@@ -90,6 +90,8 @@ export async function planPublish(since: PublishTarget = 'publish'): Promise<Pub
  * whole), then old files out. Players connected live are told right after.
  */
 export async function publish(p: PublishPlan, progress?: (done: number, total: number) => void, targets: PublishTarget[] = ['publish']) {
+  // an old copy of the world must not replace what players have
+  if (state.copyOf) throw new Error('First answer whether this world is a copy (the question at the top).')
   p.pub.published = new Date().toISOString()
   for (const root of targets) {
     const have = new Set(await desktop!.list(root, 'files'))
@@ -145,7 +147,7 @@ export const hasChanges = (p: PublishPlan) => !!(p.added.length || p.changed.len
 
 /** Send what players don't have yet to the live session (nothing happens when nothing they see changed). */
 export async function sendChanges() {
-  if (!desktop?.live || !live.host.hosting || sending) return
+  if (!desktop?.live || !live.host.hosting || sending || state.copyOf) return
   sending = true
   autoSend.busy = true
   try {
@@ -163,7 +165,7 @@ export async function sendChanges() {
 }
 // Every save while hosting with auto-send on starts the wait again (a send's own save doesn't count).
 watch(() => state.savedAt, () => {
-  if (sending || !live.host.hosting || !state.db?.meta.sharing?.autoSend || state.db.follow) return
+  if (sending || !live.host.hosting || !state.db?.meta.sharing?.autoSend || state.db.follow || state.copyOf) return
   clearTimeout(autoTimer)
   autoTimer = window.setTimeout(sendChanges, AUTO_DELAY)
 }, { flush: 'sync' })

@@ -9,6 +9,7 @@ const path = require('node:path')
 const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
 const { createDevices, ASK_MS } = require('./devices.cjs')
+const { addPairing } = require('../shared/pairs.js')
 const lockRules = require('./lock.cjs')
 
 const REPO = { owner: 'Cyan-g', repo: 'GM-Notes' }
@@ -227,7 +228,8 @@ handleTimed('db:load', (_e, types, kinds) => {
   w.allow(types, kinds)
   const loaded = w.load()
   const ids = identify(w, loaded.data?.meta?.title)
-  // the user's other devices with this world: found and kept in touch with (devices.cjs)
+  // the user's other devices with this world: found and kept in touch with (devices.cjs); not while it may be a copy
+  copyPending = !!ids.copyOf
   devices.start().catch(() => {})
   return { ...loaded, converted, ...ids }
 })
@@ -529,10 +531,14 @@ ipcMain.handle('lock:lock', () => {
 
 // ---------- the user's other devices with the same world (devices.cjs; the merge is in src/devicesync) ----------
 
+/** The open world looks like a copy and the user hasn't said yet whether it is: it syncs with no device until then
+ * (two copies with one world ID would share the sync markers, and one would silently miss changes). */
+let copyPending = false
+
 const devices = createDevices({
   send: (channel, data) => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, data) },
   me: () => ({ id: device(), name: config.deviceName || os.hostname() }),
-  world: () => (world ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
+  world: () => (world && !copyPending ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
   pairs: () => (config.devices ??= {}),
   savePairs: () => writeConfig(config),
   // a device that only connects out (a phone) pushes its changes: the window merges them and says how it went
@@ -577,7 +583,10 @@ ipcMain.handle('devices:push-done', (_e, reqId, result) => {
   return true
 })
 ipcMain.handle('devices:status', () => devices.status())
-ipcMain.handle('devices:pair-start', () => devices.startPairing())
+ipcMain.handle('devices:pair-start', () => {
+  if (copyPending) throw new Error('First answer whether this world is a copy (the question at the top).')
+  return devices.startPairing()
+})
 ipcMain.handle('devices:pair-stop', () => { devices.stopPairing(); return true })
 ipcMain.handle('devices:find', () => devices.findPairing())
 handleTimed('devices:pull', (_e, id) => devices.pull(String(id)))
@@ -611,9 +620,9 @@ handleTimed('devices:join', async (e, target, code) => {
   const mine = got.copy ? null : copyHere(got.worldId)
   if (!got.copy) {
     if (!mine) throw new Error("This computer's copy of the world is gone: join again to copy it.")
-    // the world's other pairings stay when the key is the same (paired with a second computer); another key starts over
+    // the world's other pairings stay; a second computer's own key is kept for it alone (shared/pairs.js)
     const old = config.devices?.[got.worldId]?.peers?.[got.device]
-    config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' } } } }
+    config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId], got, { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' }) }
     closeWorld()
     config.dataDir = mine.dir
     remember(got.worldId, mine.title, mine.dir)
@@ -630,7 +639,8 @@ handleTimed('devices:join', async (e, target, code) => {
   }
   const copy = new WorldDb(dir, { device: device() })
   try { copy.startOwnLog() } finally { copy.close() }
-  config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() } } } }
+  // a new copy: pairings left from a copy that is gone don't count, unless they share the key
+  config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
   closeWorld()
   config.dataDir = dir
   config.worldsDir = appWorldsDir()
@@ -804,6 +814,8 @@ ipcMain.handle('worlds:new-id', (_e, title) => {
   const worldId = crypto.randomUUID()
   w.setSetting('worldId', worldId)
   remember(worldId, title, rootDir('data'))
+  copyPending = false
+  devices.start().catch(() => {})
   return worldId
 })
 /** The open world is the same world, moved: the list forgets its old folder. */
@@ -811,6 +823,8 @@ ipcMain.handle('worlds:moved', (_e, title) => {
   const worldId = openWorld().setting('worldId')
   config.worlds = (config.worlds ?? []).filter(x => x.id !== worldId)
   remember(worldId, title, rootDir('data'))
+  copyPending = false
+  devices.start().catch(() => {})
   return true
 })
 // syncing with the user's other devices (src/sync): this world's changes after a point, and its own latest lines

@@ -50,7 +50,7 @@ import ImageViewer from './components/dialogs/ImageViewer.vue'
 import { printPage } from './app/printPage'
 import StartScreen from './components/layout/StartScreen.vue'
 import PublishDialog from './components/dialogs/PublishDialog.vue'
-import { checkShared, isShared, syncStatus } from './sync/sync'
+import { checkShared, isShared, startHosting, syncStatus } from './sync/sync'
 import { settleCopy } from './data/worlds'
 import { go, hrefEntry } from './app/router'
 import { toggleFavourite } from './data/edit'
@@ -86,7 +86,8 @@ desktop?.onUpdate(info => { update.value = info })
 const installUpdate = () => busy('update', 'Restarting to update', async () => { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() })
 // the pointer shows that something runs (busy.ts)
 watchEffect(() => document.documentElement.classList.toggle('waiting', anyBusy.value))
-const settle = (separate: boolean) => busy('settle-copy', separate ? 'Giving the world its own ID' : 'Forgetting the old folder', () => settleCopy(separate))
+// answered: what waited starts (devices sync again in the main process; hosting, if the GM has it on opening)
+const settle = (separate: boolean) => busy('settle-copy', separate ? 'Giving the world its own ID' : 'Forgetting the old folder', async () => { await settleCopy(separate); await startHosting() })
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
@@ -165,7 +166,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <button @click="syncStatus.note = ''; syncStatus.error = ''">OK</button>
     </div>
     <div v-if="state.copyOf" class="save-banner" role="status">
-      <span>This world looks like a copy of “{{ state.copyOf.title }}” ({{ state.copyOf.dir }}): both have the same world ID.</span>
+      <span>This world looks like a copy of “{{ state.copyOf.title }}” ({{ state.copyOf.dir }}): both have the same world ID. Syncing with your devices and sending to players wait until you answer.</span>
       <button title="Give this one its own ID; players following the other world won't get this one" :class="{ 'is-busy': isBusy('settle-copy') }" :disabled="isBusy('settle-copy')" @click="settle(true)">Make it a separate world</button>
       <button title="Forget the old folder in the list of worlds" :disabled="isBusy('settle-copy')" @click="settle(false)">It's the same world, moved</button>
     </div>

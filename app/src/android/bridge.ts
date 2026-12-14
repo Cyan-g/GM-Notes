@@ -15,6 +15,7 @@ import { AndroidWorldDb } from './worldDb'
 import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
 import { createDevicesClient, type Pair } from './devicesClient'
+import { addPairing } from '../../shared/pairs'
 import type { SyncBatch } from '../devicesync/merge'
 import { LIGHT_W, keptLight, lightPreview, mapPictures } from '../devicesync/lightCopy'
 
@@ -111,8 +112,12 @@ export function createBridge(): Bridge {
     world = null; worldDir = ''
     await w?.close()
   }
-  /** Stay in touch with the paired computers of the world that just opened. */
-  async function startDevices(w: AndroidWorldDb) { const id = await w.setting('worldId'); devicesClient.start(id ? String(id) : null) }
+  /** Stay in touch with the paired computers of the world that just opened; not while it looks like a copy the user
+   * hasn't settled yet (two copies with one world ID share the sync markers, and one would silently miss changes). */
+  async function startDevices(w: AndroidWorldDb) {
+    const id = await w.setting('worldId')
+    devicesClient.start(id && !await copyOfHere(String(id)) ? String(id) : null)
+  }
   const isCurrent = (dir: string) => config.dataDir === dir
   /** This phone's copy of world `id`, if it has one (the open one first, then the one opened last). */
   async function copyHere(id: string) {
@@ -125,14 +130,19 @@ export function createBridge(): Bridge {
     config.worlds = [{ id, title: title || dir, dir, opened: new Date().toISOString() }, ...config.worlds.filter(x => x.dir !== dir)]
     await saveConfig()
   }
+  /** Another folder that still holds a world with this ID (the open world then looks like a copy of it). */
+  async function copyOfHere(worldId: string) {
+    for (const x of config.worlds) if (x.id === worldId && x.dir !== config.dataDir && await exists(`${WORLDS}/${x.dir}`)) return x
+    return null
+  }
   /** The open world's ID (made once, when it has none), and whether it looks like a copy of one in another folder. */
   async function identify(w: AndroidWorldDb, title: string | undefined) {
     const dir = config.dataDir!
     let worldId = await w.setting('worldId')
     if (!worldId) { worldId = crypto.randomUUID(); await w.setSetting('worldId', worldId) }
-    const other = config.worlds.find(x => x.id === worldId && x.dir !== dir)
-    if (other && await exists(`${WORLDS}/${other.dir}`)) return { worldId, copyOf: { title: other.title, dir: other.dir } }
-    if (other) config.worlds = config.worlds.filter(x => x !== other)
+    const other = await copyOfHere(worldId)
+    if (other) { devicesClient.start(null); return { worldId, copyOf: { title: other.title, dir: other.dir } } }
+    config.worlds = config.worlds.filter(x => !(x.id === worldId && x.dir !== dir))
     await remember(worldId, title ?? '', dir)
     return { worldId }
   }
@@ -304,9 +314,9 @@ export function createBridge(): Bridge {
         const mine = got.copy ? null : await copyHere(got.worldId)
         if (!got.copy) {
           if (!mine) throw new Error("This phone's copy of the world is gone: join again to copy it.")
-          // the world's other pairings stay when the key is the same (paired with a second computer); another key starts over
+          // the world's other pairings stay; a second computer's own key is kept for it alone (shared/pairs.js)
           const old = config.devices?.[got.worldId]?.peers?.[got.device]
-          config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' } } } }
+          config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId], got, { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' }) }
           await closeWorld()
           config.dataDir = mine.dir
           await remember(got.worldId, mine.title, mine.dir)
@@ -336,7 +346,8 @@ export function createBridge(): Bridge {
             if (bytes && !(light && await keepLight(dir, p, bytes))) await writePath(`${WORLDS}/${dir}/${p}`, bytes)
           } catch { /* a picture that didn't come is fetched with the next sync */ }
         }
-        config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() } } } }
+        // a new copy: pairings left from a copy that is gone don't count, unless they share the key
+        config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
         config.dataDir = dir
         await remember(got.worldId, got.title, dir)
         return dir
@@ -476,12 +487,14 @@ export function createBridge(): Bridge {
         const w = await openWorld(), worldId = crypto.randomUUID()
         await w.setSetting('worldId', worldId)
         await remember(worldId, title ?? '', config.dataDir!)
+        void startDevices(w)
         return worldId
       },
       async moved(title) {
         const w = await openWorld(), worldId = await w.setting('worldId')
         config.worlds = config.worlds.filter(x => x.id !== worldId)
         await remember(worldId, title ?? '', config.dataDir!)
+        void startDevices(w)
         return true
       },
       async entries(dir) {

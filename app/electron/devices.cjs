@@ -18,6 +18,7 @@ const os = require('node:os')
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const { peerKey } = require('../shared/pairs.js')
 
 const PORT = 47110
 const HELLO = 'gm-notes-devices'
@@ -110,7 +111,8 @@ function createDevices(hooks) {
   }
 
   const pairOf = worldId => hooks.pairs()[worldId]
-  const keyOf = worldId => { const k = pairOf(worldId)?.key; return k ? Buffer.from(k, 'base64') : null }
+  /** The key to talk to device `id` of a world with (its own, when its pairing brought another; shared/pairs.js). */
+  const keyOf = (worldId, id) => { const k = peerKey(pairOf(worldId), id); return k ? Buffer.from(k, 'base64') : null }
   const openPair = () => { const w = hooks.world(); return w ? pairOf(w.worldId) : null }
 
   function status() {
@@ -133,7 +135,7 @@ function createDevices(hooks) {
   function authorized(req, rel) {
     const w = hooks.world()
     if (!w) return null
-    const key = keyOf(w.worldId), id = String(req.headers['x-gm-device'] ?? '')
+    const id = String(req.headers['x-gm-device'] ?? ''), key = keyOf(w.worldId, id)
     if (!key || !pairOf(w.worldId)?.peers?.[id]) return null
     try {
       const stamp = unsealJson(key, Buffer.from(String(req.headers['x-gm-auth'] ?? ''), 'base64'))
@@ -193,7 +195,12 @@ function createDevices(hooks) {
 
     // ---- everything else: a paired device of the open world ----
     const a = authorized(req, rel)
-    if (!a) { failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' }) }
+    if (!a) {
+      // a device of another world here, while that one isn't open: no wrong try (it would lock the device out), just say so
+      const id = String(req.headers['x-gm-device'] ?? ''), open = hooks.world()?.worldId
+      if (id && !pairOf(open)?.peers?.[id] && Object.entries(hooks.pairs()).some(([wid, p]) => wid !== open && p?.peers?.[id])) return json(res, 409, { error: 'Another world is open there right now.' })
+      failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' })
+    }
     h.fails.delete(ip)
     const wasSeen = isSeen(a.id)
     seen.set(a.id, Date.now())
@@ -316,7 +323,7 @@ function createDevices(hooks) {
 
   /** Keep an event stream open to a paired device found at host:port. */
   function connect(id, host, port) {
-    const w = hooks.world(), key = w && keyOf(w.worldId)
+    const w = hooks.world(), key = w && keyOf(w.worldId, id)
     if (!w || !key) return
     const known = peers.get(id)
     if (known && (known.state === 'connected' || known.state === 'connecting') && known.host === host && known.port === port) return
@@ -355,7 +362,7 @@ function createDevices(hooks) {
 
   /** The changes a paired device has after the point this one got to: { batch, since }. */
   async function pull(id) {
-    const w = hooks.world(), pair = openPair(), saved = pair?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId)
+    const w = hooks.world(), pair = openPair(), saved = pair?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId, id)
     if (!w || !saved || !key) throw new Error('Not one of this world\'s devices.')
     const target = live?.state === 'connected' ? live : saved.host ? { host: saved.host, port: saved.port || PORT } : null
     if (!target) throw new Error(`${saved.name} isn't reachable.`)
@@ -381,7 +388,7 @@ function createDevices(hooks) {
   /** Fetch a picture or file from a paired device into the open world's folder. */
   async function fetchFile(id, p) {
     if (!FILE.test(p)) throw new Error('Not a picture or file.')
-    const w = hooks.world(), saved = openPair()?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId)
+    const w = hooks.world(), saved = openPair()?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId, id)
     if (!w || !saved || !key) throw new Error('Not one of this world\'s devices.')
     const target = live?.state === 'connected' ? live : { host: saved.host, port: saved.port || PORT }
     const r = await request(target, `file?p=${encodeURIComponent(p)}`, key, 120_000)

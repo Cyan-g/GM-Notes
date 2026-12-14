@@ -61,7 +61,12 @@ export async function connectLive(s: { host: string; port: number; worldId: stri
 /** On opening a world: follow the GM's world (a player's), or host the live session if the GM asked for that. */
 export async function startSharing() {
   await startFollowing()
-  if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen) return
+  await startHosting()
+}
+/** Host the live session if the GM asked for it on opening: not while the world may be a copy of another folder's (the
+ * question at the top; answered, App.vue calls this again), or an old copy would replace what players have. */
+export async function startHosting() {
+  if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen || state.copyOf || live.host.hosting) return
   try {
     live.host = await desktop.live.start(db().meta.title)
     live.hostError = ''

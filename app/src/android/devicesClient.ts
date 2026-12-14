@@ -6,6 +6,7 @@ import type { DeviceStatus, Paused } from '../storage/desktop'
 import type { SyncBatch } from '../devicesync/merge'
 import { Lan, lanRequest } from './lan'
 import { b64, codeKey, seal, unb64, unseal, unsealJson } from './devicesCrypto'
+import { peerKey } from '../../shared/pairs'
 
 const PORT = 47110
 const HELLO = 'gm-notes-devices'
@@ -14,7 +15,7 @@ type Target = { host: string; port: number }
 type Line = { at: string; device: string }
 /** What is kept per paired device of a world (in the app's config; the shape of the computer's `config.devices`). */
 /** `waitingSince`: since when this phone has changes the computer hasn't got yet (none: all sent). */
-export interface Peer { name: string; host?: string; port?: number; got?: number; log?: string; since?: string; sent?: number; sentLog?: string; waitingSince?: string }
+export interface Peer { name: string; /** its own sync key, when its pairing brought another than the world's (shared/pairs.js) */ key?: string; host?: string; port?: number; got?: number; log?: string; since?: string; sent?: number; sentLog?: string; waitingSince?: string }
 export interface Pair { key: string; peers: Record<string, Peer> }
 
 export interface Hooks {
@@ -61,7 +62,8 @@ export function createDevicesClient(hooks: Hooks) {
   const errors = new Map<string, string>()
   const failedWith = (id: string, msg: string | null) => { if ((errors.get(id) ?? null) === msg) return; if (msg) errors.set(id, msg); else errors.delete(id); tell() }
 
-  const keyOf = (w: string) => { const k = hooks.pairs()[w]?.key; return k ? unb64(k) : null }
+  /** The key to talk to computer `id` of world `w` with: its own, when its pairing brought another (shared/pairs.js). */
+  const keyOf = (w: string, id: string) => { const k = peerKey(hooks.pairs()[w], id); return k ? unb64(k) : null }
 
   // ---------- requests as this device ----------
   async function asMe(target: Target, rel: string, key: Uint8Array, o: { method?: string; body?: Uint8Array; timeout?: number } = {}) {
@@ -143,7 +145,7 @@ export function createDevicesClient(hooks: Hooks) {
 
   // ---------- taking a computer's changes (the page merges) ----------
   async function pull(id: string) {
-    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
+    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId, id) : null
     if (!saved || !key) throw new Error("Not one of this world's devices.")
     const target = targetOf(saved)
     if (!target) throw new Error(`${saved.name} isn't reachable.`)
@@ -167,7 +169,7 @@ export function createDevicesClient(hooks: Hooks) {
   }
   async function fetchFile(id: string, p: string, origin?: Line, light = false) {
     if (!FILE.test(p)) throw new Error('Not a picture or file.')
-    const saved = worldId ? hooks.pairs()[worldId]?.peers[id] : undefined, key = worldId ? keyOf(worldId) : null
+    const saved = worldId ? hooks.pairs()[worldId]?.peers[id] : undefined, key = worldId ? keyOf(worldId, id) : null
     const target = saved && targetOf(saved)
     if (!saved || !key || !target) throw new Error("Not one of this world's devices.")
     const r = await asMe(target, `file?p=${encodeURIComponent(p)}`, key, { timeout: 120_000 })
@@ -179,11 +181,9 @@ export function createDevicesClient(hooks: Hooks) {
    * large): its bytes, or null when none of them could give it. */
   async function fetchAny(p: string) {
     if (!FILE.test(p) || !worldId) return null
-    const key = keyOf(worldId)
-    if (!key) return null
-    for (const saved of Object.values(hooks.pairs()[worldId]?.peers ?? {})) {
-      const target = targetOf(saved)
-      if (!target) continue
+    for (const [id, saved] of Object.entries(hooks.pairs()[worldId]?.peers ?? {})) {
+      const target = targetOf(saved), key = keyOf(worldId, id)
+      if (!target || !key) continue
       try {
         const r = await asMe(target, `file?p=${encodeURIComponent(p)}`, key, { timeout: 120_000 })
         if (r.status === 200) return await unseal(key, r.body)
@@ -213,14 +213,14 @@ export function createDevicesClient(hooks: Hooks) {
       do {
         again = false
         const w = await hooks.world()
-        const pair = w ? hooks.pairs()[w.id] : undefined, key = w ? keyOf(w.id) : null
-        if (!w || !pair || !key) break
+        const pair = w ? hooks.pairs()[w.id] : undefined
+        if (!w || !pair) break
         // no local network: nothing to reach (the changes wait, and go on Retry or the next Wi-Fi)
         if (offline) break
         for (const [id, saved] of Object.entries(pair.peers)) {
-          const target = targetOf(saved)
+          const target = targetOf(saved), key = keyOf(w.id, id)
           // a computer not found 3 times is left alone until Retry
-          if (!target || paused.has(id)) continue
+          if (!target || !key || paused.has(id)) continue
           // away or refused: sent at the next try, and the reason shows in My devices meanwhile
           try { await pushTo(w, key, id, saved, target); failedWith(id, null) } catch (e) { failedWith(id, `Sending this phone's changes failed: ${(e as Error).message}`) }
         }
@@ -300,7 +300,7 @@ export function createDevicesClient(hooks: Hooks) {
       : m.error ? `The connection broke: ${m.error}` : null
   /** An event stream to one paired computer (found again by broadcast when it moved); none while it's paused. */
   async function connect(id: string) {
-    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId) : null
+    const pair = worldId ? hooks.pairs()[worldId] : undefined, saved = pair?.peers[id], key = worldId ? keyOf(worldId, id) : null
     if (!worldId || !saved || !key) return
     if (live.get(id)?.state === 'connected' || live.get(id)?.state === 'connecting' || paused.has(id)) return
     // no local network (mobile data only): no tries at all until one comes (the 'network' event) or Retry

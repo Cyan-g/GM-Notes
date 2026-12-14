@@ -38,6 +38,8 @@ export function mergeBatch(batch: SyncBatch, since = '', from = ''): Promise<Mer
 }
 async function mergeBatchNow(batch: SyncBatch, since = '', from = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
+  // it may be a copy of another folder's world: nothing comes in until the user says (they'd share the sync markers)
+  if (state.copyOf) throw new Error('Waiting: first answer whether this world is a copy (the question at the top).')
   // another data version: nothing is merged (its entries could be of a shape this one can't store, or older than it
   // expects), and nothing is marked as received, so it all comes once both run the same version
   const gap = batch.version == null || batch.version === DATA_VERSION ? null : batch.version > DATA_VERSION ? 'here' : 'there'

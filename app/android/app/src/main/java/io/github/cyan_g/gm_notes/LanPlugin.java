@@ -266,6 +266,19 @@ public class LanPlugin extends Plugin {
         return null;
     }
 
+    /** Whether a VPN is on (then a home address may be meant for the VPN, not the Wi-Fi the phone is on). */
+    private boolean vpnOn() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Exception e) { /* no service: as without one */ }
+        return false;
+    }
+
     /** Whether an address is inside one of a network's own subnets (as its addresses and prefix lengths say). */
     private boolean onNetwork(Network n, InetAddress at) {
         try {
@@ -289,11 +302,11 @@ public class LanPlugin extends Plugin {
     private HttpURLConnection open(String host, int port, String path, JSObject headers) throws Exception {
         if (host == null || host.isEmpty()) throw new Exception("No address");
         URL url = new URL("http", host, port, path.startsWith("/") ? path : "/" + path);
-        // an address on the Wi-Fi's own network over the Wi-Fi, even with a VPN on; any other (a VPN home from another
-        // Wi-Fi, which carries the home's 192.168.x too) the phone's usual way
+        // a home-network address (192.168.x, 10.x …) over the Wi-Fi; with a VPN on, only one inside the Wi-Fi's own subnet
+        // (a VPN home from another Wi-Fi carries the home's 192.168.x too, and goes the phone's usual way)
         InetAddress at = InetAddress.getByName(host);
         Network wifi = at.isSiteLocalAddress() || at.isLinkLocalAddress() ? localNetwork() : null;
-        Network local = wifi != null && onNetwork(wifi, at) ? wifi : null;
+        Network local = wifi != null && (!vpnOn() || onNetwork(wifi, at)) ? wifi : null;
         HttpURLConnection c = (HttpURLConnection) (local != null ? local.openConnection(url) : url.openConnection());
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(false); // a device on the network can't send the stamped request on somewhere else

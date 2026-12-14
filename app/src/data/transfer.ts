@@ -97,7 +97,11 @@ export function dataPaths(e: Entry): string[] {
 async function wholeOrPreview(p: string, short: Shortfall): Promise<Blob | null> {
   const devs = desktop?.devices
   if (!devs?.fetchMissing) return null
-  if (await devs.fetchMissing(p).catch(() => false)) { const b = await state.storage!.readBlob(p); if (b) return b }
+  // the computer didn't answer once: not asked again for the rest of this export (each try can wait long)
+  if (!short.unreachable) {
+    if (await devs.fetchMissing(p).catch(() => false)) { const b = await state.storage!.readBlob(p); if (b) return b }
+    short.unreachable = true
+  }
   const preview = p.startsWith('images/') ? await desktop!.previewRead('data', p, LIGHT_W).catch(() => null) : null
   if (preview) { short.previews++; return new Blob([preview as BlobPart], { type: 'image/webp' }) }
   // only what the light copy left on the computer counts as missing (not a picture that is gone everywhere)
@@ -233,7 +237,7 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
 
 /** What a phone's light copy couldn't put into an export whole (devicesync/lightCopy.ts): pictures that went as their
  * preview, attached files left out (the computer wasn't reachable). */
-export interface Shortfall { previews: number; missing: number }
+export interface Shortfall { previews: number; missing: number; unreachable?: boolean }
 /** The shortfall in plain words, or '' when there's none. */
 export function shortfallText(s: Shortfall): string {
   if (!s.previews && !s.missing) return ''

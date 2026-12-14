@@ -3,6 +3,7 @@
 // A browser download of the APK can come out incomplete or be refused with nothing but "App not installed"; here a
 // problem is said in plain words on the bar.
 import { App } from '@capacitor/app'
+import type { PluginListenerHandle } from '@capacitor/core'
 import type { UpdateInfo } from '../storage/desktop'
 import { system } from './systemPlugin'
 
@@ -52,11 +53,15 @@ export async function downloadUpdate() {
 
 /** Opens Android's installer. The first time, Android's setting to let GM Notes install apps opens instead: once it's
  * on and the app comes back, the installer opens by itself. */
+let waiting: PluginListenerHandle | null = null
 export async function installUpdate() {
   try {
     if (!(await system.installUpdate()).asked) return true
-    const back = await App.addListener('resume', async () => {
+    // one wait for the setting, however often Install was tapped
+    void waiting?.remove()
+    const back = waiting = await App.addListener('resume', async () => {
       void back.remove()
+      if (waiting === back) waiting = null
       if ((await system.canInstall()).value) await system.installUpdate()
     })
     return true

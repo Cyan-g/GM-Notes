@@ -57,11 +57,19 @@ public class SystemPlugin extends Plugin {
     /** Where a downloaded new version waits for the installer (the cache: Android may clear it, nothing is lost). */
     private File updateFile() { return new File(new File(getContext().getCacheDir(), "update"), "GM-Notes.apk"); }
 
-    /** An APK left over from an update that has been installed since (or never was) is deleted when the app starts. */
+    /** An APK left over from an update that has been installed since is deleted when the app starts; one still newer
+     * than this app stays (Android may have restarted the app while the user allowed it to install updates). */
     @Override
     public void load() {
         File f = updateFile();
-        if (f.exists()) f.delete();
+        if (!f.exists()) return;
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            PackageInfo apk = pm.getPackageArchiveInfo(f.getPath(), 0);
+            PackageInfo mine = pm.getPackageInfo(getContext().getPackageName(), 0);
+            if (apk != null && apk.getLongVersionCode() > mine.getLongVersionCode()) return;
+        } catch (Exception e) { /* unreadable: deleted */ }
+        f.delete();
     }
 
     /** Downloads a new version's APK ({ url, size }), telling "updateProgress" { percent } on the way, and checks it
@@ -80,21 +88,24 @@ public class SystemPlugin extends Plugin {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(20000);
                 c.setReadTimeout(30000);
-                if (c.getResponseCode() != 200) { call.reject("GitHub answered " + c.getResponseCode() + "."); return; }
-                long total = size > 0 ? size : c.getContentLengthLong();
-                long done = 0;
+                long total = size, done = 0;
                 int shown = -1;
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
-                    byte[] buf = new byte[65536];
-                    for (int n; (n = in.read(buf)) > 0; ) {
-                        out.write(buf, 0, n);
-                        done += n;
-                        int percent = total > 0 ? (int) (100 * done / total) : 0;
-                        if (percent != shown) {
-                            shown = percent;
-                            JSObject p = new JSObject();
-                            p.put("percent", percent);
-                            notifyListeners("updateProgress", p);
+                try {
+                    int status = c.getResponseCode();
+                    if (status != 200) { call.reject("GitHub answered " + status + "."); return; }
+                    if (total <= 0) total = c.getContentLengthLong();
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                        byte[] buf = new byte[65536];
+                        for (int n; (n = in.read(buf)) > 0; ) {
+                            out.write(buf, 0, n);
+                            done += n;
+                            int percent = total > 0 ? (int) (100 * done / total) : 0;
+                            if (percent != shown) {
+                                shown = percent;
+                                JSObject p = new JSObject();
+                                p.put("percent", percent);
+                                notifyListeners("updateProgress", p);
+                            }
                         }
                     }
                 } finally { c.disconnect(); }

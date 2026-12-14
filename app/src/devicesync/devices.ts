@@ -106,8 +106,10 @@ function laterFiles(id: string, p: string, origin?: Later['origin']) {
   writeLater(m)
 }
 async function retryFiles(id: string) {
-  const m = readLater(), l = m[laterKey(id)] ?? m[id] ?? []
-  delete m[id] // a list from before they were kept per world: taken over by the open one
+  const m = readLater(), l = m[laterKey(id)] ?? []
+  // a list from before they were kept per world: dropped (which world it was for isn't known; the check after pairing,
+  // fetchMissed, finds what's still missing)
+  if (m[id]) { delete m[id]; writeLater(m) }
   if (!l.length) return
   const left: Later[] = []
   for (const x of l) { try { await desktop!.devices.file(id, x.p, x.origin, light(x.p)) } catch { left.push(x) } }

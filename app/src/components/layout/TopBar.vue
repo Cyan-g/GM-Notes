@@ -140,7 +140,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
 
 <template>
   <header v-if="short" class="topbar compact">
-    <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack">←</button>
+    <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
     <div ref="brandBox" class="brand-box">
       <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
@@ -177,8 +177,8 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
   </header>
   <header v-else class="topbar">
-    <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
-    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward">→</button>
+    <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
+    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward"><Ico n="arrowRight" /></button>
     <div ref="brandBox" class="brand-box">
       <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>

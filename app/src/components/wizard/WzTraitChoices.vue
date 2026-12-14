@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // What the species' traits (which="species"), the subrace's ("subrace"), the background's ("background") or one feat's
 // ("feat": the feat `feat`, taken by `via`) ask the player to choose in the wizard: a skill, a language, a cantrip,
-// the ability their spells use. A feat's choices, and a trait's choice of a feat (Versatile), are made in the Feats
-// step: the other steps point there.
+// the ability their spells use. A trait's choice of a feat (Versatile) is made here too, the feat it gives set up under
+// it (WzGivenFeat); the Feats step shows the same.
 import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
-import { draftHave, draftRules, ownedSpells, wizard } from '../../character/wizard'
-import { term } from '../../rules/rules'
+import { draftHave, ownedSpells, wizard } from '../../character/wizard'
 import { ABILITY_NAME } from '../../model/dnd'
 import { get } from '../../data/store'
 import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
@@ -17,6 +16,7 @@ import { skillSources } from '../../character/species'
 import { inputValue as val } from '../../app/dom'
 import TraitChoicePicker from '../sheet/TraitChoicePicker.vue'
 import MarkdownView from '../entry/MarkdownView.vue'
+import WzGivenFeat from './WzGivenFeat.vue'
 
 const props = defineProps<{ which: 'species' | 'subrace' | 'background' | 'feat'; feat?: string; via?: string }>()
 const { d, pc } = useDraft()
@@ -31,9 +31,10 @@ const subs = (a: ActiveTrait) => subsOf(all.value, a)
 const optionName = (a: ActiveTrait, x: ActiveTrait) => a.options.find(o => o.id === x.parent?.option)?.name ?? ''
 const choices = computed(() => all.value.filter(a => !isClassOrigin(a.race) && a.active && !a.parent && (a.trait.choice || a.trait.castWith?.among?.length)
   && (props.which === 'feat' ? a.race.type === 'feat' && a.race.id === props.feat && (a.via ?? 'origin') === (props.via ?? 'origin') : !inFeats(a) && kindOf(a) === props.which)))
-/** This step's traits that give a feat (Versatile): chosen in the Feats step. */
+/** This step's traits that give a feat (Versatile): the feat picked here, then set up under it. */
 const featGivers = computed(() => props.which === 'feat' ? [] : all.value.filter(a => !isClassOrigin(a.race) && a.active && a.trait.choice?.kind === 'feat' && kindOf(a) === props.which))
-const toFeats = (tab?: string) => { wizard.featTab = tab; wizard.step = 'feats' }
+/** Whether the feat a trait gave still asks something. */
+const givenOpen = (a: ActiveTrait) => !!a.picks[0] && all.value.some(x => x.race.type === 'feat' && x.race.id === a.picks[0] && x.via === a.trait.name && x.active && choiceOpen(x))
 function setPicks(a: ActiveTrait, picks: string[]) {
   const all = { ...(wizard.d.species.picks ?? {}) }
   if (picks.filter(Boolean).length) all[a.key] = picks.filter(Boolean); else delete all[a.key]
@@ -60,8 +61,10 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
       </Dropdown>
     </label>
   </div>
-  <p v-for="a in featGivers" :key="a.key" class="small wz-feat-pointer" :class="{ 'wz-todo': choiceOpen(a) }">
-    <b>{{ a.trait.name }}</b>: {{ a.picks.length ? `gives ${a.picks.map(id => get(id)?.name ?? id).join(', ')}` : 'gives a feat of your choice' }}, chosen and set up in the Feats step.
-    <button type="button" class="link-btn" @click="toFeats(a.key)">Go to {{ term('feat', draftRules(), 'Plural') }} →</button>
-  </p>
+  <div v-for="a in featGivers" :key="a.key" class="wz-choice" :class="{ open: choiceOpen(a) || givenOpen(a), 'wz-todo': choiceOpen(a) }" :data-left="choiceOpen(a) || givenOpen(a) ? 'to pick' : undefined">
+    <b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>
+    <p v-if="a.trait.text" class="small md" v-html="renderInline(a.trait.text)" />
+    <TraitChoicePicker :a="a" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(x: string) => sources.get(x)" :taken="takenByOthers(all, a)" :have="draftHave(d)" @pick="p => setPicks(a, p)" />
+    <WzGivenFeat v-if="a.picks[0]" :key="a.picks[0]" :feat="a.picks[0]" :via="a.trait.name" />
+  </div>
 </template>

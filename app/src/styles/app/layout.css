@@ -217,12 +217,13 @@ button.start-choice { margin: 0; text-align: left; align-items: flex-start; font
 .start-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .start-choice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* going back: the first thing in the top bar */
-.nav-back { flex: none; width: 32px; height: 32px; padding: 0; margin-right: -.6rem; border-radius: var(--r-md); font-size: var(--fs-lead); line-height: 1; background: transparent; border-color: transparent; color: var(--ink-2); }
-.nav-back:hover:not(:disabled) { background: var(--chip); color: var(--ink); border-color: var(--line); }
-.nav-back:disabled { opacity: .3; cursor: default; }
-/* back and forward side by side: the gap after the pair, not between them */
-.nav-back:has(+ .nav-fwd) { margin-right: 0; }
+/* going back and forward: the first things in the top bar, bordered buttons like the bar's others (New entry's +), with
+   a bigger arrow */
+.nav-back { flex: none; display: inline-flex; align-items: center; justify-content: center; padding: .3em .45em; line-height: 1; }
+.nav-back .ai { width: 1.4em; height: 1.4em; vertical-align: 0; }
+.nav-back:disabled { opacity: .35; cursor: default; }
+/* back and forward side by side: a small gap between them */
+.nav-back:has(+ .nav-fwd) { margin-right: -.3rem; }
 
 /* the bar of a long job (importing, exporting): above everything, at the bottom of the window */
 .progress-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 100; width: min(440px, calc(100vw - 32px));

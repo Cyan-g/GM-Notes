@@ -5,11 +5,13 @@
 // own component (components/wizard); this is the frame around them. The card fits the window: the steps, the step's
 // title with Back and Next stay at its top, the step scrolls below them (a list and its details each on their own),
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
-// accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
+// accent (.wz-todo), and "Next open pick" goes to the first one (openPicks.ts). Next lights up once the step has nothing
+// open; while something is, its first press goes there instead, and a second moves on (it guides, never blocks).
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
 // On a phone (`phone`, shell.ts) it's one column, one thing at a time, under one row of its own in place of the app's
 // top bar (html.wz-own-bar): Close (the draft is kept) · "4/15 Species" (opens the Steps page) and what's still to choose
-// there (goes to it) · the character's name (the character so far as a page) · Back · Next, with the progress as a line
+// there (goes to it; just the number on a narrow phone, where Back is just its arrow too) · the character's name (its
+// icon on a very narrow one) (the character so far as a page) · Back · Next, with the progress as a line
 // under the row. A list's choice open as a page puts its own Back and Take in the row (#wz-row-tools, WzChooser). The
 // level is set on the Class step there.
 import InTopBar from '../components/ui/InTopBar.vue'
@@ -28,6 +30,7 @@ import WzLevel from '../components/wizard/WzLevel.vue'
 import WzStats from '../components/wizard/WzStats.vue'
 import StepTrack from '../components/ui/StepTrack.vue'
 import EntryPopup from '../components/entry/EntryPopup.vue'
+import { goToOpen, openPicked } from '../components/wizard/openPicks'
 
 const d = computed(() => wizard.d)
 const all = computed(() => steps(d.value))
@@ -36,17 +39,17 @@ const step = computed(() => all.value.find(s => s.id === wizard.step) ?? all.val
 watch(() => step.value.id, id => { if (!(wizard.d.seen ?? []).includes(id)) wizard.d.seen = [...(wizard.d.seen ?? []), id] }, { immediate: true })
 const isDone = (s: Step, i: number) => !s.open.length && i < all.value.length - 1 && ((wizard.d.seen ?? []).includes(s.id) || !!s.chosen && !['gear', 'hp'].includes(s.id))
 const at = computed(() => all.value.findIndex(s => s.id === step.value.id))
-const move = (by: number) => { const s = all.value[at.value + by]; if (s) { wizard.step = s.id; area.value?.scrollTo(0, 0); if (phone.value) window.scrollTo(0, 0) } }
-/** The step's scrolling part, and the first thing in it still to pick. */
-const area = ref<HTMLElement | null>(null)
-function nextOpen() {
-  const el = area.value?.querySelector<HTMLElement>('.wz-todo')
-  if (!el) return
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  const f = el.matches('input, select, button, textarea, [tabindex]') ? el : el.querySelector<HTMLElement>('input, select, button, textarea, [tabindex]')
-  f?.focus({ preventScroll: true })
-  el.classList.remove('wz-flash'); void el.offsetWidth; el.classList.add('wz-flash')
+/** The step whose open picks Next has shown once already: its next press moves on. */
+const nudged = ref('')
+watch(() => wizard.step, () => { nudged.value = '' })
+function move(by: number) {
+  if (by > 0 && step.value.open.length && nudged.value !== step.value.id) { nudged.value = step.value.id; if (nextOpen()) return }
+  const s = all.value[at.value + by]
+  if (s) { wizard.step = s.id; area.value?.scrollTo(0, 0); if (phone.value) window.scrollTo(0, 0) }
 }
+/** The step's scrolling part, and the first thing in it still to pick (on a phone maybe on the picked one's page). */
+const area = ref<HTMLElement | null>(null)
+const nextOpen = () => goToOpen(area.value) || openPicked()
 // only the first open pick of the step is marked in the accent (.wz-next); the others wait with a faint mark, so six
 // score boxes and every tab aren't all orange at once
 let marking = 0
@@ -164,12 +167,12 @@ function closeCreator() { if (nav.canBack) goBack(); else go('#/') }
         <span class="wz-prow-nav">
           <button type="button" class="wz-prow-step" :aria-expanded="view === 'steps'" :title="step.chosen ? `${step.label}: ${step.chosen}` : `Step ${at + 1} of ${all.length}`" @click="show('steps')">
             <b>{{ at + 1 }}/{{ all.length }}</b> <span class="wz-prow-label">{{ step.label }}</span> <Ico n="caret" /></button>
-          <button v-if="step.open.length && view === 'step'" type="button" class="wz-prow-open" :title="`Still to choose here: ${step.open.join(', ')}`" @click="nextOpen">{{ step.open.length }} to choose</button>
-          <button type="button" class="wz-prow-char" :aria-pressed="view === 'character'" title="The character so far" @click="show('character')">{{ d.name.trim() || 'Character' }}</button>
+          <button v-if="step.open.length && view === 'step'" type="button" class="wz-prow-open" :title="`Still to choose here: ${step.open.join(', ')}`" :aria-label="`${step.open.length} to choose here`" @click="nextOpen">{{ step.open.length }}<span class="wz-prow-word"> to choose</span></button>
+          <button type="button" class="wz-prow-char" :aria-pressed="view === 'character'" title="The character so far" :aria-label="`${d.name.trim() || 'Character'}: the character so far`" @click="show('character')"><AppIcon type="pc" class="wz-prow-char-ico" /><span class="wz-prow-char-name">{{ d.name.trim() || 'Character' }}</span></button>
           <span class="wz-prow-go">
             <button v-if="view !== 'step'" type="button" class="primary" @click="view = 'step'">Back to {{ step.label }}</button>
             <template v-else>
-              <button type="button" :disabled="!at" @click="move(-1)">‹ Back</button>
+              <button type="button" :disabled="!at" aria-label="Back" @click="move(-1)">‹<span class="wz-prow-word"> Back</span></button>
               <button v-if="at < all.length - 1" type="button" :class="{ primary: !step.open.length }" :aria-label="`Next: ${all[at + 1].label}`" @click="move(1)">Next<span class="wz-prow-next">: {{ all[at + 1].label }}</span> ›</button>
             </template>
           </span>

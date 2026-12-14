@@ -121,7 +121,6 @@
 .wz-bonus-pick { display: inline-flex; align-items: center; gap: .25rem; }
 .wz-bonus-pick b { min-width: 1.8em; text-align: center; }
 .wz-th-left { margin-left: .35rem; vertical-align: middle; }
-.wz-feat-pointer { margin: .5rem 0; padding: .4rem .6rem; border: 1px dashed var(--line); border-radius: var(--r-md); }
 .wz-feat-fixed { display: grid; gap: .5rem; }
 /* the ability scores step's guidance, and what each score feeds */
 .wz-guide { max-width: 60rem; margin: .6rem 0; display: grid; gap: .35rem; font-size: var(--fs-ui); }
@@ -371,8 +370,11 @@ html.wz-own-bar .topbar { display: none; }
 .wz-prow .wz-prow-open { flex: none; border-color: var(--accent); border-radius: 999px; color: var(--accent-text); font-size: var(--fs-small); }
 .wz-prow-char { flex: 0 1 auto; min-width: 0; max-width: 10rem; margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
 .wz-prow-go { flex: 0 1 auto; min-width: 0; display: flex; gap: .4rem; }
-.wz-prow-go > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wz-prow-go > button:first-child:not(.primary) { flex: none; }
+/* Back and Next keep their size: the character's button gives way first */
+.wz-prow-go > button { flex: none; }
+.wz-prow .wz-prow-char { display: inline-flex; align-items: center; justify-content: center; }
+.wz-prow-char-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wz-prow-char-ico { display: none; }
 .wz-prow .wz-ptrack { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 0; background: none; }
 /* a list's choice open as a page: its Back and Take in the row, the step's own buttons give way */
 .wz-prow-tools { display: none; }
@@ -383,7 +385,9 @@ html.wz-own-bar .topbar { display: none; }
 .wz-prow-tools .wz-take-bar > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wz-ch-page.in-row { padding-bottom: 0; }
 /* a narrow window (held upright): the step's name and Next's go, the buttons stay */
-@media (max-width: 560px) { .wz-prow-label, .wz-prow-next, .wz-take-more { display: none; } .wz-prow-char { max-width: 6rem; } }
+@media (max-width: 560px) { .wz-prow-label, .wz-prow-next, .wz-take-more, .wz-prow-word { display: none; } .wz-prow-char { max-width: 6rem; } }
+@media (max-width: 400px) { .wz-prow-char-name { display: none; } .wz-prow-char-ico { display: inline-block; } .wz-prow .wz-prow-char { flex: none; padding: 0; }
+  .wz-prow button { padding: 0 .5rem; } }
 .wz-ppage { padding: .2rem 0 1rem; }
 .wz-ppage .step-track.list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 560px) { .wz-ppage .step-track.list { grid-template-columns: minmax(0, 1fr); } }
@@ -434,8 +438,8 @@ html.phone .wz-race-glance { float: none; width: auto; margin: 0 0 1rem; }
 .wz-sp-take.on { border-color: var(--accent); color: var(--accent-text); }
 .wz-sp-page { padding-bottom: 5rem; }
 /* the scores as a tile each, six side by side (three on a narrow screen) (ScoreTable, also the feats' and the
-   level-up's): name, score and modifier on top, the caller's columns as labelled rows with steppers, what it does under
-   "What it does"; hit points the same as cards (WzHpStep) */
+   level-up's): name, score and modifier on top, the caller's columns as labelled rows with steppers (what it does is left out on a
+   phone); hit points the same as cards (WzHpStep) */
 html.phone .wz-scores, html.phone .wz-scores tbody { display: block; width: 100%; }
 html.phone .wz-scores:not(.wz-hp) tbody { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; align-items: start; }
 @media (min-width: 720px) { html.phone .wz-scores:not(.wz-hp) tbody { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -446,7 +450,6 @@ html.phone .wz-scores:not(.wz-hp) td[data-label]::before { flex-basis: 100%; }
 html.phone .wz-scores:not(.wz-hp) td[data-label] :is(select, input) { width: 100%; }
 html.phone .wz-scores:not(.wz-hp) :is(.wz-buy, .wz-bonus-pick) { gap: .2rem; }
 html.phone .wz-scores:not(.wz-hp) :is(.wz-buy, .wz-bonus-pick) .chip-btn { min-width: 40px; padding: 0; }
-html.phone .wz-scores:not(.wz-hp) .wz-does span { display: block; white-space: normal; overflow-wrap: anywhere; }
 /* the scores step: the tiles right under its two choices, the guide after them */
 .wz-parea:has(> .wz-score-src) { display: flex; flex-direction: column; }
 .wz-parea > .wz-score-src ~ .wz-guide { order: 1; }
@@ -463,9 +466,6 @@ html.phone .wz-scores td[data-label]::before { content: attr(data-label); color:
 html.phone .wz-scores td[data-label] :is(select, input) { width: 7rem; }
 html.phone .wz-scores :is(.wz-buy, .wz-bonus-pick) { gap: .5rem; }
 html.phone .wz-scores :is(.wz-buy, .wz-bonus-pick) .chip-btn { min-width: 44px; min-height: 44px; font-size: var(--fs-list); }
-html.phone .wz-scores .wz-does { order: 2; flex: 1 1 100%; max-width: none; padding: .2rem 0 0; }
-html.phone .wz-scores tr:not(.st-open) .wz-does { display: none; }
-.st-what { font-size: var(--fs-small); font-weight: 400; }
 .wz-left-line { margin: .5rem 0; padding: .3rem .5rem; }
 /* hit points: the same card, the roll under the level */
 html.phone .wz-hp td { flex: 1 1 100%; }

@@ -446,13 +446,22 @@ export function steps(d: Draft): Step[] {
   s.push({ id: 'class', label: 'Class', open: [!d.cls && 'a class'].filter(Boolean) as string[], chosen: d.cls ? `${cls ? classLabel(cls) : d.cls} ${d.level}` : '' })
   // the subclass, once the level reaches it: a step of its own, its details beside the list
   if (d.cls && d.level >= subclassLevelOf(d.cls) && subclassesOf(d.cls).length) s.push({ id: 'subclass', label: term('subclass', who), open: [!d.subclass && subclassesOf(d.cls).length ? 'a subclass' : ''].filter(Boolean) as string[], chosen: get(d.subclass)?.name ?? '' })
-  // species, subrace (when the species has them) and background: a step each, with their traits' open choices
-  // (an Origin feat's with the background)
-  const kindOf = (a: ReturnType<typeof speciesTraits>[number]) => (a.race.type !== 'race' ? 'background' : a.race.fields.parent ? 'subrace' : 'species')
-  // a feat's choices, and a choice of a feat (Versatile), are made in the Feats step
-  const inFeats = (a: ReturnType<typeof speciesTraits>[number]) => a.race.type === 'feat' || a.trait.choice?.kind === 'feat'
-  const originOpen = (kind: string) => speciesTraits(pc).filter(a => !isClassOrigin(a.race) && a.active && choiceOpen(a) && !inFeats(a) && kindOf(a) === kind)
-    .map(a => (a.trait.name === a.race.name ? a.trait.name : `${a.trait.name} (${a.race.name})`))
+  // species, subrace (when the species has them) and background: a step each, with their traits' open choices, and
+  // those of the feat they give (the background's Origin feat, Versatile's), set up there as well as in Feats
+  type Active = ReturnType<typeof speciesTraits>[number]
+  const traits = speciesTraits(pc)
+  const kindOf = (a: Active) => (a.race.type !== 'race' ? 'background' : a.race.fields.parent ? 'subrace' : 'species')
+  const inFeats = (a: Active) => a.race.type === 'feat' || a.trait.choice?.kind === 'feat'
+  /** The step a trait's choice is made in besides Feats: a feat's where it's given (none for one taken at a level, or an
+   * Origin feat picked under "Any Origin feat"), a trait's its own. */
+  const givenIn = (a: Active): string | undefined => {
+    if (a.race.type !== 'feat') return kindOf(a)
+    if (a.via === 'origin' || !a.via) return pickOrigin(d) ? undefined : 'background'
+    const giver = traits.find(g => g.trait.choice?.kind === 'feat' && g.trait.name === a.via && !isClassOrigin(g.race))
+    return giver ? kindOf(giver) : undefined
+  }
+  const originOpen = (kind: string) => traits.filter(a => !isClassOrigin(a.race) && a.active && choiceOpen(a) && givenIn(a) === kind)
+    .map(a => (a.trait.choice?.kind === 'feat' ? `a feat for ${a.trait.name}` : a.trait.name === a.race.name ? a.trait.name : `${a.trait.name} (${a.race.name})`))
   const main = mainRace(d.race), sub = d.race && main && d.race !== main.id ? get(d.race) : undefined
   s.push({ id: 'species', label: term('species', who), open: [!d.race && term('species', who, 'a'), ...originOpen('species')].filter(Boolean) as string[], chosen: main?.name ?? '' })
   if (main && subracesOf(main.id).length) s.push({ id: 'subrace', label: 'Subrace', open: [!sub && 'a subrace', ...originOpen('subrace')].filter(Boolean) as string[], chosen: sub?.name ?? '' })
@@ -472,11 +481,11 @@ export function steps(d: Draft): Step[] {
     !r && d.cls && d.ownSaves.length < 2 ? 'two saving throws' : '',
     pickedLanguages(d).length < languageRule(d).picks ? `${languageRule(d).picks - pickedLanguages(d).length} language${languageRule(d).picks - pickedLanguages(d).length === 1 ? '' : 's'}` : '',
   ].filter(Boolean) as string[], chosen: d.skills.join(', ') })
-  const classFeatures = speciesTraits(pc).filter(a => isClassOrigin(a.race) && a.active)
+  const classFeatures = traits.filter(a => isClassOrigin(a.race) && a.active)
   const featurePicks = classFeatures.filter(a => a.trait.choice).flatMap(a => a.picks.map(id => get(id)?.name ?? a.trait.choice?.options?.find(o => o.id === id.split('#')[0])?.name ?? id))
   if (classFeatures.length) s.push({ id: 'features', label: 'Class features', open: classFeatures.filter(choiceOpen).map(a => a.trait.name), chosen: featurePicks.join(', ') })
   // the Feats step: the Origin feat, the feats a trait gives (Versatile), and a feat at each level that gives one
-  const featTraits = speciesTraits(pc).filter(a => !isClassOrigin(a.race) && a.active && inFeats(a))
+  const featTraits = traits.filter(a => !isClassOrigin(a.race) && a.active && inFeats(a))
   const origin = originOf(d)
   if (featLevels(d).length || origin || pickOrigin(d) || featTraits.length) s.push({ id: 'feats', label: term('feat', who, 'Plural'), open: [
     pickOrigin(d) && !origin ? 'an Origin feat' : '',

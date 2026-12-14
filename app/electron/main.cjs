@@ -10,6 +10,7 @@ const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
 const { createDevices, ASK_MS } = require('./devices.cjs')
 const { addPairing } = require('../shared/pairs.js')
+const { summarizeWorld } = require('../shared/worldSummary.js')
 const lockRules = require('./lock.cjs')
 
 const REPO = { owner: 'Cyan-g', repo: 'GM-Notes' }
@@ -251,9 +252,10 @@ handleTimed('db:save', async (_e, changes) => {
 // ---------- worlds: each in its own folder, with a permanent ID; the app keeps a list of them ----------
 
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
-function remember(id, title, dir) {
+/** Put a world first in the list (`extra`: { unsettled: true } for a copy not settled yet). */
+function remember(id, title, dir, extra = {}) {
   const rest = (config.worlds ?? []).filter(x => !same(x.dir, dir))
-  config.worlds = [{ id, title: title || path.basename(dir), dir, opened: new Date().toISOString() }, ...rest]
+  config.worlds = [{ id, title: title || path.basename(dir), dir, opened: new Date().toISOString(), ...extra }, ...rest]
   writeConfig(config)
 }
 /**
@@ -265,7 +267,8 @@ function identify(w, title) {
   let worldId = w.setting('worldId')
   if (!worldId) { worldId = crypto.randomUUID(); w.setSetting('worldId', worldId) }
   const other = (config.worlds ?? []).find(x => x.id === worldId && !same(x.dir, dir))
-  if (other && WorldDb.exists(other.dir)) return { worldId, copyOf: { title: other.title, dir: other.dir } }
+  // listed as a copy not settled yet, so it can be found again (and renamed) until the user says which it is
+  if (other && WorldDb.exists(other.dir)) { remember(worldId, title, dir, { unsettled: true }); return { worldId, copyOf: { title: other.title, dir: other.dir } } }
   if (other) config.worlds = config.worlds.filter(x => x !== other)
   remember(worldId, title, dir)
   claimFollow(dir, worldId)
@@ -740,6 +743,11 @@ function otherWorld(dir) {
   if (!mayOpen(dir)) throw new Error('GM worlds are locked on this computer.')
   return dir
 }
+/** Another world in a few numbers, to tell two copies apart ("Which is this?"). */
+ipcMain.handle('worlds:summary', (_e, dir) => {
+  const w = new WorldDb(otherWorld(dir), { readOnly: true })
+  try { return summarizeWorld(w.load().data) } finally { w.close() }
+})
 /** Another world's entries, just enough to tell what it has (id, type, name, other names). */
 ipcMain.handle('worlds:entries', (_e, dir) => {
   const w = new WorldDb(otherWorld(dir), { readOnly: true })
@@ -811,8 +819,10 @@ ipcMain.handle('worlds:create', async (_e, name) => {
 /** The open world is a copy: give it its own ID, so it's a world of its own. */
 ipcMain.handle('worlds:new-id', (_e, title) => {
   const w = openWorld()
-  const worldId = crypto.randomUUID()
+  const old = w.setting('worldId'), worldId = crypto.randomUUID()
   w.setSetting('worldId', worldId)
+  // the other copy keeps the old ID, alone now: no longer a copy to settle
+  for (const x of config.worlds ?? []) if (x.id === old) delete x.unsettled
   remember(worldId, title, rootDir('data'))
   copyPending = false
   devices.start().catch(() => {})

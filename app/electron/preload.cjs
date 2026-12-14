@@ -81,6 +81,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     moved: title => ipcRenderer.invoke('worlds:moved', title),
     move: dir => ipcRenderer.invoke('worlds:move', dir),
     entries: dir => ipcRenderer.invoke('worlds:entries', dir),
+    summary: dir => ipcRenderer.invoke('worlds:summary', dir),
     copyTo: (dir, text) => ipcRenderer.invoke('worlds:copy-to', dir, text),
     takeCopies: () => ipcRenderer.invoke('worlds:take-copies'),
     copyDone: (name) => ipcRenderer.invoke('worlds:copy-done', name),

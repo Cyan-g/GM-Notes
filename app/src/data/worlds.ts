@@ -6,7 +6,13 @@ import { save, state } from './store'
 import { withProgress } from '../app/progress'
 
 /** `playerCopy`: a player copy of a GM world on this computer (sync/playerCopy.ts). */
-export interface KnownWorld { id: string; title: string; dir: string; opened: string; exists: boolean; current: boolean; inApp?: boolean; playerCopy?: boolean }
+export interface KnownWorld {
+  id: string; title: string; dir: string; opened: string; exists: boolean; current: boolean; inApp?: boolean; playerCopy?: boolean
+  /** Opened while it looked like a copy of another folder's world, and not settled yet ("Which is this?"). */
+  unsettled?: boolean
+  /** A phone's older copy: the user kept another copy with this ID (it stays listed until deleted; nothing syncs it). */
+  older?: boolean
+}
 
 /** `locked`: GM worlds are locked on this computer (data/lock.ts), so the list holds only players' worlds; `lockSet`: there's a PIN. */
 export const worlds = reactive({ list: [] as KnownWorld[], worldsDir: null as string | null, loaded: false, locked: false, lockSet: false })

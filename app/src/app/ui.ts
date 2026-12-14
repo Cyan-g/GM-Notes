@@ -31,11 +31,16 @@ export const ui = reactive({
   /** Who set pageActions: only that page clears them (the next page may already have set its own). */
   pageActionsBy: null as symbol | null,
   pageActions: [] as { label: string; icon?: import('../icons/ui').UiIcon; title?: string; disabled?: boolean; run: () => void }[],
+  /** "Which is this?": the open world looks like a copy of another folder's (WhichCopy.vue). */
+  whichCopy: false,
   /** My devices: this world synced with the user's other computers (DevicesDialog.vue). */
   devices: false,
   /** Cards to print (PrintCards.vue): a title for the file, and one or more sets to choose from. */
   printCards: null as null | { name: string; sets: { label: string; ids: Id[] }[] },
 })
+
+/** "Which is this?": a page on a phone (#/copy), the dialog on a computer (both WhichCopy.vue). */
+export function openWhichCopy() { if (android) go('#/copy'); else ui.whichCopy = true }
 
 /** My devices: a page on a phone (DevicesView.vue), the dialog on a computer (DevicesDialog.vue). */
 export function openDevices() { if (android) go('#/devices'); else ui.devices = true }

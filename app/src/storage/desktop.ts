@@ -152,6 +152,8 @@ export interface Bridge {
     moved(title?: string): Promise<boolean>
     /** Another of the known worlds' entries: what it has, by id, type and names. */
     entries(dir: string): Promise<{ id: string; type: string; name: string; aliases: string[] }[]>
+    /** Another of the known worlds in a few numbers, to tell two copies apart (shared/worldSummary.js). */
+    summary(dir: string): Promise<import('../../shared/worldSummary').WorldSummary>
     /** Put a copy (an export file's text) into another world, for when it opens. */
     copyTo(dir: string, text: string): Promise<boolean>
     /** The copies waiting for the open world (taken out of its folder). */

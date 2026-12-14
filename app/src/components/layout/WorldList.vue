@@ -30,10 +30,13 @@ watch(naming, on => { if (on) void nextTick(() => nameBox.value?.focus()) })
 const name = ref('')
 onMounted(loadWorlds)
 const when = (iso: string) => dayText(iso)
-/** What the list says after a world's name: when it was opened; on a phone also whether it syncs, or that it's another
- * copy of the open world (copies share the world's ID, and only the open one syncs). */
+/** What the list says after a world's name: when it was opened; a copy not settled yet, or one set aside; on a phone
+ * also whether it syncs, or that it's another copy of the open world (copies share the world's ID, and only the open
+ * one syncs). */
 function hintOf(w: import('../../data/worlds').KnownWorld) {
   if (!w.exists) return 'folder missing'
+  if (w.unsettled) return w.current ? 'open · copy, not settled' : `copy, not settled · opened ${when(w.opened)}`
+  if (w.older) return `older copy · not synced · opened ${when(w.opened)}`
   if (!android) return w.current ? 'open' : when(w.opened)
   const paired = devices.status?.devices ?? []
   if (w.current) return paired.length ? `open · syncs with ${paired.map(d => d.name).join(' and ')}` : 'open'

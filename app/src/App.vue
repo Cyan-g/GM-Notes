@@ -5,7 +5,7 @@ import ProgressBar from './components/ui/ProgressBar.vue'
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { anyBusy, busy, isBusy } from './app/busy'
 import { get, overwrite, save, state } from './data/store'
-import { ui } from './app/ui'
+import { openWhichCopy, ui } from './app/ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
 import { activeTab, closeTab, cycleTab, goBack, goForward, openTab, route, tabs, tabsForWorld } from './app/router'
 import { catchTabLinks } from './app/contextMenu'
@@ -41,6 +41,7 @@ import NewEntryDialog from './components/dialogs/NewEntryDialog.vue'
 import ImportDialog from './components/dialogs/ImportDialog.vue'
 import ExportDialog from './components/dialogs/ExportDialog.vue'
 import DevicesDialog from './components/dialogs/DevicesDialog.vue'
+import WhichCopy from './components/dialogs/WhichCopy.vue'
 import SyncNotice from './components/layout/SyncNotice.vue'
 import LinkPreview from './components/entry/LinkPreview.vue'
 import TipLayer from './components/layout/TipLayer.vue'
@@ -50,8 +51,7 @@ import ImageViewer from './components/dialogs/ImageViewer.vue'
 import { printPage } from './app/printPage'
 import StartScreen from './components/layout/StartScreen.vue'
 import PublishDialog from './components/dialogs/PublishDialog.vue'
-import { checkShared, isShared, startHosting, syncStatus } from './sync/sync'
-import { settleCopy } from './data/worlds'
+import { checkShared, isShared, syncStatus } from './sync/sync'
 import { go, hrefEntry } from './app/router'
 import { toggleFavourite } from './data/edit'
 import { syncTitle } from './app/title'
@@ -86,8 +86,6 @@ desktop?.onUpdate(info => { update.value = info })
 const installUpdate = () => busy('update', 'Restarting to update', async () => { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() })
 // the pointer shows that something runs (busy.ts)
 watchEffect(() => document.documentElement.classList.toggle('waiting', anyBusy.value))
-// answered: what waited starts (devices sync again in the main process; hosting, if the GM has it on opening)
-const settle = (separate: boolean) => busy('settle-copy', separate ? 'Giving the world its own ID' : 'Forgetting the old folder', async () => { await settleCopy(separate); await startHosting() })
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
@@ -165,10 +163,11 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <button v-if="syncStatus.error" :class="{ 'is-busy': syncStatus.busy }" :disabled="syncStatus.busy" @click="checkShared(true)">{{ syncStatus.busy ? 'Checking…' : 'Try again' }}</button>
       <button @click="syncStatus.note = ''; syncStatus.error = ''">OK</button>
     </div>
-    <div v-if="state.copyOf" class="save-banner" role="status">
-      <span>This world looks like a copy of “{{ state.copyOf.title }}” ({{ state.copyOf.dir }}): both have the same world ID. Syncing with your devices and sending to players wait until you answer.</span>
-      <button title="Give this one its own ID; players following the other world won't get this one" :class="{ 'is-busy': isBusy('settle-copy') }" :disabled="isBusy('settle-copy')" @click="settle(true)">Make it a separate world</button>
-      <button title="Forget the old folder in the list of worlds" :disabled="isBusy('settle-copy')" @click="settle(false)">It's the same world, moved</button>
+    <!-- the choice itself is "Which is this?" (WhichCopy.vue): both copies side by side; until then syncing and sending
+         to players wait -->
+    <div v-if="state.copyOf && route.current.name !== 'copy'" class="save-banner" role="status">
+      <span>This world looks like a copy of “{{ state.copyOf.title }}”. Syncing with your devices and sending to players wait until you say which it is.</span>
+      <button class="primary" @click="openWhichCopy">Which is this?</button>
     </div>
     <div v-if="state.converted" class="save-banner update-banner" role="status">
       <span>✓ Your data moved into the database (dndesk.sqlite): {{ state.converted.entries }} entries and {{ state.converted.relations }} relations, all checked. The old eldoria.json and session.json stay in the data folder, untouched.</span>
@@ -195,6 +194,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
       <DataView v-else-if="route.current.name === 'data'" />
       <DevicesView v-else-if="route.current.name === 'devices'" :add="route.current.add" />
       <WorldsView v-else-if="route.current.name === 'worlds'" />
+      <WhichCopy v-else-if="route.current.name === 'copy'" page />
       <StylesView v-else-if="route.current.name === 'styles'" />
       <ListsView v-else-if="route.current.name === 'lists'" />
       <RulesetView v-else-if="route.current.name === 'rules'" :tab="route.current.tab" />
@@ -211,6 +211,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <ImportDialog v-model="ui.importPlan" />
     <ExportDialog v-model="ui.worldExport" />
     <DevicesDialog v-if="ui.devices" @close="ui.devices = false" />
+    <WhichCopy v-if="ui.whichCopy" @close="ui.whichCopy = false" />
     <SyncNotice />
     <PublishDialog v-model="ui.publishOpen" />
     <LinkPreview />

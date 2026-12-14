@@ -97,6 +97,17 @@ export function relationChanged(r: Relation) {
   touch()
 }
 
+/**
+ * A free name for a new picture or file: its own name with a short random tag ("portrait-k3f9.png"), so two devices
+ * adding one of the same name while apart never pick the same name (the newer would replace the older on both).
+ */
+export function freeName(base: string, ext: string, taken: Set<string>): string {
+  let name: string
+  do name = `${base}-${Math.random().toString(36).slice(2).padEnd(4, '0').slice(0, 4)}${ext ? `.${ext}` : ''}`
+  while (taken.has(name))
+  return name
+}
+
 /** Store a pasted or dropped picture in data/images and return its Markdown path. */
 export async function saveImage(file: File | Blob, hint = 'image'): Promise<string> {
   const s = state.storage!
@@ -108,8 +119,7 @@ export async function saveImage(file: File | Blob, hint = 'image'): Promise<stri
   // a light copy's pictures kept only as previews (android/bridge.ts) are taken names too: the same name would replace
   // that picture on the computer when it syncs
   if (android) for (const p of await (await import('../storage/desktop')).desktop?.devices.lightFiles?.() ?? []) if (p.startsWith('images/')) existing.add(p.slice(7))
-  let name = `${base}.${ext}`, i = 2
-  while (existing.has(name)) name = `${base} ${i++}.${ext}`
+  const name = freeName(base, ext, existing)
   await s.writeBlob(`images/${name}`, file)
   return `images/${name}`
 }

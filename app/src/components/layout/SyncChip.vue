@@ -15,7 +15,8 @@ const list = computed(() => devices.status?.devices ?? [])
 const on = computed(() => list.value.filter(d => d.state === 'connected'))
 const needed = computed(() => devices.busy || !!devices.error || !on.value.length)
 const last = computed(() => list.value.map(d => d.lastSync).filter((x): x is string => !!x).sort().pop())
-const paused = computed(() => !on.value.length && list.value.some(d => d.paused))
+// paused: nothing reachable and something stopped looking, or a device at another version (nothing syncs with it)
+const paused = computed(() => (!on.value.length && list.value.some(d => d.paused)) || list.value.some(d => !!devices.behind[d.id]))
 const label = computed(() => {
   if (devices.busy) return 'Syncing…'
   if (paused.value) return 'Sync paused'

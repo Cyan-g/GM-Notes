@@ -266,11 +266,47 @@ function identify(w, title) {
   if (other && WorldDb.exists(other.dir)) return { worldId, copyOf: { title: other.title, dir: other.dir } }
   if (other) config.worlds = config.worlds.filter(x => x !== other)
   remember(worldId, title, dir)
+  claimFollow(dir, worldId)
   return { worldId }
 }
 // ---------- sharing through a shared folder (e.g. Google Drive): publish on the GM's side, follow on a player's ----------
 
-const followOf = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir))?.[1] : undefined)
+// A follow entry is kept by the follower's folder and carries the follower's own world ID (`me`), stamped when that world
+// first opens: an entry whose `me` isn't the world now in the folder, or whose folder holds no world any more, is an old
+// one (a new world made where a joined one was) and counts for nothing; a world opened from another folder (moved in Explorer, a USB stick's new drive letter)
+// takes its entry along.
+const followEntry = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir)) : undefined)
+function followOf(dir) {
+  const f = followEntry(dir)?.[1]
+  if (!f) return undefined
+  if (!f.me) return f
+  // the world it was stamped for is gone from the folder (a new one starts there), or another world is in it
+  if (!WorldDb.exists(dir)) return undefined
+  const id = idOf(dir)
+  return id && f.me !== id ? undefined : f
+}
+/** The world `worldId` is open in `dir`: its entry gets its ID, or comes along from the folder it was moved from. */
+function claimFollow(dir, worldId) {
+  const here = followEntry(dir)
+  if (here) {
+    if (!here[1].me) { here[1].me = worldId; writeConfig(config) }
+    return
+  }
+  const moved = Object.entries(config.follow ?? {}).find(([d, f]) => f.me === worldId && !WorldDb.exists(d))
+  if (!moved) return
+  const rest = Object.fromEntries(Object.entries(config.follow).filter(([d]) => d !== moved[0]))
+  config.follow = { ...rest, [dir]: moved[1] }
+  writeConfig(config)
+}
+/** Entries from before `me`: stamped once, with the world each folder held when it was last opened. */
+function stampFollows() {
+  let changed = false
+  for (const [d, f] of Object.entries(config.follow ?? {})) {
+    const id = f.me ? undefined : idOf(d)
+    if (id) { f.me = id; changed = true }
+  }
+  if (changed) writeConfig(config)
+}
 /** The shared folder this world publishes to, if one was chosen. */
 // ---------- cards: the page's print layout as a PDF (made first, so the window can show it working), then saved
 // where the user says and opened ----------
@@ -349,7 +385,8 @@ ipcMain.handle('shared:follow', (_e, folder, worldId, liveCfg) => {
   if (config.dataDir && !mayOpen(config.dataDir)) notLocked('follow a GM from this world')
   const before = followOf(config.dataDir)
   const keep = before?.worldId === worldId ? before : {}
-  const next = { ...keep, worldId, ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
+  const me = world?.setting('worldId')
+  const next = { ...keep, worldId, ...(me ? { me } : {}), ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
   const rest = Object.fromEntries(Object.entries(config.follow ?? {}).filter(([d]) => !same(d, config.dataDir)))
   config.follow = { ...rest, [config.dataDir]: next }
   writeConfig(config)
@@ -871,6 +908,7 @@ else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus() } })
   app.whenReady().then(() => {
     config = readConfig()
+    stampFollows()
     // The Mac keeps a standard menu (copy, paste, quit), but without Close Window: Cmd+W closes the app's open tab
     // (App.vue), and the menu's shortcut would take it first and close the window. Windows needs none, the app has its own.
     // The installed app's View menu has no developer tools: they'd reach past the PIN lock on GM worlds. The dev build keeps them.

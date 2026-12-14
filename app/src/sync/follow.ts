@@ -7,8 +7,8 @@ import { backupNow, db, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from '../data/migrations'
 import { finish, stage, tick } from '../app/progress'
 import { desktop } from '../storage/desktop'
-import { clone } from '../data/transfer'
-import { changed } from '../data/edit'
+import { clone, dataPaths, repointPath } from '../data/transfer'
+import { changed, freeName } from '../data/edit'
 import { toCarryOut, type Removals } from './partySync'
 import { PUBLISH_FORMAT, Published, decode } from './common'
 import { content, makeRoomForShared, releaseAdopted } from './takeIn'
@@ -68,6 +68,16 @@ export function sharedBy(e: Entry | undefined): { label: string; title: string }
 }
 
 export interface SyncResult { added: number; changed: number; removed: number; title: string }
+
+/** Move the player's own picture or file at `p` to a free name, and point their entries (not `shared`) at it. */
+async function moveOwnFile(p: string, shared: Set<Id>) {
+  const s = state.storage!, blob = await s.readBlob(p)
+  if (!blob) return
+  const [dir, file] = [p.slice(0, p.indexOf('/')), p.slice(p.indexOf('/') + 1)], dot = file.lastIndexOf('.')
+  const to = `${dir}/${freeName(dot > 0 ? file.slice(0, dot) : file, dot > 0 ? file.slice(dot + 1) : '', new Set(await s.list(dir)))}`
+  await s.writeBlob(to, blob)
+  for (const e of Object.values(db().entries)) if (!shared.has(e.id) && dataPaths(e).includes(p)) repointPath(e, p, to)
+}
 
 /** When the player's world was last backed up before an update (0: not since it was opened). */
 let lastBackup = 0
@@ -147,6 +157,9 @@ export async function syncNow(): Promise<SyncResult | null> {
     if (!/^(images|files)\/[^/\\]+$/.test(p) || !/^[\w.-]+$/.test(file) || file.includes('..')) continue
     if (old.files[p] !== file || !present.has(p)) toFetch.push([p, file])
   }
+  // a picture of the player's own by the name of one the GM shares now: it moves to a name of its own first, and the
+  // player's entries go along (the GM's would replace it)
+  for (const [p] of toFetch) if (present.has(p) && !(p in old.files)) await moveOwnFile(p, newIds)
   if (toFetch.length > 3) await stage(`Updating from ${pub.title}`, 'Pictures and files', toFetch.length)
   try {
     let n = 0

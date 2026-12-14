@@ -2,6 +2,8 @@ package io.github.cyan_g.gm_notes;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
@@ -128,7 +130,7 @@ public class LanPlugin extends Plugin {
         }).start();
     }
 
-    /** Open an event stream: { id, host, port, path, headers? }. Events come as "stream" { id, event, data }; the end as "streamClosed" { id, status?, error? }. */
+    /** Open an event stream: { id, host, port, path, headers? }. Events come as "stream" { id, event, data }; the end as "streamClosed" { id, status?, reason? (the refusal's text), error? }. */
     @PluginMethod
     public void openStream(final PluginCall call) {
         final String id = call.getString("id", "");
@@ -162,6 +164,14 @@ public class LanPlugin extends Plugin {
                             } else if (line.startsWith("event: ")) ev = line.substring(7);
                             else if (line.startsWith("data: ")) data = line.substring(6);
                         }
+                    }
+                } else {
+                    // refused: the computer's reason ({ error } in JSON), so the phone can say why
+                    InputStream es = c.getErrorStream();
+                    if (es != null) try (BufferedReader r = new BufferedReader(new InputStreamReader(es, StandardCharsets.UTF_8))) {
+                        StringBuilder b = new StringBuilder(); String line;
+                        while ((line = r.readLine()) != null && b.length() < 2000) b.append(line);
+                        try { end.put("reason", new JSObject(b.toString()).getString("error")); } catch (Exception ignored) { /* not JSON */ }
                     }
                 }
             } catch (Exception e) {
@@ -256,13 +266,34 @@ public class LanPlugin extends Plugin {
         return null;
     }
 
+    /** Whether an address is inside one of a network's own subnets (as its addresses and prefix lengths say). */
+    private boolean onNetwork(Network n, InetAddress at) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            LinkProperties lp = cm == null ? null : cm.getLinkProperties(n);
+            if (lp == null) return true; // nothing known: the Wi-Fi, as before
+            byte[] target = at.getAddress();
+            for (LinkAddress la : lp.getLinkAddresses()) {
+                byte[] own = la.getAddress().getAddress();
+                if (own.length != target.length) continue;
+                int bits = la.getPrefixLength(), i = 0;
+                boolean same = true;
+                for (; bits >= 8 && i < own.length; bits -= 8, i++) if (own[i] != target[i]) { same = false; break; }
+                if (same && bits > 0 && i < own.length) { int mask = (0xff << (8 - bits)) & 0xff; same = (own[i] & mask) == (target[i] & mask); }
+                if (same) return true;
+            }
+            return false;
+        } catch (Exception e) { return true; }
+    }
+
     private HttpURLConnection open(String host, int port, String path, JSObject headers) throws Exception {
         if (host == null || host.isEmpty()) throw new Exception("No address");
         URL url = new URL("http", host, port, path.startsWith("/") ? path : "/" + path);
-        // an address on a home network (192.168.x, 10.x, 172.16-31.x) over the Wi-Fi; any other (one reached through a
-        // VPN, say) the phone's usual way
+        // an address on the Wi-Fi's own network over the Wi-Fi, even with a VPN on; any other (a VPN home from another
+        // Wi-Fi, which carries the home's 192.168.x too) the phone's usual way
         InetAddress at = InetAddress.getByName(host);
-        Network local = at.isSiteLocalAddress() || at.isLinkLocalAddress() ? localNetwork() : null;
+        Network wifi = at.isSiteLocalAddress() || at.isLinkLocalAddress() ? localNetwork() : null;
+        Network local = wifi != null && onNetwork(wifi, at) ? wifi : null;
         HttpURLConnection c = (HttpURLConnection) (local != null ? local.openConnection(url) : url.openConnection());
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(false); // a device on the network can't send the stamped request on somewhere else

@@ -37,12 +37,26 @@ function fitMenus() {
   const m = menubar.value
   if (!m) return
   m.classList.remove('tight', 'tighter')
+  // a wide screen whose one row is full (a device chip, a fight going on): the menus take a row of their own, as on a
+  // narrower screen
+  const bar = m.parentElement
+  bar?.classList.remove('two-rows')
+  if (bar && !window.matchMedia('(max-width: 1200px)').matches && bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('two-rows')
   const over = () => m.scrollWidth > m.clientWidth + 1
   if (over()) m.classList.add('tight')
   if (over()) m.classList.add('tighter')
 }
 let fitter: ResizeObserver | undefined
-watch(menubar, m => { fitter?.disconnect(); if (m) { fitter = new ResizeObserver(() => fitMenus()); fitter.observe(m); fitMenus() } })
+// the menus, and the tools beside them (they grow when a chip shows up)
+watch(menubar, m => {
+  fitter?.disconnect()
+  if (!m) return
+  fitter = new ResizeObserver(() => fitMenus())
+  fitter.observe(m)
+  const tools = m.parentElement?.querySelector('.bar-tools')
+  if (tools) fitter.observe(tools)
+  fitMenus()
+})
 watch(visibleMenus, () => nextTick(fitMenus))
 onMounted(() => { void document.fonts?.ready.then(fitMenus) })
 onUnmounted(() => fitter?.disconnect())

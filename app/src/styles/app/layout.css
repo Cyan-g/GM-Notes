@@ -40,8 +40,9 @@ a.menu-title { display: inline-block; text-decoration: none; }
 .menu-title.open { box-shadow: var(--shadow); }
 .bar-tools { margin-left: auto; display: flex; align-items: center; gap: .5rem; min-width: 0; }
 /* (narrower in a narrower window, so the bar fits before it wraps to two rows) */
-.search-btn { display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; color: var(--muted); min-width: clamp(120px, 12vw, 200px); }
-kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 1px 5px; color: var(--muted); }
+/* as wide as before, but the first to give way when the bar is full (a device chip beside it keeps its name whole) */
+.search-btn { display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; color: var(--muted); width: clamp(120px, 12vw, 200px); min-width: 150px; }
+kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 1px 5px; color: var(--muted); white-space: nowrap; }
 .new-btn { padding: .45em .7em; }
 .save-status { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; min-width: 4.5em; }
 .save-status.err { color: var(--accent-text); }
@@ -88,15 +89,19 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 
 /* ---------- narrow screens ---------- */
 @media (max-width: 900px) {
-  .search-btn { min-width: 0; }
+  .search-btn { min-width: 0; width: auto; }
   .search-btn kbd, .save-status { display: none; }
 }
-/* the top bar takes two rows (menus below) before it runs out of room */
+/* the top bar takes two rows (menus below) before it runs out of room: narrower screens, and a wide one whose row is
+   full (TopBar.vue, fitMenus) */
 @media (max-width: 1200px) {
   :root { --topbar-h: 88px; }
   .topbar { flex-wrap: wrap; height: auto; min-height: var(--topbar-h); gap: .25rem .5rem; padding: .4rem 16px; }
   .menubar { order: 3; width: 100%; }
 }
+:root:has(.topbar.two-rows) { --topbar-h: 88px; }
+.topbar.two-rows { flex-wrap: wrap; height: auto; min-height: var(--topbar-h); gap: .25rem .5rem; padding: .4rem 16px; }
+.topbar.two-rows .menubar { order: 3; width: 100%; }
 /* titles that don't fit the row: less space around them, then a second row of titles (TopBar.vue, fitMenus); never a scrolling row */
 .menubar.tight { gap: 0; }
 .menubar.tight > .menu-title { padding-inline: .4em; }

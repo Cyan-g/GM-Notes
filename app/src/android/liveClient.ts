@@ -29,6 +29,10 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     // the board (src/board): what the GM shows the table now, "null" when taken down
     if (m.event === 'board' && m.data) for (const cb of boards) cb(m.data)
   })
+  void Lan.addListener('streamOpen', m => {
+    if (m.id !== streamId || !follow?.host || !follow.port) return
+    setState('connected', { host: follow.host, port: follow.port })
+  })
   void Lan.addListener('streamClosed', m => {
     if (m.id !== streamId || !follow) return
     const g = Number(m.id.split(':')[0])
@@ -109,7 +113,7 @@ export function createLiveClient(hooks: { saveLiveHost(host: string, port: numbe
     if (!target) return retryAt(g, 20_000)
     follow.host = target.host; follow.port = target.port
     streamId = `${g}:${Date.now()}`
-    setState('connected', { host: target.host, port: target.port })
+    // "connected" once the GM's app took the code and the stream is open (streamOpen above), not before
     try {
       await Lan.openStream({ id: streamId, host: target.host, port: target.port, path: '/events',
         headers: { 'x-gm-code': follow.code, 'x-gm-who': encodeURIComponent(follow.who || 'Android'), 'x-gm-world': follow.me ?? '' } })

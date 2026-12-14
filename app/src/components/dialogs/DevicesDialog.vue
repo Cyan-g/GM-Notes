@@ -53,7 +53,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
 
 <template>
   <ModalFrame teleport class="devices-dialog" aria-label="My devices" title="My devices" @close="emit('close')">
-    <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins, and the other one is kept in the entry's History.</p>
+    <p class="small muted">{{ state.db?.meta.title }} stays the same on your other computers: changes made on one show up on the others while both have it open, and a device that was off catches up when it's on again. Changed on two devices before they talked: the newer change wins; for an entry, the other one is kept in its History.</p>
 
     <label class="dev-me small">This device is called <input v-model="name" maxlength="60" aria-label="This device's name" @change="rename" /><span v-if="isBusy('dev-name')" class="spinner" aria-label="Saving the name" /></label>
 
@@ -93,6 +93,6 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
       <p v-else class="small muted">To add another device, show its pairing code on the computer (Settings → My devices → Add a device) and join it from the Worlds panel here.</p>
     </template>
     <p v-if="error" class="warn-text small">{{ error }}</p>
-    <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>
+    <p class="muted small">Windows may ask whether GM Notes may accept connections: allow it for private networks. Devices don't find each other? In Windows' Wi-Fi settings, set this network to Private (a Public one keeps other devices out). Not synced: the look (theme, card style), GM or player mode, sharing set-up and backups; each device keeps its own.</p>
   </ModalFrame>
 </template>

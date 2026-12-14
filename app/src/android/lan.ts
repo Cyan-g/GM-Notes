@@ -12,7 +12,7 @@ interface LanPlugin {
   addListener(event: 'network', cb: (m: { local: boolean }) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'stream', cb: (m: { id: string; event: string; data: string }) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'streamOpen', cb: (m: { id: string }) => void): Promise<{ remove(): Promise<void> }>
-  addListener(event: 'streamClosed', cb: (m: { id: string; status?: number; error?: string }) => void): Promise<{ remove(): Promise<void> }>
+  addListener(event: 'streamClosed', cb: (m: { id: string; status?: number; reason?: string; error?: string }) => void): Promise<{ remove(): Promise<void> }>
 }
 export const Lan = registerPlugin<LanPlugin>('Lan')
 

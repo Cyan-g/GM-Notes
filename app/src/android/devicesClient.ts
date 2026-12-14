@@ -294,10 +294,11 @@ export function createDevicesClient(hooks: Hooks) {
       if (more) setTimeout(() => { if (worldId === g) void connect(id) }, 15_000)
     }))
   }
-  const streamError = (m: { status?: number; error?: string }) =>
+  // the computer's own reason, where it gives one that says more than the code (another world open, the copy question)
+  const streamError = (m: { status?: number; reason?: string; error?: string }) =>
     m.status === 401 ? "The computer doesn't accept this phone: it forgot it, another world is open there, or the two clocks are more than 10 minutes apart. Set both clocks right, or pair again."
       : m.status === 429 ? 'The computer is refusing this phone for a few minutes after too many failed tries.'
-      : m.status === 409 ? 'GM Notes there has another world open, or asks whether its world is a copy (answer it there).'
+      : m.status === 409 ? (m.reason ? `The computer says: ${m.reason}` : 'GM Notes there has another world open, or asks whether its world is a copy (answer it there).')
       : m.status && m.status !== 200 ? `The computer answered ${m.status}.`
       : m.error ? `The connection broke: ${m.error}` : null
   /** An event stream to one paired computer (found again by broadcast when it moved); none while it's paused. */

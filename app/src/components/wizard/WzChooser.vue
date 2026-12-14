@@ -8,15 +8,18 @@
 //   top     slot above the list (the level, a filter); `detail` slot: the item looked at
 //   need    still to pick here: the list is marked (accent outline), with `needText` as its tag
 // Nothing is looked at until a row is clicked (or picked before): the details side says how to choose instead.
-// On a phone (`phone`) the list is the page, a row a line of its own with its fact under the name; tapping a row opens
-// its details as a page with a big Take button at the bottom (looking no longer takes it); taking goes back to the
-// list. `toggles`: the step leaves the picked one out when it's picked again (a subclass), so its page offers that.
-import { computed, nextTick, ref, watch } from 'vue'
+// On a phone (`phone`) the list is the page, boxes four to a row (three with `wide`: choices with traits), each with its
+// fact, `icon` (a class's) and `chips` (a species' traits); tapping one opens its details as a page with a big Take
+// button (looking no longer takes it); taking goes back to the list. In the creator the page's Back and Take go up into
+// its row (#wz-row-tools, CharacterWizard); elsewhere (a dialog) Back is on top and Take at the bottom of the screen.
+// `toggles`: the step leaves the picked one out when it's picked again (a subclass), so its page offers that.
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { phone } from '../../app/shell'
 
-/** `off`: can't be taken now (its prerequisite): shown dimmed, the reason in `hint`. */
-export interface ChooserItem { id: string; label: string; hint?: string; group?: string; mark?: string; title?: string; off?: boolean }
-const props = defineProps<{ items: ChooserItem[]; picked?: string | string[] | null; label: string; empty?: string; need?: boolean; needText?: string; intro?: string; toggles?: boolean }>()
+/** `off`: can't be taken now (its prerequisite): shown dimmed, the reason in `hint`. `icon`: an SVG body (512 box) and
+ * `chips`: short facts as chips, both only in a phone's boxes. */
+export interface ChooserItem { id: string; label: string; hint?: string; group?: string; mark?: string; title?: string; off?: boolean; icon?: string; chips?: string[] }
+const props = defineProps<{ items: ChooserItem[]; picked?: string | string[] | null; label: string; empty?: string; need?: boolean; needText?: string; intro?: string; toggles?: boolean; wide?: boolean }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 
 const isPicked = (id: string) => (Array.isArray(props.picked) ? props.picked.includes(id) : props.picked === id)
@@ -35,6 +38,9 @@ function click(x: ChooserItem) {
 }
 // ---- on a phone: the row looked at as a page of its own ----
 const page = ref(false)
+/** In the creator: its row takes the page's Back and Take. */
+const inRow = ref(false)
+onMounted(() => { inRow.value = !!document.getElementById('wz-row-tools') })
 /** Back to the list, the row looked at in view. */
 async function close() {
   page.value = false
@@ -67,28 +73,34 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
 </script>
 
 <template>
-  <div v-if="phone && page && shown" class="wz-ch-page">
-    <button type="button" class="wz-ch-back" @click="close">‹ {{ label }}</button>
+  <div v-if="phone && page && shown" class="wz-ch-page" :class="{ 'in-row': inRow }">
+    <Teleport defer :to="inRow ? '#wz-row-tools' : 'body'" :disabled="!inRow">
+      <button type="button" class="wz-ch-back" @click="close">‹ {{ label }}</button>
+    </Teleport>
     <div class="wz-ch-detail"><slot name="detail" :item="shown" :picked="isPicked(shown.id)" /></div>
-    <div class="wz-take-bar">
-      <template v-if="isPicked(shown.id)">
-        <button type="button" class="primary" @click="close"><Ico n="done" /> Taken · back to the list</button>
-        <button v-if="toggles" type="button" @click="untake">Leave it out</button>
-      </template>
-      <button v-else type="button" class="primary" @click="take">Take {{ shown.label }}</button>
-    </div>
+    <Teleport defer :to="inRow ? '#wz-row-tools' : 'body'" :disabled="!inRow">
+      <div class="wz-take-bar">
+        <template v-if="isPicked(shown.id)">
+          <button type="button" class="primary" @click="close"><Ico n="done" /> Taken<span class="wz-take-more"> · back to the list</span></button>
+          <button v-if="toggles" type="button" @click="untake">Leave it out</button>
+        </template>
+        <button v-else type="button" class="primary" @click="take">Take {{ shown.label }}</button>
+      </div>
+    </Teleport>
   </div>
   <div v-else class="wz-chooser">
     <div class="wz-ch-side">
       <slot name="top" />
-      <div ref="list" class="wz-ch-list" :class="{ 'wz-todo': need }" role="listbox" tabindex="0" :aria-label="label" :aria-activedescendant="shown ? `wzc-${shown.id}` : undefined" @keydown="key">
+      <div ref="list" class="wz-ch-list" :class="{ 'wz-todo': need, wide }" role="listbox" tabindex="0" :aria-label="label" :aria-activedescendant="shown ? `wzc-${shown.id}` : undefined" @keydown="key">
         <template v-for="{ x, head } in rows" :key="x.id">
           <div v-if="head" class="wz-ch-group">{{ head }}</div>
           <div :id="`wzc-${x.id}`" :data-id="x.id" class="wz-ch-row" role="option" :aria-selected="isPicked(x.id)" :title="x.title"
                :class="{ on: isPicked(x.id), shown: shown?.id === x.id && marked, off: x.off && !isPicked(x.id) }" @click="click(x)">
             <span class="wz-ch-tick" aria-hidden="true"><Ico v-if="isPicked(x.id)" n="done" /></span>
+            <svg v-if="phone && x.icon" class="gi wz-ch-icon" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" v-html="x.icon" />
             <span class="wz-ch-label">{{ x.label }}<small v-if="x.mark" class="wz-ch-mark">{{ x.mark }}</small></span>
             <small v-if="x.hint" class="wz-ch-hint">{{ x.hint }}</small>
+            <span v-if="phone && x.chips?.length" class="wz-ch-chips"><span v-for="c in x.chips" :key="c" class="wz-ch-chip">{{ c }}</span></span>
           </div>
         </template>
         <p v-if="!items.length" class="muted small wz-ch-empty">{{ empty ?? 'Nothing to choose from.' }}</p>

@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { dieOfDraft, rules, wizard } from '../../character/wizard'
 import { classEntry } from '../../character/classRules'
 import { DICE } from '../../model/classes'
+import { CLASS_SVG } from '../../icons/classes'
 import { ABILITY_SHORT } from '../../model/dnd'
 import { useDraft } from '../../composables/useDraft'
 import { inputValue as val } from '../../app/dom'
@@ -22,7 +23,8 @@ const items = computed<ChooserItem[]>(() => classes.value.map(c => {
   const cr = rules({ ...d.value, cls: c.id }), page = classEntry(c.id)
   // the hit die and the saves (Shadowdark classes have none: no dangling "d8 ·"); two of one name say their rules
   const hint = cr ? [dieOfDraft({ ...d.value, cls: c.id, die: undefined }), cr.saves.map(a => ABILITY_SHORT[a]).join(' '), dupTag(page)].filter(Boolean).join(' · ') : 'by hand'
-  return { id: c.id, label: c.label, hint, ...(page ? {} : { group: 'Not in this world: by hand' }) }
+  const icon = typeof page?.fields.srd === 'string' ? CLASS_SVG[page.fields.srd]?.body : undefined
+  return { id: c.id, label: c.label, hint, icon, ...(page ? {} : { group: 'Not in this world: by hand' }) }
 }).sort((a, b) => Number(!!a.group) - Number(!!b.group)))
 /** Another class: what was picked for the old one goes. */
 function setClass(cls: string) {

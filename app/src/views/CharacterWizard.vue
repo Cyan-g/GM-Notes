@@ -7,9 +7,11 @@
 // and the character so far is beside it (WzStats; a strip in a narrow window). What's still to pick is outlined in
 // accent (.wz-todo), and "Next open pick" goes to the first one. Next lights up once the step has nothing open.
 // With nothing chosen yet it opens on a start page: the guide, or straight to a blank sheet with just a name.
-// On a phone (`phone`, shell.ts) it's one column, one thing at a time: a slim head ("Step 4 of 15 · Species" with a
-// progress bar) that opens the Steps page, a Character button that opens the character so far as a page, the step,
-// and Back / Next in a bar at the bottom of the screen. The level is set on the Class step there.
+// On a phone (`phone`, shell.ts) it's one column, one thing at a time, under one row of its own in place of the app's
+// top bar (html.wz-own-bar): Close (the draft is kept) · "4/15 Species" (opens the Steps page) and what's still to choose
+// there (goes to it) · the character's name (the character so far as a page) · Back · Next, with the progress as a line
+// under the row. A list's choice open as a page puts its own Back and Take in the row (#wz-row-tools, WzChooser). The
+// level is set on the Class step there.
 import InTopBar from '../components/ui/InTopBar.vue'
 import { ask } from '../app/ask'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -19,7 +21,7 @@ import { levelCap } from '../rules/rules'
 import { phone } from '../app/shell'
 import { playerMode } from '../data/store'
 import { setCurrent } from '../character/sheet'
-import { go, hrefEntry } from '../app/router'
+import { go, goBack, hrefEntry, nav } from '../app/router'
 import AppIcon from '../components/ui/AppIcon.vue'
 import WzStep from '../components/wizard/WzStep.vue'
 import WzLevel from '../components/wizard/WzLevel.vue'
@@ -104,6 +106,12 @@ const progress = computed(() => Math.round((100 * all.value.filter((s, i) => isD
 const track = computed(() => all.value.map((s, i) => ({ label: s.label, done: isDone(s, i), open: !!s.open.length,
   note: s.open.length ? `${s.open.length} to choose: ${s.open.join(', ')}` : s.chosen })))
 function goStep(i: number) { const s = all.value[i]; if (s) { wizard.step = s.id; view.value = 'step'; window.scrollTo(0, 0) } }
+// the creator's row takes the app's top bar's place while a step is open
+const ownBar = computed(() => phone.value && !starting.value)
+watch(ownBar, v => document.documentElement.classList.toggle('wz-own-bar', v), { immediate: true })
+onBeforeUnmount(() => document.documentElement.classList.remove('wz-own-bar'))
+/** Close: back to the page before (the draft stays for next time). */
+function closeCreator() { if (nav.canBack) goBack(); else go('#/') }
 </script>
 
 <template>
@@ -149,15 +157,26 @@ function goStep(i: number) { const s = all.value[i]; if (s) { wizard.step = s.id
       </section>
     </div>
 
-    <!-- a phone: the slim head, then the step (or the Steps page, or the character), Back and Next at the bottom -->
+    <!-- a phone: the creator's row (in the top bar's place), then the step, or the Steps page, or the character -->
     <div v-else-if="phone" class="wz-phone">
-      <div class="wz-phead">
-        <button type="button" class="wz-phead-step" :aria-expanded="view === 'steps'" @click="show('steps')">
-          <span class="wz-phead-line"><b>Step {{ at + 1 }} of {{ all.length }}</b> · {{ step.label }}<small v-if="step.open.length || step.chosen" class="wz-phead-note" :class="{ 'wz-to-choose': step.open.length }">{{ step.open.length ? `${step.open.length} to choose` : step.chosen }}</small></span>
-          <span class="wz-ptrack" aria-hidden="true"><span :style="{ width: `${progress}%` }" /></span>
-        </button>
-        <button type="button" class="wz-phead-char" :aria-pressed="view === 'character'" @click="show('character')">Character</button>
-      </div>
+      <nav class="wz-prow" aria-label="Creator">
+        <button type="button" class="bar-icon wz-prow-close" aria-label="Close the creator (the draft is kept)" title="Close (the draft is kept)" @click="closeCreator">✕</button>
+        <span class="wz-prow-nav">
+          <button type="button" class="wz-prow-step" :aria-expanded="view === 'steps'" :title="step.chosen ? `${step.label}: ${step.chosen}` : `Step ${at + 1} of ${all.length}`" @click="show('steps')">
+            <b>{{ at + 1 }}/{{ all.length }}</b> <span class="wz-prow-label">{{ step.label }}</span> <Ico n="caret" /></button>
+          <button v-if="step.open.length && view === 'step'" type="button" class="wz-prow-open" :title="`Still to choose here: ${step.open.join(', ')}`" @click="nextOpen">{{ step.open.length }} to choose</button>
+          <button type="button" class="wz-prow-char" :aria-pressed="view === 'character'" title="The character so far" @click="show('character')">{{ d.name.trim() || 'Character' }}</button>
+          <span class="wz-prow-go">
+            <button v-if="view !== 'step'" type="button" class="primary" @click="view = 'step'">Back to {{ step.label }}</button>
+            <template v-else>
+              <button type="button" :disabled="!at" @click="move(-1)">‹ Back</button>
+              <button v-if="at < all.length - 1" type="button" :class="{ primary: !step.open.length }" :aria-label="`Next: ${all[at + 1].label}`" @click="move(1)">Next<span class="wz-prow-next">: {{ all[at + 1].label }}</span> ›</button>
+            </template>
+          </span>
+        </span>
+        <span id="wz-row-tools" class="wz-prow-tools" />
+        <span class="wz-ptrack" aria-hidden="true"><span :style="{ width: `${progress}%` }" /></span>
+      </nav>
       <section v-if="view === 'steps'" class="wz-ppage" aria-label="Steps">
         <StepTrack list :steps="track" :at="at" @go="goStep" />
         <p class="small muted">Every step can be changed until the character is made. <button type="button" class="link-btn" @click="startOver">Start over</button></p>
@@ -166,14 +185,6 @@ function goStep(i: number) { const s = all.value[i]; if (s) { wizard.step = s.id
       <div v-else ref="area" class="wz-area wz-parea">
         <WzStep v-model:filter="spellFilter" :id="step.id" :open="all.flatMap(s => s.open)" />
       </div>
-      <nav class="wz-pbar" aria-label="Back and next">
-        <button v-if="view !== 'step'" type="button" class="primary" @click="view = 'step'">Back to {{ step.label }}</button>
-        <template v-else>
-          <button type="button" :disabled="!at" @click="move(-1)">← Back</button>
-          <button v-if="step.open.length" type="button" class="wz-pnext-open" @click="nextOpen">Next to choose ({{ step.open.length }})</button>
-          <button v-if="at < all.length - 1" type="button" :class="{ primary: !step.open.length }" @click="move(1)">Next: {{ all[at + 1].label }} →</button>
-        </template>
-      </nav>
     </div>
 
     <div v-else class="wizard-grid">

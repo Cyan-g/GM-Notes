@@ -8,7 +8,7 @@ import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
 import { mainRace, species, subracesOf, wizard } from '../../character/wizard'
-import { speciesSizes } from '../../character/species'
+import { speciesSizes, traitsFor } from '../../character/species'
 import { get } from '../../data/store'
 import { useDraft } from '../../composables/useDraft'
 import { inputValue as val } from '../../app/dom'
@@ -23,7 +23,8 @@ function raceLine(x: Entry): string {
   const sp = x.fields.speeds as { walk?: number } | undefined
   return [x.fields.size, sp?.walk != null && `${sp.walk} ft`, subracesOf(x.id).length && `${subracesOf(x.id).length} subrace${subracesOf(x.id).length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
 }
-const items = computed<ChooserItem[]>(() => species().map(x => ({ id: x.id, label: x.name, hint: raceLine(x) })))
+// (on a phone, its first traits as chips in its box)
+const items = computed<ChooserItem[]>(() => species().map(x => ({ id: x.id, label: x.name, hint: raceLine(x), chips: traitsFor(x, draftRules()).slice(0, 4).map(t => t.name) })))
 /** Another species (its subrace, if one was picked, goes with the old one). */
 function pick(id: string) { if (id !== main.value?.id) wizard.d.race = id }
 const sizes = computed(() => speciesSizes(pc.value))
@@ -32,7 +33,7 @@ const isMine = (id: string) => id === main.value?.id
 </script>
 
 <template>
-  <WzChooser :items="items" :picked="main?.id" :label="term('species', draftRules(), 'Plural')" :need="!main" :intro="`Click ${term('species', draftRules(), 'lower') === 'species' ? 'a species' : `an ${term('species', draftRules(), 'lower')}`.replace(/^an ([^aeiou])/, 'a $1')} on the left to see its size, speed, senses and traits. Clicking takes it.`" @pick="pick">
+  <WzChooser wide :items="items" :picked="main?.id" :label="term('species', draftRules(), 'Plural')" :need="!main" :intro="`Click ${term('species', draftRules(), 'lower') === 'species' ? 'a species' : `an ${term('species', draftRules(), 'lower')}`.replace(/^an ([^aeiou])/, 'a $1')} on the left to see its size, speed, senses and traits. Clicking takes it.`" @pick="pick">
     <template #detail="{ item }">
       <template v-if="isMine(item.id)">
         <p v-if="subracesOf(main?.id).length" class="small muted">{{ main?.name }} has subraces: the next step picks one.</p>

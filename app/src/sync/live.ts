@@ -41,7 +41,9 @@ let timer: number | undefined
 export async function startFollowing() {
   if (!desktop) return
   const f = await desktop.shared.get()
-  if (!(state.db?.follow || f)) return
+  // nothing to check from here: a GM's world reaches this device neither live nor through a folder (a player's world on
+  // their own paired phone gets what was shared from their computer, by device sync)
+  if (!f || !(f.live || f.folder || f.here)) return
   // a player copy on this computer reads the GM's publish from a folder too (playerCopy.ts)
   live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here), here: !!f?.here }
   if (f?.live) live.player = await desktop.live.follow(whoAmI())
@@ -68,10 +70,24 @@ export async function startSharing() {
 export async function startHosting() {
   if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen || state.copyOf || live.host.hosting) return
   try {
-    live.host = await desktop.live.start(db().meta.title)
+    live.host = await hostLive()
     live.hostError = ''
     if (state.db.meta.sharing.autoSend) await sendChanges()
   } catch (e) { live.hostError = hostErrorText(e) }
+}
+/** Start the live session with the world's code (one this computer used before, or a new one, the first time: then
+ * the world keeps it, and the GM's other computers host with it too). */
+export async function hostLive(): Promise<HostStatus> {
+  const h = await desktop!.live.start(db().meta.title, db().meta.liveCode)
+  if (h.hosting) keepCode(h.code)
+  return h
+}
+/** A new code for the live session ("New code"): everyone connected needs it; the world keeps it. */
+export async function renewLiveCode() { keepCode(await desktop!.live.newCode()) }
+function keepCode(code: string | undefined) {
+  if (!code || db().meta.liveCode === code) return
+  db().meta.liveCode = code
+  touch()
 }
 /** A hosting error without Electron's wrapping. */
 export const hostErrorText = (e: unknown) => errorText(e)

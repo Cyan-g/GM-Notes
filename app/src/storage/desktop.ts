@@ -112,7 +112,8 @@ export interface Bridge {
   }
   live: {
     hostStatus(): Promise<HostStatus>
-    start(title: string): Promise<HostStatus>
+    /** `code`: the world's live code (meta.liveCode), if it has one. */
+    start(title: string, code?: string): Promise<HostStatus>
     stop(): Promise<boolean>
     newCode(): Promise<string>
     sent(): Promise<boolean>

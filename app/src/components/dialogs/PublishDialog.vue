@@ -15,7 +15,7 @@ import { SCHEMA } from '../../model/schema'
 import { desktop } from '../../storage/desktop'
 import { db } from '../../data/store'
 import { finish, stage, tick } from '../../app/progress'
-import { autoSend, hasChanges, hostErrorText, live, planPublish, publish, setSharing, type PublishPlan, type PublishTarget } from '../../sync/sync'
+import { autoSend, hasChanges, hostErrorText, hostLive, live, planPublish, publish, renewLiveCode, setSharing, type PublishPlan, type PublishTarget } from '../../sync/sync'
 import { copies, loadCopies } from '../../sync/playerCopy'
 import { android } from '../../app/shell'
 import PlayerOnDevice from '../share/PlayerOnDevice.vue'
@@ -49,14 +49,14 @@ const choose = () => run('pub-folder', 'Choosing the shared folder', async () =>
 
 const startHosting = () => run('host', 'Starting the live session', async () => {
   hostError.value = ''
-  try { live.host = await desktop!.live.start(db().meta.title); live.hostError = '' } catch (e) { hostError.value = hostErrorText(e) }
+  try { live.host = await hostLive(); live.hostError = '' } catch (e) { hostError.value = hostErrorText(e) }
   await prepare()
 })
 const stopHosting = () => run('host', 'Stopping the live session', async () => { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() })
 async function newCode() {
   if (!(await ask({ title: 'Make a new code?', text: 'Everyone connected is dropped and needs the new code to connect again.', yes: 'Make a new code', danger: true }))) return
   await run('new-code', 'Making a new code', async () => {
-    await desktop!.live.newCode()
+    await renewLiveCode()
     live.host = await desktop!.live.hostStatus()
   })
 }

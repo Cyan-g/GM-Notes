@@ -673,16 +673,23 @@ const live = createLive({
     if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; writeConfig(config) }
   },
 })
-/** The open world's code for live sessions: made once, kept until "New code". */
-function liveCode(renew = false) {
+/**
+ * The open world's code for live sessions. The world keeps it (meta.liveCode, synced to the user's other devices, never
+ * published), so hosting from the laptop instead of the desktop takes the same code; the page passes it in. A world
+ * without one yet takes the code this computer used for it before (players have it saved), else a new one. Kept here
+ * too, for that. `renew`: a new code ("New code").
+ */
+function liveCode(fromWorld, renew = false) {
   const id = openWorld().setting('worldId')
-  if (renew || !config.liveCodes?.[id]) { config.liveCodes = { ...(config.liveCodes ?? {}), [id]: live.newCode() }; writeConfig(config) }
-  return config.liveCodes[id]
+  const known = typeof fromWorld === 'string' && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(fromWorld) ? fromWorld : config.liveCodes?.[id]
+  const code = renew || !known ? live.newCode() : known
+  if (config.liveCodes?.[id] !== code) { config.liveCodes = { ...(config.liveCodes ?? {}), [id]: code }; writeConfig(config) }
+  return code
 }
 ipcMain.handle('live:host-status', () => live.hostStatus())
-ipcMain.handle('live:host-start', (_e, title) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode() }))
+ipcMain.handle('live:host-start', (_e, title, code) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode(code) }))
 ipcMain.handle('live:host-stop', () => { live.stopHost(); return true })
-ipcMain.handle('live:new-code', () => { const c = liveCode(true); live.changeCode(c); return c })
+ipcMain.handle('live:new-code', () => { const c = liveCode(null, true); live.changeCode(c); return c })
 ipcMain.handle('live:sent', () => { live.sent(); return true })
 ipcMain.handle('live:discover', () => live.discover())
 /** Check a code with a session: found by discovery ({ host, port }) or typed ("192.168.1.20[:47100]"). */

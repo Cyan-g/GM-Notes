@@ -15,6 +15,7 @@ import { HttpStorage } from '../../storage/storage'
 import { DesktopBackend, DevBackend } from '../../storage/backend'
 import { startSharing, syncStatus } from '../../sync/sync'
 import { takeCopies } from '../../data/copyToWorld'
+import { offerLock } from '../../data/lock'
 import { takeHandIns } from '../../sync/playerCharacters'
 import { PENDING_JOIN, PENDING_NEW_WORLD, worlds } from '../../data/worlds'
 import { returnFromCopy, sayCopyMade } from '../../sync/playerCopy'
@@ -95,7 +96,7 @@ onMounted(async () => {
   }
   // A world that follows a shared one: up to date on start, then every few minutes; a GM's: hosting, if they asked,
   // and what its player copies on this computer handed in.
-  else if (phase.value === 'ready') { await startSharing(); await takeHandIns(); await takeCopies(); sayCopyMade() }
+  else if (phase.value === 'ready') { await startSharing(); await takeHandIns(); await takeCopies(); sayCopyMade(); void offerLock() }
   // a new player copy (Share → Add a player on this device), filled: back to the GM's world
   if (joining && phase.value === 'ready' && await returnFromCopy()) return
   if (joining && syncStatus.note) syncStatus.note = `Joined. ${syncStatus.note}`

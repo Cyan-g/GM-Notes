@@ -7,7 +7,7 @@ import { tell } from '../app/ask'
 import { markRaw, watch } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { desktop } from '../storage/desktop'
-import { bundleOf, planExport, readImport, type ExportPlan } from './transfer'
+import { bundleOf, planExport, readImport, shortfallText, type ExportPlan, type Shortfall } from './transfer'
 import { withProgress } from '../app/progress'
 import { ui } from '../app/ui'
 import { switchWorld, type KnownWorld } from './worlds'
@@ -32,7 +32,9 @@ export const missingIn = (plan: ExportPlan, theirs: TheirEntry[]): Entry[] => pl
 export async function copyTo(world: KnownWorld, id: Id, without?: Set<Id>) {
   const plan = copyPlan(id, without)
   if (!plan) throw new Error('This entry can\'t be copied.')
-  const bundle = await withProgress(`Copying to ${world.title}`, () => bundleOf(plan))
+  const short: Shortfall = { previews: 0, missing: 0 }
+  const bundle = await withProgress(`Copying to ${world.title}`, () => bundleOf(plan, short))
+  if (shortfallText(short)) await tell('Not every picture goes whole', shortfallText(short))
   await desktop!.worlds.copyTo(world.dir, JSON.stringify(bundle))
   // the other world opens on its home page (this entry may not be there yet), with the import preview over it
   location.hash = '#/'

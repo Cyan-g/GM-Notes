@@ -47,4 +47,6 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- connections to the Wi-Fi's devices go over the Wi-Fi itself, never mobile data (LanPlugin.localNetwork) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- a new version is downloaded in the app and handed to Android's installer (SystemPlugin.installUpdate) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

@@ -95,8 +95,12 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 @media (max-width: 1200px) {
   :root { --topbar-h: 88px; }
   .topbar { flex-wrap: wrap; height: auto; min-height: var(--topbar-h); gap: .25rem .5rem; padding: .4rem 16px; }
-  .menubar { order: 3; width: 100%; overflow-x: auto; }
+  .menubar { order: 3; width: 100%; }
 }
+/* titles that don't fit the row: less space around them, then a second row of titles (TopBar.vue, fitMenus); never a scrolling row */
+.menubar.tight { gap: 0; }
+.menubar.tight > .menu-title { padding-inline: .4em; }
+.menubar.tighter { flex-wrap: wrap; }
 @media (max-width: 760px) { .main { padding: 1rem 16px 3rem; } }
 
 /* a fight going on, from any other page (TopBar.vue) */

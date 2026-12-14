@@ -11,6 +11,8 @@ import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION } from '../data/migrations'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
 import { WAIT_MS, keepsEverything, keptLight, lightState, mapPictures, setKeepEverything } from './lightCopy'
+import { dataPaths } from '../data/transfer'
+import { noteJoinForLock } from '../data/lock'
 
 export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }
 
@@ -109,10 +111,32 @@ async function retryFiles(id: string) {
   if (left.length) m[id] = left; else delete m[id]
   writeLater(m)
 }
+// ---- after pairing: every picture and file the world's entries use is checked once (per device), and what the first
+// copy didn't get (a network hiccup while copying) is fetched, or queued for the next sync like any picture ----
+const CHECKED_KEY = 'gm-notes-device-files-checked'
+const checkedKey = (id: string) => `${state.worldId}:${id}`
+function readChecked(): string[] { try { return JSON.parse(localStorage.getItem(CHECKED_KEY) ?? '[]') } catch { return [] } }
+async function fetchMissed(id: string) {
+  if (!state.worldId || readChecked().includes(checkedKey(id))) return
+  const used = [...new Set(Object.values(db().entries).flatMap(dataPaths))].filter(p => /^(images|files)\/[^/]+$/.test(p))
+  const here = used.length ? await desktop!.stats('data', used) : [], previews = new Set(await desktop!.devices.lightFiles?.() ?? [])
+  const missed = used.filter((p, i) => !here[i] && !previews.has(p))
+  if (missed.length) {
+    // each logged as the other device's (with the line it has here, else as old as can be), so it isn't sent back as new
+    const lines = await desktop!.sync.lines(missed.map(p => `file:${p}`))
+    for (const p of missed) {
+      const origin: Line = lines[`file:${p}`] ?? { at: new Date(0).toISOString(), device: id }
+      try { await desktop!.devices.file(id, p, origin, light(p)) } catch { laterFiles(id, p, origin) }
+    }
+  }
+  try { localStorage.setItem(CHECKED_KEY, JSON.stringify([...readChecked(), checkedKey(id)])) } catch { /* checked again next time */ }
+}
+
 /** Everything a device changed since this one last got its changes, batch by batch (pictures that didn't come last time
- * first). */
+ * first; after pairing, what the first copy missed). */
 async function pullFrom(id: string) {
   await retryFiles(id)
+  await fetchMissed(id)
   for (let round = 0; round < 50; round++) {
     if (!state.db || state.readOnly) return
     const { batch, since, first } = await desktop!.devices.pull(id)
@@ -192,6 +216,7 @@ export const findPairing = () => call(() => desktop!.devices.find())
  */
 export async function joinDevice(target: string, code: string) {
   if (state.db && (state.dirty || state.saving)) await save()
+  await noteJoinForLock()
   await call(() => desktop!.devices.join(target, code))
   location.reload()
 }

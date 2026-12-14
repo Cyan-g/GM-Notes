@@ -8,7 +8,8 @@ import { computed, reactive, ref } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
 import type { EntryType, Id } from '../../model/types'
 import { SCHEMA } from '../../model/schema'
-import { buildExport, download, planExport } from '../../data/transfer'
+import { buildExport, download, planExport, shortfallText, type Shortfall } from '../../data/transfer'
+import { tell } from '../../app/ask'
 import EntryLink from '../entry/EntryLink.vue'
 
 const open = defineModel<boolean>({ required: true })
@@ -27,9 +28,11 @@ async function save() {
   if (!plan.value) return
   busy.value = true; error.value = ''
   try {
-    const { blob, name } = await withProgress('Exporting', () => buildExport(plan.value!))
+    const short: Shortfall = { previews: 0, missing: 0 }
+    const { blob, name } = await withProgress('Exporting', () => buildExport(plan.value!, short))
     download(blob, name)
     open.value = false
+    if (shortfallText(short)) await tell('Exported, but not every picture whole', shortfallText(short))
   } catch (e) { error.value = errorText(e) }
   finally { busy.value = false }
 }

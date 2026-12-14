@@ -715,7 +715,12 @@ ipcMain.handle('worlds:list', () => {
     worldsDir: appWorldsDir(),
     // while GM worlds are locked, only those that may open are listed (the list shows a "GM… 🔒" row for the rest)
     worlds: (config.worlds ?? []).filter(x => mayOpen(x.dir))
-      .map(x => ({ ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir), ...(followOf(x.dir)?.here ? { playerCopy: true } : {}) })),
+      .map(x => {
+        // a players' world says so: one that follows a GM's (with the GM world's name when it's known here), or one made as a player
+        const f = followOf(x.dir), gm = f && (config.worlds ?? []).find(y => y.id === f.worldId)?.title
+        const player = f ? { player: 'follows', ...(gm ? { follows: gm } : {}) } : (config.playerWorlds ?? []).includes(x.id) ? { player: 'own' } : {}
+        return { ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir), ...(f?.here ? { playerCopy: true } : {}), ...player }
+      }),
     locked: locked(), lockSet: !!config.lock,
   }
 })
@@ -879,9 +884,19 @@ handleTimed('db:restore', (_e, name) => {
 
 // ---------- choosing folders ----------
 
+/** The players' world opened last (one that opens while GM worlds are locked), if there is one. */
+const lastPlayersWorld = () => [...(config.worlds ?? [])].sort((a, b) => String(b.opened).localeCompare(String(a.opened)))
+  .find(x => WorldDb.exists(x.dir) && playersWorld(x.dir))?.dir
 ipcMain.handle('folder:get', (_e, root) => {
+  // a locked GM world isn't opened on start: the players' world opened last opens instead (a player at a shared computer
+  // gets their own), else the start screen lists what may open
+  if (root === 'data' && config.dataDir && fs.existsSync(config.dataDir) && !mayOpen(config.dataDir)) {
+    const next = lastPlayersWorld()
+    if (!next) return null
+    config.dataDir = next
+    writeConfig(config)
+  }
   const dir = config[ROOTS[root]]
-  // a locked GM world isn't opened on start: the start screen lists what may open
   return dir && fs.existsSync(dir) && (root !== 'data' || mayOpen(dir)) ? dir : null
 })
 /**

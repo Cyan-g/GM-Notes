@@ -2,7 +2,7 @@
 import { android } from '../../app/shell'
 // The ⚙ menu at the top right: the theme (colours, heading and text fonts), GM or player mode, exporting the world and
 // importing a shared file, and data & backups. The button shows when the last backup copy is overdue. Worlds are in the
-// menu under the world's name (top left); sharing and connecting are on the session button (SessionButton.vue). On a
+// menu under the world's name (top left; on a phone, whose world name goes Home, a row here opens the Worlds page); sharing and connecting are on the session button (SessionButton.vue). On a
 // phone (`inline`) there is no button: the list shows right in the top bar's ⋯ panel, which scrolls (a popup there
 // couldn't).
 import AppIcon from '../ui/AppIcon.vue'
@@ -35,6 +35,7 @@ function print() { open.value = null; void nextTick(printPage) }
 function myDevices() { open.value = null; openDevices() }
 const paired = computed(() => devices.status?.devices.length ?? 0)
 function data() { open.value = null; go('#/data') }
+function worldsPage() { open.value = null; go('#/worlds') }
 const root = ref<HTMLElement | null>(null)
 /** The app's version, at the foot of the menu (the desktop app's; none in a browser). */
 const version = ref('')
@@ -57,6 +58,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
         <span><AppIcon ui="dice" /></span>GM mode
         <input type="checkbox" role="switch" :checked="!playerMode" :disabled="!!state.readOnly" @change="setMode(($event.target as HTMLInputElement).checked ? 'dm' : 'player')" />
       </label>
+      <button v-if="android" role="menuitem" data-href="#/worlds" @click="worldsPage"><span><AppIcon ui="world" /></span>Your worlds<span class="hint">switch, add or join</span></button>
       <button v-if="desktop?.devices && !state.db?.follow" role="menuitem" @click="myDevices"><span><AppIcon ui="link" /></span>My devices…<span class="hint">{{ paired ? `${paired} paired` : 'sync this world' }}</span></button>
       <button v-if="!android" role="menuitem" @click="print"><span><AppIcon ui="scrolls" /></span>Print this page…<span class="hint">Ctrl+P</span></button>
       <button role="menuitem" @click="exportWorld"><span><AppIcon ui="exportFile" /></span>Export the world…<span class="hint">{{ playerMode ? 'a copy to share' : 'a copy for a player' }}</span></button>

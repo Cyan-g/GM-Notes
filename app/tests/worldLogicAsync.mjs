@@ -43,6 +43,8 @@ try {
   // the two saves were a moment apart: compare everything but the times
   const strip = ({ log, ...x }) => ({ ...x, items: x.items.map(({ at, ...i }) => i) })   // each world has its own log ID
   assert.deepEqual(strip(b), strip(a), 'the change log after the save')
+  // the batch says the world's data version: a device at another version takes nothing from it (devicesync/devices.ts)
+  assert.equal(a.version, sync.load().data.version ?? 1, 'the batch carries the data version')
   assert.deepEqual(await runAsync(L.ids(), step), sync.ids(), 'ids')
 
   // a save based on an old revision is refused the same way, and nothing is written

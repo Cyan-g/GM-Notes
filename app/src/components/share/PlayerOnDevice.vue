@@ -25,7 +25,7 @@ async function add() {
   const title = db().meta.title
   if (!(await ask({
     title: `Add a player copy of “${title}”?`,
-    text: `“${copyName(title)}” goes in the world list for someone who plays on this computer: only what players may know, always in player mode. What they do there never changes your world.\n\nGM Notes sends it what players may know now, opens it once to fill it, and comes back here. Send now updates it later.`,
+    text: `“${copyName(title)}” goes in the world list for someone who plays on this computer: only what players may know, always in player mode. What they do there stays there, except a character they put in one of your campaigns: it comes into your world when you open it, read-only.\n\nGM Notes sends it what players may know now, opens it once to fill it, and comes back here. Send now updates it later.`,
     yes: 'Add the player copy',
   }))) return
   await run('add-copy', 'Making the player copy', async () => {
@@ -44,7 +44,7 @@ async function add() {
     <h4>A player on this computer</h4>
     <p v-if="copies.length" class="small">
       <template v-for="(c, i) in copies" :key="c.dir">{{ i ? ', ' : '' }}<b>{{ c.title }}</b></template>
-      {{ copies.length === 1 ? 'is' : 'are' }} in the world list, in player mode. <b>Send now</b> updates {{ copies.length === 1 ? 'it' : 'them' }} too; the player gets the update when they open it.
+      {{ copies.length === 1 ? 'is' : 'are' }} in the world list, in player mode. <b>Send now</b> updates {{ copies.length === 1 ? 'it' : 'them' }} too; the player gets the update when they open it. A character they link to one of your campaigns comes here each time you open this world, as in a live session.
     </p>
     <p v-if="status" class="small" :class="status.behind ? 'warn-text' : 'muted'" role="status">
       <template v-if="status.behind">Behind: players may know more than was last sent{{ status.sent ? ` (${dateTimeText(status.sent)})` : '' }}. Send now to update it.</template>

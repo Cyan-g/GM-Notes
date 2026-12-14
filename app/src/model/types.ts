@@ -771,6 +771,8 @@ export interface PlayerShare {
    * aside until their app has taken it out too; a link they make again after that brings it back.
    */
   characters: Record<Id, { id: Id; gone?: boolean; removed?: Record<Id, string> }>
+  /** A player copy on this computer: when its last hand-in was taken in (playerCharacters.ts), to take each once. */
+  handedIn?: string
   /** Every entry of theirs here (the characters and what they use): their id → the entry here. */
   entries: Record<Id, Id>
 }

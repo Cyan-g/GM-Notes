@@ -12,6 +12,10 @@
 //
 // The GM can take a player's character out of a campaign (partySync.ts): their app is told and takes it out too, and
 // until it has, what it sends of that character is left aside (so the old link doesn't bring it back).
+//
+// A player copy on the GM's own computer (playerCopy.ts) can't reach a live session: only one world is open at a time.
+// It hands the same message in as a file instead, all its linked characters each time, and the GM world takes it in
+// when it opens; the GM's side goes back the same way (electron/main.cjs publish:hand-in). Merging is as in a session.
 import { reactive, watch } from 'vue'
 import type { CharacterSheet, Entry, Id, PlayerShare } from '../model/types'
 import { db, state, touch } from '../data/store'
@@ -129,33 +133,46 @@ const playerScope = (own: Set<Id>): RelationScope => ({ relations: state.db!.rel
 /** A bundle without the moment it was made, to tell whether anything changed. */
 const keyOf = (b: Bundle) => stable({ ...b, exported: undefined })
 
+interface Outgoing { id: Id; bundle: Bundle; shared: SharedPayload; seen?: Removals; key: string }
+/**
+ * The linked characters for the GM: those whose key isn't in `last` (all of them without it), the ids still linked,
+ * and the message (without the keys).
+ */
+async function characterMessage(last?: Map<Id, string>) {
+  const d = state.db!
+  const shared = new Set(d.follow!.ids)
+  const pcs = linkedCharacters()
+  const characters: Outgoing[] = []
+  for (const pc of pcs) {
+    const x = planFor(pc, shared)
+    if (!x) continue
+    const sc = playerScope(x.own)
+    stampPc(pc, sc, SAME)
+    const bundle = await silently(() => bundleOf(x.plan))
+    const payload = payloadOf((pc.fields.sheet ?? {}) as CharacterSheet, sc, SAME)
+    // the GM's removals from campaigns this app has carried out: a link made after them is a new one
+    const seen = d.meta.campaignRemovals?.[pc.id]
+    const key = keyOf(bundle) + stable(payload) + stable(seen ?? null)
+    if (last?.get(pc.id) !== key) characters.push({ id: pc.id, bundle, shared: payload, ...(seen ? { seen } : {}), key })
+  }
+  const ids = pcs.map(p => p.id)
+  // the GM sees the player's name (the character's Player field), else their current character's
+  const who = String(currentPc.value?.fields.player ?? pcs.find(p => p.fields.player)?.fields.player ?? '').trim() || whoAmI()
+  const text = JSON.stringify({ player: state.worldId, who, ids, characters: characters.map(({ key: _k, ...c }) => c) })
+  return { characters, ids, text }
+}
+
 /** Send the linked characters that changed (all of them with `force`), and which are still linked. */
 async function sendCharacters() {
   const d = state.db
   if (!desktop?.live || !d?.follow || state.readOnly || live.player.state !== 'connected' || sending) return
   sending = true
   try {
-    const shared = new Set(d.follow.ids)
-    const pcs = linkedCharacters()
-    const characters: { id: Id; bundle: Bundle; shared: SharedPayload; seen?: Removals }[] = []
-    for (const pc of pcs) {
-      const x = planFor(pc, shared)
-      if (!x) continue
-      const sc = playerScope(x.own)
-      stampPc(pc, sc, SAME)
-      const bundle = await silently(() => bundleOf(x.plan))
-      const payload = payloadOf((pc.fields.sheet ?? {}) as CharacterSheet, sc, SAME)
-      // the GM's removals from campaigns this app has carried out: a link made after them is a new one
-      const seen = d.meta.campaignRemovals?.[pc.id]
-      if (lastSent.get(pc.id) !== keyOf(bundle) + stable(payload) + stable(seen ?? null)) characters.push({ id: pc.id, bundle, shared: payload, ...(seen ? { seen } : {}) })
-    }
-    const ids = pcs.map(p => p.id)
+    const { characters, ids, text } = await characterMessage(lastSent)
     if (!characters.length && ids.join('|') === lastRoster) return
-    // the GM sees the player's name (the character's Player field), else their current character's
-    const who = String(currentPc.value?.fields.player ?? pcs.find(p => p.fields.player)?.fields.player ?? '').trim() || whoAmI()
-    const r = await desktop.live.sendCharacters(JSON.stringify({ player: state.worldId, who, ids, characters }))
+    const r = await desktop.live.sendCharacters(text)
     if (r.ok) {
-      for (const c of characters) lastSent.set(c.id, keyOf(c.bundle) + stable(c.shared) + stable(c.seen ?? null))
+      for (const c of characters) lastSent.set(c.id, c.key)
       lastRoster = ids.join('|')
       characterSend.sent = new Date().toISOString()
       characterSend.error = ''
@@ -168,6 +185,32 @@ function sendSoon(ms: number) { clearTimeout(timer); timer = window.setTimeout(s
 // On connecting, everything goes (the GM's app may have restarted); after that, what changed, once edits pause.
 watch(() => live.player.state, s => { if (s === 'connected') { lastSent.clear(); lastRoster = null; sendSoon(1500) } })
 watch(() => state.savedAt, () => { if (state.db?.follow && live.player.state === 'connected') sendSoon(2500) }, { flush: 'sync' })
+
+/** What this player copy last handed in (its characters' keys), to write the file only when something changed. */
+let handedIn: string | null = null
+let handInTimer: number | undefined
+/** A player copy on the GM's computer: hand all its linked characters in for the GM world (once one was linked). */
+async function handIn() {
+  const d = state.db
+  if (!desktop?.publish?.handIn || !d?.follow || state.readOnly || !live.via.here) return
+  try {
+    const { characters, ids, text } = await characterMessage()
+    const key = characters.map(c => c.key).join('|') + '#' + ids.join('|')
+    // nothing linked yet and nothing handed in before: no file
+    if (key === handedIn || (!ids.length && handedIn === null)) return
+    if (await desktop.publish.handIn(text)) { handedIn = key; characterSend.sent = new Date().toISOString(); characterSend.error = '' }
+  } catch (e) { characterSend.error = (e as Error).message }
+}
+const handInSoon = (ms: number) => { clearTimeout(handInTimer); handInTimer = window.setTimeout(handIn, ms) }
+// on opening the copy: the GM's side first (what changed in the GM world since), then hand in what's new; after
+// that, after each save once edits pause
+watch(() => live.via.here, async here => {
+  if (!here || !desktop?.publish?.handedBack) return
+  const back = await desktop.publish.handedBack().catch(() => null)
+  if (back) { try { receiveShared(back) } catch (e) { console.error('The GM\'s side of a character', e) } }
+  handInSoon(1500)
+})
+watch(() => state.savedAt, () => { if (state.db?.follow && live.via.here) handInSoon(2500) }, { flush: 'sync' })
 
 /** The GM's side of this player's characters: their newer changes come in (HP, conditions, items, relations). */
 function receiveShared(raw: string) {
@@ -213,13 +256,14 @@ const mapOf = (p: PlayerShare) => dmMap(p.entries, id => db().entries[id])
 let queue: Promise<void> = Promise.resolve()
 if (desktop?.live) desktop.live.onCharacter(msg => { queue = queue.then(() => receive(msg)).catch(e => console.error('A player\'s characters', e)) })
 
-/** Bring what a player sent into the GM's world: their characters and their own entries. */
-async function receive(raw: unknown) {
+/** Bring what a player sent into the GM's world: their characters and their own entries (`here`: a player copy's hand-in). */
+async function receive(raw: unknown, here = false) {
   const d = state.db
-  // only into the world being hosted, by its GM
-  if (!d || state.readOnly || d.follow || !live.host.hosting) return
+  // only into the world being hosted, by its GM, or a GM world taking its player copies' hand-ins in
+  if (!d || state.readOnly || d.follow || !(here || live.host.hosting)) return
   if (!isObj(raw) || typeof raw.player !== 'string' || !raw.player || raw.player.length > 100 || !Array.isArray(raw.characters) || raw.characters.length > 20) return
-  const who = typeof raw.who === 'string' && raw.who.trim() ? raw.who.trim().slice(0, 60) : 'A player'
+  const named = typeof raw.who === 'string' && raw.who.trim() ? raw.who.trim().slice(0, 60) : ''
+  const who = named || 'A player'
   const all = (db().meta.fromPlayers ??= {})
   const p: PlayerShare = (all[raw.player] ??= { who, received: '', characters: {}, entries: {} })
   p.who = who
@@ -276,13 +320,18 @@ async function receive(raw: unknown) {
   for (const [their, c] of Object.entries(p.characters)) { if (linked.has(their)) delete c.gone; else c.gone = true }
   p.received = new Date().toISOString()
   touch()
-  if (arrived.length) syncStatus.note = `${arrived.join(' and ')} arrived from ${arrived.includes(who) ? 'its player' : who}'s app: kept up to date while they're connected. Their HP, conditions, inventory and relations you can change too.`
+  if (arrived.length) syncStatus.note = here
+    ? `${arrived.join(' and ')} came from ${named ? `${named}'s player copy` : 'the player copy'} on this computer: their changes come in each time you open this world. Their HP, conditions, inventory and relations you can change too.`
+    : `${arrived.join(' and ')} arrived from ${arrived.includes(who) ? 'its player' : who}'s app: kept up to date while they're connected. Their HP, conditions, inventory and relations you can change too.`
   // the GM's newer side goes back to them
   shareSoon(1000)
 }
 
 /** What was last sent to each player's app of their characters' shared parts; cleared when players (re)connect. */
 const sharedSent = new Map<string, string>()
+/** Player copies on this computer that handed in (their world ids), and what was last handed back to each. */
+const herePlayers = new Set<string>()
+const handedBack = new Map<string, string>()
 let sharing = false
 let shareTimer: number | undefined
 /**
@@ -304,7 +353,9 @@ function makeGivenKnown(pc: Entry, p: PlayerShare): string[] {
 /** Send each connected player's app the GM's side of their characters (what changed since the last send). */
 async function sendShared() {
   const d = state.db
-  if (!desktop?.live?.sendShared || !d || d.follow || state.readOnly || !live.host.hosting || sharing) return
+  const viaLive = !!desktop?.live?.sendShared && live.host.hosting
+  const viaHere = !!desktop?.publish?.handBack && herePlayers.size > 0
+  if (!d || d.follow || state.readOnly || state.copyOf || !(viaLive || viaHere) || sharing) return
   sharing = true
   try {
     const known: string[] = []
@@ -322,14 +373,19 @@ async function sendShared() {
       }
       if (!characters.length && !removals) continue
       const text = JSON.stringify({ to: player, characters, ...(removals ? { removals } : {}) })
-      if (sharedSent.get(player) === text) continue
-      const r = await desktop.live.sendShared(text)
+      // a player copy here reads it when it next opens
+      if (viaHere && herePlayers.has(player) && handedBack.get(player) !== text && await desktop!.publish.handBack!(player, text)) handedBack.set(player, text)
+      if (!viaLive || sharedSent.get(player) === text) continue
+      const r = await desktop!.live.sendShared(text)
       // not connected now: it goes when they connect
       if (r.ok && r.sent) sharedSent.set(player, text)
     }
+    // made known so the player sees what they were given; it goes out with the next send (now, with "Send changes as
+    // I make them" on while hosting; otherwise when the GM sends: other unsent changes must not go along unasked)
     if (known.length) {
-      syncStatus.note = `Now known to players (given to a character): ${[...new Set(known)].join(', ')}.`
-      await sendChanges()
+      const names = [...new Set(known)], auto = !!d.meta.sharing?.autoSend && live.host.hosting
+      syncStatus.note = `Now known to players (given to a character): ${names.join(', ')}.${auto ? '' : ` Send now to give ${names.length > 1 ? 'them' : 'it'} to the player.`}`
+      if (auto) await sendChanges()
     }
   } catch (e) { console.error('Sending players their characters', e) } finally { sharing = false }
 }
@@ -337,7 +393,30 @@ function shareSoon(ms: number) { clearTimeout(shareTimer); shareTimer = window.s
 /** Send players their characters' shared parts in a moment, after a change they should see at once (a sale at the board). */
 export const shareCharactersSoon = () => shareSoon(300)
 // after the GM's changes (once edits pause), and to players who (re)connect
-watch(() => state.savedAt, () => { if (state.db && !state.db.follow && live.host.hosting && Object.keys(state.db.meta.fromPlayers ?? {}).length) shareSoon(1500) }, { flush: 'sync' })
+watch(() => state.savedAt, () => { if (state.db && !state.db.follow && (live.host.hosting || herePlayers.size) && Object.keys(state.db.meta.fromPlayers ?? {}).length) shareSoon(1500) }, { flush: 'sync' })
+
+/**
+ * On opening a GM world: take in what its player copies on this computer handed in since (each hand-in once), and
+ * hand the GM's side back to them.
+ */
+export async function takeHandIns() {
+  const d = state.db
+  if (!desktop?.publish?.handIns || !d || d.follow || state.readOnly) return
+  const list = await desktop.publish.handIns().catch(() => [])
+  for (const h of list) {
+    herePlayers.add(h.player)
+    if (d.meta.fromPlayers?.[h.player]?.handedIn === h.at) continue
+    let msg: unknown
+    try { msg = JSON.parse(h.text) } catch { continue }
+    if (!isObj(msg) || msg.player !== h.player) continue
+    // marked as taken only when it was (a failed one is tried again the next time this world opens)
+    let ok = false
+    await (queue = queue.then(async () => { await receive(msg, true); ok = true }).catch(e => console.error('A player copy\'s characters', e)))
+    const p = db().meta.fromPlayers?.[h.player]
+    if (ok && p) { p.handedIn = h.at; touch() }
+  }
+  if (herePlayers.size) shareSoon(1000)
+}
 watch(() => (live.host.hosting ? live.host.players.join('|') : ''), () => { sharedSent.clear(); shareSoon(1500) })
 
 /** The player's share and their id of a character they sent, if it is one. */

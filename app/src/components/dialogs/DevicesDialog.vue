@@ -9,7 +9,7 @@ import { agoText } from '../../app/dates'
 import { ask } from '../../app/ask'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
-import { devices, forgetDevice, refreshDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../../devicesync/devices'
+import { devices, forgetDevice, pausedText, refreshDevices, retryDevices, setDeviceName, startPairing, stopPairing, syncNow } from '../../devicesync/devices'
 import { state } from '../../data/store'
 import AppIcon from '../ui/AppIcon.vue'
 import QrCode from '../ui/QrCode.vue'
@@ -62,11 +62,13 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
       <li v-for="d in s.devices" :key="d.id">
         <span class="dev-dot" :class="d.state" :title="STATE[d.state]" />
         <span class="dev-name"><b>{{ d.name }}</b>
-          <span class="muted small">{{ STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
+          <span class="muted small">{{ pausedText(d, android) || STATE[d.state] }} · last synced {{ ago(d.lastSync) }}<template v-if="d.host"> · {{ d.host }}{{ d.port && d.port !== 47110 ? `:${d.port}` : '' }}</template></span>
           <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time, or the wrong change may win.</span>
           <span v-if="d.error" class="warn-text small">{{ d.error }}</span>
         </span>
-        <button type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
+        <!-- stopped trying by itself (3 misses, or no network): a new round of tries -->
+        <button v-if="d.paused" type="button" class="chip-btn" :class="{ 'is-busy': isBusy(`dev-retry:${d.id}`) }" :disabled="isBusy(`dev-retry:${d.id}`)" title="Look for it on the network again" @click="run(`dev-retry:${d.id}`, `Looking for ${d.name}`, () => retryDevices(d.id))">Try again</button>
+        <button v-else type="button" class="chip-btn" :class="{ 'is-busy': devices.busy }" :disabled="d.state !== 'connected' || devices.busy" title="Get its latest changes now" @click="run(`dev-sync:${d.id}`, `Syncing with ${d.name}`, () => syncNow(d.id))">{{ devices.busy ? 'Syncing…' : 'Sync now' }}</button>
         <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>
       </li>
     </ul>

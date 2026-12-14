@@ -307,7 +307,8 @@ export function createLogic(keys, newId) {
       else if (r.kind === 'relation') { const x = yield get('SELECT * FROM relations WHERE id = ?', r.key); if (x) item.value = rowToRelation(x); else item.op = 'delete' }
       else if (r.kind === 'setting') item.value = r.key.startsWith('meta.') ? meta[r.key.slice(5)] ?? null : (yield* setting(r.key)) ?? null
     }
-    return { log: yield* setting('changeLog'), device: ctx.device, upTo, more, items }
+    // the world's data version: a device keeping its world at another one takes nothing from this (devicesync/devices.ts)
+    return { log: yield* setting('changeLog'), device: ctx.device, version: (yield* setting('version')) ?? 1, upTo, more, items }
   }
   /** This copy's latest change to each of `ks` ("entry:<id>", "setting:meta.today" …): when and on which device. */
   function* linesOf(ks) {

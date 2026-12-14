@@ -96,7 +96,7 @@ async function go() {
 
 <template>
   <ModalFrame v-if="open" qs class="transfer publish" title="Share with players" @close="open = false">
-    <p class="muted small">Sends what players may know to their GM Notes: live to the players at your table (same network), and/or into a shared folder (e.g. a Google Drive folder shared with them as <i>Viewer</i>). Nothing ever comes back.</p>
+    <p class="muted small">Sends what players may know to their GM Notes: live to the players at your table (same network), and/or into a shared folder (e.g. a Google Drive folder shared with them as <i>Viewer</i>). Only the characters players put in your campaigns come back, read-only.</p>
 
     <section class="live-box" :class="{ on: hosting }">
       <h4>Live session <span v-if="host" class="live-dot">● hosting</span></h4>

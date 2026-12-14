@@ -1,0 +1,18 @@
+/* "Which is this?" (WhichCopy.vue): a world that looks like a copy of another folder's, both side by side, then the
+   choice. A dialog on a computer, a page on a phone (#/copy). Part of style.css, in its order. */
+
+.which-copy { width: min(46rem, 94vw); }
+.wc { padding: 0 1rem 1rem; }
+.wc-page { padding: 1rem; max-width: 46rem; margin: 0 auto; }
+.wc-title { margin: 0 0 .5rem; }
+.wc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .8rem 0; }
+.wc-col.newer { border-color: var(--accent); }
+.wc-newer { font-size: var(--fs-small, .8rem); font-variant: normal; letter-spacing: 0; color: var(--on-accent, #fff); background: var(--accent); border-radius: 999px; padding: .05rem .5rem; margin-left: .3rem; vertical-align: middle; }
+.wc-dir { margin: -.3rem 0 .4rem; overflow-wrap: anywhere; }
+.wc dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; }
+.wc dt { color: var(--muted); }
+.wc dd { margin: 0; }
+.wc-choices { display: grid; gap: .5rem; }
+.wc-choices button { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; text-align: left; padding: .6rem .8rem; min-height: 44px; }
+.wc-choices button .small { font-weight: normal; opacity: .85; }
+@media (max-width: 560px) { .wc-cols { grid-template-columns: 1fr; } }

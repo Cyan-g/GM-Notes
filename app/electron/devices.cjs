@@ -18,6 +18,7 @@ const os = require('node:os')
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const { peerKey } = require('../shared/pairs.js')
 
 const PORT = 47110
 const HELLO = 'gm-notes-devices'
@@ -91,9 +92,27 @@ function createDevices(hooks) {
   /** Paired devices that only connect out (a phone): when each last asked for something. */
   const seen = new Map()
   const isSeen = id => (seen.get(id) ?? 0) > Date.now() - SEEN_MS || [...streams].some(s => s.id === id)
+  /**
+   * Calling a paired device that isn't there: calls in a row that got no stream, and the devices left alone after 3
+   * (`not-found`); with no network here at all, none is called (`no-network`). Hello on the network goes on (it's how
+   * the others find this computer). A new round comes with Retry, a new network, the world opened again, or the
+   * device itself asking here.
+   */
+  const MISSES = 3
+  const misses = new Map()
+  const paused = new Set()
+  /** The addresses at the last look, to notice joining a network. */
+  let lastNet = null
+  const onNetwork = () => networks().some(n => !n.address.startsWith('169.254.'))
+  function missed(id) {
+    const k = (misses.get(id) ?? 0) + 1
+    misses.set(id, k)
+    if (k >= MISSES) paused.add(id)
+  }
 
   const pairOf = worldId => hooks.pairs()[worldId]
-  const keyOf = worldId => { const k = pairOf(worldId)?.key; return k ? Buffer.from(k, 'base64') : null }
+  /** The key to talk to device `id` of a world with (its own, when its pairing brought another; shared/pairs.js). */
+  const keyOf = (worldId, id) => { const k = peerKey(pairOf(worldId), id); return k ? Buffer.from(k, 'base64') : null }
   const openPair = () => { const w = hooks.world(); return w ? pairOf(w.worldId) : null }
 
   function status() {
@@ -103,7 +122,9 @@ function createDevices(hooks) {
       pairing: pairing ? { code: pairing.code, until: pairing.until } : null,
       devices: Object.entries(pair?.peers ?? {}).map(([id, p]) => {
         const live = peers.get(id)
-        return { id, name: p.name, state: live?.state === 'connected' || isSeen(id) ? 'connected' : (live?.state ?? 'away'), host: live?.host ?? p.host ?? null, port: live?.port ?? p.port ?? null, lastSync: p.since || null, clockOff: live?.clockOff ?? 0 }
+        const state = live?.state === 'connected' || isSeen(id) ? 'connected' : (live?.state ?? 'away')
+        const why = state === 'connected' ? null : !onNetwork() ? 'no-network' : paused.has(id) ? 'not-found' : null
+        return { id, name: p.name, state, host: live?.host ?? p.host ?? null, port: live?.port ?? p.port ?? null, lastSync: p.since || null, clockOff: live?.clockOff ?? 0, paused: why }
       }),
     }
   }
@@ -114,7 +135,7 @@ function createDevices(hooks) {
   function authorized(req, rel) {
     const w = hooks.world()
     if (!w) return null
-    const key = keyOf(w.worldId), id = String(req.headers['x-gm-device'] ?? '')
+    const id = String(req.headers['x-gm-device'] ?? ''), key = keyOf(w.worldId, id)
     if (!key || !pairOf(w.worldId)?.peers?.[id]) return null
     try {
       const stamp = unsealJson(key, Buffer.from(String(req.headers['x-gm-auth'] ?? ''), 'base64'))
@@ -174,11 +195,22 @@ function createDevices(hooks) {
 
     // ---- everything else: a paired device of the open world ----
     const a = authorized(req, rel)
-    if (!a) { failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' }) }
+    if (!a) {
+      // a device of another world here, while that one isn't open: no wrong try (it would lock the device out), just say so
+      const id = String(req.headers['x-gm-device'] ?? ''), open = hooks.world()?.worldId
+      // the open world waits for the copy question there (main.cjs copyPending): say so, no wrong try
+      const waiting = hooks.waiting?.()
+      if (id && waiting && pairOf(waiting)?.peers?.[id]) return json(res, 409, { error: 'The world there looks like a copy: answer the question at its top first.' })
+      if (id && !pairOf(open)?.peers?.[id] && Object.entries(hooks.pairs()).some(([wid, p]) => wid !== open && p?.peers?.[id])) return json(res, 409, { error: 'Another world is open there right now.' })
+      failed(); return json(res, 401, { error: 'Not one of this world\'s devices.' })
+    }
     h.fails.delete(ip)
     const wasSeen = isSeen(a.id)
     seen.set(a.id, Date.now())
-    if (!wasSeen) tell()
+    // it's there after all: a new round of calls for it
+    const unpaused = paused.delete(a.id)
+    misses.delete(a.id)
+    if (unpaused || !wasSeen) tell()
     // a device that asks is there: talk back to it (its server's port comes with every request)
     const back = Number(req.headers['x-gm-port'])
     if (back && peers.get(a.id)?.state !== 'connected') setTimeout(() => connect(a.id, ip.replace(/^::ffff:/, ''), back), 50)
@@ -243,9 +275,16 @@ function createDevices(hooks) {
     const w = hooks.world(), pair = openPair()
     if (!w || !srv?.udp || !pair || !Object.keys(pair.peers ?? {}).length) return
     const msg = helloFor(w)
+    // joined a network (or another one): a new round of calls for every device; none at all without one
+    const net = networks().map(n => n.address).sort().join(',')
+    if (lastNet !== null && net !== lastNet && onNetwork()) { paused.clear(); misses.clear() }
+    const changedNet = net !== lastNet
+    lastNet = net
+    if (changedNet) tell()
     broadcast(msg)
+    if (!onNetwork()) return
     for (const [id, p] of Object.entries(pair.peers)) {
-      if (peers.get(id)?.state === 'connected') continue
+      if (peers.get(id)?.state === 'connected' || paused.has(id)) continue
       if (p.host) srv.udp.send(msg, PORT, p.host, () => {})
       if (p.host && p.port) connect(id, p.host, p.port)
     }
@@ -287,7 +326,7 @@ function createDevices(hooks) {
 
   /** Keep an event stream open to a paired device found at host:port. */
   function connect(id, host, port) {
-    const w = hooks.world(), key = w && keyOf(w.worldId)
+    const w = hooks.world(), key = w && keyOf(w.worldId, id)
     if (!w || !key) return
     const known = peers.get(id)
     if (known && (known.state === 'connected' || known.state === 'connecting') && known.host === host && known.port === port) return
@@ -296,8 +335,9 @@ function createDevices(hooks) {
     peers.set(id, p)
     const rel = 'events'
     const req = http.get({ host, port, path: '/' + rel, headers: { 'x-gm-device': hooks.me().id, 'x-gm-auth': seal(key, { path: rel, t: Date.now() }).toString('base64'), ...(srv ? { 'x-gm-port': String(srv.port) } : {}) } }, res => {
-      if (res.statusCode !== 200) { res.resume(); p.state = 'away'; tell(); return }
-      p.state = 'connected'
+      if (res.statusCode !== 200) { res.resume(); p.state = 'away'; missed(id); tell(); return }
+      p.state = 'connected'; p.opened = true
+      misses.delete(id); paused.delete(id)
       const pair = openPair(), saved = pair?.peers?.[id]
       if (saved && (saved.host !== host || saved.port !== port)) { saved.host = host; saved.port = port; hooks.savePairs() }
       tell()
@@ -317,14 +357,15 @@ function createDevices(hooks) {
       res.on('end', () => { if (peers.get(id) === p) { p.state = 'away'; tell() } })
       res.on('error', () => { if (peers.get(id) === p) { p.state = 'away'; tell() } })
     })
-    req.on('error', () => { if (peers.get(id) === p) { p.state = 'away'; tell() } })
+    // no stream at all: a miss (after 3, left alone until Retry)
+    req.on('error', () => { if (peers.get(id) === p) { p.state = 'away'; if (!p.opened) missed(id); tell() } })
     p.req = req
     tell()
   }
 
   /** The changes a paired device has after the point this one got to: { batch, since }. */
   async function pull(id) {
-    const w = hooks.world(), pair = openPair(), saved = pair?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId)
+    const w = hooks.world(), pair = openPair(), saved = pair?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId, id)
     if (!w || !saved || !key) throw new Error('Not one of this world\'s devices.')
     const target = live?.state === 'connected' ? live : saved.host ? { host: saved.host, port: saved.port || PORT } : null
     if (!target) throw new Error(`${saved.name} isn't reachable.`)
@@ -350,7 +391,7 @@ function createDevices(hooks) {
   /** Fetch a picture or file from a paired device into the open world's folder. */
   async function fetchFile(id, p) {
     if (!FILE.test(p)) throw new Error('Not a picture or file.')
-    const w = hooks.world(), saved = openPair()?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId)
+    const w = hooks.world(), saved = openPair()?.peers?.[id], live = peers.get(id), key = w && keyOf(w.worldId, id)
     if (!w || !saved || !key) throw new Error('Not one of this world\'s devices.')
     const target = live?.state === 'connected' ? live : { host: saved.host, port: saved.port || PORT }
     const r = await request(target, `file?p=${encodeURIComponent(p)}`, key, 120_000)
@@ -399,6 +440,7 @@ function createDevices(hooks) {
     peers.clear()
     for (const s of streams) { try { s.res.end() } catch {} }
     streams.clear()
+    misses.clear(); paused.clear(); lastNet = null
     if (srv) {
       clearInterval(srv.beat)
       try { srv.udp?.close() } catch {}
@@ -502,6 +544,15 @@ function createDevices(hooks) {
    * is told on its event stream to sync (it then sends its changes and gets this one's). False when it holds no stream
    * here, or this device reaches it itself (then it is pulled from as usual).
    */
+  /** Try again: a new round of calls to one paused device, or all of them (Retry in My devices). */
+  function retry(id) {
+    const pair = openPair()
+    if (!pair) return
+    const ids = id ? [id] : Object.keys(pair.peers ?? {})
+    for (const x of ids) { paused.delete(x); misses.delete(x); const p = pair.peers[x]; if (p?.host && p.port && peers.get(x)?.state !== 'connected') connect(x, p.host, p.port) }
+    if (srv) sayHello()
+    tell()
+  }
   function nudge(id) {
     const held = [...streams].filter(s => s.id === id)
     if (!held.length || peers.get(id)?.state === 'connected') return false
@@ -509,7 +560,8 @@ function createDevices(hooks) {
     return true
   }
 
-  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, nudge, parseAddress }
+  // `hello`: say hello now, as the beat does every minute (for the tests)
+  return { start, stop, status, changed, startPairing, stopPairing, findPairing, join, pull, pulled, fetchFile, forget, retry, nudge, parseAddress, hello: sayHello }
 }
 
 module.exports = { createDevices, seal, unseal, ASK_MS }

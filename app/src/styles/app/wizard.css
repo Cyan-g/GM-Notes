@@ -352,40 +352,70 @@
 .wz-big { display: grid; gap: .2rem; justify-items: start; height: auto; min-height: 64px; padding: .7rem 1rem; text-align: left; white-space: normal; }
 .wz-big b { font-size: var(--fs-list); }
 .wz-big small { font-size: var(--fs-small); font-weight: 400; }
-/* the frame: the slim head (sticky under the bar on a short screen), the step, Back and Next at the bottom */
+/* the frame: the creator's own row in the top bar's place (html.wz-own-bar): Close · the step (the Steps page) and what's
+   still to choose · the character · Back · Next, the progress a line under it; a list's choice puts its Back and Take
+   in it instead (#wz-row-tools) */
 html.phone .wizard-page { height: auto; }
-.wz-phone { padding-bottom: 4.5rem; }
-.wz-phead { display: flex; align-items: stretch; gap: .5rem; margin: 0 0 .7rem; padding: .3rem 0; background: var(--bg); }
-html.short .wz-phead { position: sticky; top: var(--bar-h); z-index: 20; }
-.wz-phead > button { height: auto; min-height: 48px; }
-.wz-phead-step { flex: 1; min-width: 0; display: grid; gap: .2rem; padding: .3rem .8rem .4rem; text-align: left; font-weight: 400; }
-.wz-phead-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ui); }
-.wz-phead-note { margin-left: .7em; color: var(--muted); font-size: var(--fs-small); }
-.wz-phead-note.wz-to-choose { color: var(--accent-text); }
-.wz-ptrack { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.wz-ptrack > span { display: block; height: 100%; background: var(--accent); }
-.wz-phead-char { flex: none; }
+.wizard-page:has(> .wz-phone) > .list-head { display: none; }
+:root { --wz-row-h: 52px; }
+html.wz-own-bar .topbar { display: none; }
+.wz-phone { padding-top: var(--wz-row-h); }
+.wz-prow { position: fixed; top: 0; left: 0; right: 0; z-index: 26; height: var(--wz-row-h); display: flex; align-items: center; gap: .4rem;
+  padding: 0 calc(.5rem + var(--cut-r)) 0 calc(.5rem + var(--cut-l)); background: linear-gradient(var(--panel), var(--panel-2)); border-bottom: 1px solid var(--line); }
+.wz-prow button { height: 44px; min-height: 44px; min-width: 44px; padding: 0 .7rem; white-space: nowrap; }
+.wz-prow .wz-prow-close { flex: none; padding: 0; }
+.wz-prow-nav { flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; }
+.wz-prow-step { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: .4em; font-weight: 400; overflow: hidden; }
+.wz-prow-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wz-prow-step svg { flex: none; }
+.wz-prow .wz-prow-open { flex: none; border-color: var(--accent); border-radius: 999px; color: var(--accent-text); font-size: var(--fs-small); }
+.wz-prow-char { flex: 0 1 auto; min-width: 0; max-width: 10rem; margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+.wz-prow-go { flex: 0 1 auto; min-width: 0; display: flex; gap: .4rem; }
+.wz-prow-go > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wz-prow-go > button:first-child:not(.primary) { flex: none; }
+.wz-prow .wz-ptrack { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 0; background: none; }
+/* a list's choice open as a page: its Back and Take in the row, the step's own buttons give way */
+.wz-prow-tools { display: none; }
+.wz-prow-tools:has(> *) { flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; }
+.wz-prow:has(> .wz-prow-tools > *) > .wz-prow-nav { display: none; }
+.wz-prow-tools .wz-ch-back { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.wz-prow-tools .wz-take-bar { flex: 1 0 auto; display: flex; justify-content: flex-end; gap: .4rem; }
+.wz-prow-tools .wz-take-bar > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wz-ch-page.in-row { padding-bottom: 0; }
+/* a narrow window (held upright): the step's name and Next's go, the buttons stay */
+@media (max-width: 560px) { .wz-prow-label, .wz-prow-next, .wz-take-more { display: none; } .wz-prow-char { max-width: 6rem; } }
 .wz-ppage { padding: .2rem 0 1rem; }
+.wz-ppage .step-track.list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .wz-ppage .step-track.list { grid-template-columns: minmax(0, 1fr); } }
 .wz-parea .rs-options { grid-template-columns: minmax(0, 1fr); }
-/* the bars at the bottom of the screen: Back and Next, a list row's Take, a spell's Take */
-:is(.wz-pbar, .wz-take-bar, .wz-sp-page .wz-spell-pick) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0;
+/* the bars at the bottom of the screen outside the creator's row: a list row's Take in a dialog, a spell's Take */
+:is(.wz-take-bar, .wz-sp-page .wz-spell-pick) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0;
   padding: .45rem calc(.8rem + var(--cut-r)) .45rem calc(.8rem + var(--cut-l)); background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }
-:is(.wz-pbar, .wz-take-bar, .wz-sp-page .wz-spell-pick) > button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wz-pbar > button:first-child:not(.primary) { flex: 0 1 auto; }
-/* a phone held upright: "Next to choose" gets a row of its own above Back and Next */
-@media (max-width: 480px) { .wz-pnext-open { order: -1; flex-basis: 100%; } .wz-phone { padding-bottom: 8rem; } }
+:is(.wz-take-bar, .wz-sp-page .wz-spell-pick) > button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-prow-tools .wz-take-bar { position: static; flex-wrap: nowrap; padding: 0; background: none; border: 0; box-shadow: none; }
+.wz-prow-tools .wz-take-bar > button { flex: 0 1 auto; height: 44px; min-height: 44px; }
 .wz-sp-page .wz-spell-pick > span { flex-basis: 100%; }
-.wz-phone:has(.wz-ch-page, .wz-sp-page) .wz-pbar { display: none; }
 .wz-parea, .wz-parea:is(:has(> .wz-chooser), :has(> .wz-spells)) { display: block; overflow: visible; padding: 0; }
-/* the choosers' list: the page itself, a row a line with its fact under the name; the details open as a page */
+/* the choosers' list: the page itself, boxes four to a row (three for choices with traits, `wide`), each its name, its
+   fact and a class's icon or a species' traits; the picked one in accent with its tick; the details open as a page */
 .wz-parea .wz-chooser { display: block; height: auto; min-height: 0; }
 .wz-parea .wz-chooser > .wz-ch-detail { display: none; }
 .wz-parea .wz-ch-side { height: auto; margin: 0; padding: 0; }
-.wz-parea .wz-ch-side > .wz-ch-list { max-height: none; overflow: visible; direction: ltr; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-lg); }
-.wz-parea .wz-ch-row { flex-wrap: wrap; align-items: center; column-gap: .5rem; row-gap: 0; min-height: 56px; padding: .4rem .7rem; border: 0; border-radius: var(--r-sm); }
-.wz-parea .wz-ch-label { font-size: var(--fs-list); }
-.wz-parea .wz-ch-hint { flex-basis: 100%; padding-left: 1.4em; white-space: normal; }
-.wz-parea .wz-ch-row.shown:not(.on) { background: none; }
+.wz-parea .wz-ch-side > .wz-ch-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-height: none; overflow: visible; direction: ltr; padding: 2px; border: 0; }
+.wz-parea .wz-ch-side > .wz-ch-list.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .wz-parea .wz-ch-side > .wz-ch-list:is(*, .wide) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wz-parea :is(.wz-ch-group, .wz-ch-empty) { grid-column: 1 / -1; margin: .3rem 0 0; }
+.wz-parea .wz-ch-row { position: relative; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: .1rem .5rem; min-height: 52px; padding: .35rem .55rem;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.wz-parea .wz-ch-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); box-shadow: none; }
+.wz-parea .wz-ch-row.shown:not(.on) { background: var(--panel); box-shadow: none; }
+.wz-parea .wz-ch-tick { position: absolute; top: .3rem; right: .4rem; color: var(--accent-text); }
+.wz-parea .wz-ch-icon { flex: none; width: 1.9rem; height: 1.9rem; color: var(--accent-text); }
+.wz-parea .wz-ch-label { flex: 1 1 0; min-width: 0; padding-right: 1em; font-size: var(--fs-list); overflow-wrap: anywhere; }
+.wz-parea .wz-ch-hint { flex-basis: 100%; padding-left: 0; white-space: normal; }
+.wz-ch-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .2rem .3rem; margin-top: .1rem; }
+.wz-ch-chip { max-width: 100%; padding: 0 .45em; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--fs-small); font-weight: 400; color: var(--ink-2); }
 .wz-level-row { display: flex; gap: .6rem; margin: 0 0 .6rem; font-size: var(--fs-ui); }
 .wz-level-row input { width: 5.5rem; }
 .wz-ch-page { padding-bottom: 4.5rem; }
@@ -403,9 +433,24 @@ html.phone .wz-race-glance { float: none; width: auto; margin: 0 0 1rem; }
 .wz-sp-take { height: auto; min-width: 5.5rem; min-height: 56px; }
 .wz-sp-take.on { border-color: var(--accent); color: var(--accent-text); }
 .wz-sp-page { padding-bottom: 5rem; }
-/* the scores as a card each (ScoreTable, also the feats' and the level-up's): name, score and modifier on top, the
-   caller's columns as labelled rows with 44px steppers, what it does under "What it does" */
+/* the scores as a tile each, six side by side (three on a narrow screen) (ScoreTable, also the feats' and the
+   level-up's): name, score and modifier on top, the caller's columns as labelled rows with steppers, what it does under
+   "What it does"; hit points the same as cards (WzHpStep) */
 html.phone .wz-scores, html.phone .wz-scores tbody { display: block; width: 100%; }
+html.phone .wz-scores:not(.wz-hp) tbody { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; align-items: start; }
+@media (min-width: 720px) { html.phone .wz-scores:not(.wz-hp) tbody { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+html.phone .wz-scores:not(.wz-hp) tbody tr { margin: 0; padding: .45rem .5rem; gap: .15rem .4rem; }
+html.phone .wz-scores:not(.wz-hp) tbody th { flex-basis: 100%; font-size: var(--fs-ui); }
+html.phone .wz-scores:not(.wz-hp) td[data-label] { flex-wrap: wrap; justify-content: center; gap: .1rem .3rem; min-height: 0; }
+html.phone .wz-scores:not(.wz-hp) td[data-label]::before { flex-basis: 100%; }
+html.phone .wz-scores:not(.wz-hp) td[data-label] :is(select, input) { width: 100%; }
+html.phone .wz-scores:not(.wz-hp) :is(.wz-buy, .wz-bonus-pick) { gap: .2rem; }
+html.phone .wz-scores:not(.wz-hp) :is(.wz-buy, .wz-bonus-pick) .chip-btn { min-width: 40px; padding: 0; }
+html.phone .wz-scores:not(.wz-hp) .wz-does span { display: block; white-space: normal; overflow-wrap: anywhere; }
+/* the scores step: the tiles right under its two choices, the guide after them */
+.wz-parea:has(> .wz-score-src) { display: flex; flex-direction: column; }
+.wz-parea > .wz-score-src ~ .wz-guide { order: 1; }
+.wz-pts-left { margin-left: auto; font-size: var(--fs-ui); }
 html.phone .wz-scores thead { display: none; }
 html.phone .wz-scores tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; margin: 0 0 .55rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: var(--r-md); }
 html.phone .wz-scores tbody tr > * { padding: 0; text-align: left; }
@@ -431,9 +476,15 @@ html.phone .wz-hp td { flex: 1 1 100%; }
 .skp-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .skp-row:disabled { opacity: 1; color: var(--ink-2); cursor: default; }
 .skp-all { margin: .2rem 0 .5rem; }
+/* the creator's skills: all of them, four to a row; what this step can't pick dimmed, what another part gives dashed */
+.skp-list.skp-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .skp-list.skp-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.skp-boxes .skp-row { gap: .4rem; min-height: 44px; padding: .2rem .55rem; }
+/* a long name (Sleight of Hand, Investigation) takes a second line rather than being cut */
+.skp-boxes .skp-name { white-space: normal; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+.skp-boxes .skp-row:disabled:not(.on) { opacity: .45; }
+.skp-boxes .skp-row.given { border-style: dashed; }
 /* the other steps: one field a row, the options full width */
-html.phone .wz-score-src { display: grid; grid-template-columns: 1fr; justify-items: start; }
-html.phone .wz-src-label + .seg + .wz-src-label { margin-left: 0; }
 html.phone .wz-who { flex-direction: column; align-items: stretch; }
 html.phone .wz-who > * { flex: none; }
 html.phone :is(.wz-about, .wz-looks-grid) { grid-template-columns: minmax(0, 1fr); }

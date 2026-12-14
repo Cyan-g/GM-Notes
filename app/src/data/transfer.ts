@@ -90,6 +90,15 @@ export function dataPaths(e: Entry): string[] {
   return [...out]
 }
 
+/** Point an entry's uses of the picture or file `from` at `to` (its picture, picture fields, files and text). */
+export function repointPath(e: Entry, from: string, to: string) {
+  if (e.image === from) e.image = to
+  const f = e.fields as Record<string, unknown>
+  for (const k of imageKeys(e.type)) if (f[k] === from) f[k] = to
+  if (e.files?.includes(from)) e.files = e.files.map(x => (x === from ? to : x))
+  if (e.body) for (const p of new Set([from, encodeURI(from)])) e.body = e.body.split(`](${p})`).join(`](${encodeURI(to)})`).split(`](<${p}>)`).join(`](<${to}>)`)
+}
+
 // ---------- export ----------
 
 export interface ExportOptions {

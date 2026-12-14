@@ -9,7 +9,7 @@
 .dv-status h3 { margin: .9rem 0 .3rem; font-size: var(--fs-list); color: var(--accent-text); }
 .dv-status p { margin: .15rem 0 0; }
 .dv-status.ok { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
-.dv-status.trouble { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); background: var(--warn); }
+.dv-status.trouble, .dv-status.update { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); background: var(--warn); }
 .dv-head { display: flex; gap: .8rem; align-items: center; }
 .dv-badge { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem;
   background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
@@ -48,6 +48,8 @@
 .add-progress { width: 100%; height: .6rem; margin: .4rem 0; accent-color: var(--accent); }
 .add-note { margin: .4rem 0 0; color: var(--muted); }
 .add-center h3 { display: flex; align-items: center; gap: .4rem; }
+.add-myname { display: flex; flex-direction: column; gap: .2rem; margin-top: .6rem; font-size: var(--fs-small); color: var(--muted); }
+.add-myname input { min-height: 44px; text-align: center; font-size: var(--fs-body); color: var(--ink); }
 
 /* ---------- the world list on a phone: a status line under each name, adding a world by what it is ---------- */
 .world-list.phone .world-open { min-height: 48px; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }

@@ -3,7 +3,8 @@
 //   and tells that player's app (live, and in the publish for a shared folder), which takes the campaign off the
 //   character and remembers it did (meta.campaignRemovals). What the player sends of the character is left aside until
 //   their app says it has (`seen`); a link they make again after that is theirs to make, and brings it back.
-// - Players see the other characters of their campaigns as NPCs: a copy with who they are and how they look, no sheet.
+// - Players see the other characters of their campaigns as NPCs: a copy with who they are and how they look, no sheet
+//   and no text (a character's text is its player's backstory; what the party knows of it is told at the table).
 import type { Entry, Id } from '../model/types'
 
 /** Campaign id → when the GM took a character out of it. */
@@ -21,11 +22,11 @@ export const relinked = (removed: Removals | undefined, seen: Removals | undefin
 export const toCarryOut = (removals: Removals | undefined, done: Removals | undefined): [Id, string][] =>
   Object.entries(removals ?? {}).filter(([c, at]) => typeof at === 'string' && done?.[c] !== at)
 
-/** What players see of a party member's character: their name, picture, species, class and level, looks and text. */
+/** What players see of a party member's character: their name, picture, species, class and level, and looks. */
 const LOOKS = ['race', 'gender', 'age', 'born', 'hair', 'eyes', 'skin', 'clothing'] as const
 
 /**
- * A character as an NPC for the other players (`occupation`: "Wizard 5"; the GM-only text goes when it's published).
+ * A character as an NPC for the other players (`occupation`: "Wizard 5"), without the character's text.
  * `partyOf`: the campaigns it plays in, so a player's campaign page shows it in its party; `playedBy`: the character's
  * Player field (who plays it).
  */
@@ -38,6 +39,6 @@ export function partyNpc(pc: Entry, occupation: string, partyOf: Id[] = []): Ent
   if (typeof player === 'string' && player.trim()) fields.playedBy = player.trim()
   return {
     id: pc.id, type: 'npc', name: pc.name, aliases: [...(pc.aliases ?? [])], tags: [], fields: fields as Entry['fields'],
-    body: pc.body ?? '', visibility: 'known', ...(pc.image ? { image: pc.image } : {}), created: pc.created, updated: pc.updated,
+    body: '', visibility: 'known', ...(pc.image ? { image: pc.image } : {}), created: pc.created, updated: pc.updated,
   }
 }

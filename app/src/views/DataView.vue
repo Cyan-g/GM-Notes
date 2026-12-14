@@ -93,8 +93,19 @@ async function copyOut(choose: boolean) {
   }
 }
 
+/** Who else goes back with a restore: the paired devices (it reaches them as the newest change) and, with their next
+ * update, the player copies on this computer. */
+async function alsoBack(): Promise<string> {
+  const devs = (await desktop?.devices?.status().catch(() => null))?.devices.map(d => `“${d.name}”`) ?? []
+  const copies = (await desktop?.publish?.copies?.().catch(() => []) ?? []).map(c => `“${c.title}”`)
+  const list = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0])
+  return [
+    devs.length ? `\n\nThe paired ${devs.length === 1 ? 'device' : 'devices'} ${list(devs)} ${devs.length === 1 ? 'goes' : 'go'} back to it too, the next time ${devs.length === 1 ? 'it syncs' : 'they sync'}: ${devs.length === 1 ? 'its' : 'their'} changes since then are replaced as well.` : '',
+    copies.length ? `\n\nThe player ${copies.length === 1 ? 'copy' : 'copies'} ${list(copies)} on this computer ${copies.length === 1 ? 'gets' : 'get'} it with the next Send.` : '',
+  ].join('')
+}
 async function restore(name: string) {
-  if (!(await ask({ title: `Go back to ${name}?`, text: 'Everything changed since then is replaced. The current state is kept as a backup first, so this can be undone.', yes: 'Go back to it', danger: true }))) return
+  if (!(await ask({ title: `Go back to ${name}?`, text: `Everything changed since then is replaced. The current state is kept as a backup first, so this can be undone.${await alsoBack()}`, yes: 'Go back to it', danger: true }))) return
   await busy(`restore:${name}`, `Going back to ${pretty(name)}`, () => restoreTo(name))
 }
 async function restoreTo(name: string) {

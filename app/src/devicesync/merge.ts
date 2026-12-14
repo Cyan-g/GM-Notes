@@ -10,8 +10,9 @@ import SYNC_KEYS from '../../electron/syncKeys.json'
 
 /** One change from another device: the thing as it is there now (for a put). */
 export interface SyncItem { kind: 'entry' | 'relation' | 'setting' | 'file'; key: string; op: 'put' | 'delete'; at: string; device: string; value?: unknown }
-/** What a device sends: its changes after a point in its log, and where to ask from next. */
-export interface SyncBatch { log: string; device: string; upTo: number; more: boolean; items: SyncItem[] }
+/** What a device sends: its changes after a point in its log, and where to ask from next; `version`: its world's data
+ * version (missing from a release before 2.1.4). */
+export interface SyncBatch { log: string; device: string; version?: number; upTo: number; more: boolean; items: SyncItem[] }
 /** When and where a thing last changed. */
 export interface Line { at: string; device: string }
 export interface Conflict { kind: SyncItem['kind']; key: string; name: string; kept: 'here' | 'theirs' }

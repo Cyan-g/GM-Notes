@@ -10,6 +10,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import ScanButton from '../ui/ScanButton.vue'
 import StepTrack from '../ui/StepTrack.vue'
 import { plainSyncError, unreachable, useDeviceJoin } from '../../devicesync/useDeviceJoin'
+import { devices, refreshDevices, setDeviceName } from '../../devicesync/devices'
 import { targetsOf, type QrLink } from '../../app/qrLink'
 
 const emit = defineEmits<{ cancel: [] }>()
@@ -35,8 +36,13 @@ function typed() {
   const p = plain.value.slice(0, 8)
   code.value = p.length > 4 ? `${p.slice(0, 4)}-${p.slice(4)}` : p
 }
+// ---- this phone's name, as the computer shows it (asks "Let … pair?", lists it); a new phone is just "Android" ----
+const myName = ref(devices.status?.me.name ?? '')
+void refreshDevices().then(() => { if (!myName.value) myName.value = devices.status?.me.name ?? '' }, () => undefined)
 async function connect() {
   if (plain.value.length < 8 || !target.value) return
+  const n = myName.value.trim()
+  if (n && n !== devices.status?.me.name) await setDeviceName(n).catch(() => undefined)
   step.value = 3
   if (!await join(target.value, code.value)) step.value = 2
 }
@@ -96,6 +102,7 @@ const percent = computed(() => progress.value && progress.value.total > 1 ? Math
       <p v-if="error" class="warn-text" role="alert">{{ plainSyncError(error) }}
         <details v-if="plainSyncError(error) !== error" class="add-details"><summary>Details</summary>{{ error }}</details></p>
       <p v-else class="muted small">Letters and digits; the dash goes in by itself.</p>
+      <label class="add-myname">This phone's name, as {{ targetName }} will show it <input v-model="myName" maxlength="60" autocomplete="off" aria-label="This phone's name" /></label>
       <div class="add-nav">
         <button type="button" @click="step = 1">Back</button>
         <button type="submit" class="primary" :disabled="plain.length < 8">Connect</button>

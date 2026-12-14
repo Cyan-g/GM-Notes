@@ -34,6 +34,7 @@ export function pageName(r: Route): string {
     case 'wizard': return 'New character'
     case 'devices': return r.add ? 'Add a device' : 'My devices'
     case 'worlds': return 'Worlds'
+    case 'copy': return 'Which is this?'
     case 'dashboard': {
       const d = DASHBOARDS.find(x => x.id === r.id)
       if (!d) return 'Dashboard'

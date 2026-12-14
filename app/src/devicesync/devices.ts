@@ -2,11 +2,13 @@
 // finds the devices and says when one of them changed something; here those changes are fetched, merged (merge.ts)
 // into the world in memory and saved, each marked as the other device's in the change log (so it isn't sent back as
 // new), every replaced entry kept in History; pictures the changes point to are fetched after (on a phone as its
-// light copy keeps them, lightCopy.ts).
+// light copy keeps them, lightCopy.ts). Two devices keeping the world at different data versions (one updated, the
+// other not) take nothing from each other until both run the same version: the changes wait on each side.
 import { reactive } from 'vue'
 import { askOrNot } from '../app/ask'
-import { desktop, type DeviceStatus } from '../storage/desktop'
+import { desktop, type DeviceStatus, type Paused } from '../storage/desktop'
 import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
+import { DATA_VERSION } from '../data/migrations'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
 import { WAIT_MS, keepsEverything, keptLight, lightState, mapPictures, setKeepEverything } from './lightCopy'
 
@@ -21,19 +23,32 @@ export const devices = reactive({
   conflicts: [] as (Conflict & { device: string })[],
   /** The last sync's error, if any. */
   error: '',
+  /** Devices whose world is at another data version, by ID: 'here' when this device needs the update, 'there' when they do. */
+  behind: {} as Record<string, 'here' | 'there'>,
   busy: false,
 })
 
 /** Take `batch` (another device's changes) into the open world and save. `since`: when the two last talked. */
 let mergeChain: Promise<unknown> = Promise.resolve()
 /** One merge at a time: a pull and a pushed batch must not decide on lines the other is about to change. */
-export function mergeBatch(batch: SyncBatch, since = ''): Promise<MergeResult> {
-  const run = mergeChain.then(() => mergeBatchNow(batch, since))
+export function mergeBatch(batch: SyncBatch, since = '', from = ''): Promise<MergeResult> {
+  const run = mergeChain.then(() => mergeBatchNow(batch, since, from))
   mergeChain = run.catch(() => undefined)
   return run
 }
-async function mergeBatchNow(batch: SyncBatch, since = ''): Promise<MergeResult> {
+async function mergeBatchNow(batch: SyncBatch, since = '', from = ''): Promise<MergeResult> {
   if (!desktop || !state.db || state.readOnly) throw new Error('This world can\'t take changes right now.')
+  // it may be a copy of another folder's world: nothing comes in until the user says (they'd share the sync markers)
+  if (state.copyOf) throw new Error('Waiting: first answer whether this world is a copy (the question at the top).')
+  // another data version: nothing is merged (its entries could be of a shape this one can't store, or older than it
+  // expects), and nothing is marked as received, so it all comes once both run the same version
+  const gap = batch.version == null || batch.version === DATA_VERSION ? null : batch.version > DATA_VERSION ? 'here' : 'there'
+  if (from) { if (gap) devices.behind[from] = gap; else delete devices.behind[from] }
+  if (gap) {
+    const name = devices.status?.devices.find(d => d.id === from)?.name ?? 'The other device'
+    throw new Error(gap === 'here' ? `${name} runs a newer GM Notes: update GM Notes here to sync with it. Changes on both wait until then.`
+      : `${name} runs an older GM Notes: update GM Notes there to sync with it. Changes on both wait until then.`)
+  }
   // anything waiting to be saved here goes first, so its time is in the log before comparing
   if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')
   const keys = [...new Set(batch.items.map(x => `${x.kind}:${x.key}`))]
@@ -101,7 +116,7 @@ async function pullFrom(id: string) {
   for (let round = 0; round < 50; round++) {
     if (!state.db || state.readOnly) return
     const { batch, since, first } = await desktop!.devices.pull(id)
-    const r = await mergeBatch(batch, since)
+    const r = await mergeBatch(batch, since, id)
     const name = devices.status?.devices.find(d => d.id === id)?.name ?? 'another device'
     devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
     // the first sync after pairing names every picture of the world: the ones here already (a copy paired again) stay
@@ -153,6 +168,16 @@ export async function setDeviceName(name: string) { devices.status = await call(
 export async function startPairing() { devices.status = await call(() => desktop!.devices.pairStart()) }
 export async function stopPairing() { await call(() => desktop!.devices.pairStop()); await refreshDevices() }
 export async function forgetDevice(id: string) { await call(() => desktop!.devices.forget(id)); await refreshDevices() }
+/** Try a paused device again (all of them without `id`): sync stops trying by itself after 3 misses or with no network. */
+export async function retryDevices(id?: string) { await call(() => desktop!.devices.retry(id)); await refreshDevices() }
+/** Why a device is paused, in plain words (empty when it isn't). */
+export function pausedText(d: { id?: string; paused?: Paused | null }, phone = false): string {
+  const gap = d.id ? devices.behind[d.id] : undefined
+  if (gap) return gap === 'here' ? 'Paused: update GM Notes here (it runs a newer one)' : 'Paused: update GM Notes there (it runs an older one)'
+  if (d.paused === 'no-network') return phone ? 'Paused: this phone is on no Wi-Fi (mobile data only)' : 'Paused: this computer is on no network'
+  if (d.paused === 'not-found') return 'Paused: not found 3 times'
+  return ''
+}
 /** Get a device's latest changes now (also happens by itself after each change there). */
 export async function syncNow(id: string) {
   // a phone runs no server: it is told to sync instead (it sends its changes, then gets this one's)
@@ -182,7 +207,7 @@ export function startDeviceSync() {
     pushing = pushing.then(async () => {
       try {
         const since = devices.status?.devices.find(d => d.id === m.id)?.lastSync ?? ''
-        const r = await mergeBatch(m.batch, since)
+        const r = await mergeBatch(m.batch, since, m.id)
         const name = devices.status?.devices.find(d => d.id === m.id)?.name ?? 'another device'
         devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
         await desktop!.devices.pushDone(m.reqId, { files: r.files.need.map(p => ({ p, origin: r.origin[`file:${p}`] })) })

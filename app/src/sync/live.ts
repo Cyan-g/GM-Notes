@@ -16,7 +16,7 @@ import { checkShared } from './follow'
  */
 export const live = reactive({
   host: { hosting: false } as HostStatus, player: { state: 'off' } as PlayerStatus,
-  via: { live: false, folder: false }, hostError: '',
+  via: { live: false, folder: false, here: false }, hostError: '',
 })
 if (desktop?.live) {
   desktop.live.onHost(s => { live.host = s })
@@ -43,7 +43,7 @@ export async function startFollowing() {
   const f = await desktop.shared.get()
   if (!(state.db?.follow || f)) return
   // a player copy on this computer reads the GM's publish from a folder too (playerCopy.ts)
-  live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here) }
+  live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here), here: !!f?.here }
   if (f?.live) live.player = await desktop.live.follow(whoAmI())
   if (f?.live && !live.via.folder) return
   await checkShared()
@@ -61,7 +61,12 @@ export async function connectLive(s: { host: string; port: number; worldId: stri
 /** On opening a world: follow the GM's world (a player's), or host the live session if the GM asked for that. */
 export async function startSharing() {
   await startFollowing()
-  if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen) return
+  await startHosting()
+}
+/** Host the live session if the GM asked for it on opening: not while the world may be a copy of another folder's (the
+ * question at the top; answered, App.vue calls this again), or an old copy would replace what players have. */
+export async function startHosting() {
+  if (!desktop?.live || state.db?.follow || state.readOnly || !state.db?.meta.sharing?.hostOnOpen || state.copyOf || live.host.hosting) return
   try {
     live.host = await desktop.live.start(db().meta.title)
     live.hostError = ''

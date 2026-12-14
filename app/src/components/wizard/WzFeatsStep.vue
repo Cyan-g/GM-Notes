@@ -109,7 +109,7 @@ function beforeTip(lv: number, a: Ability) {
 
   <!-- the Origin feat -->
   <template v-if="tab?.key === 'origin'">
-    <WzChooser v-if="pickOrigin()" key="origin" :items="originItems" :picked="origin" :need="!origin" label="Origin feats"
+    <WzChooser v-if="pickOrigin()" key="origin" wide :items="originItems" :picked="origin" :need="!origin" label="Origin feats"
                intro="Click an Origin feat on the left to see what it does; clicking takes it. Your background's is picked to start with." @pick="setOrigin">
       <template #detail="{ item, picked }">
         <p v-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it as your Origin feat.</p>
@@ -125,7 +125,7 @@ function beforeTip(lv: number, a: Ability) {
   </template>
 
   <!-- a feat a trait gives (Versatile) -->
-  <WzChooser v-else-if="tab?.a" :key="tab.key" :items="grantItems(tab.a)" :picked="tab.a.picks[0]" :need="!tab.a.picks.length" :label="`${term('feat', draftRules(), 'Plural')} for ${tab.a.trait.name}`"
+  <WzChooser v-else-if="tab?.a" :key="tab.key" wide :items="grantItems(tab.a)" :picked="tab.a.picks[0]" :need="!tab.a.picks.length" :label="`${term('feat', draftRules(), 'Plural')} for ${tab.a.trait.name}`"
              :intro="`${tab.a.trait.name} (${tab.a.race.name}) gives a feat: click one on the left to see what it does; clicking takes it.`" @pick="id => setGrant(tab!.a!, id)">
     <template #detail="{ item, picked }">
       <p v-if="!picked && item.off" class="small wz-need-line">Not this one: {{ item.hint }}.</p>
@@ -138,7 +138,7 @@ function beforeTip(lv: number, a: Ability) {
   <!-- a feat at a level -->
   <template v-else-if="level">
     <p v-if="tabs.length === 1" class="small muted">A {{ level.boon ? 'Epic Boon' : 'feat' }} at level {{ level.level }}; an Ability Score Improvement is a feat too.</p>
-    <WzChooser :key="level.level" :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click ${term('feat', draftRules(), 'a')} on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`${term('feat', draftRules(), 'Plural')} for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
+    <WzChooser :key="level.level" wide :items="items" :picked="featAt(level.level)?.feat" :need="!featAt(level.level)?.feat" :intro="`Click ${term('feat', draftRules(), 'a')} on the left to see what it does; clicking takes it at level ${level.level}.`" :label="`${term('feat', draftRules(), 'Plural')} for level ${level.level}`" @pick="id => setFeat(level!.level, id)">
       <template #detail="{ item, picked }">
         <p v-if="!picked && item.off" class="small wz-need-line">Not yet: {{ item.hint }}.</p>
         <p v-else-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it at level {{ level!.level }}.</p>

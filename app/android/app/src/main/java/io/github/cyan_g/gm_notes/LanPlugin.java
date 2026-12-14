@@ -43,6 +43,52 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "Lan")
 public class LanPlugin extends Plugin {
     private final Map<String, HttpURLConnection> streams = new ConcurrentHashMap<>();
+    /** Whether the phone was on a local network at the last look (for the "network" event, sent when that changes). */
+    private Boolean wasLocal = null;
+
+    /** Tell the page when the phone joins or leaves a local network: device sync tries again on joining one. */
+    @Override
+    public void load() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            wasLocal = isLocal();
+            cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network n) { changed(); }
+                @Override public void onLost(Network n) { changed(); }
+                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities nc) { changed(); }
+            });
+        } catch (Exception e) { /* no service: the page asks network() when it needs to */ }
+    }
+    private void changed() {
+        boolean now = isLocal();
+        if (wasLocal != null && wasLocal == now) return;
+        wasLocal = now;
+        JSObject m = new JSObject();
+        m.put("local", now);
+        notifyListeners("network", m);
+    }
+    /** On a local network: a Wi-Fi or Ethernet, or a VPN (Tailscale reaches a computer at home from anywhere). */
+    private boolean isLocal() {
+        if (localNetwork() != null) return true;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+            return false;
+        } catch (Exception e) { return true; } // can't tell: as if it were, so sync isn't stopped for nothing
+    }
+
+    /** { local }: whether the phone is on a local network now (Wi-Fi, Ethernet or a VPN), not mobile data alone. */
+    @PluginMethod
+    public void network(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("local", isLocal());
+        call.resolve(r);
+    }
 
     /** One HTTP request: { host, port, path, method?, headers?, body? (base64), timeout? (ms) } → { status, body (base64) }. */
     @PluginMethod

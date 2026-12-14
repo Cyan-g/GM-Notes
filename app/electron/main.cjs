@@ -9,6 +9,8 @@ const path = require('node:path')
 const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
 const { createDevices, ASK_MS } = require('./devices.cjs')
+const { addPairing } = require('../shared/pairs.js')
+const { summarizeWorld } = require('../shared/worldSummary.js')
 const lockRules = require('./lock.cjs')
 
 const REPO = { owner: 'Cyan-g', repo: 'GM-Notes' }
@@ -227,7 +229,8 @@ handleTimed('db:load', (_e, types, kinds) => {
   w.allow(types, kinds)
   const loaded = w.load()
   const ids = identify(w, loaded.data?.meta?.title)
-  // the user's other devices with this world: found and kept in touch with (devices.cjs)
+  // the user's other devices with this world: found and kept in touch with (devices.cjs); not while it may be a copy
+  copyPending = !!ids.copyOf
   devices.start().catch(() => {})
   return { ...loaded, converted, ...ids }
 })
@@ -249,9 +252,10 @@ handleTimed('db:save', async (_e, changes) => {
 // ---------- worlds: each in its own folder, with a permanent ID; the app keeps a list of them ----------
 
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
-function remember(id, title, dir) {
+/** Put a world first in the list (`extra`: { unsettled: true } for a copy not settled yet). */
+function remember(id, title, dir, extra = {}) {
   const rest = (config.worlds ?? []).filter(x => !same(x.dir, dir))
-  config.worlds = [{ id, title: title || path.basename(dir), dir, opened: new Date().toISOString() }, ...rest]
+  config.worlds = [{ id, title: title || path.basename(dir), dir, opened: new Date().toISOString(), ...extra }, ...rest]
   writeConfig(config)
 }
 /**
@@ -263,14 +267,62 @@ function identify(w, title) {
   let worldId = w.setting('worldId')
   if (!worldId) { worldId = crypto.randomUUID(); w.setSetting('worldId', worldId) }
   const other = (config.worlds ?? []).find(x => x.id === worldId && !same(x.dir, dir))
-  if (other && WorldDb.exists(other.dir)) return { worldId, copyOf: { title: other.title, dir: other.dir } }
+  // listed as a copy not settled yet, so it can be found again (and renamed) until the user says which it is
+  if (other && WorldDb.exists(other.dir)) { remember(worldId, title, dir, { unsettled: true }); return { worldId, copyOf: { title: other.title, dir: other.dir } } }
   if (other) config.worlds = config.worlds.filter(x => x !== other)
   remember(worldId, title, dir)
+  claimFollow(dir, worldId)
   return { worldId }
 }
 // ---------- sharing through a shared folder (e.g. Google Drive): publish on the GM's side, follow on a player's ----------
 
-const followOf = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir))?.[1] : undefined)
+// A follow entry is kept by the follower's folder and carries the follower's own world ID (`me`), stamped when that world
+// first opens: an entry whose `me` isn't the world now in the folder, or whose folder holds no world any more, is an old
+// one (a new world made where a joined one was) and counts for nothing; a world opened from another folder (moved in Explorer, a USB stick's new drive letter)
+// takes its entry along.
+const followEntry = dir => (dir ? Object.entries(config.follow ?? {}).find(([d]) => same(d, dir)) : undefined)
+function followOf(dir) {
+  const f = followEntry(dir)?.[1]
+  if (!f) return undefined
+  if (!f.me) return f
+  // the world it was stamped for is gone from the folder (a new one starts there), or another world is in it
+  if (!WorldDb.exists(dir)) return undefined
+  const id = idOf(dir)
+  return id && f.me !== id ? undefined : f
+}
+/** The world `worldId` is open in `dir`: its entry gets its ID, or comes along from the folder it was moved from. */
+function claimFollow(dir, worldId) {
+  const here = followEntry(dir)
+  if (here) {
+    if (!here[1].me) { here[1].me = worldId; writeConfig(config) }
+    return
+  }
+  const moved = Object.entries(config.follow ?? {}).find(([d, f]) => f.me === worldId && !WorldDb.exists(d))
+  if (!moved) return
+  const rest = Object.fromEntries(Object.entries(config.follow).filter(([d]) => d !== moved[0]))
+  config.follow = { ...rest, [dir]: moved[1] }
+  writeConfig(config)
+}
+/** Whether the world in `dir` is a GM's own: it follows nobody and has entries (a joined world or a player copy whose
+ * first update never came is empty, and keeps its entry); can't tell: as if it weren't. */
+function ownWorld(dir) {
+  try {
+    const w = new WorldDb(dir, { readOnly: true })
+    try { if (w.setting('follow')) return false; return Object.keys(w.load().data?.entries ?? {}).length > 0 } finally { w.close() }
+  } catch { return false }
+}
+/** Entries from before `me`: stamped once, with the world each folder holds; one whose folder holds a GM's own world
+ * (a new world made where a joined one was) is an old entry, and goes. */
+function stampFollows() {
+  let changed = false
+  for (const [d, f] of Object.entries(config.follow ?? {})) {
+    if (f.me || !WorldDb.exists(d)) continue
+    if (ownWorld(d)) { delete config.follow[d]; changed = true; continue }
+    const id = idOf(d)
+    if (id) { f.me = id; changed = true }
+  }
+  if (changed) writeConfig(config)
+}
 /** The shared folder this world publishes to, if one was chosen. */
 // ---------- cards: the page's print layout as a PDF (made first, so the window can show it working), then saved
 // where the user says and opened ----------
@@ -349,7 +401,8 @@ ipcMain.handle('shared:follow', (_e, folder, worldId, liveCfg) => {
   if (config.dataDir && !mayOpen(config.dataDir)) notLocked('follow a GM from this world')
   const before = followOf(config.dataDir)
   const keep = before?.worldId === worldId ? before : {}
-  const next = { ...keep, worldId, ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
+  const me = world?.setting('worldId')
+  const next = { ...keep, worldId, ...(me ? { me } : {}), ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
   const rest = Object.fromEntries(Object.entries(config.follow ?? {}).filter(([d]) => !same(d, config.dataDir)))
   config.follow = { ...rest, [config.dataDir]: next }
   writeConfig(config)
@@ -384,6 +437,49 @@ ipcMain.handle('publish:add-copy', (_e, name) => {
   config.worldsDir = appWorldsDir()
   writeConfig(config)
   return dir
+})
+
+/**
+ * A player copy's characters go back to the GM world on this computer, and the GM's side of them comes back: only one
+ * world is open at a time, so each writes a file the other reads when it opens (playerCharacters.ts), next to the copy
+ * feed: player-copies/<GM world id>.hand-in/<player world id>.json (the player's characters, as a live session sends
+ * them) and …hand-back/… (the GM's side of them). Each player copy has one file each way, the latest only.
+ */
+const mailbox = (box, gmId) => path.join(app.getPath('userData'), 'player-copies', `${gmId}.${box}`)
+const safeId = id => typeof id === 'string' && /^[\w.-]{1,100}$/.test(id) && !/^\.+$/.test(id)
+function writeMail(file, text) {
+  if (typeof text !== 'string' || text.length > 200e6) throw new Error('That is too much to hand in.')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.tmp`
+  fs.writeFileSync(tmp, text)
+  fs.renameSync(tmp, file)
+}
+const readMail = file => { try { return { text: fs.readFileSync(file, 'utf8'), at: fs.statSync(file).mtime.toISOString() } } catch { return null } }
+/** In a player copy: hand its characters in for the GM world (true when written). */
+ipcMain.handle('publish:hand-in', (_e, text) => {
+  const f = followOf(config.dataDir), me = openWorld().setting('worldId')
+  if (!f?.here || !safeId(f.worldId) || !safeId(me)) return false
+  writeMail(path.join(mailbox('hand-in', f.worldId), `${me}.json`), text)
+  return true
+})
+/** In the GM world: what its player copies handed in, by player world id, with when. */
+ipcMain.handle('publish:hand-ins', () => {
+  const id = openWorld().setting('worldId'), dir = mailbox('hand-in', id)
+  if (!safeId(id) || followOf(config.dataDir) || !fs.existsSync(dir)) return []
+  return fs.readdirSync(dir).filter(n => n.endsWith('.json')).map(n => ({ player: n.slice(0, -5), ...readMail(path.join(dir, n)) })).filter(x => x.text != null)
+})
+/** In the GM world: its side of a player copy's characters, for the copy to read when it opens (only to a copy that handed in). */
+ipcMain.handle('publish:hand-back', (_e, player, text) => {
+  const id = openWorld().setting('worldId')
+  if (!safeId(id) || !safeId(player) || followOf(config.dataDir) || !fs.existsSync(path.join(mailbox('hand-in', id), `${player}.json`))) return false
+  writeMail(path.join(mailbox('hand-back', id), `${player}.json`), text)
+  return true
+})
+/** In a player copy: the GM's side of its characters, if the GM world wrote one. */
+ipcMain.handle('publish:handed-back', () => {
+  const f = followOf(config.dataDir), me = openWorld().setting('worldId')
+  if (!f?.here || !safeId(f.worldId) || !safeId(me)) return null
+  return readMail(path.join(mailbox('hand-back', f.worldId), `${me}.json`))?.text ?? null
 })
 
 /** Whether the PIN was typed since the app started (or GM worlds were locked again). Never kept: a restart locks. */
@@ -449,10 +545,16 @@ ipcMain.handle('lock:lock', () => {
 
 // ---------- the user's other devices with the same world (devices.cjs; the merge is in src/devicesync) ----------
 
+/** The open world looks like a copy and the user hasn't said yet whether it is: it syncs with no device until then
+ * (two copies with one world ID would share the sync markers, and one would silently miss changes). */
+let copyPending = false
+
 const devices = createDevices({
   send: (channel, data) => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, data) },
   me: () => ({ id: device(), name: config.deviceName || os.hostname() }),
-  world: () => (world ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
+  // the open world's ID while it waits for the copy question (a paired device is told so)
+  waiting: () => (world && copyPending ? world.setting('worldId') : null),
+  world: () => (world && !copyPending ? { db: world, worldId: world.setting('worldId'), title: world.setting('meta')?.title ?? '', dir: rootDir('data') } : null),
   pairs: () => (config.devices ??= {}),
   savePairs: () => writeConfig(config),
   // a device that only connects out (a phone) pushes its changes: the window merges them and says how it went
@@ -497,7 +599,10 @@ ipcMain.handle('devices:push-done', (_e, reqId, result) => {
   return true
 })
 ipcMain.handle('devices:status', () => devices.status())
-ipcMain.handle('devices:pair-start', () => devices.startPairing())
+ipcMain.handle('devices:pair-start', () => {
+  if (copyPending) throw new Error('First answer whether this world is a copy (the question at the top).')
+  return devices.startPairing()
+})
 ipcMain.handle('devices:pair-stop', () => { devices.stopPairing(); return true })
 ipcMain.handle('devices:find', () => devices.findPairing())
 handleTimed('devices:pull', (_e, id) => devices.pull(String(id)))
@@ -510,6 +615,7 @@ handleTimed('devices:file', async (_e, id, p, origin) => {
 })
 ipcMain.handle('devices:forget', (_e, id) => { devices.forget(String(id)); return true })
 ipcMain.handle('devices:nudge', (_e, id) => devices.nudge(String(id)))
+ipcMain.handle('devices:retry', (_e, id) => { devices.retry(id ? String(id) : undefined) })
 ipcMain.handle('devices:set-name', (_e, name) => { config.deviceName = String(name ?? '').trim().slice(0, 60) || os.hostname(); writeConfig(config); return devices.status() })
 /**
  * Join a world another device is pairing (found by devices:find, or typed: "192.168.1.20[:47110]"): the copy goes
@@ -530,9 +636,9 @@ handleTimed('devices:join', async (e, target, code) => {
   const mine = got.copy ? null : copyHere(got.worldId)
   if (!got.copy) {
     if (!mine) throw new Error("This computer's copy of the world is gone: join again to copy it.")
-    // the world's other pairings stay when the key is the same (paired with a second computer); another key starts over
+    // the world's other pairings stay; a second computer's own key is kept for it alone (shared/pairs.js)
     const old = config.devices?.[got.worldId]?.peers?.[got.device]
-    config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' } } } }
+    config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId], got, { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' }) }
     closeWorld()
     config.dataDir = mine.dir
     remember(got.worldId, mine.title, mine.dir)
@@ -549,7 +655,8 @@ handleTimed('devices:join', async (e, target, code) => {
   }
   const copy = new WorldDb(dir, { device: device() })
   try { copy.startOwnLog() } finally { copy.close() }
-  config.devices = { ...(config.devices ?? {}), [got.worldId]: { key: got.key, peers: { ...(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId].peers : {}), [got.device]: { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() } } } }
+  // a new copy: pairings left from a copy that is gone don't count, unless they share the key
+  config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
   closeWorld()
   config.dataDir = dir
   config.worldsDir = appWorldsDir()
@@ -649,6 +756,11 @@ function otherWorld(dir) {
   if (!mayOpen(dir)) throw new Error('GM worlds are locked on this computer.')
   return dir
 }
+/** Another world in a few numbers, to tell two copies apart ("Which is this?"). */
+ipcMain.handle('worlds:summary', (_e, dir) => {
+  const w = new WorldDb(otherWorld(dir), { readOnly: true })
+  try { return summarizeWorld(w.load().data) } finally { w.close() }
+})
 /** Another world's entries, just enough to tell what it has (id, type, name, other names). */
 ipcMain.handle('worlds:entries', (_e, dir) => {
   const w = new WorldDb(otherWorld(dir), { readOnly: true })
@@ -720,9 +832,13 @@ ipcMain.handle('worlds:create', async (_e, name) => {
 /** The open world is a copy: give it its own ID, so it's a world of its own. */
 ipcMain.handle('worlds:new-id', (_e, title) => {
   const w = openWorld()
-  const worldId = crypto.randomUUID()
+  const old = w.setting('worldId'), worldId = crypto.randomUUID()
   w.setSetting('worldId', worldId)
+  // the other copy keeps the old ID, alone now: no longer a copy to settle
+  for (const x of config.worlds ?? []) if (x.id === old) delete x.unsettled
   remember(worldId, title, rootDir('data'))
+  copyPending = false
+  devices.start().catch(() => {})
   return worldId
 })
 /** The open world is the same world, moved: the list forgets its old folder. */
@@ -730,6 +846,8 @@ ipcMain.handle('worlds:moved', (_e, title) => {
   const worldId = openWorld().setting('worldId')
   config.worlds = (config.worlds ?? []).filter(x => x.id !== worldId)
   remember(worldId, title, rootDir('data'))
+  copyPending = false
+  devices.start().catch(() => {})
   return true
 })
 // syncing with the user's other devices (src/sync): this world's changes after a point, and its own latest lines
@@ -827,10 +945,15 @@ else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus() } })
   app.whenReady().then(() => {
     config = readConfig()
+    stampFollows()
     // The Mac keeps a standard menu (copy, paste, quit), but without Close Window: Cmd+W closes the app's open tab
     // (App.vue), and the menu's shortcut would take it first and close the window. Windows needs none, the app has its own.
+    // The installed app's View menu has no developer tools: they'd reach past the PIN lock on GM worlds. The dev build keeps them.
+    const view = app.isPackaged
+      ? { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] }
+      : { role: 'viewMenu' }
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
-    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
+    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, view, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })

@@ -2,7 +2,8 @@
 // The wizard's ability scores step: the base scores (standard array, point buy or typed in), the bonus from the
 // background, the species or typed by hand, and what the feats add. With guidance: what each method means, which
 // scores the class leans on, and beside each score what it feeds now (ScoreTable: its save and skills, HP, AC,
-// initiative, the spell DC), worked out as the sheet will.
+// initiative, the spell DC), worked out as the sheet will. On a phone the scores come right under the two choices (the
+// points left beside them) and the guide after them (wizard.css).
 import SegButtons from '../ui/SegButtons.vue'
 import { draftRules } from '../../character/wizard'
 import { className } from '../../character/classRules'
@@ -103,6 +104,7 @@ const featAdds = (a: keyof typeof ABILITY_NAME) => scores.value[a] - Math.min(20
     <b v-if="sources.length === 1" class="wz-src-only">{{ LABEL[sources[0]] ?? sources[0] }}</b>
     <SegButtons v-else :model-value="d.bonusFrom" label="Bonus" @update:model-value="setBonusFrom"
                 :options="sources.map(x => ({ value: x, label: LABEL[x], disabled: x === 'subrace' && !hasSubrace && d.bonusFrom !== 'subrace', title: x === 'subrace' && !hasSubrace ? 'Only with a subrace' : undefined }))" />
+    <span v-if="phone && d.method === 'pointbuy'" class="wz-pts-left" :class="{ 'wz-bad': pointsSpent(d) > POINTS }"><b>{{ POINTS - pointsSpent(d) }}</b> of {{ POINTS }} points left</span>
   </div>
   <div class="wz-guide">
     <p v-if="d.method === 'array'"><b>Standard array:</b> six set numbers, 15, 14, 13, 12, 10 and 8. Give each to one score, using each number once. The quickest way, and every character gets the same total.</p>

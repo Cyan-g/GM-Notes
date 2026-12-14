@@ -16,7 +16,7 @@ import { checkShared } from './follow'
  */
 export const live = reactive({
   host: { hosting: false } as HostStatus, player: { state: 'off' } as PlayerStatus,
-  via: { live: false, folder: false }, hostError: '',
+  via: { live: false, folder: false, here: false }, hostError: '',
 })
 if (desktop?.live) {
   desktop.live.onHost(s => { live.host = s })
@@ -43,7 +43,7 @@ export async function startFollowing() {
   const f = await desktop.shared.get()
   if (!(state.db?.follow || f)) return
   // a player copy on this computer reads the GM's publish from a folder too (playerCopy.ts)
-  live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here) }
+  live.via = { live: !!f?.live, folder: !!(f?.folder || f?.here), here: !!f?.here }
   if (f?.live) live.player = await desktop.live.follow(whoAmI())
   if (f?.live && !live.via.folder) return
   await checkShared()

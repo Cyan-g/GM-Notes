@@ -5,7 +5,7 @@
 // light copy keeps them, lightCopy.ts).
 import { reactive } from 'vue'
 import { askOrNot } from '../app/ask'
-import { desktop, type DeviceStatus } from '../storage/desktop'
+import { desktop, type DeviceStatus, type Paused } from '../storage/desktop'
 import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
 import { WAIT_MS, keepsEverything, keptLight, lightState, mapPictures, setKeepEverything } from './lightCopy'
@@ -153,6 +153,14 @@ export async function setDeviceName(name: string) { devices.status = await call(
 export async function startPairing() { devices.status = await call(() => desktop!.devices.pairStart()) }
 export async function stopPairing() { await call(() => desktop!.devices.pairStop()); await refreshDevices() }
 export async function forgetDevice(id: string) { await call(() => desktop!.devices.forget(id)); await refreshDevices() }
+/** Try a paused device again (all of them without `id`): sync stops trying by itself after 3 misses or with no network. */
+export async function retryDevices(id?: string) { await call(() => desktop!.devices.retry(id)); await refreshDevices() }
+/** Why a device is paused, in plain words (empty when it isn't). */
+export function pausedText(d: { paused?: Paused | null }, phone = false): string {
+  if (d.paused === 'no-network') return phone ? 'Paused: this phone is on no Wi-Fi (mobile data only)' : 'Paused: this computer is on no network'
+  if (d.paused === 'not-found') return 'Paused: not found 3 times'
+  return ''
+}
 /** Get a device's latest changes now (also happens by itself after each change there). */
 export async function syncNow(id: string) {
   // a phone runs no server: it is told to sync instead (it sends its changes, then gets this one's)

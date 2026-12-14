@@ -386,6 +386,49 @@ ipcMain.handle('publish:add-copy', (_e, name) => {
   return dir
 })
 
+/**
+ * A player copy's characters go back to the GM world on this computer, and the GM's side of them comes back: only one
+ * world is open at a time, so each writes a file the other reads when it opens (playerCharacters.ts), next to the copy
+ * feed: player-copies/<GM world id>.hand-in/<player world id>.json (the player's characters, as a live session sends
+ * them) and …hand-back/… (the GM's side of them). Each player copy has one file each way, the latest only.
+ */
+const mailbox = (box, gmId) => path.join(app.getPath('userData'), 'player-copies', `${gmId}.${box}`)
+const safeId = id => typeof id === 'string' && /^[\w.-]{1,100}$/.test(id) && !/^\.+$/.test(id)
+function writeMail(file, text) {
+  if (typeof text !== 'string' || text.length > 200e6) throw new Error('That is too much to hand in.')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.tmp`
+  fs.writeFileSync(tmp, text)
+  fs.renameSync(tmp, file)
+}
+const readMail = file => { try { return { text: fs.readFileSync(file, 'utf8'), at: fs.statSync(file).mtime.toISOString() } } catch { return null } }
+/** In a player copy: hand its characters in for the GM world (true when written). */
+ipcMain.handle('publish:hand-in', (_e, text) => {
+  const f = followOf(config.dataDir), me = openWorld().setting('worldId')
+  if (!f?.here || !safeId(f.worldId) || !safeId(me)) return false
+  writeMail(path.join(mailbox('hand-in', f.worldId), `${me}.json`), text)
+  return true
+})
+/** In the GM world: what its player copies handed in, by player world id, with when. */
+ipcMain.handle('publish:hand-ins', () => {
+  const id = openWorld().setting('worldId'), dir = mailbox('hand-in', id)
+  if (!safeId(id) || followOf(config.dataDir) || !fs.existsSync(dir)) return []
+  return fs.readdirSync(dir).filter(n => n.endsWith('.json')).map(n => ({ player: n.slice(0, -5), ...readMail(path.join(dir, n)) })).filter(x => x.text != null)
+})
+/** In the GM world: its side of a player copy's characters, for the copy to read when it opens (only to a copy that handed in). */
+ipcMain.handle('publish:hand-back', (_e, player, text) => {
+  const id = openWorld().setting('worldId')
+  if (!safeId(id) || !safeId(player) || followOf(config.dataDir) || !fs.existsSync(path.join(mailbox('hand-in', id), `${player}.json`))) return false
+  writeMail(path.join(mailbox('hand-back', id), `${player}.json`), text)
+  return true
+})
+/** In a player copy: the GM's side of its characters, if the GM world wrote one. */
+ipcMain.handle('publish:handed-back', () => {
+  const f = followOf(config.dataDir), me = openWorld().setting('worldId')
+  if (!f?.here || !safeId(f.worldId) || !safeId(me)) return null
+  return readMail(path.join(mailbox('hand-back', f.worldId), `${me}.json`))?.text ?? null
+})
+
 /** Whether the PIN was typed since the app started (or GM worlds were locked again). Never kept: a restart locks. */
 let unlocked = false
 let pinFails = 0
@@ -510,6 +553,7 @@ handleTimed('devices:file', async (_e, id, p, origin) => {
 })
 ipcMain.handle('devices:forget', (_e, id) => { devices.forget(String(id)); return true })
 ipcMain.handle('devices:nudge', (_e, id) => devices.nudge(String(id)))
+ipcMain.handle('devices:retry', (_e, id) => { devices.retry(id ? String(id) : undefined) })
 ipcMain.handle('devices:set-name', (_e, name) => { config.deviceName = String(name ?? '').trim().slice(0, 60) || os.hostname(); writeConfig(config); return devices.status() })
 /**
  * Join a world another device is pairing (found by devices:find, or typed: "192.168.1.20[:47110]"): the copy goes
@@ -829,8 +873,12 @@ else {
     config = readConfig()
     // The Mac keeps a standard menu (copy, paste, quit), but without Close Window: Cmd+W closes the app's open tab
     // (App.vue), and the menu's shortcut would take it first and close the window. Windows needs none, the app has its own.
+    // The installed app's View menu has no developer tools: they'd reach past the PIN lock on GM worlds. The dev build keeps them.
+    const view = app.isPackaged
+      ? { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] }
+      : { role: 'viewMenu' }
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
-    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
+    else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, view, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
     createWindow()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })

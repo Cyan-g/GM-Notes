@@ -59,6 +59,8 @@ export interface Bridge {
     /** A phone's light copy: whole pictures that are on the computer too, made previews again (its preview kept); how many. */
     makeLight?(paths: string[]): Promise<number>
     forget(id: string): Promise<boolean>
+    /** Try a paused device again (all paused ones without `id`): a new round of tries (see DeviceStatus `paused`). */
+    retry(id?: string): Promise<void>
     /** "Sync now" with a device that only connects out (a phone): told to sync on its event stream. False: pull from it as usual. */
     nudge(id: string): Promise<boolean>
     setName(name: string): Promise<DeviceStatus>
@@ -81,6 +83,14 @@ export interface Bridge {
     copies(): Promise<{ dir: string; title: string }[]>
     /** Make a player copy of the open world, called `name`, and switch to it (the page reloads); its folder. */
     addCopy(name: string): Promise<string>
+    /** In a player copy: hand its characters in for the GM world on this computer (playerCharacters.ts). */
+    handIn?(text: string): Promise<boolean>
+    /** In the GM world: what its player copies handed in (player world id, the message, when). */
+    handIns?(): Promise<{ player: string; text: string; at: string }[]>
+    /** In the GM world: its side of a player copy's characters, for the copy to read when it opens. */
+    handBack?(player: string, text: string): Promise<boolean>
+    /** In a player copy: the GM world's side of its characters, if any. */
+    handedBack?(): Promise<string | null>
   }
   /** The optional PIN on GM worlds on this computer (electron/lock.cjs): only player copies open while locked. */
   lock: {
@@ -172,9 +182,15 @@ export interface DeviceStatus {
   port: number | null
   addresses: string[]
   pairing: { code: string; until: number } | null
-  /** `waitingSince` (a phone): since when it has changes that device hasn't got yet. */
-  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number; error?: string; waitingSince?: string | null }[]
+  /**
+   * `waitingSince` (a phone): since when it has changes that device hasn't got yet. `paused`: no more tries by
+   * themselves, after 3 that found nothing (`not-found`) or with no local network here (`no-network`), until Retry,
+   * a new local network, or the app or world opened again.
+   */
+  devices: { id: string; name: string; state: 'connected' | 'connecting' | 'away'; host: string | null; port: number | null; lastSync: string | null; clockOff: number; error?: string; waitingSince?: string | null; paused?: Paused | null }[]
 }
+/** Why device sync stopped trying by itself (DeviceStatus `paused`). */
+export type Paused = 'not-found' | 'no-network'
 export interface FoundSession extends LiveTarget { worldId: string; title: string }
 export type HostStatus =
   | { hosting: false }

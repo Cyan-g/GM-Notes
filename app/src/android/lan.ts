@@ -7,6 +7,9 @@ interface LanPlugin {
   openStream(o: { id: string; host: string; port: number; path: string; headers?: Record<string, string> }): Promise<void>
   closeStream(o: { id: string }): Promise<void>
   discover(o: { hello: string; port: number; ms?: number }): Promise<{ found: { host: string; reply: string }[] }>
+  /** Whether the phone is on a local network (Wi-Fi, Ethernet or a VPN), not mobile data alone. */
+  network(): Promise<{ local: boolean }>
+  addListener(event: 'network', cb: (m: { local: boolean }) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'stream', cb: (m: { id: string; event: string; data: string }) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'streamOpen', cb: (m: { id: string }) => void): Promise<{ remove(): Promise<void> }>
   addListener(event: 'streamClosed', cb: (m: { id: string; status?: number; error?: string }) => void): Promise<{ remove(): Promise<void> }>

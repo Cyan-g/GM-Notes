@@ -7,7 +7,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import InTopBar from '../components/ui/InTopBar.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import AddDevice from '../components/devices/AddDevice.vue'
-import { devices, forgetDevice, freeUpSpace, refreshDevices, setDeviceName, setKeepAll, syncNow } from '../devicesync/devices'
+import { devices, forgetDevice, freeUpSpace, pausedText, refreshDevices, retryDevices, setDeviceName, setKeepAll, syncNow } from '../devicesync/devices'
 import { LIGHT_W, setKeepEverything } from '../devicesync/lightCopy'
 import { desktop } from '../storage/desktop'
 import { plainSyncError } from '../devicesync/useDeviceJoin'
@@ -74,6 +74,10 @@ async function run(key: string, title: string, job: () => Promise<unknown>) {
   await busy(key, title, async () => { try { await job() } catch (e) { error.value = errorText(e) } })
 }
 const syncAll = () => run('dev-sync', 'Syncing', async () => { await refreshDevices(); for (const d of on.value) await syncNow(d.id) })
+/** Every computer stopped trying by itself (3 misses, or no Wi-Fi): Try again starts a new round of tries. */
+const paused = computed(() => !on.value.length && list.value.some(d => d.paused))
+const offline = computed(() => list.value.some(d => d.paused === 'no-network'))
+const retry = (id?: string) => run(`dev-retry${id ? `:${id}` : ''}`, 'Trying again', () => retryDevices(id))
 const rename = () => run('dev-name', 'Renaming this device', () => setDeviceName(name.value))
 /** Forget a computer. On a light copy, what's only on it (pictures as previews here, files not at all) is offered first:
  * got now while it's reachable, or said plainly what stays missing when it isn't. */
@@ -117,14 +121,17 @@ const leaveAdd = () => { if (nav.canBack) goBack(); else go('#/devices') }
             <h2 v-if="kind === 'none'">Not paired yet</h2>
             <h2 v-else-if="kind === 'busy'">Syncing…</h2>
             <h2 v-else-if="kind === 'ok'">In sync with {{ names(on) }}</h2>
+            <h2 v-else-if="paused">Sync paused</h2>
             <h2 v-else-if="!on.length">Can't reach {{ names(list) }}</h2>
             <h2 v-else>The last sync didn't work</h2>
             <p v-if="kind === 'none'" class="muted">Pair with your computer to keep {{ state.db?.meta.title }} the same on both, and a copy safe off this phone.</p>
-            <p v-else class="muted">{{ lastText }}.<template v-if="kind === 'trouble' && list.some(d => d.waitingSince)"> Changes made here since {{ agoText(list.map(d => d.waitingSince).filter(Boolean).sort()[0], now) }} wait here and go as soon as it's back.</template></p>
+            <p v-if="paused" class="muted">{{ offline ? 'This phone is on no Wi-Fi, so it stopped looking.' : `${names(list)} wasn't found 3 times, so this phone stopped looking.` }} It looks again when it joins a Wi-Fi, when GM Notes is opened again, or with Try again.</p>
+            <p v-else-if="kind !== 'none'" class="muted">{{ lastText }}.<template v-if="kind === 'trouble' && list.some(d => d.waitingSince)"> Changes made here since {{ agoText(list.map(d => d.waitingSince).filter(Boolean).sort()[0], now) }} wait here and go as soon as it's back.</template></p>
           </div>
         </div>
         <div class="dv-actions">
           <button v-if="kind === 'none'" type="button" class="primary" @click="addDevice"><Ico n="plus" /> Add a device</button>
+          <button v-else-if="paused" type="button" class="primary" :class="{ 'is-busy': isBusy('dev-retry') }" :disabled="isBusy('dev-retry')" @click="retry()">Try again</button>
           <button v-else-if="kind === 'trouble'" type="button" class="primary" :class="{ 'is-busy': isBusy('dev-sync') }" :disabled="isBusy('dev-sync')" @click="syncAll">Try again</button>
           <button v-else type="button" :class="{ 'is-busy': isBusy('dev-sync') || devices.busy }" :disabled="isBusy('dev-sync') || devices.busy" @click="syncAll">Sync now</button>
         </div>
@@ -144,8 +151,9 @@ const leaveAdd = () => { if (nav.canBack) goBack(); else go('#/devices') }
         <ul class="dv-list">
           <li v-for="d in list" :key="d.id" class="card">
             <span class="dev-dot" :class="d.state" aria-hidden="true" />
-            <span class="dv-name"><b>{{ d.name }}</b><span class="muted small">{{ STATE[d.state] }}</span>
+            <span class="dv-name"><b>{{ d.name }}</b><span class="muted small">{{ pausedText(d, true) || STATE[d.state] }}</span>
               <span v-if="Math.abs(d.clockOff) > 60" class="warn-text small">Its clock is {{ Math.round(Math.abs(d.clockOff) / 60) }} min {{ d.clockOff > 0 ? 'behind' : 'ahead of' }} this one's: set both to the right time.</span></span>
+            <button v-if="d.paused" type="button" class="link-btn" :class="{ 'is-busy': isBusy(`dev-retry:${d.id}`) }" :disabled="isBusy(`dev-retry:${d.id}`)" @click="retry(d.id)">Try again</button>
             <button type="button" class="link-btn" :class="{ 'is-busy': isBusy(`dev-forget:${d.id}`) }" :disabled="isBusy(`dev-forget:${d.id}`)" @click="forget(d.id, d.name)">Forget</button>
           </li>
           <li class="card">

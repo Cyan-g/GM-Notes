@@ -2,11 +2,12 @@
 // pairing), pulls changes, and pushes its own changes and pictures
 // with POST /changes and POST /file (electron/devices.cjs). Runs a computer's side in this process on a small world
 // built for the test, and plays the phone with Node's own crypto (the page's sealing is checked against it in
-// devicesCrypto.mjs). npx jiti tests/devicesPush.cjs
+// devicesCrypto.mjs). Also: a paired computer that doesn't answer is called 3 times, then left alone until Retry.
+// npx jiti tests/devicesPush.cjs
 const assert = require('node:assert'), crypto = require('node:crypto'), http = require('node:http'), fs = require('node:fs'), path = require('node:path')
 const { WorldDb } = require('../electron/db.cjs')
 const { createDevices, seal, unseal } = require('../electron/devices.cjs')
-const { plainCode } = require('../electron/net.cjs')
+const { plainCode, networks } = require('../electron/net.cjs')
 const { makeWorld } = require('./fixtureWorld.cjs')
 
 const world = makeWorld('gm-push-test-'), dir = world.dir
@@ -94,4 +95,25 @@ const request = (port, rel, { key, id, method = 'GET', body } = {}) => new Promi
     const other = await request(port, 'changes', { key, id: 'stranger', method: 'POST', body: seal(key, { items: [] }) })
     assert.equal(other.status, 401)
   })
+  // a computer on no network at all calls nobody (paused 'no-network'), so this needs one
+  if (networks().some(n => !n.address.startsWith('169.254.'))) await ok('a paired computer that never answers is called 3 times, then only again on Retry', async () => {
+    let calls = 0
+    const gone = http.createServer((req, res) => { calls++; res.writeHead(500); res.end() })
+    await new Promise(r => gone.listen(0, '127.0.0.1', r))
+    const wid = db.setting('worldId') ?? 'w1'
+    pairs[wid].peers['gone-pc'] = { name: 'Old laptop', host: '127.0.0.1', port: gone.address().port }
+    const wait = () => new Promise(r => setTimeout(r, 150))
+    const state = () => d.status().devices.find(x => x.id === 'gone-pc')
+    for (let i = 0; i < 3; i++) { d.hello(); await wait() }
+    assert.equal(calls, 3)
+    assert.equal(state().paused, 'not-found')
+    d.hello(); d.hello(); await wait()
+    assert.equal(calls, 3, 'no more calls while paused')
+    d.retry('gone-pc'); await wait()
+    assert.equal(calls, 4)
+    assert.equal(state().paused, null, 'a new round after Retry')
+    delete pairs[wid].peers['gone-pc']
+    gone.close()
+  })
+  else console.log('skip  the 3-misses check: this computer is on no network')
 })().then(() => { d.stop(); db.close(); world.cleanUp(); process.exit(0) }, e => { console.error(e); d.stop(); db.close(); world.cleanUp(); process.exit(1) })

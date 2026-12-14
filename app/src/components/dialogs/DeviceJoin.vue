@@ -4,7 +4,7 @@
 // copy of the world (pictures included) arrives in GM Notes' own folder and opens; a world this device has already
 // (paired again) is paired and synced as it is, not copied a second time.
 import { computed, ref, watch } from 'vue'
-import { useDeviceJoin } from '../../devicesync/useDeviceJoin'
+import { plainSyncError, useDeviceJoin } from '../../devicesync/useDeviceJoin'
 
 const emit = defineEmits<{ cancel: [] }>()
 const { found, looking, progress, error, look, join: joinWith } = useDeviceJoin()
@@ -35,6 +35,8 @@ async function join() {
       <button type="button" :disabled="!!busy" @click="emit('cancel')">Cancel</button>
     </div>
     <p v-if="busy" class="muted small" role="status"><span class="spinner" aria-hidden="true" />{{ busy }}</p>
-    <p v-if="error" class="warn-text small">{{ error }}</p>
+    <!-- in plain words, with the next step (as on a phone's Add a device); the raw error stays under Details -->
+    <p v-if="error" class="warn-text small" role="alert">{{ plainSyncError(error) }}
+      <details v-if="plainSyncError(error) !== error" class="add-details"><summary>Details</summary>{{ error }}</details></p>
   </form>
 </template>

@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     file: (id, p, origin) => ipcRenderer.invoke('devices:file', id, p, origin),
     forget: id => ipcRenderer.invoke('devices:forget', id),
     nudge: id => ipcRenderer.invoke('devices:nudge', id),
+    retry: id => ipcRenderer.invoke('devices:retry', id),
     setName: name => ipcRenderer.invoke('devices:set-name', name),
     onStatus: cb => ipcRenderer.on('devices:status', (_e, s) => cb(s)),
     onChanged: cb => ipcRenderer.on('devices:changed', (_e, id) => cb(id)),
@@ -55,6 +56,10 @@ contextBridge.exposeInMainWorld('dndesk', {
     pick: () => ipcRenderer.invoke('publish:pick'),
     copies: () => ipcRenderer.invoke('publish:copies'),
     addCopy: name => ipcRenderer.invoke('publish:add-copy', name),
+    handIn: text => ipcRenderer.invoke('publish:hand-in', text),
+    handIns: () => ipcRenderer.invoke('publish:hand-ins'),
+    handBack: (player, text) => ipcRenderer.invoke('publish:hand-back', player, text),
+    handedBack: () => ipcRenderer.invoke('publish:handed-back'),
   },
   lock: {
     status: () => ipcRenderer.invoke('lock:status'),

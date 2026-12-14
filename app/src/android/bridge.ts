@@ -378,6 +378,7 @@ export function createBridge(): Bridge {
         return n
       },
       async forget(id) { await devicesClient.forget(String(id)); return true },
+      async retry(id) { devicesClient.retry(id ? String(id) : undefined) },
       // the phone always asks the computer itself
       async nudge() { return false },
       async setName(name) { await ready; config.deviceName = String(name ?? '').trim().slice(0, 60) || 'Android'; await saveConfig(); return devicesClient.status() },

@@ -109,9 +109,9 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
     <div class="wz-ch-detail"><slot name="detail" :item="shown" :picked="isPicked(shown.id)" /></div>
     <Teleport defer :to="inRow ? '#wz-row-tools' : 'body'" :disabled="!inRow">
       <div class="wz-take-bar">
-        <button v-if="isPicked(shown.id) && openHere" type="button" class="primary" @click="goToOpen(pageEl)">To choose<span class="wz-take-more"> here</span> ↓</button>
-        <template v-else-if="isPicked(shown.id)">
-          <button type="button" class="primary" @click="close"><Ico n="done" /> Taken<span class="wz-take-more"> · back to the list</span></button>
+        <template v-if="isPicked(shown.id)">
+          <button v-if="openHere" type="button" class="primary" @click="goToOpen(pageEl)">To choose<span class="wz-take-more"> here</span> ↓</button>
+          <button v-else type="button" class="primary" @click="close"><Ico n="done" /> Taken<span class="wz-take-more"> · back to the list</span></button>
           <button v-if="toggles" type="button" @click="untake">Leave it out</button>
         </template>
         <button v-else type="button" class="primary" @click="take">Take {{ shown.label }}</button>

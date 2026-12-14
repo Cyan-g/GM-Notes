@@ -170,7 +170,7 @@ function closeCreator() { if (nav.canBack) goBack(); else go('#/') }
           <button v-if="step.open.length && view === 'step'" type="button" class="wz-prow-open" :title="`Still to choose here: ${step.open.join(', ')}`" :aria-label="`${step.open.length} to choose here`" @click="nextOpen">{{ step.open.length }}<span class="wz-prow-word"> to choose</span></button>
           <button type="button" class="wz-prow-char" :aria-pressed="view === 'character'" title="The character so far" :aria-label="`${d.name.trim() || 'Character'}: the character so far`" @click="show('character')"><AppIcon type="pc" class="wz-prow-char-ico" /><span class="wz-prow-char-name">{{ d.name.trim() || 'Character' }}</span></button>
           <span class="wz-prow-go">
-            <button v-if="view !== 'step'" type="button" class="primary" @click="view = 'step'">Back to {{ step.label }}</button>
+            <button v-if="view !== 'step'" type="button" class="primary wz-prow-return" @click="view = 'step'">Back to {{ step.label }}</button>
             <template v-else>
               <button type="button" :disabled="!at" aria-label="Back" @click="move(-1)">‹<span class="wz-prow-word"> Back</span></button>
               <button v-if="at < all.length - 1" type="button" :class="{ primary: !step.open.length }" :aria-label="`Next: ${all[at + 1].label}`" @click="move(1)">Next<span class="wz-prow-next">: {{ all[at + 1].label }}</span> ›</button>

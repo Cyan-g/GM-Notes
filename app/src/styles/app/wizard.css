@@ -372,6 +372,7 @@ html.wz-own-bar .topbar { display: none; }
 .wz-prow-go { flex: 0 1 auto; min-width: 0; display: flex; gap: .4rem; }
 /* Back and Next keep their size: the character's button gives way first */
 .wz-prow-go > button { flex: none; }
+.wz-prow-go > .wz-prow-return { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wz-prow .wz-prow-char { display: inline-flex; align-items: center; justify-content: center; }
 .wz-prow-char-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wz-prow-char-ico { display: none; }

@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import { draftHave, ownedSpells, wizard } from '../../character/wizard'
 import { ABILITY_NAME } from '../../model/dnd'
 import { get } from '../../data/store'
-import { choiceOpen, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
+import { choiceOpen, featVia, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
 import { renderInline } from '../../text/markdown'
 import { useDraft } from '../../composables/useDraft'
 import { useDraftSheet } from '../../composables/useDraftSheet'
@@ -33,6 +33,8 @@ const choices = computed(() => all.value.filter(a => !isClassOrigin(a.race) && a
   && (props.which === 'feat' ? a.race.type === 'feat' && a.race.id === props.feat && (a.via ?? 'origin') === (props.via ?? 'origin') : !inFeats(a) && kindOf(a) === props.which)))
 /** This step's traits that give a feat (Versatile): the feat picked here, then set up under it. */
 const featGivers = computed(() => props.which === 'feat' ? [] : all.value.filter(a => !isClassOrigin(a.race) && a.active && a.trait.choice?.kind === 'feat' && kindOf(a) === props.which))
+/** The feats the character has otherwise that can't be taken twice: not offered for a trait's feat (Versatile). */
+const hadFeats = (a: ActiveTrait) => new Map(all.value.filter(x => x.race.type === 'feat' && x.via !== a.trait.name && !x.race.fields.repeatable).map(x => [x.race.id, featVia(x)]))
 /** Whether the feat a trait gave still asks something. */
 const givenOpen = (a: ActiveTrait) => !!a.picks[0] && all.value.some(x => x.race.type === 'feat' && x.race.id === a.picks[0] && x.via === a.trait.name && x.active && choiceOpen(x))
 function setPicks(a: ActiveTrait, picks: string[]) {
@@ -64,7 +66,7 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
   <div v-for="a in featGivers" :key="a.key" class="wz-choice" :class="{ open: choiceOpen(a) || givenOpen(a), 'wz-todo': choiceOpen(a) }" :data-left="choiceOpen(a) || givenOpen(a) ? 'to pick' : undefined">
     <b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>
     <p v-if="a.trait.text" class="small md" v-html="renderInline(a.trait.text)" />
-    <TraitChoicePicker :a="a" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(x: string) => sources.get(x)" :taken="takenByOthers(all, a)" :have="draftHave(d)" @pick="p => setPicks(a, p)" />
+    <TraitChoicePicker :a="a" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(x: string) => sources.get(x)" :taken="hadFeats(a)" :have="draftHave(d)" @pick="p => setPicks(a, p)" />
     <WzGivenFeat v-if="a.picks[0]" :key="a.picks[0]" :feat="a.picks[0]" :via="a.trait.name" />
   </div>
 </template>

@@ -47,7 +47,10 @@ function hintOf(w: import('../../data/worlds').KnownWorld) {
 const found = ref<{ folder: string; worlds: { worldId: string; title: string; published: string }[] } | null>(null)
 /** Taking a world off the list; on a phone that deletes it, so it asks first. */
 async function removing(w: import('../../data/worlds').KnownWorld) {
-  if (android && !(await ask({ title: `Delete “${w.title}” from this device?`, text: 'It is removed for good, with its pictures and backups, and cannot be brought back from here. A copy on a paired computer is not touched.', yes: 'Delete it', no: 'Keep it', danger: true }))) return
+  // another copy of the open world shares its name: say which one goes
+  const which = w.older ? 'the older copy of ' : worlds.list.some(x => x.current && x.id === w.id) ? 'the other copy of ' : ''
+  const kept = which ? ' The copy you have open stays as it is.' : ''
+  if (android && !(await ask({ title: `Delete ${which}“${w.title}” from this device?`, text: `It is removed for good, with its pictures and backups, and cannot be brought back from here. A copy on a paired computer is not touched.${kept}`, yes: 'Delete it', no: 'Keep it', danger: true }))) return
   await forget(w)
 }
 const scan = () => run('scan', 'Reading the shared folder', async () => { found.value = await desktop!.shared.scan() })

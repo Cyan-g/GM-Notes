@@ -59,6 +59,9 @@ export class SqlDriver {
     if (/^ROLLBACK/i.test(t)) return void await this.db.rollbackTransaction()
     // Android keeps its own journal settings: these may be refused, which is fine.
     for (const s of statements(t)) {
+      // a read-only connection needs no settings, and the plugin refuses every statement on one (another world's
+      // summary or entries, read by "Which is this?" and Copy to another world)
+      if (this.readOnly && /^PRAGMA/i.test(s)) continue
       if (/^PRAGMA journal_mode/i.test(s)) { try { await this.db.query('PRAGMA journal_mode = DELETE') } catch { /* kept as it is */ } continue }
       await this.db.execute(s, false)
     }

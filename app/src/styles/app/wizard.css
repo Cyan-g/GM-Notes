@@ -357,12 +357,12 @@
    in it instead (#wz-row-tools) */
 html.phone .wizard-page { height: auto; }
 .wizard-page:has(> .wz-phone) > .list-head { display: none; }
-:root { --wz-row-h: 48px; }
+:root { --wz-row-h: 52px; }
 html.wz-own-bar .topbar { display: none; }
 .wz-phone { padding-top: var(--wz-row-h); }
 .wz-prow { position: fixed; top: 0; left: 0; right: 0; z-index: 26; height: var(--wz-row-h); display: flex; align-items: center; gap: .4rem;
   padding: 0 calc(.5rem + var(--cut-r)) 0 calc(.5rem + var(--cut-l)); background: linear-gradient(var(--panel), var(--panel-2)); border-bottom: 1px solid var(--line); }
-.wz-prow button { height: 40px; min-height: 40px; min-width: 44px; padding: 0 .7rem; white-space: nowrap; }
+.wz-prow button { height: 44px; min-height: 44px; min-width: 44px; padding: 0 .7rem; white-space: nowrap; }
 .wz-prow .wz-prow-close { flex: none; padding: 0; }
 .wz-prow-nav { flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; }
 .wz-prow-step { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: .4em; font-weight: 400; overflow: hidden; }
@@ -393,7 +393,7 @@ html.wz-own-bar .topbar { display: none; }
   padding: .45rem calc(.8rem + var(--cut-r)) .45rem calc(.8rem + var(--cut-l)); background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }
 :is(.wz-take-bar, .wz-sp-page .wz-spell-pick) > button { flex: 1 1 0; min-width: 0; height: auto; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wz-prow-tools .wz-take-bar { position: static; flex-wrap: nowrap; padding: 0; background: none; border: 0; box-shadow: none; }
-.wz-prow-tools .wz-take-bar > button { flex: 0 1 auto; height: 40px; min-height: 40px; }
+.wz-prow-tools .wz-take-bar > button { flex: 0 1 auto; height: 44px; min-height: 44px; }
 .wz-sp-page .wz-spell-pick > span { flex-basis: 100%; }
 .wz-parea, .wz-parea:is(:has(> .wz-chooser), :has(> .wz-spells)) { display: block; overflow: visible; padding: 0; }
 /* the choosers' list: the page itself, boxes four to a row (three for choices with traits, `wide`), each its name, its
@@ -480,7 +480,8 @@ html.phone .wz-hp td { flex: 1 1 100%; }
 .skp-list.skp-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 560px) { .skp-list.skp-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .skp-boxes .skp-row { gap: .4rem; min-height: 44px; padding: .2rem .55rem; }
-.skp-boxes .skp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long name (Sleight of Hand, Investigation) takes a second line rather than being cut */
+.skp-boxes .skp-name { white-space: normal; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
 .skp-boxes .skp-row:disabled:not(.on) { opacity: .45; }
 .skp-boxes .skp-row.given { border-style: dashed; }
 /* the other steps: one field a row, the options full width */

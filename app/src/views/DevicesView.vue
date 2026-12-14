@@ -64,8 +64,13 @@ const on = computed(() => list.value.filter(d => d.state === 'connected'))
 const names = (l: { name: string }[]) => l.map(d => d.name).join(' and ')
 const last = computed(() => list.value.map(d => d.lastSync).filter((x): x is string => !!x).sort().pop() ?? null)
 const lastText = computed(() => last.value ? `Last synced ${agoText(last.value, now.value)}` : 'Not synced yet')
-/** How syncing stands: the status card's look and words. */
-const kind = computed(() => !list.value.length ? 'none' : devices.busy ? 'busy' : !on.value.length || devices.error ? 'trouble' : 'ok')
+/** Devices at another data version (devices.behind): 'here' when this phone needs the update, 'there' when they do. */
+const gapHere = computed(() => list.value.filter(d => devices.behind[d.id] === 'here'))
+const gapThere = computed(() => list.value.filter(d => devices.behind[d.id] === 'there'))
+/** How syncing stands: the status card's look and words. A version gap is no network trouble: it says which to update
+ * (as it was last seen: Sync now checks again once it's updated). */
+const kind = computed(() => !list.value.length ? 'none' : devices.busy ? 'busy' : gapHere.value.length || gapThere.value.length ? 'update'
+  : !on.value.length || devices.error ? 'trouble' : 'ok')
 const rawErrors = computed(() => [devices.error, ...list.value.map(d => d.error ?? '')].filter(Boolean))
 const STATE = { connected: 'connected', connecting: 'looking…', away: 'not reachable' } as const
 
@@ -116,21 +121,24 @@ const leaveAdd = () => { if (nav.canBack) goBack(); else go('#/devices') }
     <div v-else class="dv-grid">
       <section class="card dv-status" :class="kind" role="status">
         <div class="dv-head">
-          <span class="dv-badge" aria-hidden="true"><span v-if="kind === 'busy'" class="spinner" /><Ico v-else-if="kind === 'ok'" n="done" /><AppIcon v-else-if="kind === 'trouble'" ui="warning" /><AppIcon v-else ui="link" /></span>
+          <span class="dv-badge" aria-hidden="true"><span v-if="kind === 'busy'" class="spinner" /><Ico v-else-if="kind === 'ok'" n="done" /><AppIcon v-else-if="kind === 'trouble'" ui="warning" /><AppIcon v-else-if="kind === 'update'" ui="upgrade" /><AppIcon v-else ui="link" /></span>
           <div>
             <h2 v-if="kind === 'none'">Not paired yet</h2>
             <h2 v-else-if="kind === 'busy'">Syncing…</h2>
             <h2 v-else-if="kind === 'ok'">In sync with {{ names(on) }}</h2>
+            <h2 v-else-if="kind === 'update'">{{ gapHere.length ? 'Update GM Notes on this phone' : `Update GM Notes on ${names(gapThere)}` }}</h2>
             <h2 v-else-if="paused">Sync paused</h2>
             <h2 v-else-if="!on.length">Can't reach {{ names(list) }}</h2>
             <h2 v-else>The last sync didn't work</h2>
             <p v-if="kind === 'none'" class="muted">Pair with your computer to keep {{ state.db?.meta.title }} the same on both, and a copy safe off this phone.</p>
-            <p v-if="paused" class="muted">{{ offline ? 'This phone is on no Wi-Fi, so it stopped looking.' : `${names(list)} wasn't found 3 times, so this phone stopped looking.` }} It looks again when it joins a Wi-Fi, when GM Notes is opened again, or with Try again.</p>
+            <p v-if="kind === 'update'" class="muted">{{ gapHere.length ? `${names(gapHere)} ${gapHere.length > 1 ? 'run' : 'runs'} a newer GM Notes.` : `${names(gapThere)} ${gapThere.length > 1 ? 'run' : 'runs'} an older GM Notes.` }} Syncing with {{ gapHere.length + gapThere.length > 1 ? 'them' : 'it' }} waits until both are on the same version; changes on either side are kept until then. {{ lastText }}.</p>
+            <p v-else-if="paused" class="muted">{{ offline ? 'This phone is on no Wi-Fi, so it stopped looking.' : `${names(list)} wasn't found 3 times, so this phone stopped looking.` }} It looks again when it joins a Wi-Fi, when GM Notes is opened again, or with Try again.</p>
             <p v-else-if="kind !== 'none'" class="muted">{{ lastText }}.<template v-if="kind === 'trouble' && list.some(d => d.waitingSince)"> Changes made here since {{ agoText(list.map(d => d.waitingSince).filter(Boolean).sort()[0], now) }} wait here and go as soon as it's back.</template></p>
           </div>
         </div>
         <div class="dv-actions">
           <button v-if="kind === 'none'" type="button" class="primary" @click="addDevice"><Ico n="plus" /> Add a device</button>
+          <button v-else-if="kind === 'update'" type="button" :class="{ 'is-busy': isBusy('dev-sync') }" :disabled="isBusy('dev-sync')" @click="syncAll">Check again</button>
           <button v-else-if="paused" type="button" class="primary" :class="{ 'is-busy': isBusy('dev-retry') }" :disabled="isBusy('dev-retry')" @click="retry()">Try again</button>
           <button v-else-if="kind === 'trouble'" type="button" class="primary" :class="{ 'is-busy': isBusy('dev-sync') }" :disabled="isBusy('dev-sync')" @click="syncAll">Try again</button>
           <button v-else type="button" :class="{ 'is-busy': isBusy('dev-sync') || devices.busy }" :disabled="isBusy('dev-sync') || devices.busy" @click="syncAll">Sync now</button>

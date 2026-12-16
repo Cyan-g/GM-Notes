@@ -63,6 +63,7 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 .menu-hint { font-size: var(--fs-small); color: var(--muted); }
 .menu-arrow { color: var(--muted); padding: 0 .1rem 0 .4rem; font-size: var(--fs-body); line-height: 1; }
 .menu-row.back { color: var(--muted); }
+.menu-row.danger, .menu-row.danger:hover { color: var(--bad); }
 /* a phone: a compact panel (as wide as the ⋯ panel at most), clear of the camera's cutout */
 .menu-panel.narrow { width: min(20rem, calc(100vw - 16px - var(--cut-l, 0px) - var(--cut-r, 0px))); max-width: none; }
 .menu-panel.covered { visibility: hidden; }

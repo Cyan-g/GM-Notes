@@ -110,8 +110,15 @@ html.touch-dragging, html.touch-dragging * { user-select: none; -webkit-user-sel
 /* a character's header becomes one compact block: no breadcrumb, buttons beside the name, no portrait, a one-row strip */
 html.short .crumbs { display: none; }
 html.short .title-line { margin: 0 0 .1rem; }
-/* an entry's badges (shared, removed from a campaign) and Remove, without its buttons (in the top bar): a row of their own */
+/* an entry's badges (shared, removed from a campaign) and Remove (its buttons are in the top bar), its own badges (the
+   rules preset) and its lead line ("level 1"): one row, wrapping only when they don't fit; the facts under them */
+html.short .entry-head:not(.has-portrait) { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+html.short .entry-head:not(.has-portrait) > .head-text { display: contents; }
+html.short .entry-head:not(.has-portrait) > .head-text > .facts,
+html.short .entry-head:not(.has-portrait)::after { flex-basis: 100%; }
+html.short .entry-head:not(.has-portrait) .lead { margin: 0; }
 html.short .head-actions { position: static; justify-content: flex-start; flex-wrap: wrap; margin: 0 0 .3rem; }
+html.short .entry-head:not(.has-portrait) .head-actions { margin: 0; }
 html.short .head-actions:not(:has(> :not(.head-tools))) { display: none; }
 html.short .entry-head .sub { gap: .3rem; }
 /* the tapered rule under a page's header, and the tabs under it: closer */
@@ -127,7 +134,9 @@ html.short .atlas .tabs-end { display: block; flex: none; margin-left: auto; ali
 html.short .edit-bar { padding: .2rem 0; margin-bottom: .3rem; }
 html.short :is(.edit-head, .enc-head) .name-input { font-size: var(--fs-h3); }
 html.short .enc-head { margin-bottom: .5rem; }
-html.short .tabs { margin-bottom: .5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* one row that scrolls sideways only: a style's mark hanging under the open tab (a wax ribbon) would make it scroll up
+   and down too, so it's cut off here; the tab keeps its underline */
+html.short .tabs { margin-bottom: .5rem; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 html.short .tabs::-webkit-scrollbar { display: none; }
 html.short .cs-top.with-portrait, html.short .cs-top.with-portrait.no-portrait { grid-template-columns: 1fr; }
 html.short .cs-top .pc-portrait { display: none; }

@@ -5,7 +5,7 @@
 // open, without a step in the history for every page; Home is the cover, End the blank page. A narrow window shows one page
 // at a time.
 import InTopBar from '../ui/InTopBar.vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, toRaw, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import { sessionsOf, setCurrentCampaign } from '../../world/sessions'
 import AppIcon from '../ui/AppIcon.vue'
@@ -191,7 +191,7 @@ function onTurnStart(t: Turn, e: AnimationEvent) {
   if (t.held) {
     for (const a of t.anims) a.pause()
     measureEdge(t, e.currentTarget as Element)
-    if (drag?.turn === t) toPointer(drag)
+    if (drag?.turn && toRaw(drag.turn) === toRaw(t)) toPointer(drag)
   }
   if (!raf) raf = requestAnimationFrame(tick)
 }
@@ -325,10 +325,10 @@ function follow(ev: PointerEvent) {
   if (!d || ev.pointerId !== d.pointer || !fresh(ev)) return
   const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0
   if (!d.dir) {
-    // a finger: up and down scrolls; sideways turns (not while text is being selected)
+    // a finger: up and down scrolls; sideways turns (not while writing, nor while text is being selected)
     if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) return quit()
     if (Math.abs(dx) < 12 || Math.abs(dx) < 1.5 * Math.abs(dy)) return
-    if (getSelection()?.toString() || !lift(dx < 0 ? 'fwd' : 'back')) return quit()
+    if (typing(document.activeElement) || getSelection()?.toString() || !lift(dx < 0 ? 'fwd' : 'back')) return quit()
   }
   const t = d.turn
   if (!t) return

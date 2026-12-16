@@ -17,6 +17,17 @@ export function domainSubclass(domain: string): Entry | undefined {
 export const placeNamed = (name?: string) => entryNamed('place', name, { aliases: true })
 /** The calendar's holidays, for picking holy days. */
 export const holidays = () => db().meta.calendar.holidays ?? []
+/** An alignment as its initials ("Lawful Good" → "LG", "Neutral" → "N", "True Neutral" → "N"). */
+const alignKey = (a: string) => { const w = a.trim().toLowerCase().replace(/^true\s+/, ''); return /^[lncge]{1,2}$/.test(w) ? w.toUpperCase() : w.split(/[\s-]+/).filter(Boolean).map(x => x[0].toUpperCase()).join('') }
+/** Whether a deity's alignment goes with a character's: the same, or the character's one word its first ("Lawful" and
+ * "LG"). A deity without one goes with any. */
+export function alignmentFits(deity: string | undefined, pc: string | undefined): boolean {
+  if (!deity?.trim() || !pc?.trim()) return true
+  const a = alignKey(deity), b = alignKey(pc)
+  return a === b || (b.length === 1 && a.startsWith(b)) || (a.length === 1 && b.startsWith(a))
+}
+/** The world's deities a character of that alignment can worship (all of them without one), by name. */
+export const deitiesFitting = (alignment: string | undefined) => (byType.value.get('deity') ?? []).filter(e => alignmentFits(String(e.fields.alignment ?? ''), alignment)).sort((a, b) => a.name.localeCompare(b.name))
 /** The deities a holiday is a holy day of. */
 export const holidayGods = (name: string) => (byType.value.get('deity') ?? []).filter(d => ((d.fields.holyDays as string[] | undefined) ?? []).includes(name))
 /** The deities that are patrons of a subclass. */

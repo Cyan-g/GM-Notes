@@ -5,7 +5,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -24,7 +24,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -44,7 +44,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "8 hours",
    "verbal": true,
@@ -88,7 +88,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -108,7 +108,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "24 hours",
    "verbal": true,
@@ -130,7 +130,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "24 hours",
    "ritual": true,
@@ -153,7 +153,7 @@
   "fields": {
    "level": "8",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "24 hours",
    "verbal": true,
@@ -191,7 +191,7 @@
   "fields": {
    "level": "5",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -212,7 +212,7 @@
   "fields": {
    "level": "5",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -231,7 +231,7 @@
   "fields": {
    "level": "8",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -274,7 +274,7 @@
   "fields": {
    "level": "4",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -294,7 +294,7 @@
   "fields": {
    "level": "5",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -315,7 +315,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Until dispelled",
    "verbal": true,
@@ -334,7 +334,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -355,7 +355,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "24 hours",
    "verbal": true,
@@ -417,7 +417,7 @@
   "fields": {
    "level": "4",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -456,7 +456,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -479,7 +479,7 @@
   "fields": {
    "level": "4",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -504,7 +504,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -524,7 +524,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -544,7 +544,7 @@
   "fields": {
    "level": "8",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -567,7 +567,7 @@
   "fields": {
    "level": "3",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -589,7 +589,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -610,7 +610,7 @@
   "fields": {
    "level": "6",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -630,7 +630,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -651,7 +651,7 @@
   "fields": {
    "level": "4",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -673,7 +673,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -694,7 +694,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 minute",
    "verbal": true,
@@ -713,7 +713,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -732,7 +732,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -752,7 +752,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -772,7 +772,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -793,7 +793,7 @@
   "fields": {
    "level": "6",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -814,7 +814,7 @@
   "fields": {
    "level": "4",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "verbal": true,
@@ -837,7 +837,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "verbal": true,
@@ -860,7 +860,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -880,7 +880,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -900,7 +900,7 @@
   "fields": {
    "level": "6",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -964,7 +964,7 @@
   "fields": {
    "level": "5",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -985,7 +985,7 @@
   "fields": {
    "level": "1",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1007,7 +1007,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1067,7 +1067,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 hour",
    "ritual": true,
@@ -1090,7 +1090,7 @@
   "fields": {
    "level": "4",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1110,7 +1110,7 @@
   "fields": {
    "level": "5",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1132,7 +1132,7 @@
   "fields": {
    "level": "4",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1156,7 +1156,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1177,7 +1177,7 @@
   "fields": {
    "level": "7",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1197,7 +1197,7 @@
   "fields": {
    "level": "5",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1218,7 +1218,7 @@
   "fields": {
    "level": "6",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1237,7 +1237,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1257,7 +1257,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1298,7 +1298,7 @@
   "fields": {
    "level": "5",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "7 days",
    "verbal": true,
@@ -1337,7 +1337,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Until dispelled",
    "verbal": true,
@@ -1358,7 +1358,7 @@
   "fields": {
    "level": "4",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "300 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1403,7 +1403,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "reaction, which you take when you see a creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components",
+   "castingTime": "Reaction, which you take when you see a creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components",
    "range": "60 feet",
    "duration": "Instantaneous",
    "somatic": true,
@@ -1423,7 +1423,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1442,7 +1442,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1503,7 +1503,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1525,7 +1525,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1547,7 +1547,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1568,7 +1568,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "8 hours",
    "verbal": true,
@@ -1590,7 +1590,7 @@
   "fields": {
    "level": "3",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "1 hour",
    "verbal": true,
@@ -1612,7 +1612,7 @@
   "fields": {
    "level": "4",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "8 hours",
    "verbal": true,
@@ -1631,7 +1631,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1653,7 +1653,7 @@
   "fields": {
    "level": "8",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "1 hour",
    "somatic": true,
@@ -1672,7 +1672,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1692,7 +1692,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1719,7 +1719,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -1743,7 +1743,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1766,7 +1766,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "500 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1786,7 +1786,7 @@
   "fields": {
    "level": "1",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 hour",
    "verbal": true,
@@ -1806,7 +1806,7 @@
   "fields": {
    "level": "6",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1827,7 +1827,7 @@
   "fields": {
    "level": "5",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1849,7 +1849,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1874,7 +1874,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1892,7 +1892,7 @@
   "fields": {
    "level": "4",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "ritual": true,
@@ -1914,7 +1914,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "1 minute",
    "verbal": true,
@@ -1932,7 +1932,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
+   "castingTime": "Bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1949,7 +1949,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -1967,7 +1967,7 @@
   "fields": {
    "level": "4",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -1989,7 +1989,7 @@
   "fields": {
    "level": "8",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -2012,7 +2012,7 @@
   "fields": {
    "level": "5",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2034,7 +2034,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2078,7 +2078,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2096,7 +2096,7 @@
   "fields": {
    "level": "8",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "500 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2119,7 +2119,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2137,7 +2137,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2157,7 +2157,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -2182,7 +2182,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2206,7 +2206,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "bonus Action, which you take immediately after hitting a creature with a weapon",
+   "castingTime": "Bonus Action, which you take immediately after hitting a creature with a weapon",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2225,7 +2225,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2246,7 +2246,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2267,7 +2267,7 @@
   "fields": {
    "level": "7",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Up to 8 hours",
    "verbal": true,
@@ -2289,7 +2289,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -2310,7 +2310,7 @@
   "fields": {
    "level": "6",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2351,7 +2351,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2371,7 +2371,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "8 hours",
    "verbal": true,
@@ -2391,7 +2391,7 @@
   "fields": {
    "level": "1",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2411,7 +2411,7 @@
   "fields": {
    "level": "3",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2435,7 +2435,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "reaction, which you take when you or a creature you can see within 60 feet of you falls",
+   "castingTime": "Reaction, which you take when you or a creature you can see within 60 feet of you falls",
    "range": "60 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -2475,7 +2475,7 @@
   "fields": {
    "level": "2",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2515,7 +2515,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2535,7 +2535,7 @@
   "fields": {
    "level": "7",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2556,7 +2556,7 @@
   "fields": {
    "level": "3",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2577,7 +2577,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2596,7 +2596,7 @@
   "fields": {
    "level": "4",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "10 minutes",
    "verbal": true,
@@ -2617,7 +2617,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2638,7 +2638,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -2659,7 +2659,7 @@
   "fields": {
    "level": "5",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2679,7 +2679,7 @@
   "fields": {
    "level": "2",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2702,7 +2702,7 @@
   "fields": {
    "level": "6",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2725,7 +2725,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "ritual": true,
@@ -2745,7 +2745,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -2767,7 +2767,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -2809,7 +2809,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "100 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -2854,7 +2854,7 @@
   "fields": {
    "level": "4",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -2876,7 +2876,7 @@
   "fields": {
    "level": "6",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "300 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -2897,7 +2897,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -2920,7 +2920,7 @@
   "fields": {
    "level": "9",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -2965,7 +2965,7 @@
   "fields": {
    "level": "2",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "10 days",
    "ritual": true,
@@ -2987,7 +2987,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -3006,7 +3006,7 @@
   "fields": {
    "level": "8",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 hour",
    "verbal": true,
@@ -3024,7 +3024,7 @@
   "fields": {
    "level": "6",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3067,7 +3067,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "24 hours",
    "verbal": true,
@@ -3087,7 +3087,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -3108,7 +3108,7 @@
   "fields": {
    "level": "4",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3129,7 +3129,7 @@
   "fields": {
    "level": "5",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3152,7 +3152,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "8 hours",
    "verbal": true,
@@ -3190,7 +3190,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3210,7 +3210,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "1 round",
    "verbal": true,
@@ -3228,7 +3228,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3293,7 +3293,7 @@
   "fields": {
    "level": "6",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3312,7 +3312,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3334,7 +3334,7 @@
   "fields": {
    "level": "6",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3353,7 +3353,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3372,7 +3372,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3394,7 +3394,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "reaction, which you take in response to taking damage from a creature that you can see within 60 feet of yourself",
+   "castingTime": "Reaction, which you take in response to taking damage from a creature that you can see within 60 feet of yourself",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3434,7 +3434,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3454,7 +3454,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "90 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -3474,7 +3474,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3497,7 +3497,7 @@
   "fields": {
    "level": "5",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3521,7 +3521,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3547,7 +3547,7 @@
   "fields": {
    "level": "8",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3568,7 +3568,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "90 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -3586,7 +3586,7 @@
   "fields": {
    "level": "3",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3609,7 +3609,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "somatic": true,
@@ -3629,7 +3629,7 @@
   "fields": {
    "level": "4",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "300 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3714,7 +3714,7 @@
   "fields": {
    "level": "8",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3736,7 +3736,7 @@
   "fields": {
    "level": "1",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3755,7 +3755,7 @@
   "fields": {
    "level": "5",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "300 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -3798,7 +3798,7 @@
   "fields": {
    "level": "6",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -3818,7 +3818,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -3841,7 +3841,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "touch",
    "duration": "1 minute",
    "verbal": true,
@@ -3863,7 +3863,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3903,7 +3903,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3925,7 +3925,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -3947,7 +3947,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -3968,7 +3968,7 @@
   "fields": {
    "level": "3",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -3989,7 +3989,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "ritual": true,
@@ -4011,7 +4011,7 @@
   "fields": {
    "level": "4",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -4036,7 +4036,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -4061,7 +4061,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -4083,7 +4083,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "8 hours",
    "verbal": true,
@@ -4103,7 +4103,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -4167,7 +4167,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4207,7 +4207,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -4248,7 +4248,7 @@
   "fields": {
    "level": "3",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -4271,7 +4271,7 @@
   "fields": {
    "level": "5",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4291,7 +4291,7 @@
   "fields": {
    "level": "9",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4309,7 +4309,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4327,7 +4327,7 @@
   "fields": {
    "level": "6",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "24 hours",
    "verbal": true,
@@ -4348,7 +4348,7 @@
   "fields": {
    "level": "8",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -4367,7 +4367,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "8 hours",
    "ritual": true,
@@ -4411,7 +4411,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "1 round",
    "somatic": true,
@@ -4432,7 +4432,7 @@
   "fields": {
    "level": "9",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "1 mile",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4452,7 +4452,7 @@
   "fields": {
    "level": "8",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "24 hours",
    "verbal": true,
@@ -4471,7 +4471,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -4492,7 +4492,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 minute",
    "somatic": true,
@@ -4533,7 +4533,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 minute",
    "verbal": true,
@@ -4554,7 +4554,7 @@
   "fields": {
    "level": "5",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -4574,7 +4574,7 @@
   "fields": {
    "level": "2",
    "school": "Conjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4593,7 +4593,7 @@
   "fields": {
    "level": "5",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -4614,7 +4614,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -4635,7 +4635,7 @@
   "fields": {
    "level": "6",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 2 hours",
    "concentration": true,
@@ -4657,7 +4657,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "8 hours",
    "verbal": true,
@@ -4678,7 +4678,7 @@
   "fields": {
    "level": "5",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "verbal": true,
@@ -4697,7 +4697,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -4718,7 +4718,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -4741,7 +4741,7 @@
   "fields": {
    "level": "4",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -4823,7 +4823,7 @@
   "fields": {
    "level": "7",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4846,7 +4846,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action (Overgrowth) or 8 hours (Enrichment)",
+   "castingTime": "Action (Overgrowth) or 8 hours (Enrichment)",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4866,7 +4866,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4887,7 +4887,7 @@
   "fields": {
    "level": "4",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -4911,7 +4911,7 @@
   "fields": {
    "level": "9",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4929,7 +4929,7 @@
   "fields": {
    "level": "9",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4949,7 +4949,7 @@
   "fields": {
    "level": "8",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -4988,7 +4988,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "10 feet",
    "duration": "Up to 1 hour",
    "verbal": true,
@@ -5009,7 +5009,7 @@
   "fields": {
    "level": "7",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5030,7 +5030,7 @@
   "fields": {
    "level": "9",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "10 minutes",
    "verbal": true,
@@ -5069,7 +5069,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Conjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "10 minutes",
    "verbal": true,
@@ -5087,7 +5087,7 @@
   "fields": {
    "level": "6",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Until dispelled",
    "verbal": true,
@@ -5107,7 +5107,7 @@
   "fields": {
    "level": "7",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "500 miles",
    "duration": "up to 1 day",
    "concentration": true,
@@ -5128,7 +5128,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -5151,7 +5151,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Concentration up to 10 minutes",
    "concentration": true,
@@ -5175,7 +5175,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -5196,7 +5196,7 @@
   "fields": {
    "level": "1",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "10 feet",
    "duration": "Instantaneous",
    "ritual": true,
@@ -5238,7 +5238,7 @@
   "fields": {
    "level": "2",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5259,7 +5259,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5299,7 +5299,7 @@
   "fields": {
    "level": "1",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5337,7 +5337,7 @@
   "fields": {
    "level": "3",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5358,7 +5358,7 @@
   "fields": {
    "level": "4",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5379,7 +5379,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5419,7 +5419,7 @@
   "fields": {
    "level": "7",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "100 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5442,7 +5442,7 @@
   "fields": {
    "level": "3",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5464,7 +5464,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -5483,7 +5483,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5502,7 +5502,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "30 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -5522,7 +5522,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5566,7 +5566,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
+   "castingTime": "Bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
    "range": "Self",
    "duration": "1 minute",
    "verbal": true,
@@ -5584,7 +5584,7 @@
   "fields": {
    "level": "4",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Until dispelled",
    "verbal": true,
@@ -5603,7 +5603,7 @@
   "fields": {
    "level": "2",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "1 hour",
    "verbal": true,
@@ -5624,7 +5624,7 @@
   "fields": {
    "level": "5",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "8 hours",
    "verbal": true,
@@ -5645,7 +5645,7 @@
   "fields": {
    "level": "3",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Unlimited",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5666,7 +5666,7 @@
   "fields": {
    "level": "7",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Until dispelled",
    "verbal": true,
@@ -5685,7 +5685,7 @@
   "fields": {
    "level": "9",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -5706,7 +5706,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5728,7 +5728,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell",
+   "castingTime": "Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell",
    "range": "Self",
    "duration": "1 round",
    "verbal": true,
@@ -5747,7 +5747,7 @@
   "fields": {
    "level": "1",
    "school": "Abjuration",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -5768,7 +5768,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "Self",
    "duration": "1 minute",
    "verbal": true,
@@ -5787,7 +5787,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "bonus Action, which you take immediately after hitting a creature with a Melee weapon or an Unarmed Strike",
+   "castingTime": "Bonus Action, which you take immediately after hitting a creature with a Melee weapon or an Unarmed Strike",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5805,7 +5805,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5824,7 +5824,7 @@
   "fields": {
    "level": "2",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -5846,7 +5846,7 @@
   "fields": {
    "level": "1",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -5887,7 +5887,7 @@
   "fields": {
    "level": "1",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5910,7 +5910,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5933,7 +5933,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -5956,7 +5956,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5974,7 +5974,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "15 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -5993,7 +5993,7 @@
   "fields": {
    "level": "1",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "10 minutes",
    "ritual": true,
@@ -6015,7 +6015,7 @@
   "fields": {
    "level": "3",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "10 feet",
    "duration": "10 minutes",
    "verbal": true,
@@ -6036,7 +6036,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "10 minutes",
    "verbal": true,
@@ -6056,7 +6056,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -6078,7 +6078,7 @@
   "fields": {
    "level": "2",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6099,7 +6099,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6120,7 +6120,7 @@
   "fields": {
    "level": "2",
    "school": "Evocation",
-   "castingTime": "bonus Action",
+   "castingTime": "Bonus Action",
    "range": "60 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6139,7 +6139,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6158,7 +6158,7 @@
   "fields": {
    "level": "3",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "90 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6181,7 +6181,7 @@
   "fields": {
    "level": "4",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6202,7 +6202,7 @@
   "fields": {
    "level": "4",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -6225,7 +6225,7 @@
   "fields": {
    "level": "9",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "1 mile",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6245,7 +6245,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 8 hours",
    "concentration": true,
@@ -6268,7 +6268,7 @@
   "fields": {
    "level": "5",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -6288,7 +6288,7 @@
   "fields": {
    "level": "6",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6312,7 +6312,7 @@
   "fields": {
    "level": "8",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6358,7 +6358,7 @@
   "fields": {
    "level": "5",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6379,7 +6379,7 @@
   "fields": {
    "level": "5",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "ritual": true,
@@ -6400,7 +6400,7 @@
   "fields": {
    "level": "7",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "10 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6440,7 +6440,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "Up to 1 minute",
    "verbal": true,
@@ -6457,7 +6457,7 @@
   "fields": {
    "level": "1",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6479,7 +6479,7 @@
   "fields": {
    "level": "9",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6518,7 +6518,7 @@
   "fields": {
    "level": "3",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -6540,7 +6540,7 @@
   "fields": {
    "level": "6",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "10 feet",
    "duration": "1 minute",
    "verbal": true,
@@ -6558,7 +6558,7 @@
   "fields": {
    "level": "5",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6578,7 +6578,7 @@
   "fields": {
    "level": "9",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -6621,7 +6621,7 @@
   "fields": {
    "level": "6",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -6644,7 +6644,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Divination",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "somatic": true,
@@ -6685,7 +6685,7 @@
   "fields": {
    "level": "1",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "1 hour",
    "ritual": true,
@@ -6707,7 +6707,7 @@
   "fields": {
    "level": "3",
    "school": "Necromancy",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6728,7 +6728,7 @@
   "fields": {
    "level": "Cantrip",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6746,7 +6746,7 @@
   "fields": {
    "level": "4",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "150 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -6767,7 +6767,7 @@
   "fields": {
    "level": "4",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -6790,7 +6790,7 @@
   "fields": {
    "level": "5",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6810,7 +6810,7 @@
   "fields": {
    "level": "6",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6831,7 +6831,7 @@
   "fields": {
    "level": "5",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6854,7 +6854,7 @@
   "fields": {
    "level": "6",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 10 minutes",
    "concentration": true,
@@ -6875,7 +6875,7 @@
   "fields": {
    "level": "2",
    "school": "Abjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "touch",
    "duration": "1 hour",
    "verbal": true,
@@ -6895,7 +6895,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "24 hours",
    "ritual": true,
@@ -6918,7 +6918,7 @@
   "fields": {
    "level": "3",
    "school": "Transmutation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "30 feet",
    "duration": "1 hour",
    "ritual": true,
@@ -6941,7 +6941,7 @@
   "fields": {
    "level": "2",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "up to 1 hour",
    "concentration": true,
@@ -6963,7 +6963,7 @@
   "fields": {
    "level": "9",
    "school": "Illusion",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -7003,7 +7003,7 @@
   "fields": {
    "level": "3",
    "school": "Evocation",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "120 feet",
    "duration": "up to 1 minute",
    "concentration": true,
@@ -7025,7 +7025,7 @@
   "fields": {
    "level": "9",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "Self",
    "duration": "Instantaneous",
    "verbal": true,
@@ -7043,7 +7043,7 @@
   "fields": {
    "level": "6",
    "school": "Conjuration",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "5 feet",
    "duration": "Instantaneous",
    "verbal": true,
@@ -7060,7 +7060,7 @@
   "fields": {
    "level": "2",
    "school": "Enchantment",
-   "castingTime": "action",
+   "castingTime": "Action",
    "range": "60 feet",
    "duration": "10 minutes",
    "verbal": true,

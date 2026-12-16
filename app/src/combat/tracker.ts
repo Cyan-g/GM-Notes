@@ -3,7 +3,7 @@ import type { Combatant, DeathSaveState, Entry, Id, LightSource, ShortStatblock,
 import { byType, db, get, touch } from '../data/store'
 import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, shortStatsOf, statsOf } from './encounter'
 import { concentrationDc, signed } from '../model/dnd'
-import { armorClass, initiative, levelOf, maxHpOf, saveBonus } from '../character/sheet'
+import { armorClass, focusCheck, initiative, levelOf, maxHpOf, saveBonus } from '../character/sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from '../character/effects'
 import { sheetOf, sheetToEdit } from '../character/sheetData'
 import { changed } from '../data/edit'
@@ -33,6 +33,14 @@ export function saveRollNotes(c: Combatant): { conc?: string; death?: string; co
   if (!s) return {}
   const t = gearTotals(s)
   return { conc: concentrationAdv(t), death: deathSaveAdv(t), conSave: signed(saveBonus(s, 'con', profFor(levelOf(pc), pc))) }
+}
+
+/** Keeping a focus spell after damage by a spellcasting check (Shadowdark), not a CON save: a party member whose classes
+ * cast by checks (with the spell's DC and their bonus, from the sheet), or a monster in a fight with short stat blocks. */
+export function focusCheckOf(c: Combatant): { dc?: number; bonus?: number } | undefined {
+  const pc = sheetPc(c)
+  if (pc) return focusCheck(pc)
+  return !isParty(c) && rule('statblocks', fightPreset()) === 'short' ? {} : undefined
 }
 
 export interface FighterStats {

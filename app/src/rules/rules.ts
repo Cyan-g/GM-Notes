@@ -376,6 +376,15 @@ export const RULES: RuleDef[] = [
     default: 'each', keywords: 'initiative combat tracker order side group',
   },
   {
+    id: 'monsterInitiative', group: 'Combat', label: "Monsters' initiative",
+    text: "Who rolls for the monsters on the tracker: the GM at the table, or the app (Roll for monsters).",
+    options: [
+      { id: 'typed', label: 'Typed by the GM', text: 'The GM rolls for their monsters and types the numbers in, as for the characters.' },
+      { id: 'rolled', label: 'Rolled by the app', text: 'A Roll for monsters button fills in every monster still without one (by the Initiative rule above).' },
+    ],
+    default: 'typed', keywords: 'initiative roll monsters dice tracker',
+  },
+  {
     id: 'concentrationCap', group: 'Conditions', label: 'Concentration save DC',
     text: 'The Constitution save to keep concentrating after taking damage: DC 10 or half the damage, whichever is higher.',
     options: [

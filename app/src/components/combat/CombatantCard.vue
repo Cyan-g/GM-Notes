@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One fighter in the initiative tracker: name, AC, initiative, an HP bar with damage and healing, the conditions in
-// effect (with rounds left), concentration saves to roll and, for a party member at 0 HP, death saves.
+// effect (with rounds left), concentration saves to roll (focus checks in Shadowdark) and, for a party member at 0 HP, death saves.
 // A player character's AC, initiative bonus and HP are their sheet's.
 import { ask } from '../../app/ask'
 import Dropdown from '../ui/Dropdown.vue'
@@ -15,7 +15,8 @@ import { signed } from '../../model/dnd'
 import { conditionIdsFor, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import DeathSaves from '../sheet/DeathSaves.vue'
-import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
+import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
+import { focusCheckText } from '../../character/sheet'
 import { shortStatsOf } from '../../combat/encounter'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
@@ -113,6 +114,8 @@ function concDone(i: number, kept: boolean) {
 const dying = computed(() => isParty(c.value) && state.value === 'down' && !c.value.conditions.includes('Dead'))
 const ds = computed(() => deathSavesOf(c.value))
 const rollNotes = computed(() => saveRollNotes(c.value))
+/** Shadowdark: a focus spell is kept by a spellcasting check, not a CON save. */
+const focus = computed(() => focusCheckOf(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
 const sb = computed(() => (c.value.isPlayer ? undefined : combatantStats(c.value)))
 /** Its short stat block under the fight's preset (Shadowdark), if it has one. */
@@ -178,7 +181,8 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
     <DeathSaves v-if="dying && !dyingTimer(c)" :saves="ds" :adv="rollNotes.death" @set="d => { setDeathSaves(c, d); touch() }" @nat20="applyHp(c, '=1')" />
 
     <div v-for="(dc, i) in c.concChecks ?? []" :key="'cc' + i" class="conc-check" @click.stop>
-      <span><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><span v-if="rollNotes.conSave" class="muted"> ({{ c.name }}'s CON save {{ rollNotes.conSave }})</span><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
+      <span v-if="focus"><ConditionIcon name="Concentrating" /> Focus: <b>{{ focusCheckText(focus) }}</b><span v-if="focus.bonus != null" class="muted"> ({{ c.name }}'s spellcasting check {{ signed(focus.bonus) }})</span></span>
+      <span v-else><ConditionIcon name="Concentrating" /> Concentration: <b>CON save DC {{ dc }}</b><span v-if="rollNotes.conSave" class="muted"> ({{ c.name }}'s CON save {{ rollNotes.conSave }})</span><template v-if="rollNotes.conc">, {{ rollNotes.conc }}</template></span>
       <button type="button" class="chip-btn conc-kept" @click="concDone(i, true)">Kept</button>
       <button type="button" class="chip-btn conc-lost" @click="concDone(i, false)">Lost</button>
     </div>

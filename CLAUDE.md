@@ -106,7 +106,8 @@ Feature-level ones: `items/ItemRow`, `items/RecipeTable`, `spells/SpellLink`, `s
 - The same Vue app in a Capacitor 7 WebView: `app/android/` (app ID `io.github.cyan_g.gm_notes`, Android 10 and up).
   Phones stay in landscape and hide the system bars (`MainActivity.java`, smallest width under 600dp); tablets turn
   freely and keep the desktop layout.
-- `src/android/bridge.ts` answers the same `window.dndesk` calls as `electron/preload.cjs` and `main.cjs`, from the
+- `src/android/bridge.ts` answers the same `window.dndesk` calls as `electron/preload.cjs` and the main process (`main.cjs` with
+  `worlds.cjs`, `sharing.cjs`, `sharedComputer.cjs`, `pdf.cjs`, `dbWorkers.cjs`, `devices.cjs`, `live.cjs`), from the
   app's private storage: each world in `files/worlds/<folder>/`, its database `w_<folder>` through
   `@capacitor-community/sqlite`, settings in Preferences.
 - The database rules are shared: `app/shared/worldLogic.js` (generators that ask for one SQL statement at a time).

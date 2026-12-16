@@ -5,6 +5,8 @@
   --gild: var(--accent);
   --gild-soft: color-mix(in srgb, var(--accent) 50%, var(--line));
   --gild-rule: 1px solid color-mix(in srgb, var(--gild-soft) 70%, transparent);
+  /* the edge of a control (a field's line, a checkbox, a toggle's lozenge): gilt, at 3:1 on the panels */
+  --gild-edge: color-mix(in srgb, var(--accent-mark) 35%, var(--line-strong));
   --lozenge: url(./ornaments/lozenge.svg);
 
   /* frame: a double rule and a scrolled corner in each corner */
@@ -30,11 +32,11 @@
     linear-gradient(90deg, transparent, #000 12%, #000 calc(50% - 9px), transparent calc(50% - 8px), transparent calc(50% + 8px), #000 calc(50% + 9px), #000 88%, transparent) center / 100% 1px no-repeat;
 
   /* field: an inked underline, gilded on focus */
-  --fx-field-line: 1px solid var(--gild-soft);
+  --fx-field-line: 1px solid var(--gild-edge);
   --fx-field-radius: 2px;
   --fx-field-paint: color-mix(in srgb, var(--panel) 65%, var(--bg));
-  --fx-field-focus-line: 1px solid var(--gild);
-  --fx-field-focus-shadow: 0 1px 0 var(--gild);
+  --fx-field-focus-line: 1px solid var(--accent-mark);
+  --fx-field-focus-shadow: 0 1px 0 var(--accent-mark);
 
   /* hp: a gilded edge and a mark at each quarter (the fill is always the health colour: styles/app/combat.css) */
   --fx-hp-edge: var(--gild-soft);
@@ -61,15 +63,15 @@
   /* check: a gilt square, a lozenge for a tick */
   --fx-check-size: 14px;
   --fx-check-lift: -2px;
-  --fx-check-border: 1px solid var(--gild-soft);
+  --fx-check-border: 1px solid var(--gild-edge);
   --fx-check-radius: 2px;
   --fx-check-paint: color-mix(in srgb, var(--panel) 65%, var(--bg));
-  --fx-check-on-paint: var(--accent);
-  --fx-check-on-edge: var(--accent);
+  --fx-check-on-paint: var(--accent-mark);
+  --fx-check-on-edge: var(--accent-mark);
   --fx-tick: '';
   --fx-tick-width: 6px;
   --fx-tick-height: 6px;
-  --fx-tick-paint: var(--on-accent);
+  --fx-tick-paint: var(--panel);
   --fx-tick-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 
   /* panel, row, sep: a double rule round menus, a gold mark on the row under the mouse, a lozenge between groups */
@@ -109,11 +111,11 @@
 .fx[data-fx="illuminated"] .pc-portrait:has(> .pc-portrait-img) .pc-portrait-img { border-radius: 1px; box-shadow: 0 0 0 1px var(--gild-soft); }
 .fx[data-fx="illuminated"] .pc-portrait:has(> .pc-portrait-img)::after { content: ''; position: absolute; inset: 2px; z-index: 1; pointer-events: none; background: var(--gild);
   -webkit-mask: var(--fx-frame-ornament-mask); mask: var(--fx-frame-ornament-mask); }
-.fx[data-fx="illuminated"] .pip { border-width: 1.5px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.fx[data-fx="illuminated"] .pip.on { background: var(--accent); box-shadow: inset 0 0 0 2px var(--panel); }
+.fx[data-fx="illuminated"] .pip { border-width: 1.5px; border-color: var(--accent-mark); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.fx[data-fx="illuminated"] .pip.on { background: var(--accent-mark); box-shadow: inset 0 0 0 2px var(--panel); }
 .fx[data-fx="illuminated"] .pip.on:hover { box-shadow: inset 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .fx[data-fx="illuminated"] .ds-box.on { box-shadow: inset 0 0 0 2px var(--panel); }
-:where(.fx[data-fx="illuminated"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(1); background: var(--accent); }
+:where(.fx[data-fx="illuminated"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(1); background: var(--accent-mark); }
 /* a toggle (ToggleChip): a lozenge at its start, an outline when off, gilded when on */
-.fx[data-fx="illuminated"] .tgl-mark { width: .6em; height: .6em; margin: 0 .1em; border-radius: 0; border: 1px solid var(--gild-soft); transform: rotate(45deg); }
-.fx[data-fx="illuminated"] .tgl.on .tgl-mark { background: var(--gild); border-color: var(--gild); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gild) 22%, transparent); }
+.fx[data-fx="illuminated"] .tgl-mark { width: .6em; height: .6em; margin: 0 .1em; border-radius: 0; border: 1px solid var(--gild-edge); transform: rotate(45deg); }
+.fx[data-fx="illuminated"] .tgl.on .tgl-mark { background: var(--accent-mark); border-color: var(--accent-mark); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gild) 22%, transparent); }

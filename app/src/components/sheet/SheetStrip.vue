@@ -5,12 +5,14 @@
 import { computed } from 'vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { useReadOnly } from '../../composables/useReadOnly'
-import { changed } from '../../data/edit'
-import { relatedIds } from '../../data/store'
+import { addRelation, changed, relationChanged, removeRelation } from '../../data/edit'
+import { relationsWith } from '../../data/store'
 import { armorClass, baseSpeed, initiative, otherSpeeds, speedOf, untrainedText, xpForNext, countsXp } from '../../character/sheet'
 import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { classText, classesOf, totalLevel } from '../../model/classes'
 import { get } from '../../data/store'
+import { basicsOf } from '../../character/classRules'
+import { deitiesFitting } from '../../world/deity'
 import { signed } from '../../model/dnd'
 import { advOf, breakdown, gearTotals, partsDown, sum, type Part } from '../../character/effects'
 import { abilitiesBeside, alignmentsFor, distanceBand, levelCap, profFor, rule } from '../../rules/rules'
@@ -32,8 +34,19 @@ const noProf = computed(() => rule('proficiency', props.pc) === 'off')
 /** Neither skills nor saves: Initiative is in the strip (the abilities are a small card above the attacks). */
 const beside = computed(() => abilitiesBeside(props.pc))
 const alignments = computed(() => alignmentsFor(props.pc))
-/** The deity the character worships (a "worships" relation; a Priest's, picked in the creator). */
-const deity = computed(() => relatedIds(props.pc.id, 'worships', 'out', { current: true })[0])
+/** The deity the character worships: a "worships" relation (a Priest's, picked in the creator). */
+const worships = computed(() => relationsWith(props.pc.id, 'worships', 'out', { current: true })[0])
+const deity = computed(() => worships.value?.b)
+/** A Deity pick for a class that worships one (its basics say so), or a character who already has one. */
+const showDeity = computed(() => !!deity.value || classes.value.some(l => basicsOf(l.class).deity))
+/** The deities that go with the character's alignment, and the one they worship whatever it is. */
+const deities = computed(() => { const l = deitiesFitting(s.value.alignment), cur = get(deity.value); return cur && !l.includes(cur) ? [...l, cur] : l })
+/** Worshipping another deity (or none) replaces the relation. */
+function setDeity(id: string) {
+  if (id === (deity.value ?? '')) return
+  if (worships.value) removeRelation(worships.value.id)
+  if (id) relationChanged(addRelation(props.pc.id, id, 'worships'))
+}
 /** The walking speed in Shadowdark's distances (close, near, far), where the preset uses them. */
 const band = computed(() => (rule('distances', props.pc) === 'bands' ? distanceBand(Number(String(speedOf(s.value) ?? '30').match(/\d+/)?.[0] ?? 30)) : ''))
 const ac = computed(() => armorClass(s.value))
@@ -59,7 +72,8 @@ function edit(fn: (s: CharacterSheet) => void) { if (ro.value) return; fn(sheetT
     <div v-if="!noProf" class="cs-stat"><span>Proficiency</span><b v-flash="prof">{{ signed(prof) }}</b></div>
     <label v-if="alignments.length || s.title" class="cs-stat cs-title" title="The character's title (Shadowdark: from the class's titles by level and alignment)"><span>Title</span><input :value="s.title ?? ''" :disabled="ro" placeholder="—" @change="edit(x => x.title = ($event.target as HTMLInputElement).value.trim() || undefined)" /></label>
     <label v-if="alignments.length || s.alignment" class="cs-stat" title="The character's alignment"><span>Alignment</span><Dropdown :value="s.alignment ?? ''" :disabled="ro" @change="edit(x => x.alignment = ($event.target as HTMLSelectElement).value || undefined)"><option value="">—</option><option v-for="al in alignments" :key="al" :value="al">{{ al }}</option><option v-if="s.alignment && !alignments.includes(s.alignment)" :value="s.alignment">{{ s.alignment }}</option></Dropdown></label>
-    <div v-if="deity" class="cs-stat cs-deity" title="The deity worshipped (a relation: changed on the Edit page)"><span>Deity</span><EntryLink :id="deity" /></div>
+    <div v-if="showDeity && ro" class="cs-stat cs-deity" title="The deity the character worships"><span>Deity</span><EntryLink v-if="deity" :id="deity" /><template v-else>—</template></div>
+    <label v-else-if="showDeity" class="cs-stat cs-deity" title="The deity the character worships (those of their alignment; also a relation on the Edit page)"><span>Deity</span><Dropdown :value="deity ?? ''" @change="setDeity(($event.target as HTMLSelectElement).value)"><option value="">—</option><option v-for="g in deities" :key="g.id" :value="g.id">{{ g.name }}</option></Dropdown></label>
     <div class="cs-stat cs-ac tip" :tabindex="ac.untrained.length ? 0 : undefined" :class="{ warn: ac.untrained.length }" :data-tip="ac.from + (ac.untrained.length ? ` — ${untrainedText('armor', pc, ac.untrained)}` : '')"><span>Armor class<template v-if="ac.untrained.length"> <AppIcon ui="warning" /></template></span><b v-flash="ac.ac" :class="{ 'gear-mod': gt.ac.length }">{{ ac.ac }}</b></div>
     <label class="cs-stat" :class="{ tip: gt.speed.length }" :data-tip="breakdown(`${ft(baseSpeed(s) ?? 30)} without gear`, gt.speed)"><span :class="{ 'gear-mod': gt.speed.length, 'gear-down': partsDown(gt.speed) }">Speed</span><b v-flash="speedOf(s)" class="cs-speed">{{ speedOf(s) ?? ft(baseSpeed(s) ?? 30) }}</b><small v-if="band" class="muted">{{ band }}</small><small v-if="otherSpeeds(s)" class="muted cs-speeds">{{ otherSpeeds(s) }}</small></label>
     <div v-if="beside" class="cs-stat tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative<template v-if="initAdv.tip"> <i class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i></template></span><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>

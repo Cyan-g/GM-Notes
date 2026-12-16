@@ -36,8 +36,8 @@
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
 /* three, five or six slots in rows of three (3 was 2+1); four stay 2+2 */
 .pips:has(> :nth-child(3):last-child, > :nth-child(5):last-child, > :nth-child(6):last-child) { grid-template-columns: repeat(3, 22px); gap: .3rem .1rem; }
-.pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent); background: transparent; transform: rotate(45deg); border-radius: var(--r-xs); }
-.pip.on { background: var(--accent); }
+.pip { width: 16px; height: 16px; padding: 0; margin: 3px; border: 2px solid var(--accent-mark); background: transparent; transform: rotate(45deg); border-radius: var(--r-xs); }
+.pip.on { background: var(--accent-mark); }
 .pip:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .slot-left { font-size: var(--fs-small); color: var(--muted); }
 .slot-max { width: 4em; text-align: center; padding: .2em; }

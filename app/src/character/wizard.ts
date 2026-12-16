@@ -14,6 +14,7 @@ import { blankSheet, emptyBook, newLineId, own } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from '../model/traits'
 import { byType, entries, get, standIns } from '../data/store'
+import { deitiesFitting } from '../world/deity'
 import { isShield } from '../items/items'
 import { currentCampaign } from '../world/sessions'
 import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor, isAsiFeat } from '../rules/rules'
@@ -673,14 +674,5 @@ export async function makeCharacter(d: Draft): Promise<Entry> {
 // ---------- a deity (Shadowdark's Priest) ----------
 /** Whether the draft's class worships a deity (its basics say so). */
 export const needsDeity = (d: Draft) => !!d.cls && !!basicsOf(d.cls).deity
-/** An alignment as its initials ("Lawful Good" → "LG", "Neutral" → "N", "True Neutral" → "N"). */
-const alignKey = (a: string) => { const w = a.trim().toLowerCase().replace(/^true\s+/, ''); return /^[lncge]{1,2}$/.test(w) ? w.toUpperCase() : w.split(/[\s-]+/).filter(Boolean).map(x => x[0].toUpperCase()).join('') }
-/** Whether a deity's alignment goes with a character's: the same, or the character's one word its first ("Lawful" and
- * "LG"). A deity without one goes with any. */
-export function alignmentFits(deity: string | undefined, pc: string | undefined): boolean {
-  if (!deity?.trim() || !pc?.trim()) return true
-  const a = alignKey(deity), b = alignKey(pc)
-  return a === b || (b.length === 1 && a.startsWith(b)) || (a.length === 1 && b.startsWith(a))
-}
 /** The world's deities a draft can pick: those of its alignment (all of them while none is picked). */
-export const deitiesFor = (d: Draft) => (byType.value.get('deity') ?? []).filter(e => alignmentFits(String(e.fields.alignment ?? ''), d.alignment)).sort((a, b) => a.name.localeCompare(b.name))
+export const deitiesFor = (d: Draft) => deitiesFitting(d.alignment)

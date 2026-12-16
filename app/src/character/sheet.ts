@@ -13,7 +13,7 @@ import { slotsFor } from '../items/gearSlots'
 import { overflowOf } from '../items/gear'
 import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from '../rules/rules'
-import { castingOf, castsByCheck, hitDicePools, srdOf } from './classRules'
+import { casterOf, castingOf, castsByCheck, hitDicePools, srdOf } from './classRules'
 import { speciesExpertise, speciesGrants, speciesSkills, speciesSpeed, speciesSpeeds, speciesSpells, toolKindOf, type HaveNow } from './species'
 import { blankProfs, emptyBook, onSheetEdit, ownerOf, sheetOf, sheetOrBlank, sheetToEdit } from './sheetData'
 import { SKILLS, mod, signed, type Ability } from '../model/dnd'
@@ -269,6 +269,21 @@ export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: 
   const p = profFor(levelOf(pc), pc), m = mod(scoreWith(s, a, t))
   return { attack: p + m + sum(t.spellAttack), dc: 8 + p + m + sum(t.spellDC), ability: a }
 }
+
+/**
+ * Keeping a focus spell after taking damage, for a character whose casting classes all cast by checks (Shadowdark): a
+ * spellcasting check against the spell's DC, 10 + its tier (`dc` unknown without the spell), with the check's bonus.
+ * Undefined for any other caster: a Constitution save then.
+ */
+export function focusCheck(pc: Entry): { dc?: number; bonus?: number } | undefined {
+  const casters = classesOf(pc).filter(l => casterOf(l.class) !== 'none')
+  if (!casters.length || !casters.every(l => castsByCheck(l.class))) return undefined
+  const spell = get(sheetOf(pc)?.concentrating)
+  const tier = spell?.type === 'spell' ? (spell.fields.level === 'Cantrip' ? 0 : Number(spell.fields.level) || undefined) : undefined
+  return { dc: tier != null ? 10 + tier : undefined, bonus: spellStats(pc)?.attack }
+}
+/** A focus check in words: "spellcasting check DC 12", or against the spell's DC when it isn't known. */
+export const focusCheckText = (f: { dc?: number }) => (f.dc != null ? `spellcasting check DC ${f.dc}` : "spellcasting check against the spell's DC (10 + its tier)")
 
 // ---------- what the inventory adds up to ----------
 

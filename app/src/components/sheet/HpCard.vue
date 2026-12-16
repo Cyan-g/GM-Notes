@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The play sheet's hit points card: current, maximum and temporary HP, the damage / heal box (the tracker's amounts),
-// what the character resists, the dying timer or death saves at 0 HP, and the concentration save after damage.
+// what the character resists, the dying timer or death saves at 0 HP, and the concentration save after damage (a spellcasting check for a Shadowdark focus spell).
 // Split out of CharacterSheet.vue.
 import { ask } from '../../app/ask'
 import { computed, ref } from 'vue'
@@ -8,7 +8,7 @@ import type { CharacterSheet, DeathSaveState, Entry } from '../../model/types'
 import { useReadOnly, useReadOnlyShared } from '../../composables/useReadOnly'
 import { changed } from '../../data/edit'
 import { hrefEntry } from '../../app/router'
-import { conHpPart, maxHpOf, saveBonus, setMaxHp } from '../../character/sheet'
+import { conHpPart, focusCheck, focusCheckText, maxHpOf, saveBonus, setMaxHp } from '../../character/sheet'
 import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { classesOf } from '../../model/classes'
 import { concentrationDc, signed } from '../../model/dnd'
@@ -82,6 +82,8 @@ function setHpNow(ev: Event) {
 }
 /** The CON save the last damage asks for while concentrating (gone once answered). */
 const concDc = ref<number | null>(null)
+/** Shadowdark: a focus spell is kept by a spellcasting check, not a CON save. */
+const focus = computed(() => focusCheck(props.pc))
 const concDone = (kept: boolean) => { if (!kept) editShared(x => endConcentration(props.pc, x)); concDc.value = null }
 const dying = computed(() => !!maxHp.value && (s.value.hp ?? maxHp.value) <= 0)
 const timer = computed(() => rule('death', props.pc) === 'timer')
@@ -116,7 +118,8 @@ const tempPct = computed(() => (barTotal.value && s.value.tempHp ? Math.min(100 
     <p v-else-if="dying && timer && !s.conditions?.includes('Dead')" class="small muted">Stable: unconscious at 0 HP until healed.</p>
     <DeathSaves v-else-if="dying && !timer" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="nat20" />
     <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
-      <span>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
+      <span v-if="focus">Focus: <b>{{ focusCheckText(focus) }}</b> <span v-if="focus.bonus != null" class="muted">(spellcasting check {{ signed(focus.bonus) }})</span></span>
+      <span v-else>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
       <button type="button" class="chip-btn conc-kept" @click="concDone(true)">Kept</button>
       <button type="button" class="chip-btn conc-lost" @click="concDone(false)">Lost</button>
     </div>

@@ -72,7 +72,7 @@ const characters = computed(() => list('pc').sort(byName).map(p => {
   const cls = classText(p, id => db().entries[id]?.name)
   return {
     p, cls: cls && classesOf(p).length > 1 ? `${cls} · Lv ${totalLevel(p)}` : cls || `Lv ${totalLevel(p)}`,
-    hp: s?.maxHp != null ? `${s.hp ?? maxHpOf(s)} / ${maxHpOf(s)} HP` : '', ac: filled ? `AC ${armorClass(s!).ac}` : '',
+    hp: s?.maxHp != null ? `${s.hp ?? maxHpOf(p, s)} / ${maxHpOf(p, s)} HP` : '', ac: filled ? `AC ${armorClass(p, s!).ac}` : '',
   }
 }))
 

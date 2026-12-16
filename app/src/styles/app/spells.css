@@ -32,7 +32,7 @@
 .slot-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: .5rem; }
 /* One column per level: level on top, its slots as a stack of diamonds, what's left underneath. */
 .slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
-.slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
+.slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); text-align: center; }
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
 /* three, five or six slots in rows of three (3 was 2+1); four stay 2+2 */
 .pips:has(> :nth-child(3):last-child, > :nth-child(5):last-child, > :nth-child(6):last-child) { grid-template-columns: repeat(3, 22px); gap: .3rem .1rem; }
@@ -91,6 +91,8 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 .sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
 .sbk-columns > .sbk-side { order: 2; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
+/* a short screen in one column (a phone): the slots first, above the prepared spells */
+@media (max-width: 1000px) { html.short .sbk-columns > .sbk-side { order: 0; } }
 /* the side column (the slots) stays in view while the prepared spells scroll, under the menu bar and a sticky header
    (--stick-h). It's no taller than the room between them and the page's foot (main's 4rem padding: the column ends with
    the prepared spells, so a taller one would be pushed up under the header at the bottom); taller, it scrolls. */
@@ -119,10 +121,17 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 /* the class list as a dialog */
 .modal.sbk-class-modal { width: min(640px, 100%); }
 .sbk-class-modal .sbk-classlist .sbk-scroll { max-height: min(60vh, 34rem); }
+/* a short screen (the dialog fills it): the list takes all the height the dialog has left, down to its foot */
+html.short .modal.sbk-class-modal { display: flex; flex-direction: column; }
+html.short .modal.sbk-class-modal > .sbk-list { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+html.short .modal.sbk-class-modal .sbk-scroll { flex: 1; min-height: 0; max-height: none; }
 .sbk-class-modal .sbk-classlist h3, .sbk-book-modal .sbk-list h3 { font: var(--fs-small) var(--sans); color: var(--muted); font-variant: normal; letter-spacing: 0; }
 
 /* the spellbook's search in a list's heading */
 .sbk-find { margin-left: auto; }
+/* in a dialog's head (a short screen): beside the title, cut short when it doesn't fit */
+.modal-head .sbk-head-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-head .sbk-find { flex: none; margin-left: .5rem; }
 .sbk-search { width: 9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; padding: .15rem .4rem; }
 .sbk-list h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 
@@ -136,7 +145,6 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 .slot-row.arcanum { background: color-mix(in srgb, var(--info) 9%, var(--panel-2)); }
 /* "Pact" / "Arcanum" on a small line of its own over the level, so it fits the narrow box */
 .slot-kind { display: block; text-align: center; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.slot-lvl { text-align: center; }
 .slot-own { font-size: var(--fs-small); color: var(--accent-text); }
 .slot-src { margin: .5rem 0 0; }
 .book-col { width: 1%; white-space: nowrap; text-align: right; }

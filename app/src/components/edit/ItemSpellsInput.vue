@@ -8,6 +8,7 @@ import type { ItemSpell } from '../../model/types'
 import { howCast } from '../../items/items'
 import EntryPicker from './EntryPicker.vue'
 import { ORD } from '../../model/dnd'
+import { inputNumber, inputNumberOrNone } from '../../app/dom'
 
 const model = defineModel<ItemSpell[] | undefined>()
 const list = computed(() => model.value ?? [])
@@ -27,9 +28,9 @@ function put(i: number, patch: Partial<ItemSpell>) {
 }
 const add = (spell: string) => (model.value = [...list.value, { id: newPartId('s', list.value.map(x => x.id)), spell, how: 'long' }])
 const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model.value = l.length ? l : undefined }
-const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
+const num = (ev: Event) => inputNumber(ev) || undefined
 /** A number that may be 0 or negative (an attack bonus); blank: none. */
-const anyNum = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' || isNaN(Number(v)) ? undefined : Number(v) }
+const anyNum = (ev: Event) => { const n = inputNumberOrNone(ev); return n === undefined || isNaN(n) ? undefined : n }
 </script>
 
 <template>

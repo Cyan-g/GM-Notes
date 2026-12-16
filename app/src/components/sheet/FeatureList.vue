@@ -87,7 +87,7 @@ function use(a: ActiveTrait, n: number) {
 }
 const max = (a: ActiveTrait) => usesMax(props.pc, a, props.s, score)
 /** The save DC a feature shows (Monk's Focus, Cunning Strike): 8 + proficiency bonus + the ability's modifier. */
-const dcOf = (a: ActiveTrait) => 8 + profFor(totalLevel(props.pc), props.pc) + mod(score(props.s, a.trait.dc!))
+const dcOf = (a: ActiveTrait) => 8 + profFor(totalLevel(props.pc), props.pc) + mod(score(props.pc, props.s, a.trait.dc!))
 const left = (a: ActiveTrait) => usesLeft(props.pc, props.s, a, score)
 /** The source tag: the class (with its level) or subclass, the race, the background. */
 const tag = sourceTag

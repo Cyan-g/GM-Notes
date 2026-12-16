@@ -31,8 +31,8 @@ const sheetPc = (c: Combatant) => (c.isPlayer && c.entry ? get(c.entry) : undefi
 export function saveRollNotes(c: Combatant): { conc?: string; death?: string; conSave?: string } {
   const pc = sheetPc(c), s = pc && sheetOf(pc)
   if (!s) return {}
-  const t = gearTotals(s)
-  return { conc: concentrationAdv(t), death: deathSaveAdv(t), conSave: signed(saveBonus(s, 'con', profFor(levelOf(pc), pc))) }
+  const t = gearTotals(pc, s)
+  return { conc: concentrationAdv(t), death: deathSaveAdv(t), conSave: signed(saveBonus(pc, s, 'con', profFor(levelOf(pc), pc))) }
 }
 
 /** Keeping a focus spell after damage by a spellcasting check (Shadowdark), not a CON save: a party member whose classes
@@ -52,13 +52,13 @@ export function fighterStats(c: Combatant): FighterStats {
   const pc = sheetPc(c)
   const s = pc && sheetOf(pc)
   if (!s) return { hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, ac: c.ac, initMod: c.initMod, acFromSheet: false, hpFromSheet: false }
-  const max = maxHpOf(s)
+  const max = maxHpOf(pc, s)
   const linked = max != null
   // A character shared by the GM (in a player's world) is read-only: the fight keeps its own HP, starting from the
   // sheet's. A player's character at the GM's shares its HP with the player (sharedParts.ts): the sheet's.
-  if (isShared(pc) && !fromPlayer(pc)) return { ac: armorClass(s).ac, initMod: initiative(s), acFromSheet: true, hpFromSheet: false, hp: c.hp ?? s.hp ?? max, maxHp: max ?? c.maxHp, tempHp: c.tempHp }
+  if (isShared(pc) && !fromPlayer(pc)) return { ac: armorClass(pc, s).ac, initMod: initiative(pc, s), acFromSheet: true, hpFromSheet: false, hp: c.hp ?? s.hp ?? max, maxHp: max ?? c.maxHp, tempHp: c.tempHp }
   return {
-    ac: armorClass(s).ac, initMod: initiative(s), acFromSheet: true, hpFromSheet: linked,
+    ac: armorClass(pc, s).ac, initMod: initiative(pc, s), acFromSheet: true, hpFromSheet: linked,
     hp: linked ? s.hp ?? max : c.hp, maxHp: linked ? max : c.maxHp, tempHp: linked ? s.tempHp : c.tempHp,
   }
 }

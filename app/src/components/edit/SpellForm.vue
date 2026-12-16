@@ -19,7 +19,7 @@ import ConditionIcon from '../ui/ConditionIcon.vue'
 import SuggestInput from '../ui/SuggestInput.vue'
 import ChipPicker from '../ui/ChipPicker.vue'
 import ProfChips from '../sheet/ProfChips.vue'
-import { inputValue as val } from '../../app/dom'
+import { inputValue as val, inputNumber } from '../../app/dom'
 import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
@@ -86,7 +86,7 @@ function setArea(p: Partial<SpellArea> | null) {
   if (a.shape !== 'cylinder') delete a.height
   set('area', a)
 }
-const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || undefined
+const num = (ev: Event) => inputNumber(ev) || undefined
 
 // ---- conditions: the ones it causes, more from the menu ----
 const missing = computed(() => conditionIds.value.filter(c => !(f.value.conditions ?? []).includes(c)))

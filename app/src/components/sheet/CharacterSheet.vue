@@ -37,6 +37,7 @@ import { freeFrame } from '../../character/skillFrames'
 import WildShapeCard from './WildShapeCard.vue'
 import { picksLeft, speciesEffects, speciesExpertise, speciesGrants, speciesTraits } from '../../character/species'
 import { ui } from '../../app/ui'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ pc: Entry; build?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
@@ -54,7 +55,7 @@ const noSaves = computed(() => rule('saves', props.pc) === 'plain')
 /** Neither: the abilities are a small card above the attacks (AbilityCard), Initiative joins the strip. */
 const beside = computed(() => abilitiesBeside(props.pc))
 // ---- what the active gear changes (effects.ts): the numbers below include it, a ✦ marks them, hovering says why ----
-const gt = computed(() => gearTotals(s.value))
+const gt = computed(() => gearTotals(props.pc, s.value))
 /** Senses, resistances, immunities and feature lines from gear (the species' and features' are listed with them). */
 const fromGear = computed(() => {
   const sp = new Set(speciesEffects(props.pc, s.value).map(x => x.name)), mine = (x: { from: string }) => !sp.has(x.from)
@@ -75,14 +76,13 @@ const skillAdv = (name: string) => advOf(gt.value.skillAdv[name])
 const saveAdv = (a: Ability) => advOf(gt.value.saveAdv[a])
 const initAdv = computed(() => advOf(gt.value.initiativeAdv))
 const saveParts = (a: Ability) => [...gt.value.saves, ...(gt.value.save[a] ?? [])]
-const initTotal = computed(() => initiative(s.value))
+const initTotal = computed(() => initiative(props.pc, s.value))
 
 function edit(fn: (s: CharacterSheet) => void) {
   if (ro.value) return
   fn(sheetToEdit(props.pc))
   changed(props.pc)
 }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
 // ---- hit dice: one pool per die size ----
 
@@ -168,20 +168,20 @@ onBeforeUnmount(() => {
       <!-- no skills and no saves (Shadowdark): the abilities are a small card above the attacks; this copy shows only on a
            narrow window, where that side column drops below the sheet -->
       <AbilityCard v-if="beside" class="ab-narrow" :pc="pc" :build="build" />
-      <SkillGrid v-else :s="s" :prof="prof" :frame="sheetFrame" :no-skills="noSkills" :no-saves="noSaves" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(s, n))"
-                 :bonus-tip="n => (gt.skill[n]?.length ? tipOf(skillBonus(s, n, prof), gt.skill[n] ?? []) : undefined)" :bonus-down="n => partsDown(gt.skill[n])">
+      <SkillGrid v-else :pc="pc" :s="s" :prof="prof" :frame="sheetFrame" :no-skills="noSkills" :no-saves="noSaves" :from="n => grantedSkill(n)" :level-of="n => (build ? buildLevel(n) : skillLevel(pc, s, n))"
+                 :bonus-tip="n => (gt.skill[n]?.length ? tipOf(skillBonus(pc, s, n, prof), gt.skill[n] ?? []) : undefined)" :bonus-down="n => partsDown(gt.skill[n])">
         <template #mod="{ a }"><b v-flash="mod(scoreOf(a))" class="cs-mod" :class="{ 'gear-mod': scoreTip(a), 'gear-down': scoreOf(a) < (s.abilities[a] ?? 10), tip: scoreTip(a) }" :data-tip="scoreTip(a)">{{ signed(mod(scoreOf(a))) }}</b></template>
-        <template #score="{ a }"><input v-flash="scoreOf(a)" class="cs-score" type="number" min="1" max="30" :value="locked ? scoreOf(a) : s.abilities[a]" :disabled="locked" :title="scoreTip(a) ? undefined : `${ABILITY_NAME[a]} score`" @change="edit(x => x.abilities[a] = num($event) ?? 10)" /></template>
+        <template #score="{ a }"><input v-flash="scoreOf(a)" class="cs-score" type="number" min="1" max="30" :value="locked ? scoreOf(a) : s.abilities[a]" :disabled="locked" :title="scoreTip(a) ? undefined : `${ABILITY_NAME[a]} score`" @change="edit(x => x.abilities[a] = inputNumberOrNone($event) ?? 10)" /></template>
         <template #save="{ a }">
           <button class="cs-skill cs-save" :class="{ on: s.saves.includes(a) }" :disabled="locked" :title="build ? `${ABILITY_NAME[a]} saving throw: click for proficiency` : `${ABILITY_NAME[a]} saving throw`" @click="toggleSave(a)">
-            <span class="cs-dot">{{ s.saves.includes(a) ? '●' : '○' }}</span><b v-flash="saveBonus(s, a, prof)" :class="{ 'gear-mod': saveParts(a).length, 'gear-down': partsDown(saveParts(a)), tip: saveParts(a).length }" :data-tip="tipOf(saveBonus(s, a, prof), saveParts(a))">{{ signed(saveBonus(s, a, prof)) }}</b><span class="cs-save-word">Saving throw</span><i v-if="saveAdv(a).tip" class="cs-adv tip" :class="saveAdv(a).mode" :data-tip="saveAdv(a).tip">{{ saveAdv(a).mode ?? '±' }}</i>
+            <span class="cs-dot">{{ s.saves.includes(a) ? '●' : '○' }}</span><b v-flash="saveBonus(pc, s, a, prof)" :class="{ 'gear-mod': saveParts(a).length, 'gear-down': partsDown(saveParts(a)), tip: saveParts(a).length }" :data-tip="tipOf(saveBonus(pc, s, a, prof), saveParts(a))">{{ signed(saveBonus(pc, s, a, prof)) }}</b><span class="cs-save-word">Saving throw</span><i v-if="saveAdv(a).tip" class="cs-adv tip" :class="saveAdv(a).mode" :data-tip="saveAdv(a).tip">{{ saveAdv(a).mode ?? '±' }}</i>
           </button>
         </template>
         <template #extra="{ name }"><i v-if="skillAdv(name).tip" class="cs-adv tip" :class="skillAdv(name).mode" :data-tip="skillAdv(name).tip">{{ skillAdv(name).mode ?? '±' }}</i></template>
         <!-- what else scales with it, at the bottom: initiative (DEX), passive perception (WIS) -->
         <template #foot="{ a }">
           <div v-if="a === 'dex'" class="cs-foot tip" :data-tip="tipOf(initTotal, gt.initiative) ?? 'Initiative: DEX modifier plus any bonus'"><span>Initiative</span><i v-if="initAdv.tip" class="cs-adv tip" :class="initAdv.mode" :data-tip="initAdv.tip">{{ initAdv.mode ?? '±' }}</i><b v-flash="initTotal" :class="{ 'gear-mod': gt.initiative.length }">{{ signed(initTotal) }}</b></div>
-          <div v-else-if="a === 'wis' && !noSkills" class="cs-foot" title="Passive perception: 10 + Perception"><span>Passive perception</span><b v-flash="passivePerception(s, prof)">{{ passivePerception(s, prof) }}</b></div>
+          <div v-else-if="a === 'wis' && !noSkills" class="cs-foot" title="Passive perception: 10 + Perception"><span>Passive perception</span><b v-flash="passivePerception(pc, s, prof)">{{ passivePerception(pc, s, prof) }}</b></div>
         </template>
       </SkillGrid>
 

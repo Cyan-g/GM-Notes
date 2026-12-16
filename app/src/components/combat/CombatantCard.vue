@@ -18,6 +18,7 @@ import DeathSaves from '../sheet/DeathSaves.vue'
 import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
 import { focusCheckText } from '../../character/sheet'
 import { shortStatsOf } from '../../combat/encounter'
+import { numberOrNone } from '../../app/dom'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean; compact?: boolean; /** Say how to give it stats (the first one without, not every one). */ hint?: boolean }>()
@@ -49,7 +50,7 @@ async function hp(op: '-' | '+' | 't' | '') {
 const sheetNote = computed(() => (st.value.acFromSheet ? `From ${c.value.name}'s character sheet` : ''))
 
 function setNum(key: 'init' | 'ac' | 'maxHp', raw: string) {
-  const v = raw.trim() === '' ? undefined : Number(raw)
+  const v = numberOrNone(raw)
   if (key === 'init') c.value.init = v ?? null
   else { c.value[key] = v; if (key === 'maxHp' && c.value.hp == null) c.value.hp = v }
   touch()

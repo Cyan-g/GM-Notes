@@ -20,7 +20,7 @@ import { hitDiceOf, maxHpOf } from './sheet'
 export function restSummary(pc: Entry, before: CharacterSheet | undefined, kind: 'short' | 'long'): string {
   const now = sheetOrBlank(pc), was = (before ?? {}) as Partial<CharacterSheet>
   const out: string[] = []
-  const max = maxHpOf(now)
+  const max = maxHpOf(pc, now)
   const hpWas = was.hp ?? max, hpNow = now.hp ?? max
   if (hpWas != null && hpNow != null && hpWas !== hpNow) out.push(`HP ${hpWas} → ${hpNow}`)
   const usedSlots = (b?: Spellbook) => (b?.slots ?? []).reduce((n, x) => n + (x.used || 0), 0) + (b?.pact?.used ?? 0)
@@ -62,7 +62,7 @@ export function shortRest(pc: Entry): RegainRoll[] {
  */
 export function longRest(pc: Entry): RegainRoll[] {
   const s = sheetToEdit(pc)
-  const max = maxHpOf(s)
+  const max = maxHpOf(pc, s)
   s.hp = longRestHeals(pc) ? max : Math.max(1, s.hp ?? max ?? 1)
   delete s.tempHp
   restSlots(s.spellbook, 'long')
@@ -88,7 +88,7 @@ export function longRest(pc: Entry): RegainRoll[] {
   }
   if (Object.keys(m).length) s.hitDiceSpent = m; else delete s.hitDiceSpent
   // Heroic Inspiration after each long rest (Resourceful)
-  if (gearTotals(s).restInspiration && rule('inspiration', pc) !== 'off') s.inspiration = true
+  if (gearTotals(pc, s).restInspiration && rule('inspiration', pc) !== 'off') s.inspiration = true
   changed(pc)
   return rolls
 }

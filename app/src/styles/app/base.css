@@ -232,14 +232,13 @@ ul.rel.nested { padding-left: 1.6rem; width: 100%; }
 .image-view p { margin: 0; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
 .image-view > .x { position: absolute; top: -.4rem; right: -.4rem; z-index: 1; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink); }
 .md img.broken { display: none; }
-table.mini { border-collapse: collapse; margin: 1rem 0; font-size: var(--fs-list); display: block; overflow-x: auto; }
+table.mini { display: table; width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: var(--fs-list); overflow-x: auto; }
 /* a table in a text looks like the app's tables: the text's width, a frame, the same header and row lines */
 .md .md-table { margin: 1rem 0; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); }
 .md table { width: 100%; border-collapse: collapse; font-size: var(--fs-list); }
 .md .md-table tr:last-child td { border-bottom: none; }
 .md th, .md td, table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: .45rem .8rem; text-align: left; vertical-align: top; }
 .md th, table.mini th { font-weight: 600; color: var(--ink-2); background: var(--panel-2); }
-table.mini { display: table; width: 100%; }
 table.mini tfoot td { font-weight: 600; border-bottom: none; }
 .num { text-align: right !important; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .md blockquote { margin: 1rem 0; padding: .2rem 1rem; border-left: 3px solid var(--accent-2); color: var(--ink-2); background: var(--panel); }

@@ -10,7 +10,7 @@ import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
 import { ABILITY_KEYS, dieSize, mod, type Ability } from '../model/dnd'
 import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from '../spells/slots'
-import { blankSheet, emptyBook, newLineId, own } from './sheetData'
+import { blankSheet, emptyBook, newLineId } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from '../model/traits'
 import { byType, entries, get, standIns } from '../data/store'
@@ -156,7 +156,6 @@ export function draftPc(d: Draft, sheet?: CharacterSheet): Entry {
     fields: { classLevels, ...(d.race ? { race: d.race } : {}), ...(d.background ? { background: d.background } : {}), sheet: sheet ?? { ...blankSheet(), rules: draftRules(d).id, species: d.species, ...originSheet(d) } },
     created: '', updated: '',
   } as unknown as Entry
-  own(pc.fields.sheet as CharacterSheet, pc)
   return pc
 }
 

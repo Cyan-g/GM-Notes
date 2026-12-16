@@ -6,11 +6,11 @@ import type { AbilityBonus, AbilityPick } from '../../model/types'
 import { abilityBonusText, cleanBonus } from '../../character/abilityBonus'
 import { ABILITY_KEYS, ABILITY_SHORT, ABILITY_UPPER } from '../../model/dnd'
 import AbilityPicker from '../ui/AbilityPicker.vue'
+import { inputNumber } from '../../app/dom'
 
 const model = defineModel<AbilityBonus | undefined>()
 const b = computed<AbilityBonus>(() => model.value ?? {})
 const put = (p: Partial<AbilityBonus>) => { model.value = cleanBonus({ ...b.value, ...p }) }
-const num = (ev: Event) => Number((ev.target as HTMLInputElement).value) || 0
 const setFixed = (a: keyof typeof ABILITY_SHORT, n: number) => put({ fixed: { ...b.value.fixed, [a]: n } })
 
 type Side = 'pick' | 'orPick'
@@ -31,15 +31,15 @@ const text = computed(() => abilityBonusText(model.value))
     <div class="ab-fixed">
       <label v-for="a in ABILITY_KEYS" :key="a" class="abi-score">
         <span>{{ ABILITY_UPPER[a] }}</span>
-        <input type="number" min="-5" max="5" :value="b.fixed?.[a] || ''" placeholder="0" @change="setFixed(a, num($event))" />
+        <input type="number" min="-5" max="5" :value="b.fixed?.[a] || ''" placeholder="0" @change="setFixed(a, inputNumber($event))" />
       </label>
     </div>
     <template v-for="side in (['pick', 'orPick'] as const)" :key="side">
       <div v-if="side === 'pick' || list('pick').length" class="ab-picks">
         <span class="trait-label">{{ side === 'pick' ? 'Player picks' : 'Or instead' }}</span>
         <div v-for="(p, i) in list(side)" :key="i" class="effect-row ab-pick">
-          <label class="small">+<input type="number" min="1" max="5" class="effect-value" :value="p.amount" aria-label="Bonus" @change="setPick(side, i, { amount: num($event) || 1 })" /></label>
-          <label class="small">to <input type="number" min="1" max="6" class="effect-value" :value="p.count ?? 1" aria-label="How many scores" @change="setPick(side, i, { count: num($event) || 1 })" /> {{ (p.count ?? 1) === 1 ? 'score' : 'scores' }}</label>
+          <label class="small">+<input type="number" min="1" max="5" class="effect-value" :value="p.amount" aria-label="Bonus" @change="setPick(side, i, { amount: inputNumber($event) || 1 })" /></label>
+          <label class="small">to <input type="number" min="1" max="6" class="effect-value" :value="p.count ?? 1" aria-label="How many scores" @change="setPick(side, i, { count: inputNumber($event) || 1 })" /> {{ (p.count ?? 1) === 1 ? 'score' : 'scores' }}</label>
           <AbilityPicker :model-value="p.among" :title="p.among?.length ? 'Only from these' : 'From any score (pick some to narrow it)'" label="From these" @update:model-value="v => setPick(side, i, { among: v })" />
           <button type="button" class="link-btn" title="Remove" @click="removePick(side, i)"><Ico n="close" /></button>
         </div>
@@ -47,7 +47,7 @@ const text = computed(() => abilityBonusText(model.value))
       </div>
     </template>
     <div class="trait-row">
-      <label class="small">Max score <input type="number" min="1" max="30" class="effect-value" :value="b.max ?? ''" placeholder="—" @change="put({ max: num($event) || undefined })" /></label>
+      <label class="small">Max score <input type="number" min="1" max="30" class="effect-value" :value="b.max ?? ''" placeholder="—" @change="put({ max: inputNumber($event) || undefined })" /></label>
       <input class="ab-note" :value="b.note ?? ''" placeholder="Note (optional)" @change="put({ note: ($event.target as HTMLInputElement).value })" />
     </div>
     <p v-if="text" class="muted small ab-preview">{{ text }} · not added to sheets on its own</p>

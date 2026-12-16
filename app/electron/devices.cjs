@@ -36,32 +36,8 @@ const MAX_PUSH = 200 * 1024 * 1024
 const SEEN_MS = 2 * 60_000
 
 // codes, addresses and JSON replies: shared with live.cjs
-const { newCode, plainCode, networks, json } = require('./net.cjs')
-/** Sealed with a 32-byte key: 12 bytes IV, 16 bytes tag, the ciphertext. */
-function seal(key, data) {
-  const iv = crypto.randomBytes(12)
-  const c = crypto.createCipheriv('aes-256-gcm', key, iv)
-  const body = Buffer.concat([c.update(Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data), 'utf8')), c.final()])
-  return Buffer.concat([iv, c.getAuthTag(), body])
-}
-/** Open a sealed buffer (throws if the key is wrong or it was changed on the way). */
-function unseal(key, buf) {
-  const d = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12))
-  d.setAuthTag(buf.subarray(12, 28))
-  return Buffer.concat([d.update(buf.subarray(28)), d.final()])
-}
-const unsealJson = (key, buf) => JSON.parse(unseal(key, buf).toString('utf8'))
-const codeKey = (code, salt) => crypto.scryptSync(plainCode(code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
-
-function sealed(res, key, data) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); res.end(seal(key, data)) }
-function readBody(req, max = MAX_BODY) {
-  return new Promise((resolve, reject) => {
-    const parts = []; let size = 0
-    req.on('data', d => { size += d.length; if (size > max) { reject(new Error('Too big')); req.destroy() } else parts.push(d) })
-    req.on('end', () => resolve(Buffer.concat(parts)))
-    req.on('error', reject)
-  })
-}
+const { newCode, networks, json, seal, unseal, unsealJson, codeKey, sealed, readBody: readAny } = require('./net.cjs')
+const readBody = (req, max = MAX_BODY) => readAny(req, max)
 /** "192.168.1.20", "192.168.1.20:47111", "laptop.tail1234.ts.net" → { host, port }. */
 function parseAddress(s) {
   const m = String(s ?? '').trim().match(/^\[?([A-Za-z0-9.\-:]+?)\]?(?::(\d{2,5}))?$/)

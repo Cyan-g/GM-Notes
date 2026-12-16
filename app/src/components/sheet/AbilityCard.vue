@@ -15,7 +15,7 @@ const props = defineProps<{ pc: Entry; build?: boolean }>()
 const ro = useReadOnly()
 const typed = computed(() => !!props.build && !ro.value)
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
-const gt = computed(() => gearTotals(s.value))
+const gt = computed(() => gearTotals(props.pc, s.value))
 const scoreOf = (a: Ability) => scoreWith(s.value, a, gt.value)
 /** What raises or lowers a score beyond the one set (gear, an ancestry, a talent), for the modifier's tooltip. */
 const scoreTip = (a: Ability) => scoreBreakdown(s.value, a, gt.value)

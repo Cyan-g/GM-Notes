@@ -5,6 +5,7 @@ import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import type { WorldDate } from '../../model/types'
 import { db } from '../../data/store'
+import { numberOrNone } from '../../app/dom'
 
 const props = defineProps<{ modelValue?: WorldDate | null }>()
 const emit = defineEmits<{ 'update:modelValue': [WorldDate | undefined] }>()
@@ -13,7 +14,7 @@ const d = computed(() => props.modelValue ?? undefined)
 const yearHint = computed(() => { const e = [...db().meta.calendar.eras].sort((a, b) => a.fromYear - b.fromYear); return e.length > 1 ? `Years below 0 are ${e[0].name}` : 'Years below 0 count backwards' })
 
 function set(part: 'year' | 'month' | 'day', raw: string) {
-  const v = raw === '' ? undefined : Number(raw)
+  const v = numberOrNone(raw)
   const next: Partial<WorldDate> = { ...(d.value ?? {}) }
   if (v === undefined || Number.isNaN(v)) delete next[part]
   else next[part] = v

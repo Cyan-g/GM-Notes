@@ -5,6 +5,7 @@ import type { EncounterLine } from '../../model/types'
 import { creatureByName, lineInfo } from '../../combat/encounter'
 import EntryPicker from './EntryPicker.vue'
 import EditTable from '../ui/EditTable.vue'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ modelValue?: EncounterLine[] }>()
 const emit = defineEmits<{ 'update:modelValue': [EncounterLine[]] }>()
@@ -21,7 +22,6 @@ function update(i: number, patch: Partial<EncounterLine>) {
 const remove = (i: number) => emit('update:modelValue', lines.value.filter((_, j) => j !== i))
 const addEntry = (id: string) => emit('update:modelValue', [...lines.value, { creature: id, count: 1 }])
 const addName = (n: string) => n && emit('update:modelValue', [...lines.value, { name: n, count: 1 }])
-const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
 /** Lines typed by name that match a creature of the world exactly: linked one by one, or all at once. */
 const matching = computed(() => lines.value.map((l, i) => ({ i, e: creatureByName(l) })).filter(x => x.e))
 const linkAll = () => emit('update:modelValue', lines.value.map(l => { const e = creatureByName(l); return e ? { ...l, creature: e.id, name: undefined } : l }).map(l => { const n = { ...l }; if (n.name === undefined) delete n.name; return n }))
@@ -44,8 +44,8 @@ const statOf = (l: EncounterLine, k: 'hp' | 'ac') => lineInfo({ ...l, [k]: undef
             <EntryPicker v-else add :types="['creature', 'npc']" placeholder="Link to entry…" @pick="id => update(i, { creature: id, name: undefined })" />
           </div>
         </td>
-        <td class="num"><input type="number" class="short" :class="{ overridden: l.hp != null }" :value="l.hp ?? ''" :placeholder="String(statOf(l, 'hp') ?? '')" :title="l.hp != null ? `Typed; the statblock says ${statOf(l, 'hp') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { hp: num(($event.target as HTMLInputElement).value) })" /></td>
-        <td class="num"><input type="number" class="short" :class="{ overridden: l.ac != null }" :value="l.ac ?? ''" :placeholder="String(statOf(l, 'ac') ?? '')" :title="l.ac != null ? `Typed; the statblock says ${statOf(l, 'ac') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { ac: num(($event.target as HTMLInputElement).value) })" /></td>
+        <td class="num"><input type="number" class="short" :class="{ overridden: l.hp != null }" :value="l.hp ?? ''" :placeholder="String(statOf(l, 'hp') ?? '')" :title="l.hp != null ? `Typed; the statblock says ${statOf(l, 'hp') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { hp: inputNumberOrNone($event) })" /></td>
+        <td class="num"><input type="number" class="short" :class="{ overridden: l.ac != null }" :value="l.ac ?? ''" :placeholder="String(statOf(l, 'ac') ?? '')" :title="l.ac != null ? `Typed; the statblock says ${statOf(l, 'ac') ?? 'nothing'}` : 'From the statblock: type to change it'" @change="update(i, { ac: inputNumberOrNone($event) })" /></td>
     </template>
     <template #add><div class="add-row">
       <EntryPicker add :types="['creature', 'npc']" placeholder="Add a creature or NPC, or type any name…" free-text="by name only" @pick="addEntry" @text="addName" />

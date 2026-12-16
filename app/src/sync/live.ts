@@ -2,9 +2,9 @@
 // Split out of sync.ts.
 import { errorText } from '../app/errors'
 import { reactive } from 'vue'
-import type { Database } from '../model/types'
+import type { Database, LiveDevice } from '../model/types'
 import { db, state, touch } from '../data/store'
-import { desktop, type HostStatus, type PlayerStatus } from '../storage/desktop'
+import { desktop, type HostStatus, type LiveKey, type PlayerStatus } from '../storage/desktop'
 import { sendChanges } from './publish'
 import { checkShared } from './follow'
 
@@ -26,6 +26,12 @@ if (desktop?.live) {
   void desktop.live.playerStatus().then(s => { live.player = s }).catch(() => {})
   // The GM sent a new version: fetch it (nothing happens when it's the one this world already has).
   desktop.live.onPublished(p => { if (state.db?.follow?.published !== p) checkShared() })
+  // a player's app joined, or one was cut off: the world keeps their keys (every computer of the GM's hosts with them)
+  desktop.live.onDevices(list => {
+    if (!state.db || state.db.follow) return
+    state.db.meta.liveDevices = list.length ? list.map(d => ({ id: d.id, key: d.key, who: d.who, added: d.added })) : undefined
+    touch()
+  })
 }
 /** The name the GM sees for this player: their current character, or the world's title. */
 export const whoAmI = () => {
@@ -54,8 +60,8 @@ export async function startFollowing() {
 }
 
 /** Follow the world's live session from now on (a world that already follows the same GM world, e.g. via Drive). */
-export async function connectLive(s: { host: string; port: number; worldId: string }, code: string) {
-  await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, code })
+export async function connectLive(s: { host: string; port: number; worldId: string }, device: LiveKey) {
+  await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, device: { id: device.id, key: device.key } })
   live.via.live = true
   live.player = await desktop!.live.follow(whoAmI())
 }
@@ -78,16 +84,23 @@ export async function startHosting() {
 /** Start the live session with the world's code (one this computer used before, or a new one, the first time: then
  * the world keeps it, and the GM's other computers host with it too). */
 export async function hostLive(): Promise<HostStatus> {
-  const h = await desktop!.live.start(db().meta.title, db().meta.liveCode)
+  // plain copies: the main process can't take Vue's reactive ones
+  const devices: LiveDevice[] = (db().meta.liveDevices ?? []).map(d => ({ id: d.id, key: d.key, who: d.who, added: d.added }))
+  const h = await desktop!.live.start(db().meta.title, db().meta.liveCode, devices)
   if (h.hosting) keepCode(h.code)
   return h
 }
-/** A new code for the live session ("New code"): everyone connected needs it; the world keeps it. */
+/** A new code for the live session ("New code"): for joining from now on (apps that joined stay); the world keeps it. */
 export async function renewLiveCode() { keepCode(await desktop!.live.newCode()) }
 function keepCode(code: string | undefined) {
   if (!code || db().meta.liveCode === code) return
   db().meta.liveCode = code
   touch()
+}
+/** Forget a player's app ("Cut off"): it's dropped now and needs the code to come back. */
+export async function cutOffDevice(id: string) {
+  await desktop!.live.cutOff(id)
+  live.host = await desktop!.live.hostStatus()
 }
 /** A hosting error without Electron's wrapping. */
 export const hostErrorText = (e: unknown) => errorText(e)

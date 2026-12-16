@@ -32,13 +32,13 @@ function toggleSkill(k: string) {
   const l = d.value.skills
   wizard.d.skills = l.includes(k) ? l.filter(x => x !== k) : l.length < skillCount.value ? [...l, k] : l
 }
-const { prof, sheet } = useDraftSheet()
+const { prof, sheet, pc } = useDraftSheet()
 const skillsLeft = computed(() => Math.max(0, skillCount.value - d.value.skills.length))
 /** Whether a skill can be picked now: on the class's list, not given already, with a pick left. */
 /** The class's skill picks: only its list, its count; what the species and background give stays as it is. */
 const classFrame = computed(() => pickFrame({
   candidates: skillFrom.value, picked: d.value.skills, count: skillCount.value, prof: prof.value,
-  levelOf: n => skillLevel(sheet.value, n), had: n => grantedSkills.value.get(n), toggle: toggleSkill,
+  levelOf: n => skillLevel(pc.value, sheet.value, n), had: n => grantedSkills.value.get(n), toggle: toggleSkill,
 }))
 const fromOf = (n: string) => grantedSkills.value.get(n) ?? (d.value.skills.includes(n) ? 'the class' : undefined)
 /** An artisan's tool kind (Smith's Tools, Calligrapher's Supplies, Cook's Utensils), not Thieves' Tools, a kit or a game set. */
@@ -94,7 +94,7 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
   <h3>Skills <span class="muted small">{{ d.skills.length }} of {{ skillCount }} picked</span></h3>
   <p class="small muted">○ not proficient · ● proficient · ◉ expertise. Proficiency adds {{ signed(prof) }} to the ability's modifier. Pick {{ skillCount }} from the class's list (the ones you can click, with → what proficiency makes them).</p>
   <!-- the skills as the sheet shows them, under their abilities: ○ ● ◉ and the numbers they come to -->
-  <SkillGrid pick-list :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
+  <SkillGrid pick-list :pc="pc" :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
   </template>
   <template v-if="r && toolPicks">
     <h3><template v-if="r.toolChoice">{{ r.toolChoice.count }} {{ r.toolChoice.what }}</template><template v-else>Tools</template> <span class="muted small">{{ tools.length }} of {{ toolPicks }}</span></h3>

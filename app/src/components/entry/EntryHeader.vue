@@ -128,12 +128,16 @@ watch(() => route.current, () => { menu.value = false })
           <button v-if="canExport(e)" type="button" class="menu-row" role="menuitem" title="Save as a file to share (someone else can import it)" @click="pick(() => exporting = true)"><AppIcon ui="exportFile" /><span class="menu-label">Export…</span></button>
           <button v-if="desktop && canExport(e)" type="button" class="menu-row" role="menuitem" title="Copy it, with what it uses, to another of your worlds" @click="pick(() => copying = true)"><AppIcon ui="share" /><span class="menu-label">Copy to…</span></button>
           <button v-if="canVariant" type="button" class="menu-row" role="menuitem" :title="e.type === 'item' ? 'A new item with the same fields, effects, spells and features: a +2 version, a cursed one' : 'A new spell with the same stats, rolls and text, to make a variant of it'" @click="pick(variant)"><AppIcon ui="scrolls" /><span class="menu-label">Copy as new {{ e.type }}</span></button>
+          <!-- a player's character the GM has: taken out of this world (it comes back while its player shares it) -->
+          <template v-if="player && e.type === 'pc'">
+            <hr />
+            <button type="button" class="menu-row danger" role="menuitem" title="Remove this character from your world" @click="pick(removeIt)"><Ico n="close" /><span class="menu-label">Remove from this world…</span></button>
+          </template>
         </div>
       </div>
       </span></InTopBar>
       <span v-for="c in removed" :key="c" class="badge" title="You took it out of this campaign. Its player's app takes it out too; they can link it again, and then it comes back">removed from {{ state.db?.entries[c]?.name ?? 'a campaign' }}</span>
       <span v-if="player?.gone" class="badge" title="Its player unlinked it from your campaign or deleted it; this is the last version they sent">no longer shared</span>
-      <button v-if="player && e.type === 'pc'" class="export-btn danger" title="Remove this character from your world" @click="removeIt">Remove</button>
     </div>
     <ExportDialog v-if="canExport(e)" v-model="exporting" :id="e.id" />
     <CopyDialog v-if="copying" v-model="copying" :id="e.id" />

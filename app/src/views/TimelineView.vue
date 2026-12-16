@@ -13,6 +13,7 @@ import { db, formatDate } from '../data/store'
 import TimelineChart from '../components/world/TimelineChart.vue'
 import TimelineList from '../components/world/TimelineList.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
+import { inputNumberOrNone } from '../app/dom'
 
 /** Inside the Atlas, which has its own heading. */
 defineProps<{ embedded?: boolean }>()
@@ -29,7 +30,6 @@ function clear() { Object.assign(f, blank()) }
 
 const categories = computed(() => db().meta.eventCategories.map(c => c.name).filter(n => n !== 'Session'))
 const items = computed(() => filterItems(allItems.value, f))
-const num = (v: string) => (v.trim() === '' ? null : Number(v))
 </script>
 
 <template>
@@ -54,8 +54,8 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v))
       <label><span>Person</span><EntryPicker v-model="f.person" :types="['npc', 'pc', 'deity']" placeholder="Anyone" /></label>
       <label><span>Organization</span><EntryPicker v-model="f.org" :types="['organization']" placeholder="Any" /></label>
       <label><span>Place</span><EntryPicker v-model="f.place" :types="['place']" placeholder="Anywhere" /></label>
-      <label><span>From year</span><input type="number" class="short" :value="f.from ?? ''" @change="f.from = num(($event.target as HTMLInputElement).value)" /></label>
-      <label><span>To year</span><input type="number" class="short" :value="f.to ?? ''" @change="f.to = num(($event.target as HTMLInputElement).value)" /></label>
+      <label><span>From year</span><input type="number" class="short" :value="f.from ?? ''" @change="f.from = (inputNumberOrNone($event) ?? null)" /></label>
+      <label><span>To year</span><input type="number" class="short" :value="f.to ?? ''" @change="f.to = (inputNumberOrNone($event) ?? null)" /></label>
       <template #actions><button @click="clear">Clear</button></template>
     </FilterBar>
 

@@ -14,8 +14,8 @@ async function until(what, ok, ms = 5000) {
 ;(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-board-'))
   const gmGot = [], playerGot = []
-  const gm = createLive({ send: (ch, data) => gmGot.push([ch, data]), saveLiveHost() {} })
-  const player = createLive({ send: (ch, data) => playerGot.push([ch, data]), saveLiveHost() {} })
+  const gm = createLive({ send: (ch, data) => gmGot.push([ch, data]), saveLiveHost() {}, saveLiveDevice() {} })
+  const player = createLive({ send: (ch, data) => playerGot.push([ch, data]), saveLiveHost() {}, saveLiveDevice() {} })
   const code = gm.newCode()
   const h = await gm.startHost({ worldId: 'gm-world', title: 'Test', dir, code })
   try {

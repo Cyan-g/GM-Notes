@@ -12,12 +12,12 @@ import { builtInDie, classOptionsFor, dieOf } from '../../character/classRules'
 import { changed } from '../../data/edit'
 import { levelOf } from '../../character/sheet'
 import { forPreset, term } from '../../rules/rules'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ pc: Entry }>()
 /** Shown only while building; nothing changes in a read-only world, nor on a character that's read-only here. */
 const ro = useReadOnly()
 const level = computed(() => levelOf(props.pc))
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 
 // ---- classes: each with its level, subclass and (for a class without a standard one) hit die ----
 const classes = computed(() => classesOf(props.pc))
@@ -51,7 +51,7 @@ const levelOver = computed(() => classes.value.reduce((n, l) => n + (Number(l.le
       <Dropdown :value="l.class" :aria-label="`Class ${i + 1}`" @change="setClass(i, ($event.target as HTMLSelectElement).value)">
         <option v-for="o in classOptions(l.class)" :key="o.id" :value="o.id">{{ o.label }}</option>
       </Dropdown>
-      <label class="small">Level <input type="number" min="1" max="20" :value="l.level" @change="setClassLevel(i, num($event))" /></label>
+      <label class="small">Level <input type="number" min="1" max="20" :value="l.level" @change="setClassLevel(i, inputNumberOrNone($event))" /></label>
       <Dropdown :value="l.subclass ?? ''" :aria-label="`Subclass of class ${i + 1}`" :disabled="!subclassesOf(l.class).length && !l.subclass" @change="setSubclass(i, ($event.target as HTMLSelectElement).value)">
         <option value="">{{ subclassesOf(l.class).length ? `${term('subclass', pc)}…` : `No ${term('subclass', pc, 'plural')}` }}</option>
         <option v-for="sc in subclassesOf(l.class)" :key="sc.id" :value="sc.id">{{ sc.name }}</option>

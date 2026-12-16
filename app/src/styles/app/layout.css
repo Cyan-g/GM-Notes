@@ -44,12 +44,13 @@ a.menu-title { display: inline-block; text-decoration: none; }
 .search-btn { display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; color: var(--muted); width: clamp(120px, 12vw, 200px); min-width: 150px; }
 kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 1px 5px; color: var(--muted); white-space: nowrap; }
 .new-btn { padding: .45em .7em; }
-.save-status { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; min-width: 4.5em; }
+/* it keeps one width, so Share and GM mode don't shift between "Unsaved…" and "Saved" */
+.save-status { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; min-width: 5.6rem; text-align: center; }
 .save-status.err { color: var(--accent-text); }
 
 /* dropdowns: position: fixed, placed by MenuPanel.vue */
 .menu-panel {
-  position: fixed; z-index: 30; min-width: 210px; max-width: 320px; overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; z-index: 30; min-width: 210px; max-width: 320px; overflow: hidden auto; overscroll-behavior: contain;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px;
   box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 10px 32px rgb(0 0 0 / .18);
 }
@@ -63,7 +64,9 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 .menu-hint { font-size: var(--fs-small); color: var(--muted); }
 .menu-arrow { color: var(--muted); padding: 0 .1rem 0 .4rem; font-size: var(--fs-body); line-height: 1; }
 .menu-row.back { color: var(--muted); }
-.menu-panel.narrow { width: calc(100vw - 16px); max-width: none; }
+.menu-row.danger, .menu-row.danger:hover { color: var(--bad); }
+/* a phone: a compact panel (as wide as the ⋯ panel at most), clear of the camera's cutout */
+.menu-panel.narrow { width: min(20rem, calc(100vw - 16px - var(--cut-l, 0px) - var(--cut-r, 0px))); max-width: none; }
 .menu-panel.covered { visibility: hidden; }
 .menu-panel.covered .menu-panel { visibility: visible; }
 .main { padding: 1.5rem 2rem 4rem; min-width: 0; }
@@ -112,8 +115,6 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 .fight-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2em .65em; border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--on-accent); background: var(--accent); max-width: 15rem; }
 .fight-chip:hover { text-decoration: none; filter: brightness(1.08); }
 .fight-who { overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
-/* the save status keeps one width, so Share and GM mode don't shift between "Unsaved…" and "Saved" */
-.save-status { min-width: 5.6rem; text-align: center; }
 
 /* ---------- sticky page heads ---------- */
 /* a page's header (v-stick, stick.ts): sticky under the menu bar, on the page's own background. A character's header and
@@ -134,9 +135,8 @@ kbd { font: var(--fs-small) var(--sans); border: 1px solid var(--line); border-r
 
 /* ---------- settings menu (⚙, top right): theme, import, data & backups ---------- */
 .theme-menu { position: relative; }
-.theme-btn { border: none; background: none; font-size: var(--fs-lead); padding: .2em .35em; border-radius: var(--r-sm); }
+.theme-btn { position: relative; border: none; background: none; font-size: var(--fs-lead); padding: .2em .35em; border-radius: var(--r-sm); color: var(--ink-2); }
 .theme-btn:hover, .theme-btn.open { background: var(--panel); box-shadow: var(--shadow); }
-.theme-btn { position: relative; color: var(--ink-2); }
 /* The last backup copy is overdue: a dot on the button, the item in the menu in the accent colour. */
 .settings-dot { position: absolute; top: .15em; right: .1em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
 .settings-list { width: 270px; padding: .35rem; }

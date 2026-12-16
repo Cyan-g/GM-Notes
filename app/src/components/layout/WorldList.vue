@@ -79,7 +79,7 @@ const open = (w: import('../../data/worlds').KnownWorld) => run(`open:${w.dir}`,
 const forget = (w: import('../../data/worlds').KnownWorld) => run(`forget:${w.dir}`, `Taking ${w.title} off the list`, () => forgetWorld(w))
 const openFolder = () => run('open-folder', 'Opening the world', () => openWorldFolder())
 const join = (folder: string, w: { worldId: string; title: string }) => run(`join:${w.worldId}`, `Joining ${w.title}`, () => joinWorld(folder, w))
-const joinSession = (s: Parameters<typeof joinLive>[0], code: string) => run('join-live', 'Joining the live session', () => joinLive(s, code))
+const joinSession = (s: Parameters<typeof joinLive>[0], device: Parameters<typeof joinLive>[1]) => run('join-live', 'Joining the live session', () => joinLive(s, device))
 /** A new world from a world's file (Settings → Export the world): the file first, the world named after it; the start
  * screen then asks who you are and starts it from the file (StartScreen, pendingFile). */
 const fileInput = ref<HTMLInputElement>()

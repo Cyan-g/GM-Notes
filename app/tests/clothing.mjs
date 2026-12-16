@@ -40,12 +40,12 @@ state.db = { version: 36, meta: { title: 't', rules: { active: 'a', presets: [{ 
 assert.equal(countsAsArmor(entries.boots), false)
 assert.equal(countsAsArmor(entries.chain), true)
 // the archmage's robe alone: 15 + DEX (2) = 17; with chain mail on top, the armor's 16 (heavy: no DEX)
-assert.equal(armorClass(sheet([['archmage', 'clothes']])).ac, 17)
-assert.equal(armorClass(sheet([['archmage', 'clothes'], ['chain', 'body']])).ac, 16)
+assert.equal(armorClass(undefined, sheet([['archmage', 'clothes']])).ac, 17)
+assert.equal(armorClass(undefined, sheet([['archmage', 'clothes'], ['chain', 'body']])).ac, 16)
 // a plain robe under chain mail: both worn, the chain's AC
-assert.equal(armorClass(sheet([['robe', 'clothes'], ['chain', 'body']])).ac, 16)
+assert.equal(armorClass(undefined, sheet([['robe', 'clothes'], ['chain', 'body']])).ac, 16)
 // boots of silence don't count as armor: an unarmored speed bonus still applies
-const fast = s => gearTotals(s).speed.reduce((n, p) => n + p.n, 0)
+const fast = s => gearTotals(undefined, s).speed.reduce((n, p) => n + p.n, 0)
 assert.equal(fast(sheet([['boots', 'feet'], ['ring']])), 10)
 assert.equal(fast(sheet([['boots', 'feet'], ['ring'], ['chain', 'body']])), 0)
 console.log('clothing on the sheet: ok')

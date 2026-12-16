@@ -40,6 +40,9 @@ html.short .modal-head { position: sticky; top: -1rem; z-index: 3; background: v
 html.short .qs-backdrop { padding-top: 8px; align-items: flex-start; }
 html.short .qs { width: calc(100vw - 16px); }
 html.short .qs ul { max-height: calc(100dvh - 90px); }
+/* The search itself is slimmer, so the dimmed sides stay wide enough to tap it closed. */
+html.short .qs:not(.transfer, .new-entry) { width: min(520px, calc(100vw - 160px - var(--cut-l, 0px) - var(--cut-r, 0px))); }
+html.short .qs:not(.transfer, .new-entry) ul { max-height: calc(100dvh - 150px); }
 
 /* the one-row top bar (TopBar.vue, compact) */
 .topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem; }

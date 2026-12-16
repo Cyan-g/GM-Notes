@@ -6,6 +6,7 @@
 // a long rest.
 import { computed, ref } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
+import { inputNumber } from '../../app/dom'
 import type { CharacterSheet, Entry } from '../../model/types'
 import type { RegainRoll } from '../../items/items'
 import { hitDiceOf, maxHpOf, score } from '../../character/sheet'
@@ -22,10 +23,9 @@ const props = defineProps<{ pc: Entry; s: CharacterSheet; /** What the rest gave
   /** Item charges the rest gives back by a roll (a wand's 1d6 + 1 at dawn): the player rolls and types it. */ rolls?: RegainRoll[] }>()
 const title = computed(() => `${oneRest(props.pc) ? 'Rest' : props.kind === 'long' ? 'Long rest' : 'Short rest'} (${props.kind === 'long' ? restLengths(props.pc).long : restLengths(props.pc).short})`)
 const emit = defineEmits<{ close: []; charges: [r: RegainRoll, n: number] }>()
-const typed = (ev: Event) => Number((ev.target as HTMLInputElement).value) || 0
-const con = computed(() => mod(score(props.s, 'con')))
+const con = computed(() => mod(score(props.pc, props.s, 'con')))
 const pools = computed(() => hitDiceOf(props.pc, props.s).map(p => ({ ...p, left: p.total - p.spent })))
-const max = computed(() => maxHpOf(props.s))
+const max = computed(() => maxHpOf(props.pc, props.s))
 const hp = computed(() => props.s.hp ?? max.value ?? 0)
 /** Per die size: how many to spend and what they rolled together. */
 const count = ref<Record<string, number>>({})
@@ -38,7 +38,7 @@ function spend(die: string) {
   if (!n || g == null || !p || n > p.left) return
   const before = hp.value
   editSheet(props.pc, x => {
-    const m = maxHpOf(x)
+    const m = maxHpOf(props.pc, x)
     x.hp = m != null ? Math.min(m, before + g) : before + g
     x.hitDiceSpent = { ...(x.hitDiceSpent ?? {}), [die]: (x.hitDiceSpent?.[die] ?? 0) + n }
     if (m) hpChanged(props.pc, x, before, x.hp, false)
@@ -99,7 +99,7 @@ function eat() {
     <!-- item charges that come back by a roll -->
     <div v-if="rolls?.length" class="sr-charges">
       <p v-for="r in rolls" :key="r.i" class="small">{{ r.name }} regains <b>{{ r.dice }}</b> charges: roll and type it
-        <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, typed($event))" @change="emit('charges', r, typed($event))" /></p>
+        <input type="number" min="0" class="wz-small" placeholder="?" :aria-label="`${r.name}: charges rolled`" @keydown.enter="emit('charges', r, inputNumber($event))" @change="emit('charges', r, inputNumber($event))" /></p>
     </div>
     <template v-if="hitDice">
     <h3>Spend Hit Dice <span class="muted small">HP {{ hp }} / {{ max ?? '?' }}</span></h3>

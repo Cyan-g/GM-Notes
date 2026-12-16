@@ -760,6 +760,9 @@ export interface Tracker {
 export interface LightSource { id: string; name: string; minutes: number; endsAt?: number; leftMs?: number; who?: string }
 
 /** What one player sent the GM: their characters and the entries those use, kept here read-only. */
+/** A player's app that joined the GM's live session: its id, its own key (base64), the name it gave, when it joined. */
+export interface LiveDevice { id: string; key: string; who: string; added: string }
+
 export interface PlayerShare {
   /** The name the player's app gives (their current character, else the computer's name). */
   who: string
@@ -814,6 +817,9 @@ export interface Database {
     /** The code players type for the live session (live.ts): kept in the world, so every computer of the GM's hosts with
      * it; synced between their devices, never published. */
     liveCode?: string
+    /** The players' apps that joined the live session with the code, each with its own key (electron/live.cjs): kept in
+     * the world like the code, never published. "Cut off" removes one. */
+    liveDevices?: LiveDevice[]
     /** Characters players sent from their worlds (playerCharacters.ts), by the player's world id. */
     fromPlayers?: Record<string, PlayerShare>
     /** Characters the GM keeps out of what players see of the party (partySync.ts). */

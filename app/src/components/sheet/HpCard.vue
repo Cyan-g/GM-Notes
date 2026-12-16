@@ -19,26 +19,26 @@ import { profFor, rule } from '../../rules/rules'
 import { noteUndo } from '../../app/undoNote'
 import { totalLevel } from '../../model/classes'
 import DeathSaves from './DeathSaves.vue'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ pc: Entry }>()
 const ro = useReadOnly()
 /** HP and death saves: changeable on a player's character at the GM's too (sharedParts.ts). */
 const roShared = useReadOnlyShared()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
-const gt = computed(() => gearTotals(s.value))
+const gt = computed(() => gearTotals(props.pc, s.value))
 const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
 const classes = computed(() => classesOf(props.pc))
-const maxHp = computed(() => maxHpOf(s.value))
+const maxHp = computed(() => maxHpOf(props.pc, s.value))
 /** The small bar's colour: healthy, bloodied (half or less) or down, as in the Combat tracker. */
 const hpState = computed(() => { const now = s.value.hp ?? maxHp.value ?? 0, max = maxHp.value ?? 0; return !max ? '' : now <= 0 ? 'down' : now <= max / 2 ? 'bloodied' : 'healthy' })
 /** What max HP is made of beyond the number set: a CON change since, and gear or features. */
-const hpParts = computed(() => [conHpPart(s.value), ...gt.value.maxHp].filter(p => !!p))
+const hpParts = computed(() => [conHpPart(props.pc, s.value), ...gt.value.maxHp].filter(p => !!p))
 /** Damage the character resists or is immune to right now (Rage, a species, a ring), for the line under Damage / heal. */
 const resists = computed(() => {
   const r = [...new Set(gt.value.resistances.map(x => x.type.toLowerCase()))], im = [...new Set((gt.value.damageImmunities ?? []).map(x => String((x as { type?: string }).type ?? x).toLowerCase()))]
   return [r.length && `Resistant to ${r.join(', ')}: halve it`, im.length && `immune to ${im.join(', ')}`].filter(Boolean).join('; ')
 })
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 function edit(fn: (s: CharacterSheet) => void) { if (ro.value) return; fn(sheetToEdit(props.pc)); changed(props.pc) }
 function editShared(fn: (s: CharacterSheet) => void) { if (roShared.value) return; fn(sheetToEdit(props.pc)); changed(props.pc) }
 
@@ -76,7 +76,7 @@ async function hit(ev: Event) {
 function setHpNow(ev: Event) {
   editShared(x => {
     const before = x.hp ?? maxHp.value ?? 0
-    x.hp = num(ev)
+    x.hp = inputNumberOrNone(ev)
     if (maxHp.value) hpChanged(props.pc, x, before, x.hp ?? maxHp.value, (x.hp ?? before) < before)
   })
 }
@@ -103,9 +103,9 @@ const tempPct = computed(() => (barTotal.value && s.value.tempHp ? Math.min(100 
       <div class="cs-hp-row">
         <input v-flash="s.hp ?? maxHp" class="cs-hp-now" type="number" :value="s.hp ?? maxHp ?? ''" placeholder="now" :disabled="roShared" title="Current HP" @change="setHpNow" />
         <span class="muted">/</span>
-        <span :class="{ tip: hpParts.length, 'gear-mod': gt.maxHp.length, 'gear-down': partsDown(gt.maxHp) }" :data-tip="breakdown(`${s.maxHp ?? 0} set`, hpParts)"><input v-flash="maxHp" type="number" :value="maxHp ?? ''" :placeholder="'max'" :disabled="ro || classes.length > 0" title="Maximum HP" @change="edit(x => setMaxHp(x, num($event)))" /></span>
+        <span :class="{ tip: hpParts.length, 'gear-mod': gt.maxHp.length, 'gear-down': partsDown(gt.maxHp) }" :data-tip="breakdown(`${s.maxHp ?? 0} set`, hpParts)"><input v-flash="maxHp" type="number" :value="maxHp ?? ''" :placeholder="'max'" :disabled="ro || classes.length > 0" title="Maximum HP" @change="edit(x => setMaxHp(pc, x, inputNumberOrNone($event)))" /></span>
         <label class="cs-hp-temp"><span class="muted small">temp</span>
-          <input v-flash="s.tempHp ?? 0" type="number" :value="s.tempHp ?? ''" placeholder="0" :disabled="roShared" title="Temporary HP" @change="editShared(x => x.tempHp = num($event) || undefined)" /></label>
+          <input v-flash="s.tempHp ?? 0" type="number" :value="s.tempHp ?? ''" placeholder="0" :disabled="roShared" title="Temporary HP" @change="editShared(x => x.tempHp = inputNumberOrNone($event) || undefined)" /></label>
       </div>
       <!-- no class yet: nothing to work max HP out from, so it's typed here (homebrew, other rulesets) until one is picked -->
       <p v-if="!classes.length && !ro" class="muted small cs-noclass">No class yet: pick one on the <a :href="hrefEntry(pc.id, true)"><Ico n="edit" /> Edit page</a>, or type a max HP here.</p>
@@ -119,7 +119,7 @@ const tempPct = computed(() => (barTotal.value && s.value.tempHp ? Math.min(100 
     <DeathSaves v-else-if="dying && !timer" :saves="s.deathSaves ?? { ok: 0, fail: 0 }" :adv="deathSaveAdv(gt)" :ro="roShared" @set="setSaves" @nat20="nat20" />
     <div v-if="concDc != null && s.conditions?.includes('Concentrating')" class="cs-conc-check">
       <span v-if="focus">Focus: <b>{{ focusCheckText(focus) }}</b> <span v-if="focus.bonus != null" class="muted">(spellcasting check {{ signed(focus.bonus) }})</span></span>
-      <span v-else>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
+      <span v-else>Concentration: <b>CON save DC {{ concDc }}</b> <span class="muted">(CON save {{ signed(saveBonus(pc, s, 'con', prof)) }})</span><template v-if="concentrationAdv(gt)">, {{ concentrationAdv(gt) }}</template></span>
       <button type="button" class="chip-btn conc-kept" @click="concDone(true)">Kept</button>
       <button type="button" class="chip-btn conc-lost" @click="concDone(false)">Lost</button>
     </div>

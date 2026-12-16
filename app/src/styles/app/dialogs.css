@@ -96,6 +96,11 @@
 .live-join .live-found li { margin: .2rem 0; }
 .live-address { width: 11em; }
 .live-code-input { width: 8em; text-transform: uppercase; letter-spacing: .08em; }
+.live-devices { margin: .3rem 0; }
+.live-devices summary { cursor: pointer; }
+.live-devices ul { list-style: none; margin: .2rem 0 0; padding: 0; }
+.live-devices li { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding: .15rem 0; }
+.live-devices li + li { border-top: 1px solid var(--line); }
 
 /* ---------- the theme dialog: the big choices left, fine-tuning and a preview right ---------- */
 .theme-dialog-back { background: rgb(0 0 0 / .18); }

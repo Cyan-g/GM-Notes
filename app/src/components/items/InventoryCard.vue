@@ -30,6 +30,7 @@ import { noteUndo, restoreSheet, snapSheet } from '../../app/undoNote'
 import GearToggles from './GearToggles.vue'
 import ItemRow from './ItemRow.vue'
 import SlotGrid from '../sheet/SlotGrid.vue'
+import { inputNumberOrNone } from '../../app/dom'
 
 /** `sell`: a shop is buying (the board): what it pays for one of a line, or why not; each line gets a Sell button
  * (a cell of its row by weight, the item's pop-up in the slot grid) that sends `sell`. `selling`: one being sold now. */
@@ -59,14 +60,13 @@ function countCoins(on: boolean) {
   edit(x => { if (on) x.coins = purseOf(x.money ?? 0, currency()); else delete x.coins })
   if (!on && before?.coins) noteUndo(`Coins no longer counted: ${formatMoney(before.money ?? 0)} kept as an amount`, restoreSheet(props.pc, before))
 }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || undefined
 
 const weight = computed(() => weightOf(s.value))
 /** Items carried that have no weight on their page: the total leaves them out. */
 const noWeight = computed(() => [...new Set(s.value.inventory.map(l => get(l.item)).filter(e => e && e.fields.weight == null && e.fields.kind !== 'Ingredient').map(e => e!.name))])
 /** The Carrying capacity rule's view (rules.ts): carried against capacity, while the rule is on. */
-const load = computed(() => loadOf(s.value, gearTotals(s.value)))
+const load = computed(() => loadOf(props.pc, s.value, gearTotals(props.pc, s.value)))
 const round = (n: number) => Math.round(n * 10) / 10
 /** The grid of gear slots instead of the rows (the Ruleset counts inventory slots). */
 const slotMode = computed(() => load.value?.unit === 'slots')
@@ -210,7 +210,7 @@ function onDrop(ev: DragEvent) {
 <template>
   <section ref="root" class="cs-inventory card" :class="{ 'cs-inv-side': side, 'drop-over': over }"
            @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <h3>Inventory <span v-flash.neutral="weight" class="muted small" :title="load ? loadTip : 'Carrying capacity: Strength × 15 lb (the Ruleset does not check it)'">{{ load ? `${round(load.carried)} / ${round(load.capacity)} ${load.unit}` : `${round(weight)} of ${round(capacityOf(s, gearTotals(s)))} lb, ${wornFree(s) ? 'not counting what’s in gear slots' : 'with what’s equipped'}` }}</span>
+    <h3>Inventory <span v-flash.neutral="weight" class="muted small" :title="load ? loadTip : 'Carrying capacity: Strength × 15 lb (the Ruleset does not check it)'">{{ load ? `${round(load.carried)} / ${round(load.capacity)} ${load.unit}` : `${round(weight)} of ${round(capacityOf(pc, s, gearTotals(pc, s)))} lb, ${wornFree(s) ? 'not counting what’s in gear slots' : 'with what’s equipped'}` }}</span>
       <span v-if="noWeight.length && !slotMode" class="muted small tip" :data-tip="`No weight given for ${noWeight.join(', ')}: they count as 0 lb`"> · {{ noWeight.length }} without a weight</span></h3>
     <p v-if="load && load.state !== 'ok'" class="warn-note small">{{ load.state === 'over' ? (load.unit === 'slots' ? `More than ${load.capacity} slots: something has to be left behind.` : `Over the carrying capacity (${round(load.capacity)} lb): the GM decides what that means.`) : load.state === 'encumbered' ? `Encumbered (over ${round(load.light!)} lb): −10 ft speed.` : `Heavily encumbered (over ${round(load.heavy!)} lb): −20 ft speed, disadvantage on ability checks, attack rolls and STR, DEX and CON saves.` }}</p>
     <template v-if="slotMode">
@@ -219,9 +219,9 @@ function onDrop(ev: DragEvent) {
       <!-- a line of its own (a bundle of letters): its name and how many, here -->
       <div v-if="typedLine" class="sg-typed small">
         <input :data-line="typed" :value="typedLine.name ?? ''" placeholder="Name" aria-label="The line's name" :disabled="ro" @change="nameOther(typed!, $event)" />
-        <label>× <input type="number" min="0" :value="typedLine.qty" :disabled="ro" @change="edit(x => x.inventory[typed!].qty = num($event) ?? 0)" /></label>
+        <label>× <input type="number" min="0" :value="typedLine.qty" :disabled="ro" @change="edit(x => x.inventory[typed!].qty = inputNumberOrNone($event) ?? 0)" /></label>
         <!-- a mule or a floating disk: room of its own, taking none of the character's -->
-        <label title="A container of its own (a mule, a floating disk): what's dragged into it takes these slots">holds <input type="number" min="0" :value="typedLine.holds ?? ''" placeholder="0" :disabled="ro" @change="edit(x => { const v = num($event); if (v) x.inventory[typed!].holds = v; else delete x.inventory[typed!].holds })" /> slots</label>
+        <label title="A container of its own (a mule, a floating disk): what's dragged into it takes these slots">holds <input type="number" min="0" :value="typedLine.holds ?? ''" placeholder="0" :disabled="ro" @change="edit(x => { const v = inputNumberOrNone($event); if (v) x.inventory[typed!].holds = v; else delete x.inventory[typed!].holds })" /> slots</label>
         <button v-if="!ro" type="button" class="link-btn" @click="removeLine(typed!)">Remove</button>
         <button type="button" class="link-btn" @click="dropEmpty(typed!); typed = null">Done</button>
       </div>
@@ -237,7 +237,7 @@ function onDrop(ev: DragEvent) {
           <!-- a container: what it holds, and its contents in a pop-up (drag a row onto it to put that in) -->
           <button v-if="isContainer(s, l)" type="button" class="chip-toggle small cs-bag" :class="{ over: bagFill(l).over }" :title="`What's in it; drag an item onto this row to put it in${bagFill(l).over ? ' (more than it holds)' : ''}`" @click="bagOpen = l"><AppIcon ui="otherItems" /> {{ bagFill(l).text }}</button>
           <!-- a line of its own as a container (a mule's saddlebags): its room in pounds -->
-          <label v-if="!e && !side" class="small muted cs-holds" title="A container of its own (a mule, saddlebags): what's put in it is listed in it">holds <input type="number" min="0" :value="l.holdsLb ?? ''" placeholder="–" :disabled="ro" @change="edit(x => { const v = num($event); if (v) x.inventory[i].holdsLb = v; else delete x.inventory[i].holdsLb })" /> lb</label>
+          <label v-if="!e && !side" class="small muted cs-holds" title="A container of its own (a mule, saddlebags): what's put in it is listed in it">holds <input type="number" min="0" :value="l.holdsLb ?? ''" placeholder="–" :disabled="ro" @change="edit(x => { const v = inputNumberOrNone($event); if (v) x.inventory[i].holdsLb = v; else delete x.inventory[i].holdsLb })" /> lb</label>
         </template>
         <td v-if="!side" class="cs-toggles"><GearToggles :pc="pc" :i="i" /><button v-if="e && usedUp(e)" class="chip-toggle" :disabled="ro || !l.qty" :title="`Use one (drink, read, throw): one less`" @click="useOne(i)">Use</button></td>
         <td v-if="sell" class="cs-sell"><SellButton :offer="sell(i)" :busy="!!selling?.(i)" @sell="emit('sell', i)" /></td>
@@ -263,7 +263,7 @@ function onDrop(ev: DragEvent) {
       <span>Money</span>
       <template v-if="s.coins">
         <label v-for="c in purseCoins" :key="c.abbr" class="cs-coin" :class="{ odd: !c.known }" :title="c.known ? `${c.name || c.abbr}: how many` : `${c.abbr}: not one of this world's coins (Ruleset → Currency), so worth nothing here`">
-          <input type="number" min="0" step="1" :value="s.coins[c.abbr] || ''" placeholder="0" :aria-label="`${c.name || c.abbr} coins`" :disabled="ro" @change="setCoin(c.abbr, num($event))" /><span>{{ c.abbr }}</span>
+          <input type="number" min="0" step="1" :value="s.coins[c.abbr] || ''" placeholder="0" :aria-label="`${c.name || c.abbr} coins`" :disabled="ro" @change="setCoin(c.abbr, inputNumberOrNone($event))" /><span>{{ c.abbr }}</span>
         </label>
         <span class="muted small" title="What the coins are worth">= {{ formatMoney(s.money ?? 0) }}</span>
       </template>
@@ -283,7 +283,7 @@ function onDrop(ev: DragEvent) {
         <SellButton v-if="sell" :offer="sell(shown!)" :busy="!!selling?.(shown!)" @sell="emit('sell', shown!)" />
         <!-- the count only for what takes no slot: a stack that shares slots has it in its box, and each of what takes whole
              slots is a box of its own -->
-        <label v-if="slotMode && !slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = num($event) ?? 0)" /></label>
+        <label v-if="slotMode && !slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = inputNumberOrNone($event) ?? 0)" /></label>
         <GearToggles v-if="slotMode" :pc="pc" :i="shown!" />
         <button v-if="slotMode && usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
         <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>

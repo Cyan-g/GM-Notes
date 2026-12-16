@@ -10,13 +10,14 @@
 // dimmed, those another part gives (the background) dashed.
 import { computed, ref } from 'vue'
 import { phone } from '../../app/shell'
-import type { CharacterSheet } from '../../model/types'
+import type { CharacterSheet, Entry } from '../../model/types'
 import { ABILITIES, SKILLS, mod, signed, type Ability } from '../../model/dnd'
 import { saveBonus, score, skillBonus, skillLevel } from '../../character/sheet'
 import type { SkillFrame } from '../../character/skillFrames'
 
 const props = defineProps<{
-  s: CharacterSheet; prof: number; frame?: SkillFrame; compact?: boolean
+  /** The character and its sheet (the creator's draft: its draft character). */
+  pc: Entry | undefined; s: CharacterSheet; prof: number; frame?: SkillFrame; compact?: boolean
   /** Where a skill the character has comes from, for its hover ("Acolyte"). */
   from?: (name: string) => string | undefined
   /** The sheet's own numbers (with what it's editing), when they differ from the stored sheet's. */
@@ -36,10 +37,10 @@ const props = defineProps<{
 const MARK = ['○', '●', '◉']
 const LEVEL = ['not proficient', 'proficient', 'expertise']
 const skillsOf = (a: Ability) => SKILLS.filter(x => x.ability === a)
-const baseLevel = (n: string) => props.levelOf?.(n) ?? skillLevel(props.s, n)
+const baseLevel = (n: string) => props.levelOf?.(n) ?? skillLevel(props.pc, props.s, n)
 /** The level shown: the frame's (picks not on the sheet yet), else the sheet's. */
 const levelShown = (n: string) => props.frame?.level?.(n) ?? baseLevel(n)
-const bonusShown = (n: string) => (props.bonusOf?.(n) ?? skillBonus(props.s, n, props.prof)) + (levelShown(n) - baseLevel(n)) * props.prof
+const bonusShown = (n: string) => (props.bonusOf?.(n) ?? skillBonus(props.pc, props.s, n, props.prof)) + (levelShown(n) - baseLevel(n)) * props.prof
 const act = (n: string) => props.frame?.act(n)
 function title(n: string) {
   const parts = [`${n}: ${LEVEL[levelShown(n)] ?? ''}`]
@@ -80,12 +81,12 @@ const allShown = ref(false)
     <div v-for="a in ABILITIES" :key="a.key" class="cs-ability">
       <div class="cs-ab-head">
         <span class="cs-short" :title="a.label">{{ a.short }}</span>
-        <slot name="mod" :a="a.key"><b class="cs-mod">{{ signed(mod(score(s, a.key))) }}</b></slot>
-        <slot name="score" :a="a.key"><span class="cs-score sg-score">{{ score(s, a.key) }}</span></slot>
+        <slot name="mod" :a="a.key"><b class="cs-mod">{{ signed(mod(score(pc, s, a.key))) }}</b></slot>
+        <slot name="score" :a="a.key"><span class="cs-score sg-score">{{ score(pc, s, a.key) }}</span></slot>
       </div>
       <slot v-if="!noSaves" name="save" :a="a.key">
         <div class="cs-skill cs-save" :class="{ on: s.saves.includes(a.key), 'sg-lock': !!frame }" :title="`${a.label} saving throw${s.saves.includes(a.key) ? ' (proficient)' : ''}`">
-          <span class="cs-dot">{{ s.saves.includes(a.key) ? '●' : '○' }}</span><b>{{ signed(saveBonus(s, a.key, prof)) }}</b><span>Saving throw</span>
+          <span class="cs-dot">{{ s.saves.includes(a.key) ? '●' : '○' }}</span><b>{{ signed(saveBonus(pc, s, a.key, prof)) }}</b><span>Saving throw</span>
         </div>
       </slot>
       <div v-if="!noSkills" class="cs-skills" :style="{ '--rows': Math.ceil(skillsOf(a.key).length / 2) }">

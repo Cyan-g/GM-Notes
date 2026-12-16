@@ -21,11 +21,22 @@ let timer: number | undefined
 
 const children = computed(() => (openIndex.value != null ? props.items[openIndex.value].children?.() ?? [] : []))
 
+/** The camera's cutout on a phone held sideways (styles/app/touch.css): a panel stays clear of it. */
+const cut = (side: 'l' | 'r') => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--cut-${side}`)) || 0
 function place() {
   const a = props.anchor
   const p = el.value!
-  if (narrow.value) { pos.value = { left: 8, top: props.level === 0 ? a.bottom : a.top }; return }
   const w = p.offsetWidth, h = p.offsetHeight
+  // narrow: a compact panel under its button (its right edge with the button's, as the ⋯ panel) that scrolls when it's
+  // long, a submenu in its parent's place, a context menu at the finger (moved up when it would run off the bottom);
+  // never past the screen's edges
+  if (narrow.value) {
+    const point = props.level === 0 && !a.width
+    const left = props.level === 0 && !point ? a.right - w : a.left
+    const top = props.level > 0 ? a.top : point ? Math.max(8, Math.min(a.bottom, innerHeight - h - 8)) : a.bottom
+    pos.value = { left: Math.max(8 + cut('l'), Math.min(left, innerWidth - w - 8 - cut('r'))), top }
+    return
+  }
   let left = props.level === 0 ? a.left : a.right - 2
   let top = props.level === 0 ? a.bottom + 2 : a.top - 5
   if (left + w > innerWidth - 8) left = props.level === 0 ? innerWidth - w - 8 : a.left - w + 2

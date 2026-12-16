@@ -6,7 +6,6 @@ import type { CharacterSheet, Entry, GearEffect, Id } from '../model/types'
 import { computed, isReactive, toRaw, type ComputedRef } from 'vue'
 import { isHeavyStrength, requirementsOf } from './requirements'
 import { speciesEffects, speciesSize } from './species'
-import { ownerOf } from './sheetData'
 import { get } from '../data/store'
 import { profFor, rule } from '../rules/rules'
 import { applyConditions } from './conditions'
@@ -101,23 +100,23 @@ export function describeEffects(list: GearEffect[]): string[] {
  * Large, × ½ for Tiny), or, as the encumbrance variant, over × 5 encumbered and over × 10 heavily encumbered.
  * Undefined while the rule is off.
  */
-export function loadOf(s: CharacterSheet, t?: GearTotals): { carried: number; capacity: number; state: 'ok' | 'over' | 'encumbered' | 'heavy'; light?: number; heavy?: number; unit: 'lb' | 'slots' } | undefined {
+export function loadOf(pc: Entry | undefined, s: CharacterSheet, t?: GearTotals): { carried: number; capacity: number; state: 'ok' | 'over' | 'encumbered' | 'heavy'; light?: number; heavy?: number; unit: 'lb' | 'slots' } | undefined {
   const mode = rule('carryingCapacity', s)
   if (mode === 'off') return undefined
   const str = t ? scoreWith(s, 'str', t) : s.abilities.str
   // inventory slots: as many as the Strength score, at least 10
   // (and what features add: Hauler)
   if (mode === 'slots') { const carried = slotsUsed(s), capacity = Math.max(10, str) + (t ? sum(t.carrySlots) : 0); return { carried, capacity, unit: 'slots', state: carried > capacity ? 'over' : 'ok' } }
-  const k = sizeLoad(s)
+  const k = sizeLoad(pc, s)
   const carried = weightOf(s), capacity = str * 15 * k
   if (mode === 'capacity') return { carried, capacity, unit: 'lb', state: carried > capacity ? 'over' : 'ok' }
   const light = str * 5 * k, heavy = str * 10 * k
   return { carried, capacity, light, heavy, unit: 'lb', state: carried > heavy ? 'heavy' : carried > light ? 'encumbered' : 'ok' }
 }
 /** How much more (or less) a creature of the character's size carries: Large ×2, Tiny ×½. */
-const sizeLoad = (s: CharacterSheet) => { const size = String(s.size ?? speciesSize(ownerOf(s)) ?? 'Medium'); return /large/i.test(size) ? 2 : /tiny/i.test(size) ? 0.5 : 1 }
+const sizeLoad = (pc: Entry | undefined, s: CharacterSheet) => { const size = String(s.size ?? speciesSize(pc) ?? 'Medium'); return /large/i.test(size) ? 2 : /tiny/i.test(size) ? 0.5 : 1 }
 /** The carrying capacity (STR × 15, by size), shown even when the Ruleset doesn't check it. */
-export const capacityOf = (s: CharacterSheet, t?: GearTotals) => (t ? scoreWith(s, 'str', t) : s.abilities.str) * 15 * sizeLoad(s)
+export const capacityOf = (pc: Entry | undefined, s: CharacterSheet, t?: GearTotals) => (t ? scoreWith(s, 'str', t) : s.abilities.str) * 15 * sizeLoad(pc, s)
 /** An effect in a few words: "+1 AC", "STR 19", "Resistance: fire", "+2 Stealth". */
 export function describeEffect(f: GearEffect): string {
   const v = Number(f.value) || 0
@@ -269,20 +268,19 @@ const dieMax = (d: string | undefined) => { const m = /d(\d+)/i.exec(d ?? ''); r
  * the store's (the creator's preview) is worked out each time.
  */
 const totalsMemo = new WeakMap<object, { owner: Entry | undefined; c: ComputedRef<GearTotals> }>()
-export function gearTotals(s: CharacterSheet | undefined): GearTotals {
-  if (!s || !isReactive(s)) return buildGearTotals(s)
-  const raw = toRaw(s), owner = ownerOf(s)
+export function gearTotals(pc: Entry | undefined, s: CharacterSheet | undefined): GearTotals {
+  if (!s || !isReactive(s)) return buildGearTotals(pc, s)
+  const raw = toRaw(s)
   let m = totalsMemo.get(raw)
-  if (!m || m.owner !== owner) { m = { owner, c: computed(() => buildGearTotals(s)) }; totalsMemo.set(raw, m) }
+  if (!m || m.owner !== pc) { m = { owner: pc, c: computed(() => buildGearTotals(pc, s)) }; totalsMemo.set(raw, m) }
   return m.c.value
 }
-function buildGearTotals(s: CharacterSheet | undefined): GearTotals {
+function buildGearTotals(pc: Entry | undefined, s: CharacterSheet | undefined): GearTotals {
   const t: GearTotals = {
     setAbility: {}, forceAbility: {}, addAbility: {}, save: {}, saves: [], skill: {}, ac: [], acBase: [], acMin: [], speed: [], initiative: [], hitDice: [], maxHp: [], spellAttack: [], spellDC: [],
     attackAll: [], damageAll: [], attackOf: {}, damageOf: {}, resistances: [], features: [], speedTypes: [],
     skillAdv: {}, saveAdv: {}, extraOf: {}, extraAll: [], senses: [], immunities: [], damageImmunities: [], spellDamage: [], spellHealing: [], initiativeAdv: [], cantrips: [], carrySlots: [], spellsKnown: [], spellAdv: [],
   }
-  const pc = ownerOf(s)
   const level = pc ? totalLevel(pc) : 1
   // wearing armor or holding a shield: what only counts without them (Unarmored Movement) doesn't
   const armorOn = itemsInUse(s).some(x => x.l.equipped && countsAsArmor(x.item))
@@ -376,7 +374,7 @@ function buildGearTotals(s: CharacterSheet | undefined): GearTotals {
   // the character's conditions (and exhaustion, as the ruleset says)
   if (s) applyConditions(s, t)
   // the active ruleset: variant encumbrance slows the character and, heavily encumbered, gives disadvantage
-  const load = s ? loadOf(s, t) : undefined
+  const load = s ? loadOf(pc, s, t) : undefined
   if (load?.state === 'encumbered') t.speed.push({ label: 'Encumbered', n: -10 })
   if (load?.state === 'heavy') {
     t.speed.push({ label: 'Heavily encumbered', n: -20 })

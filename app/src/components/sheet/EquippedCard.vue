@@ -57,7 +57,7 @@ function printItems() {
   printCards(`${props.pc.name} items`, [{ label: 'Equipped & attuned', ids: ids(lines.value.filter(x => x.l.equipped || x.l.attuned)) }, { label: 'Everything carried', ids: ids(lines.value) }])
 }
 /** Worn or wielded without the proficiency for it. */
-const untrained = (x: { e?: Entry }) => proficientWith(sheetOf(props.pc), x.e!) === false
+const untrained = (x: { e?: Entry }) => proficientWith(props.pc, sheetOf(props.pc), x.e!) === false
 /** An item in use whose requirements the character doesn't meet (e.g. a score dropped since). */
 const unfit = (x: { l: InventoryLine; e?: Entry }) => blockedFor(props.pc, { ...x.l, equipped: undefined, attuned: undefined }, x.e?.fields.attunement ? 'attuned' : 'equipped')
 const slots = computed(() => Array.from({ length: Math.max(ATTUNE_SLOTS.value, attuned.value.length) }, (_, i) => attuned.value[i]))

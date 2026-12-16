@@ -2,6 +2,7 @@
 // Ctrl+K: jump anywhere. Before typing: the entries opened lately and the favourites. Typing: pages of the menus,
 // entries by name or alias (punctuation and small typos forgiven), then entries whose text holds the words.
 // Player mode leaves out the GM's encounters and creatures.
+// On a phone it is a page of its own (touch.css): the results fill the screen above the keyboard, ✕ or Back closes it.
 import { dupTag } from '../../entries/dupes'
 import EntryIcon from '../ui/EntryIcon.vue'
 import AppIcon from '../ui/AppIcon.vue'
@@ -14,6 +15,7 @@ import { go, hrefEntry, route } from '../../app/router'
 import { describe } from '../../entries/describe'
 import { get, hiddenFromPlayers, state } from '../../data/store'
 import { visibleMenus, type MenuNode } from '../../app/menu'
+import { phone } from '../../app/shell'
 
 const open = defineModel<boolean>({ required: true })
 const q = ref('')
@@ -94,10 +96,12 @@ const { requestClose } = useDialog(dlg, () => { open.value = false })
 </script>
 
 <template>
-  <div v-if="open" class="qs-backdrop" @mousedown.self="requestClose">
+  <div v-if="open" class="qs-backdrop qs-page" @mousedown.self="requestClose">
     <div ref="dlg" class="qs" role="dialog" aria-label="Go to">
       <input ref="input" v-model="q" placeholder="Go to… (a name, a page, or words from the text)" @keydown="key" />
-      <ul v-if="items.length" ref="list">
+      <button v-if="phone" type="button" class="x qs-close" title="Close" aria-label="Close" @click="open = false"><Ico n="close" /></button>
+      <!-- a phone: touching the results puts the keyboard away, so all of them show -->
+      <ul v-if="items.length" ref="list" @touchstart.passive="phone && input?.blur()">
         <template v-for="(it, i) in items" :key="i">
           <li v-if="headOf(i)" class="qs-head">{{ headOf(i) }}</li>
           <li :class="{ sel: i === sel, 'qs-text': it.kind === 'text' }" :data-href="hrefOf(it)" @mousemove="sel = i" @click="pick(i)">

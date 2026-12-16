@@ -40,9 +40,18 @@ html.short .modal-head { position: sticky; top: -1rem; z-index: 3; background: v
 html.short .qs-backdrop { padding-top: 8px; align-items: flex-start; }
 html.short .qs { width: calc(100vw - 16px); }
 html.short .qs ul { max-height: calc(100dvh - 90px); }
-/* The search itself is slimmer, so the dimmed sides stay wide enough to tap it closed. */
-html.short .qs:not(.transfer, .new-entry) { width: min(520px, calc(100vw - 160px - var(--cut-l, 0px) - var(--cut-r, 0px))); }
-html.short .qs:not(.transfer, .new-entry) ul { max-height: calc(100dvh - 150px); }
+/* The search (QuickSwitcher) is a page of its own on a phone: the results fill everything above the keyboard, which
+   goes away when they're touched; ✕ or Back closes it. One line a result, so more of them fit. */
+html.phone .qs-page { padding: 0; align-items: stretch; }
+html.phone .qs-page .qs { position: relative; width: 100%; height: 100dvh; display: flex; flex-direction: column; border: none; border-radius: 0; box-shadow: none; padding: 0 var(--cut-r, 0px) 0 var(--cut-l, 0px); }
+html.phone .qs-page .qs input { flex: none; padding-right: 52px; }
+html.phone .qs-page .qs ul { flex: 1; min-height: 0; max-height: none; }
+html.phone .qs-close { position: absolute; top: 0; right: var(--cut-r, 0px); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; font-size: var(--fs-lead); }
+html.phone .qs-page .qs li:not(.qs-head) { align-items: center; min-height: 36px; padding: .2rem .7rem; }
+html.phone .qs-page :is(.qs-name, .qs-type) { white-space: nowrap; }
+html.phone .qs-page .qs-alias { min-width: 0; }
+html.phone .qs-page .qs-text-body { flex: 1; flex-direction: row; align-items: baseline; gap: .5rem; }
+html.phone .qs-page .qs-snippet { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
 
 /* the one-row top bar (TopBar.vue, compact) */
 .topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem; }

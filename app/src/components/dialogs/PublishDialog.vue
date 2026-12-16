@@ -15,7 +15,7 @@ import { SCHEMA } from '../../model/schema'
 import { desktop } from '../../storage/desktop'
 import { db } from '../../data/store'
 import { finish, stage, tick } from '../../app/progress'
-import { autoSend, hasChanges, hostErrorText, hostLive, live, planPublish, publish, renewLiveCode, setSharing, type PublishPlan, type PublishTarget } from '../../sync/sync'
+import { autoSend, cutOffDevice, hasChanges, hostErrorText, hostLive, live, planPublish, publish, renewLiveCode, setSharing, type PublishPlan, type PublishTarget } from '../../sync/sync'
 import { copies, loadCopies } from '../../sync/playerCopy'
 import { android } from '../../app/shell'
 import PlayerOnDevice from '../share/PlayerOnDevice.vue'
@@ -53,8 +53,13 @@ const startHosting = () => run('host', 'Starting the live session', async () => 
   await prepare()
 })
 const stopHosting = () => run('host', 'Stopping the live session', async () => { await desktop!.live.stop(); live.host = { hosting: false }; await prepare() })
+/** Forget a player's app: it's dropped and needs the code to come back. */
+async function cutOff(d: { id: string; who: string }) {
+  if (!(await ask({ title: `Cut off ${d.who}?`, text: 'Their app is dropped now and can only come back with the code.', yes: 'Cut off', danger: true }))) return
+  await run(`cut:${d.id}`, `Cutting off ${d.who}`, () => cutOffDevice(d.id))
+}
 async function newCode() {
-  if (!(await ask({ title: 'Make a new code?', text: 'Everyone connected is dropped and needs the new code to connect again.', yes: 'Make a new code', danger: true }))) return
+  if (!(await ask({ title: 'Make a new code?', text: 'The old code stops working for joining. Apps that already joined stay connected; to remove one, use Cut off.', yes: 'Make a new code' }))) return
   await run('new-code', 'Making a new code', async () => {
     await renewLiveCode()
     live.host = await desktop!.live.hostStatus()
@@ -103,11 +108,19 @@ async function go() {
       <template v-if="host">
         <p class="small">Players on this network find it under <b>Join a live session</b> (or type <b>{{ host.addresses[0] ?? 'this computer\'s address' }}{{ host.port === 47100 ? '' : `:${host.port}` }}</b>{{ host.addresses.length > 1 ? `; also ${host.addresses.slice(1).join(', ')}` : '' }}), then the code; on a phone they can scan the QR code instead:</p>
         <div class="qr-row">
-        <p class="live-code"><code>{{ host.code }}</code> <button class="link-btn small" :class="{ 'is-busy': isBusy('new-code') }" :disabled="isBusy('new-code')" title="Players need the new code; everyone connected is dropped" @click="newCode">New code</button></p>
+        <p class="live-code"><code>{{ host.code }}</code> <button class="link-btn small" :class="{ 'is-busy': isBusy('new-code') }" :disabled="isBusy('new-code')" title="A new code for joining; apps that already joined stay" @click="newCode">New code</button></p>
         <QrCode v-if="host.addresses.length" :text="qrLink({ kind: 'join', code: host.code, addresses: host.addresses, port: host.port })" label="The QR code for players' phones to scan" />
         </div>
         <p class="small">{{ host.players.length ? `Connected: ${host.players.join(', ')}` : 'No players connected yet.' }}
           <span class="muted"> · last sent {{ when(host.published) }}</span></p>
+        <details v-if="host.devices.length" class="live-devices small">
+          <summary>Apps that joined ({{ host.devices.length }})</summary>
+          <p class="muted">Each joined once with the code and has its own key. Cut one off and it needs the code again.</p>
+          <ul>
+            <li v-for="d in host.devices" :key="d.id"><span>{{ d.who }} <span class="muted">· {{ d.connected ? 'connected' : `joined ${when(d.added)}` }}</span></span>
+              <button type="button" class="link-btn small danger" :class="{ 'is-busy': isBusy(`cut:${d.id}`) }" :disabled="isBusy(`cut:${d.id}`)" @click="cutOff(d)">Cut off</button></li>
+          </ul>
+        </details>
         <div class="actions"><button type="button" :class="{ 'is-busy': isBusy('host') }" :disabled="isBusy('host')" @click="stopHosting">{{ isBusy('host') ? 'Stopping…' : 'Stop hosting' }}</button></div>
       </template>
       <template v-else>

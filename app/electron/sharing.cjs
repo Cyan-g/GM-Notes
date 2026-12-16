@@ -117,7 +117,7 @@ function createSharing({ config: cfg, writeConfig, openWorld, world, mayOpen, no
     const before = followOf(config.dataDir)
     const keep = before?.worldId === worldId ? before : {}
     const me = world()?.setting('worldId')
-    const next = { ...keep, worldId, ...(me ? { me } : {}), ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, code: liveCfg.code } } : {}) }
+    const next = { ...keep, worldId, ...(me ? { me } : {}), ...(folder ? { folder } : {}), ...(liveCfg ? { live: { host: liveCfg.host, port: liveCfg.port, device: { id: String(liveCfg.device?.id ?? ''), key: String(liveCfg.device?.key ?? '') } } } : {}) }
     const rest = Object.fromEntries(Object.entries(config.follow ?? {}).filter(([d]) => !same(d, config.dataDir)))
     config.follow = { ...rest, [config.dataDir]: next }
     writeConfig(config)

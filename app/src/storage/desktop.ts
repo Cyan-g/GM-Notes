@@ -3,6 +3,7 @@
 import { LIGHT_W } from '../devicesync/lightCopy'
 import '../android/install'
 import type { Storage } from './storage'
+import type { LiveDevice } from '../model/types'
 
 /** A new version: downloading (with how far, in percent), downloaded, failed to download (with why, on a phone), or out
  * (Mac: a link; a phone downloads it in the app). */
@@ -106,20 +107,24 @@ export interface Bridge {
   shared: {
     scan(): Promise<{ folder: string; worlds: { worldId: string; title: string; published: string; dataVersion: number }[] } | null>
     /** Follow a GM world through a folder, a live session, or both (null keeps the folder it has). */
-    follow(folder: string | null, worldId: string, live?: LiveTarget & { code: string }): Promise<boolean>
+    follow(folder: string | null, worldId: string, live?: LiveTarget & { device: LiveKey }): Promise<boolean>
     /** `here`: a player copy of a GM world on this computer (playerCopy.ts). */
-    get(): Promise<{ folder?: string; worldId: string; here?: boolean; live?: LiveTarget & { code: string } } | null>
+    get(): Promise<{ folder?: string; worldId: string; here?: boolean; live?: LiveTarget & { device?: LiveKey; code?: string } } | null>
   }
   live: {
     hostStatus(): Promise<HostStatus>
     /** `code`: the world's live code (meta.liveCode), if it has one. */
-    start(title: string, code?: string): Promise<HostStatus>
+    start(title: string, code?: string, devices?: LiveDevice[]): Promise<HostStatus>
     stop(): Promise<boolean>
     newCode(): Promise<string>
+    /** Forget a player's app: it needs the code to come back. */
+    cutOff(id: string): Promise<boolean>
+    /** The players' apps the world knows changed (one joined, one was cut off): keep them in meta.liveDevices. */
+    onDevices(cb: (list: LiveDevice[]) => void): void
     sent(): Promise<boolean>
     discover(): Promise<FoundSession[]>
-    /** A found session, or an address typed in ("192.168.1.20" or with ":port"). */
-    check(target: LiveTarget | string, code: string): Promise<{ ok: true; worldId: string; title: string; host: string; port: number } | { ok?: false; error: string }>
+    /** Join a found session, or an address typed in ("192.168.1.20" or with ":port"), with its code: this app's own key. */
+    join(target: LiveTarget | string, code: string, who?: string): Promise<{ ok: true; worldId: string; title: string; host: string; port: number; device: LiveKey } | { ok?: false; error: string }>
     follow(who: string): Promise<PlayerStatus>
     playerStatus(): Promise<PlayerStatus>
     onHost(cb: (s: HostStatus) => void): void
@@ -200,8 +205,11 @@ export type Paused = 'not-found' | 'no-network'
 export interface FoundSession extends LiveTarget { worldId: string; title: string }
 export type HostStatus =
   | { hosting: false }
-  | { hosting: true; port: number; code: string; title: string; addresses: string[]; players: string[]; published: string | null }
-export interface PlayerStatus { state: 'off' | 'searching' | 'connected' | 'wrong-code'; host?: string; port?: number }
+  | { hosting: true; port: number; code: string; title: string; addresses: string[]; players: string[]; devices: { id: string; who: string; added: string; connected: boolean }[]; published: string | null }
+/** `wrong-code`: the app needs the code (again); `old-gm`: the GM's GM Notes is too old for this one. */
+export interface PlayerStatus { state: 'off' | 'searching' | 'connected' | 'wrong-code' | 'old-gm'; host?: string; port?: number }
+/** A player's app's own key for a GM's live session, given when it joined with the code. */
+export interface LiveKey { id: string; key: string }
 
 export class DesktopStorage implements Storage {
   private urls = new Map<string, string>()

@@ -386,6 +386,11 @@ const live = createLive({
     const f = followOf(config.dataDir)
     if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; writeConfig(config) }
   },
+  // joined with a code saved before the sealed sessions: keep this app's own key instead of the code
+  saveLiveDevice: device => {
+    const f = followOf(config.dataDir)
+    if (f?.live) { f.live.device = { id: device.id, key: device.key }; delete f.live.code; writeConfig(config) }
+  },
 })
 /**
  * The open world's code for live sessions. The world keeps it (meta.liveCode, synced to the user's other devices, never
@@ -401,16 +406,18 @@ function liveCode(fromWorld, renew = false) {
   return code
 }
 ipcMain.handle('live:host-status', () => live.hostStatus())
-ipcMain.handle('live:host-start', (_e, title, code) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode(code) }))
+// `devices`: the players' apps the world knows (meta.liveDevices)
+ipcMain.handle('live:host-start', (_e, title, code, devices) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode(code), devices }))
 ipcMain.handle('live:host-stop', () => { live.stopHost(); return true })
 ipcMain.handle('live:new-code', () => { const c = liveCode(null, true); live.changeCode(c); return c })
+ipcMain.handle('live:cut-off', (_e, id) => live.cutOff(String(id ?? '')))
 ipcMain.handle('live:sent', () => { live.sent(); return true })
 ipcMain.handle('live:discover', () => live.discover())
-/** Check a code with a session: found by discovery ({ host, port }) or typed ("192.168.1.20[:47100]"). */
-ipcMain.handle('live:check', (_e, target, code) => {
+/** Join a session with its code (found by discovery, { host, port }, or typed, "192.168.1.20[:47100]"): this app's key. */
+ipcMain.handle('live:join', (_e, target, code, who) => {
   const t = typeof target === 'string' ? live.parseAddress(target) : target
   if (!t) return { error: "That doesn't look like an address (e.g. 192.168.1.20)." }
-  return live.check(t, code).then(r => (r.ok ? { ...r, host: t.host, port: t.port } : r))
+  return live.join(t, String(code ?? ''), String(who ?? '')).then(r => (r.ok ? { ...r, host: t.host, port: t.port } : r))
 })
 /** Keep in touch with the followed world's live session, if it has one (`who`: the name the GM sees). */
 ipcMain.handle('live:follow', (_e, who) => {

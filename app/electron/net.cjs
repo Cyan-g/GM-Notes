@@ -1,6 +1,7 @@
 // What the live sessions (live.cjs) and the paired devices (devices.cjs) both need on the local network: codes to
-// type (no 0/O, 1/I) and compare in constant time, this computer's addresses with their broadcast addresses, and a
-// JSON reply. One copy, so the two can't drift apart.
+// type (no 0/O, 1/I) and compare in constant time, this computer's addresses with their broadcast addresses, a JSON
+// reply, and the sealing (AES-256-GCM, a code turned into a key with scrypt; the phone's copy is
+// src/android/devicesCrypto.ts). One copy, so the two can't drift apart.
 const os = require('node:os')
 const crypto = require('node:crypto')
 
@@ -46,4 +47,32 @@ function json(res, status, body) {
   res.end(JSON.stringify(body))
 }
 
-module.exports = { ALPHABET, newCode, plainCode, sameCode, networks, json }
+/** Sealed with a 32-byte key: 12 bytes IV, 16 bytes tag, the ciphertext. `data`: bytes, or anything JSON. */
+function seal(key, data) {
+  const iv = crypto.randomBytes(12)
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv)
+  const body = Buffer.concat([c.update(Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data), 'utf8')), c.final()])
+  return Buffer.concat([iv, c.getAuthTag(), body])
+}
+/** Open a sealed buffer (throws if the key is wrong or it was changed on the way). */
+function unseal(key, buf) {
+  const d = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12))
+  d.setAuthTag(buf.subarray(12, 28))
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()])
+}
+const unsealJson = (key, buf) => JSON.parse(unseal(key, buf).toString('utf8'))
+/** A typed code turned into a key, with the salt the other side gave (slow on purpose: guessing codes takes long). */
+const codeKey = (code, salt) => crypto.scryptSync(plainCode(code), salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })
+/** A sealed 200 answer. */
+function sealed(res, key, data) { res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); res.end(seal(key, data)) }
+/** A request's body, at most `max` bytes (then it fails and the request is dropped). */
+function readBody(req, max) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let size = 0
+    req.on('data', d => { size += d.length; if (size > max) { reject(new Error('Too big')); req.destroy() } else parts.push(d) })
+    req.on('end', () => resolve(Buffer.concat(parts)))
+    req.on('error', reject)
+  })
+}
+
+module.exports = { ALPHABET, newCode, plainCode, sameCode, networks, json, seal, unseal, unsealJson, codeKey, sealed, readBody }

@@ -9,7 +9,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import LiveJoin from '../dialogs/LiveJoin.vue'
 import { playerMode, state } from '../../data/store'
 import { ui } from '../../app/ui'
-import { desktop } from '../../storage/desktop'
+import { desktop, type LiveKey } from '../../storage/desktop'
 import { autoSend, checkShared, connectLive, live, syncStatus } from '../../sync/sync'
 import { busy, isBusy } from '../../app/busy'
 
@@ -28,7 +28,7 @@ const hostTitle = computed(() => {
 // ---- a player ----
 const open = ref(false)
 const reconnecting = ref(false)
-const LIVE_STATE = { off: 'not connected', searching: 'looking for the GM…', connected: 'connected', 'wrong-code': 'the code changed' } as const
+const LIVE_STATE = { off: 'not connected', searching: 'looking for the GM…', connected: 'connected', 'wrong-code': 'needs the code again', 'old-gm': "your GM's GM Notes needs an update" } as const
 const liveText = computed(() => LIVE_STATE[live.player.state])
 const connected = computed(() => live.player.state === 'connected')
 const label = computed(() => {
@@ -38,7 +38,7 @@ const label = computed(() => {
   return syncStatus.checked ? `Updated ${time(syncStatus.checked)}` : 'Shared world'
 })
 function toggle() { open.value = !open.value; reconnecting.value = live.via.live ? live.player.state === 'off' || live.player.state === 'wrong-code' : false }
-const chosen = (s: { host: string; port: number; worldId: string }, code: string) => busy('live-connect', 'Connecting to the live session', async () => { await connectLive(s, code); reconnecting.value = false })
+const chosen = (s: { host: string; port: number; worldId: string }, device: LiveKey) => busy('live-connect', 'Connecting to the live session', async () => { await connectLive(s, device); reconnecting.value = false })
 
 const root = ref<HTMLElement | null>(null)
 function outside(ev: PointerEvent) { if (open.value && !root.value?.contains(ev.target as Node)) open.value = false }
@@ -61,7 +61,8 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
         <p class="small muted">Shared by your GM. Their entries here are read-only and stay up to date on their own.</p>
         <template v-if="live.via.live || reconnecting">
           <p class="small"><b>Live session:</b> {{ liveText }}<template v-if="connected"> to {{ live.player.host }}</template>. While your GM hosts on this network, updates arrive the moment they're sent.</p>
-          <p v-if="live.player.state === 'wrong-code'" class="error small">Your GM made a new code. Ask them for it.</p>
+          <p v-if="live.player.state === 'wrong-code'" class="error small">Your GM's app no longer knows this one (cut off, or their world forgot it). Ask them for the code.</p>
+          <p v-else-if="live.player.state === 'old-gm'" class="error small">Your GM's GM Notes is older than yours: they need to update it.</p>
         </template>
         <p v-if="isBusy('live-connect')" class="small" role="status"><span class="spinner" aria-hidden="true" />Connecting…</p>
         <LiveJoin v-if="reconnecting" :world-id="follow.worldId" @chosen="chosen" @cancel="reconnecting = false" />

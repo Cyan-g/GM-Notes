@@ -1,17 +1,19 @@
 <script setup lang="ts">
-// Find a GM's live session on this network (or type its address), then check the code. Used to join a world live
+// Find a GM's live session on this network (or type its address), then join it with the code (this app gets its own
+// key; the code itself never goes over the network). Used to join a world live
 // (the world list) and to connect a world that already follows the GM's world, e.g. through Drive (⚙). On a phone,
 // scanning the QR code on the GM's screen fills in both.
 import { errorText } from '../../app/errors'
 import { onMounted, ref } from 'vue'
-import { desktop, type FoundSession } from '../../storage/desktop'
+import { desktop, type FoundSession, type LiveKey } from '../../storage/desktop'
+import { whoAmI } from '../../sync/live'
 import { android } from '../../app/shell'
 import { targetsOf, type QrLink } from '../../app/qrLink'
 import { unreachable } from '../../devicesync/useDeviceJoin'
 import ScanButton from '../ui/ScanButton.vue'
 
 const props = defineProps<{ /** Only this GM world (connecting a world that already follows it). */ worldId?: string }>()
-const emit = defineEmits<{ chosen: [s: FoundSession, code: string]; cancel: [] }>()
+const emit = defineEmits<{ chosen: [s: FoundSession, device: LiveKey]; cancel: [] }>()
 
 const found = ref<FoundSession[] | null>(null)
 const searching = ref(false)
@@ -35,10 +37,10 @@ async function connect() {
   if (!target || !code.value.trim()) return
   checking.value = true
   try {
-    const r = await desktop!.live.check(target, code.value.trim())
+    const r = await desktop!.live.join(target, code.value.trim(), whoAmI())
     if (!r.ok) { error.value = r.error; return }
     if (props.worldId && r.worldId !== props.worldId) { error.value = `That session is “${r.title}”, not the world this one follows.`; return }
-    emit('chosen', { host: r.host, port: r.port, worldId: r.worldId, title: r.title }, code.value.trim().toUpperCase())
+    emit('chosen', { host: r.host, port: r.port, worldId: r.worldId, title: r.title }, { id: r.device.id, key: r.device.key })
   } catch (e) { error.value = errorText(e) } finally { checking.value = false }
 }
 /** The GM's QR code scanned: its code, and its addresses tried in turn until one answers. */

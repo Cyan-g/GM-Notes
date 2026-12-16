@@ -1,7 +1,7 @@
 // Several worlds in one app: each world lives in its own folder and has a permanent ID (made the first time it
 // opens). The desktop app keeps the list of known worlds; switching saves the open one and reloads the pages.
 import { reactive } from 'vue'
-import { desktop } from '../storage/desktop'
+import { desktop, type LiveKey } from '../storage/desktop'
 import { save, state } from './store'
 import { withProgress } from '../app/progress'
 
@@ -96,11 +96,11 @@ export async function joinWorld(folder: string, w: { worldId: string; title: str
 }
 
 /** Make a new world that follows a GM world through its live session on this network. */
-export async function joinLive(s: { host: string; port: number; worldId: string; title: string }, code: string) {
+export async function joinLive(s: { host: string; port: number; worldId: string; title: string }, device: LiveKey) {
   await leave()
   const dir = await desktop!.worlds.create(s.title || 'Shared world')
   if (!dir) return
-  await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, code })
+  await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, device: { id: device.id, key: device.key } })
   try { sessionStorage.setItem(PENDING_NEW_WORLD, s.title || 'Shared world'); sessionStorage.setItem(PENDING_JOIN, '1') } catch { /* the start screen asks instead */ }
   location.reload()
 }

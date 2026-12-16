@@ -21,7 +21,8 @@ import { summarizeWorld } from '../../shared/worldSummary'
 import type { SyncBatch } from '../devicesync/merge'
 import { LIGHT_W, keptLight, lightPreview, mapPictures } from '../devicesync/lightCopy'
 
-interface Follow { worldId: string; live?: { host: string; port: number; code: string } }
+/** `live.code`: saved before the sealed sessions (the client joins with it once and keeps `device` instead). */
+interface Follow { worldId: string; live?: { host: string; port: number; device?: { id: string; key: string }; code?: string } }
 interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string; unsettled?: boolean; older?: boolean }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
 const WORLDS = 'worlds'
 const notHere = (what: string) => async (): Promise<never> => { throw new Error(`${what} isn't available on Android.`) }
@@ -43,6 +44,7 @@ export function createBridge(): Bridge {
   const followOf = () => (config.dataDir ? config.follow?.[config.dataDir] : undefined)
   const liveClient = createLiveClient({
     saveLiveHost(host, port) { const f = followOf(); if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; void saveConfig() } },
+    saveLiveDevice(device) { const f = followOf(); if (f?.live) { f.live.device = { id: device.id, key: device.key }; delete f.live.code; void saveConfig() } },
   })
 
   // ---------- where things are ----------
@@ -424,7 +426,7 @@ export function createBridge(): Bridge {
         await ready
         if (!config.dataDir) return false
         const before = followOf()
-        config.follow = { ...(config.follow ?? {}), [config.dataDir]: { ...(before?.worldId === worldId ? before : {}), worldId, ...(live ? { live: { host: live.host, port: live.port, code: live.code } } : {}) } }
+        config.follow = { ...(config.follow ?? {}), [config.dataDir]: { ...(before?.worldId === worldId ? before : {}), worldId, ...(live ? { live: { host: live.host, port: live.port, device: { id: live.device.id, key: live.device.key } } } : {}) } }
         await saveConfig()
         return true
       },
@@ -435,12 +437,14 @@ export function createBridge(): Bridge {
       start: notHere('Hosting a session'),
       async stop() { return true },
       newCode: notHere('Hosting a session'),
+      cutOff: notHere('Hosting a session'),
+      onDevices: nothing,
       async sent() { return true },
       discover: () => liveClient.discover(),
-      async check(target, code) {
+      async join(target, code, who) {
         const t = typeof target === 'string' ? liveClient.parseAddress(target) : target
         if (!t) return { error: "That doesn't look like an address (e.g. 192.168.1.20)." }
-        const r = await liveClient.check(t, code)
+        const r = await liveClient.join(t, code, String(who ?? ''))
         return r.ok ? { ...r, host: t.host, port: t.port } : r
       },
       async follow(who) {

@@ -15,7 +15,7 @@
 // nothing and can't pretend) and a key of the player's app's own. From then on every request carries a stamp sealed
 // with that key (path, time, a one-time nonce, who and which world), bodies and answers are sealed, and so is every
 // event. The GM's world keeps the keys (meta.liveDevices, so every computer of the GM's knows them; never published);
-// "Cut off" forgets one. Five failed tries from one address lock it out for five minutes. Apps from before this
+// "Cut off" forgets one. Five wrong codes from one address lock it out for five minutes. Apps from before this
 // (they send the code itself) are told to update.
 //
 // The board (src/board): what the GM shows the table right now, a shop for instance. The GM's window hands it over as
@@ -89,27 +89,27 @@ function createLive(hooks) {
   /** The players' apps the world knows changed: the window keeps them in the world (meta.liveDevices). */
   const tellDevices = () => { if (host) hooks.send('live:devices', [...host.devices.values()]) }
 
-  /** A failed try from this address: five in a row lock it out for five minutes. */
+  /** A wrong code from this address: five in a row lock it out for five minutes. */
   function failed(h, ip) {
     const n = (h.fails.get(ip)?.n ?? 0) + 1
     h.fails.set(ip, { n: n >= 5 ? 0 : n, until: n >= 5 ? Date.now() + 5 * 60_000 : 0 })
   }
   /** The player's app a request comes from, by its sealed stamp; or null, answered already. */
-  function authed(h, req, res, rel, ip) {
+  function authed(h, req, res, rel) {
     if (req.headers['x-gm-code'] != null && req.headers['x-gm-device'] == null) { json(res, 426, { error: OLD_PLAYER }); return null }
     const d = h.devices.get(String(req.headers['x-gm-device'] ?? ''))
     let s = null
     if (d) { try { s = unsealJson(Buffer.from(d.key, 'base64'), Buffer.from(String(req.headers['x-gm-auth'] ?? ''), 'base64')) } catch { s = null } }
     const now = Date.now()
+    // (not counted towards the lockout, which guards the code: an app's key can't be guessed, and a cut-off app that
+    // keeps trying mustn't lock its phone out of typing the code again)
     if (!s || s.path !== rel || !(Math.abs(now - Number(s.t)) <= STAMP_MS) || typeof s.n !== 'string' || h.seen.has(s.n)) {
-      failed(h, ip)
       json(res, 401, { error: d ? 'Not accepted.' : 'Your GM cut this app off, or their world forgot it: type the code again.' })
       return null
     }
-    // a stamp counts once (no replaying a buy); old ones are too old anyway
-    h.seen.set(s.n, now)
-    if (h.seen.size > 5000) for (const [n, t] of h.seen) if (now - t > STAMP_MS) h.seen.delete(n)
-    h.fails.delete(ip)
+    // a stamp counts once (no replaying a buy), kept until it's too old anyway (by its own time: one dated ahead lasts longer)
+    h.seen.set(s.n, Number(s.t) + STAMP_MS)
+    if (h.seen.size > 5000) for (const [n, until] of h.seen) if (until < now) h.seen.delete(n)
     return { d, key: Buffer.from(d.key, 'base64'), who: typeof s.who === 'string' ? s.who.slice(0, 60) : '', world: typeof s.me === 'string' ? s.me.slice(0, 100) : '' }
   }
 
@@ -136,7 +136,7 @@ function createLive(hooks) {
       return sealed(res, h.codeKey, { n: String(msg?.n ?? ''), id: d.id, key: d.key, worldId: h.worldId, title: h.title, published: publishedIn(h.dir) })
     }
 
-    const a = authed(h, req, res, rel, ip)
+    const a = authed(h, req, res, rel)
     if (!a) return
     if (rel === 'events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })

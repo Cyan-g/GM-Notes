@@ -111,7 +111,11 @@ function wire(to) {
     const h2 = await gm.startHost({ worldId: 'gm-world', title: 'Test', dir, code: code2, devices: list })
     assert.deepEqual(h2.devices.map(d => d.who), ['Kim'])
 
-    // five wrong codes from one address: locked out for a while (b, from the same address, would clear it by connecting)
+    // a cut-off app that keeps trying isn't locked out of typing the code again
+    for (let i = 0; i < 6; i++) assert.equal(await a.read('world.json'), undefined)
+    assert.equal((await a.join({ host: '127.0.0.1', port: h2.port }, code2, 'Sam')).ok, true)
+
+    // five wrong codes from one address: locked out for a while
     b.stopPlayer()
     for (let i = 0; i < 5; i++) await a.join({ host: '127.0.0.1', port: h2.port }, 'BBBB-BBBB')
     assert.match((await a.join({ host: '127.0.0.1', port: h2.port }, code2)).error, /Too many/)

@@ -175,7 +175,8 @@ function pick(id: Id) {
         <template #count> · {{ phone ? 'tap a name to read it' : 'click to read, click again to take' }}</template>
       </FilterBar>
       <!-- the level's spells as tiles -->
-      <div class="wz-sp-grid" :class="{ 'wz-todo': tab?.open }" role="listbox" :aria-label="`${tab?.label ?? ''} spells`" aria-multiselectable="true">
+      <!-- a phone's tiles are checkboxes, no listbox's options -->
+      <div class="wz-sp-grid" :class="{ 'wz-todo': tab?.open }" :role="phone ? 'group' : 'listbox'" :aria-label="`${tab?.label ?? ''} spells`" :aria-multiselectable="phone ? undefined : true">
         <template v-for="e in tiles" :key="e.id">
         <!-- a phone: the tile is its checkbox's label (for=: else it would be the name's); the name is a button of its
              own (a label leaves those alone) -->

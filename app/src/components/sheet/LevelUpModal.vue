@@ -87,7 +87,7 @@ const featSpells = computed(() => [classEntry(cls.value), get(subId.value || und
     spells: (x.spells ?? []).filter(sp => sp.how !== 'known' && (sp.from ?? t.level ?? 1) === newLevel.value),
   })))).filter(x => x.spells.length))
 /** What a new feature will ask to choose, in a line: "1 option: Archery, Defense, Dueling…" (the list when short). */
-function choiceLine(t: Trait) {
+function choiceLine_(t: Trait) {
   const c = t.choice
   if (!c) return ''
   const n = byLevel(c.steps, newLevel.value, c.count ?? 1)
@@ -96,6 +96,9 @@ function choiceLine(t: Trait) {
   const fits = c.kind === 'option' ? all.filter(o => (c.options?.find(x => x.id === o.id)?.needs?.level ?? 0) <= newLevel.value) : all
   return `${n} ${choiceWords(c, n)}${fits.length && fits.length <= 12 ? `: ${fits.map(o => o.label).join(', ')}` : fits.length ? ` (${fits.length} to choose from)` : ''}`
 }
+/** The new features' choice lines, worked out once (a spell choice looks through every spell). */
+const choiceLines = computed(() => new Map(features.value.map(f => [f.t, choiceLine_(f.t)])))
+const choiceLine = (t: Trait) => choiceLines.value.get(t) ?? ''
 
 // ---- feat ----
 const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 16, 19])

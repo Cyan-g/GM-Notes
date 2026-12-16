@@ -121,6 +121,10 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 /* the class list as a dialog */
 .modal.sbk-class-modal { width: min(640px, 100%); }
 .sbk-class-modal .sbk-classlist .sbk-scroll { max-height: min(60vh, 34rem); }
+/* a short screen (the dialog fills it): the list takes all the height the dialog has left, down to its foot */
+html.short .modal.sbk-class-modal { display: flex; flex-direction: column; }
+html.short .modal.sbk-class-modal > .sbk-list { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+html.short .modal.sbk-class-modal .sbk-scroll { flex: 1; min-height: 0; max-height: none; }
 .sbk-class-modal .sbk-classlist h3, .sbk-book-modal .sbk-list h3 { font: var(--fs-small) var(--sans); color: var(--muted); font-variant: normal; letter-spacing: 0; }
 
 /* the spellbook's search in a list's heading */

@@ -12,6 +12,7 @@ import { Preferences } from '@capacitor/preferences'
 import type { Bridge } from '../storage/desktop'
 import type { KnownWorld } from '../data/worlds'
 import { AndroidWorldDb } from './worldDb'
+import { downloadUpdate, installUpdate, watchUpdates } from './update'
 import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
 import { createDevicesClient, type Pair } from './devicesClient'
@@ -23,12 +24,6 @@ import { LIGHT_W, keptLight, lightPreview, mapPictures } from '../devicesync/lig
 interface Follow { worldId: string; live?: { host: string; port: number; code: string } }
 interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string; unsettled?: boolean; older?: boolean }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
 const WORLDS = 'worlds'
-/** "1.2.10" is newer than "1.2.9". */
-function isNewer(a: string, b: string) {
-  const x = a.split('.').map(Number), y = b.split('.').map(Number)
-  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
-  return false
-}
 const notHere = (what: string) => async (): Promise<never> => { throw new Error(`${what} isn't available on Android.`) }
 
 export function createBridge(): Bridge {
@@ -349,16 +344,25 @@ export function createBridge(): Bridge {
           try { maps = mapPictures(Object.values(((await copy.load()) as { data: { entries: Record<string, { fields?: Record<string, unknown> }> } }).data.entries)) } catch { /* every picture whole, then */ }
         } finally { await copy.close() }
         await Filesystem.deleteFile({ path: tmp, directory: Directory.Data }).catch(nothing)
-        for (let i = 0; i < world.files.length; i++) {
-          const p = world.files[i], light = keptLight(p, maps, got.worldId)
-          devicesClient.progress(light ? 'Copying pictures as previews' : 'Copying pictures and files', i, world.files.length)
+        // a picture that doesn't come (a network hiccup) is tried once more at the end; one still missing is fetched by
+        // the first sync, which checks every picture the world uses (devicesync/devices.ts, fetchMissed)
+        const again: string[] = []
+        const fetchOne = async (p: string) => {
+          const light = keptLight(p, maps, got.worldId)
           // an attached file isn't fetched at all in a light copy: it comes when it's opened
-          if (light && p.startsWith('files/')) { await keepLight(dir, p, new Uint8Array()); continue }
+          if (light && p.startsWith('files/')) { await keepLight(dir, p, new Uint8Array()); return true }
           try {
             const bytes = await world.fetch(p)
             if (bytes && !(light && await keepLight(dir, p, bytes))) await writePath(`${WORLDS}/${dir}/${p}`, bytes)
-          } catch { /* a picture that didn't come is fetched with the next sync */ }
+            return true
+          } catch { return false }
         }
+        for (let i = 0; i < world.files.length; i++) {
+          const p = world.files[i]
+          devicesClient.progress(keptLight(p, maps, got.worldId) ? 'Copying pictures as previews' : 'Copying pictures and files', i, world.files.length)
+          if (!await fetchOne(p)) again.push(p)
+        }
+        for (const p of again) await fetchOne(p)
         // a new copy: pairings left from a copy that is gone don't count, unless they share the key
         config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
         config.dataDir = dir
@@ -465,7 +469,9 @@ export function createBridge(): Bridge {
     worlds: {
       async list() {
         await ready
-        const worlds: KnownWorld[] = await Promise.all(config.worlds.map(async x => ({ ...x, exists: await exists(`${WORLDS}/${x.dir}`), current: isCurrent(x.dir), inApp: true })))
+        // a world that follows a GM's says so (with the GM world's name when it's on this phone too)
+        const playerOf = (dir: string) => { const f = config.follow?.[dir], gm = f && config.worlds.find(y => y.id === f.worldId)?.title; return f ? { player: 'follows' as const, ...(gm ? { follows: gm } : {}) } : {} }
+        const worlds: KnownWorld[] = await Promise.all(config.worlds.map(async x => ({ ...x, exists: await exists(`${WORLDS}/${x.dir}`), current: isCurrent(x.dir), inApp: true, ...playerOf(x.dir) })))
         return { current: config.dataDir ?? null, worldsDir: WORLDS, worlds }
       },
       async switch(dir) {
@@ -538,19 +544,10 @@ export function createBridge(): Bridge {
       async copyDone(name) { await Filesystem.deleteFile({ path: `${WORLDS}/${config.dataDir}/incoming/${clean(name)}`, directory: Directory.Data }).catch(nothing); return true },
       move: notHere('Moving a world'),
     },
-    // A new version is looked up on GitHub (an APK can't update itself): the bar says so and links to the download.
-    onUpdate(cb) {
-      void (async () => {
-        try {
-          const [{ version }, rel] = await Promise.all([App.getInfo(), fetch('https://api.github.com/repos/Cyan-g/GM-Notes/releases/latest').then(r => (r.ok ? r.json() : null))])
-          const tag = String(rel?.tag_name ?? '').replace(/^v/, '')
-          const newer = isNewer(tag, version)
-          const apk = (rel?.assets ?? []).find((a: { name: string }) => /\.apk$/i.test(a.name))
-          if (tag && newer) cb({ state: 'available', version: tag, url: apk?.browser_download_url ?? rel.html_url })
-        } catch { /* offline, or no release yet */ }
-      })()
-    },
-    async installUpdate() { return false },
+    // A new version: looked up on GitHub, downloaded in the app and handed to Android's installer (android/update.ts)
+    onUpdate(cb) { watchUpdates(cb) },
+    downloadUpdate,
+    installUpdate,
   }
   return bridge
 }

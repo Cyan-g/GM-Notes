@@ -12,6 +12,10 @@ export interface KnownWorld {
   unsettled?: boolean
   /** A phone's older copy: the user kept another copy with this ID (it stays listed until deleted; nothing syncs it). */
   older?: boolean
+  /** A players' world: one that follows a GM's world (`follows`: that world's name, when it's known here), or one made
+   * as a player (`own`). GM worlds say nothing. */
+  player?: 'follows' | 'own'
+  follows?: string
 }
 
 /** `locked`: GM worlds are locked on this computer (data/lock.ts), so the list holds only players' worlds; `lockSet`: there's a PIN. */

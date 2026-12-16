@@ -34,6 +34,12 @@ const when = (iso: string) => dayText(iso)
  * also whether it syncs, or that it's another copy of the open world (copies share the world's ID, and only the open
  * one syncs). */
 function hintOf(w: import('../../data/worlds').KnownWorld) {
+  const tag = w.player === 'follows' ? `player · follows ${w.follows ?? 'a GM'}` : w.player === 'own' ? 'player' : ''
+  const rest = stateOf(w)
+  return tag ? `${tag} · ${rest}` : rest
+}
+/** When it was opened, and whether it's open, synced or a copy (hintOf puts whose world it is first). */
+function stateOf(w: import('../../data/worlds').KnownWorld) {
   if (!w.exists) return 'folder missing'
   if (w.unsettled) return w.current ? 'open · copy, not settled' : `copy, not settled · opened ${when(w.opened)}`
   if (w.older) return `older copy · not synced · opened ${when(w.opened)}`

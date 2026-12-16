@@ -516,13 +516,21 @@ function createDevices(hooks) {
     const world = unsealJson(key, r.body)
     // only pictures and files by a plain name (a device can't send anything else into the new world's folder)
     world.files = (world.files ?? []).filter(p => typeof p === 'string' && FILE.test(p))
-    const files = []
+    // a picture that doesn't come (a network hiccup) is tried once more at the end; one still missing is fetched by the
+    // first sync, which checks every picture the world uses (devicesync/devices.ts, fetchMissed)
+    const files = [], again = []
+    const fetchOne = async p => {
+      try {
+        const f = await asMe(`file?p=${encodeURIComponent(p)}`, 120_000)
+        if (f.status === 200) files.push({ path: p, data: unseal(key, f.body) })
+        return true
+      } catch { return false }
+    }
     for (let i = 0; i < world.files.length; i++) {
       onProgress('Copying pictures and files', i, world.files.length)
-      const p = world.files[i]
-      const f = await asMe(`file?p=${encodeURIComponent(p)}`, 120_000)
-      if (f.status === 200) files.push({ path: p, data: unseal(key, f.body) })
+      if (!await fetchOne(world.files[i])) again.push(world.files[i])
     }
+    for (const p of again) await fetchOne(p)
     return { ...pairing, copy: { seq: world.seq, log: world.log, db: Buffer.from(world.db, 'base64'), files } }
   }
 

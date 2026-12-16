@@ -6,7 +6,7 @@ import { visibleMenus, type MenuNode } from '../../app/menu'
 import { android, short } from '../../app/shell'
 import { db, playerMode, save, setMode, state } from '../../data/store'
 import { newEntry } from '../../app/ui'
-import { go, goBack, goForward, nav, route } from '../../app/router'
+import { goBack, goForward, nav, route } from '../../app/router'
 import MenuPanel from '../ui/MenuPanel.vue'
 import SettingsMenu from './SettingsMenu.vue'
 import WorldList from './WorldList.vue'
@@ -14,7 +14,8 @@ import { desktop } from '../../storage/desktop'
 import SessionButton from './SessionButton.vue'
 import SyncChip from './SyncChip.vue'
 import { autoSend, syncStatus } from '../../sync/sync'
-/** The world's name: a menu with Home and the known worlds (desktop app). */
+/** The world's name: on a computer a menu with Home and the known worlds; on a phone a link Home (the worlds and
+ * devices are in the ⋯ panel). */
 const worldsOpen = ref(false)
 /** The fight going on (a turn taken), away from the tracker. */
 const fight = computed(() => {
@@ -27,8 +28,38 @@ function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.valu
 onMounted(() => document.addEventListener('pointerdown', brandOutside))
 onUnmounted(() => document.removeEventListener('pointerdown', brandOutside))
 watch(() => route.current, () => { worldsOpen.value = false })
-/** The world's name: on a phone the Worlds page, on a computer the panel under it. */
-function worldsClick() { if (android) go('#/worlds'); else worldsOpen.value = !worldsOpen.value }
+const worldsMenu = !!desktop && !android
+
+// The menu titles' row fits the bar, never scrolls: when the titles don't fit, their spacing tightens (.tight), then
+// they go on in a second row (.tighter). Measured whenever the row or its menus change.
+const menubar = ref<HTMLElement | null>(null)
+function fitMenus() {
+  const m = menubar.value
+  if (!m) return
+  m.classList.remove('tight', 'tighter')
+  // a wide screen whose one row is full (a device chip, a fight going on): the menus take a row of their own, as on a
+  // narrower screen
+  const bar = m.parentElement
+  bar?.classList.remove('two-rows')
+  if (bar && !window.matchMedia('(max-width: 1200px)').matches && bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('two-rows')
+  const over = () => m.scrollWidth > m.clientWidth + 1
+  if (over()) m.classList.add('tight')
+  if (over()) m.classList.add('tighter')
+}
+let fitter: ResizeObserver | undefined
+// the menus, and the tools beside them (they grow when a chip shows up)
+watch(menubar, m => {
+  fitter?.disconnect()
+  if (!m) return
+  fitter = new ResizeObserver(() => fitMenus())
+  fitter.observe(m)
+  const tools = m.parentElement?.querySelector('.bar-tools')
+  if (tools) fitter.observe(tools)
+  fitMenus()
+})
+watch(visibleMenus, () => nextTick(fitMenus))
+onMounted(() => { void document.fonts?.ready.then(fitMenus) })
+onUnmounted(() => fitter?.disconnect())
 
 defineEmits<{ search: [] }>()
 
@@ -140,9 +171,9 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
 
 <template>
   <header v-if="short" class="topbar compact">
-    <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack">←</button>
+    <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
+      <button v-if="worldsMenu" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -177,10 +208,10 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
     </div>
   </header>
   <header v-else class="topbar">
-    <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack">←</button>
-    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward">→</button>
+    <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
+    <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward"><Ico n="arrowRight" /></button>
     <div ref="brandBox" class="brand-box">
-      <button v-if="desktop" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsClick">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
+      <button v-if="worldsMenu" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
       <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
       <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
         <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
@@ -188,7 +219,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
         <WorldList @done="worldsOpen = false" />
       </div>
     </div>
-    <nav class="menubar" role="menubar">
+    <nav ref="menubar" class="menubar" role="menubar">
       <component :is="m.home ? 'a' : 'button'" v-for="(m, i) in visibleMenus" :key="m.title" class="menu-title" role="menuitem" aria-haspopup="menu"
               :href="m.home" :title="m.home ? `${m.about ? m.about + '. ' : ''}Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : m.about"
               :aria-expanded="open === i" :class="{ open: open === i, current: current === i }"

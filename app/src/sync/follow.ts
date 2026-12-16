@@ -97,17 +97,47 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (d.follow && pub.worldId !== d.follow.worldId) throw new Error(`The shared folder holds “${pub.title}”, not the world this one follows.`)
   if (pub.dataVersion > DATA_VERSION) throw new Error(`“${pub.title}” was published by a newer GM Notes (data version ${pub.dataVersion}). Update GM Notes to get it.`)
   if (d.follow?.published === pub.published) return null
+
   // the party: this player's own characters stay theirs (the others' are NPCs here); and those the GM took out of a
   // campaign come out of it
   const own = new Set((pub.party ?? []).filter(x => x.player === state.worldId).map(x => x.id))
   if (own.size) { pub.entries = pub.entries.filter(e => !own.has(e.id)); pub.relations = pub.relations.filter(r => !own.has(r.a) && !own.has(r.b)) }
-  if (state.worldId) carryOutRemovals(pub.removals?.[state.worldId])
   // Published by an older version: its entries are brought up to date, as the GM's world will be.
   if (pub.dataVersion < DATA_VERSION) {
     const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options)
     pub.entries = u.entries
     if (u.lists) pub.options = u.lists
   }
+
+  // Pictures and files that are new or changed come first, each stored as it arrives, before any entry here changes: a
+  // live session that ends halfway (or a folder that stops syncing) leaves the entries as they were, and the next check
+  // fetches what's still missing (with a bar when there are several). A picture of the player's own by the name of one
+  // the GM shares now moves to a name of its own first, and the player's entries go along (the GM's would replace it);
+  // one that is the same as the GM's (stored by an update that was cut short) stays.
+  const hadFiles = d.follow?.files ?? {}
+  const toFetch: [string, string][] = []
+  const present = new Set([...(await state.storage!.list('images')).map(n => `images/${n}`), ...(await state.storage!.list('files')).map(n => `files/${n}`)])
+  for (const [p, file] of Object.entries(pub.files)) {
+    // only a picture or a file, by a plain name: a publish can't write the database, the backups or anything else
+    if (!/^(images|files)\/[^/\\]+$/.test(p) || !/^[\w.-]+$/.test(file) || file.includes('..')) continue
+    if (hadFiles[p] !== file || !present.has(p)) toFetch.push([p, file])
+  }
+  const sharedIds = new Set(pub.entries.map(e => e.id))
+  if (toFetch.length > 3) await stage(`Updating from ${pub.title}`, 'Pictures and files', toFetch.length)
+  try {
+    let n = 0
+    for (const [p, file] of toFetch) {
+      const b = await desktop.read('shared', `files/${file}`)
+      if (b && present.has(p) && !(p in hadFiles)) {
+        const mine = await state.storage!.readBlob(p)
+        if (mine && sameBytes(new Uint8Array(await mine.arrayBuffer()), b)) { if (toFetch.length > 3) await tick(++n); continue }
+        await moveOwnFile(p, sharedIds)
+      }
+      if (b) await state.storage!.writeBlob(p, new Blob([b as BlobPart]))
+      if (toFetch.length > 3) await tick(++n)
+    }
+  } finally { if (toFetch.length > 3) finish() }
+  if (state.worldId) carryOutRemovals(pub.removals?.[state.worldId])
 
   const old = d.follow ?? { worldId: pub.worldId, title: pub.title, ids: [], relations: [], files: {} } as Follow
   const oldIds = new Set(old.ids)
@@ -149,26 +179,6 @@ export async function syncNow(): Promise<SyncResult | null> {
     ...pub.relations.map(clone),
   ]
 
-  // Pictures and files that are new or changed (with a bar when there are several).
-  const toFetch: [string, string][] = []
-  const present = new Set([...(await state.storage!.list('images')).map(n => `images/${n}`), ...(await state.storage!.list('files')).map(n => `files/${n}`)])
-  for (const [p, file] of Object.entries(pub.files)) {
-    // only a picture or a file, by a plain name: a publish can't write the database, the backups or anything else
-    if (!/^(images|files)\/[^/\\]+$/.test(p) || !/^[\w.-]+$/.test(file) || file.includes('..')) continue
-    if (old.files[p] !== file || !present.has(p)) toFetch.push([p, file])
-  }
-  // a picture of the player's own by the name of one the GM shares now: it moves to a name of its own first, and the
-  // player's entries go along (the GM's would replace it)
-  for (const [p] of toFetch) if (present.has(p) && !(p in old.files)) await moveOwnFile(p, newIds)
-  if (toFetch.length > 3) await stage(`Updating from ${pub.title}`, 'Pictures and files', toFetch.length)
-  try {
-    let n = 0
-    for (const [p, file] of toFetch) {
-      const b = await desktop.read('shared', `files/${file}`)
-      if (b) await state.storage!.writeBlob(p, new Blob([b as BlobPart]))
-      if (toFetch.length > 3) await tick(++n)
-    }
-  } finally { if (toFetch.length > 3) finish() }
 
   // Lists: the GM's, plus options the player added themselves. Calendar, categories, today, the ruleset and the travel
   // paces: the GM's (a publish from before those were shared leaves the world's own).
@@ -190,6 +200,13 @@ export async function syncNow(): Promise<SyncResult | null> {
   touch()
   await save()
   return { added, changed, removed: gone.size, title: pub.title }
+}
+
+/** Whether two files are the same, byte for byte. */
+function sameBytes(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
 }
 
 /** The player's own note on a shared entry. */

@@ -2,7 +2,7 @@
 // (anything not saved yet is saved at once, as Android may end the app without a word), and coming back; the camera's
 // cutout, which the page's content keeps clear of (--cut-l, --cut-r: touch.css).
 import { App } from '@capacitor/app'
-import { registerPlugin } from '@capacitor/core'
+import { system } from './systemPlugin'
 import { watch } from 'vue'
 import { save, state } from '../data/store'
 import { sysScale } from '../app/shell'
@@ -23,7 +23,6 @@ function back() {
 /** Saved before the app goes away (a pause is the last thing Android reliably tells us). */
 function flush() { if (state.db && (state.dirty || state.saving) && !state.readOnly) void save() }
 
-const system = registerPlugin<{ fontScale(): Promise<{ scale: number }>; cutout(): Promise<{ left: number; right: number }> }>('System')
 /** The camera's cutout beside the page: asked at start, when the app comes back and when the screen turns. */
 async function readCutout() {
   try {

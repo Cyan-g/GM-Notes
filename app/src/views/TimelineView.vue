@@ -2,7 +2,7 @@
 import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { newEntry } from '../app/ui'
-import { playerMode } from '../data/store'
+import { playerMode, state } from '../data/store'
 import Dropdown from '../components/ui/Dropdown.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import FilterBar from '../components/ui/FilterBar.vue'
@@ -17,7 +17,8 @@ import EntryPicker from '../components/edit/EntryPicker.vue'
 /** Inside the Atlas, which has its own heading. */
 defineProps<{ embedded?: boolean }>()
 
-const KEY = 'eldoria.timeline-filter'
+// per world: one world's people and places mean nothing in another
+const KEY = `eldoria.timeline-filter.${state.worldId ?? ''}`
 const blank = (): TimelineFilter => ({ type: 'all', person: null, org: null, place: null, from: null, to: null })
 function load(): TimelineFilter {
   try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return blank() }

@@ -811,6 +811,9 @@ export interface Database {
     lastPublished?: string
     /** The GM's sharing choices (sync.ts): host the live session whenever the world opens, send changes as they're made. */
     sharing?: { hostOnOpen?: boolean; autoSend?: boolean }
+    /** The code players type for the live session (live.ts): kept in the world, so every computer of the GM's hosts with
+     * it; synced between their devices, never published. */
+    liveCode?: string
     /** Characters players sent from their worlds (playerCharacters.ts), by the player's world id. */
     fromPlayers?: Record<string, PlayerShare>
     /** Characters the GM keeps out of what players see of the party (partySync.ts). */

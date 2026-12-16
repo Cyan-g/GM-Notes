@@ -4,6 +4,7 @@ import AppIcon from './components/ui/AppIcon.vue'
 import ProgressBar from './components/ui/ProgressBar.vue'
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { anyBusy, busy, isBusy } from './app/busy'
+import { android } from './app/shell'
 import { get, overwrite, save, state } from './data/store'
 import { openWhichCopy, ui } from './app/ui'
 import { desktop, type UpdateInfo } from './storage/desktop'
@@ -83,7 +84,9 @@ const entryKey = computed(() => {
 /** A new version of the desktop app: downloaded and ready to install (Windows), or out to download (Mac). */
 const update = ref<UpdateInfo | null>(null)
 desktop?.onUpdate(info => { update.value = info })
-const installUpdate = () => busy('update', 'Restarting to update', async () => { if (state.dirty) await save(); leaving = true; desktop!.installUpdate() })
+// a phone hands the download to Android's installer, which replaces the app; the desktop restarts into the new version
+const installUpdate = () => busy('update', android ? 'Opening the installer' : 'Restarting to update', async () => { if (state.dirty) await save(); if (!android) leaving = true; await desktop!.installUpdate() })
+const getUpdate = (u: UpdateInfo) => { if (desktop!.downloadUpdate && !u.url) void desktop!.downloadUpdate(); else void desktop!.open(u.url!) }
 // the pointer shows that something runs (busy.ts)
 watchEffect(() => document.documentElement.classList.toggle('waiting', anyBusy.value))
 
@@ -176,9 +179,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <div v-if="update" class="save-banner update-banner" role="status">
       <template v-if="update.state === 'downloading'"><span><AppIcon ui="upgrade" /> Downloading GM Notes {{ update.version }}… {{ update.percent ?? 0 }} %</span>
         <progress class="update-progress" :value="update.percent ?? 0" max="100" /></template>
-      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.</span><button class="primary" :class="{ 'is-busy': isBusy('update') }" :disabled="isBusy('update')" @click="installUpdate">{{ isBusy('update') ? 'Restarting…' : 'Restart and update' }}</button></template>
-      <template v-else-if="update.state === 'failed'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} couldn't be downloaded; it's tried again the next time the app starts.</span></template>
-      <template v-else><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is out.</span><button class="primary" @click="desktop!.open(update.url!)">Download</button></template>
+      <template v-else-if="update.state === 'ready'"><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is downloaded.<template v-if="android"> The first time, Android asks you to allow GM Notes to install updates.</template></span><button class="primary" :class="{ 'is-busy': isBusy('update') }" :disabled="isBusy('update')" @click="installUpdate">{{ android ? 'Install' : isBusy('update') ? 'Restarting…' : 'Restart and update' }}</button></template>
+      <template v-else-if="update.state === 'failed'"><span><AppIcon ui="upgrade" /> <template v-if="update.message">GM Notes {{ update.version }} couldn't be updated: {{ update.message }}</template><template v-else>GM Notes {{ update.version }} couldn't be downloaded; it's tried again the next time the app starts.</template></span></template>
+      <template v-else><span><AppIcon ui="upgrade" /> GM Notes {{ update.version }} is out.</span><button class="primary" @click="getUpdate(update)">Download</button></template>
       <button @click="update = null">{{ update.state === 'ready' || update.state === 'available' ? 'Later' : update.state === 'failed' ? 'OK' : 'Hide' }}</button>
     </div>
     <main class="main">

@@ -89,7 +89,7 @@ contextBridge.exposeInMainWorld('dndesk', {
   },
   live: {
     hostStatus: () => ipcRenderer.invoke('live:host-status'),
-    start: title => ipcRenderer.invoke('live:host-start', title),
+    start: (title, code) => ipcRenderer.invoke('live:host-start', title, code),
     stop: () => ipcRenderer.invoke('live:host-stop'),
     newCode: () => ipcRenderer.invoke('live:new-code'),
     sent: () => ipcRenderer.invoke('live:sent'),

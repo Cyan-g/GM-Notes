@@ -1,7 +1,7 @@
 {
   "name": "gm-notes",
   "private": true,
-  "version": "2.1.4",
+  "version": "2.1.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -42,12 +42,15 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
     "electron": "^45.3.4",
-    "electron-builder": "^26.18.0",
+    "electron-builder": "27.0.0-alpha.17",
     "jiti": "^2.7.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
     "vue-tsc": "^3.3.14",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "tar": "^8.1.8"
   },
   "allowScripts": {
     "electron@45.3.4": true
@@ -58,21 +61,26 @@
   "build": {
     "appId": "io.github.cyan-g.dndesk",
     "productName": "GM Notes",
+    "electronUpdaterCompatibility": ">=6",
+    "updateManifest": false,
     "directories": {
       "output": "release",
       "buildResources": "build"
     },
-    "files": [
-      "dist/**",
-      "electron/**",
-      "shared/**",
-      "package.json"
-    ],
+    "fileOptions": {
+      "files": [
+        "dist/**",
+        "electron/**",
+        "shared/**",
+        "package.json"
+      ]
+    },
     "win": {
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": true,
@@ -96,8 +104,10 @@
       ],
       "category": "public.app-category.role-playing-games",
       "icon": "build/icon.png",
-      "identity": "-",
-      "hardenedRuntime": false,
+      "sign": {
+        "identity": "-",
+        "hardenedRuntime": false
+      },
       "artifactName": "GM-Notes-${version}-Mac-update.${ext}"
     },
     "dmg": {

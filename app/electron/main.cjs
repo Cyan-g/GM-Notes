@@ -673,16 +673,23 @@ const live = createLive({
     if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; writeConfig(config) }
   },
 })
-/** The open world's code for live sessions: made once, kept until "New code". */
-function liveCode(renew = false) {
+/**
+ * The open world's code for live sessions. The world keeps it (meta.liveCode, synced to the user's other devices, never
+ * published), so hosting from the laptop instead of the desktop takes the same code; the page passes it in. A world
+ * without one yet takes the code this computer used for it before (players have it saved), else a new one. Kept here
+ * too, for that. `renew`: a new code ("New code").
+ */
+function liveCode(fromWorld, renew = false) {
   const id = openWorld().setting('worldId')
-  if (renew || !config.liveCodes?.[id]) { config.liveCodes = { ...(config.liveCodes ?? {}), [id]: live.newCode() }; writeConfig(config) }
-  return config.liveCodes[id]
+  const known = typeof fromWorld === 'string' && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(fromWorld) ? fromWorld : config.liveCodes?.[id]
+  const code = renew || !known ? live.newCode() : known
+  if (config.liveCodes?.[id] !== code) { config.liveCodes = { ...(config.liveCodes ?? {}), [id]: code }; writeConfig(config) }
+  return code
 }
 ipcMain.handle('live:host-status', () => live.hostStatus())
-ipcMain.handle('live:host-start', (_e, title) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode() }))
+ipcMain.handle('live:host-start', (_e, title, code) => live.startHost({ worldId: openWorld().setting('worldId'), title: String(title ?? ''), dir: rootDir('live'), code: liveCode(code) }))
 ipcMain.handle('live:host-stop', () => { live.stopHost(); return true })
-ipcMain.handle('live:new-code', () => { const c = liveCode(true); live.changeCode(c); return c })
+ipcMain.handle('live:new-code', () => { const c = liveCode(null, true); live.changeCode(c); return c })
 ipcMain.handle('live:sent', () => { live.sent(); return true })
 ipcMain.handle('live:discover', () => live.discover())
 /** Check a code with a session: found by discovery ({ host, port }) or typed ("192.168.1.20[:47100]"). */
@@ -715,7 +722,12 @@ ipcMain.handle('worlds:list', () => {
     worldsDir: appWorldsDir(),
     // while GM worlds are locked, only those that may open are listed (the list shows a "GM… 🔒" row for the rest)
     worlds: (config.worlds ?? []).filter(x => mayOpen(x.dir))
-      .map(x => ({ ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir), ...(followOf(x.dir)?.here ? { playerCopy: true } : {}) })),
+      .map(x => {
+        // a players' world says so: one that follows a GM's (with the GM world's name when it's known here), or one made as a player
+        const f = followOf(x.dir), gm = f && (config.worlds ?? []).find(y => y.id === f.worldId)?.title
+        const player = f ? { player: 'follows', ...(gm ? { follows: gm } : {}) } : (config.playerWorlds ?? []).includes(x.id) ? { player: 'own' } : {}
+        return { ...x, exists: WorldDb.exists(x.dir), current: !!current && same(x.dir, current), inApp: inAppWorlds(x.dir), ...(f?.here ? { playerCopy: true } : {}), ...player }
+      }),
     locked: locked(), lockSet: !!config.lock,
   }
 })
@@ -879,9 +891,19 @@ handleTimed('db:restore', (_e, name) => {
 
 // ---------- choosing folders ----------
 
+/** The players' world opened last (one that opens while GM worlds are locked), if there is one. */
+const lastPlayersWorld = () => [...(config.worlds ?? [])].sort((a, b) => String(b.opened).localeCompare(String(a.opened)))
+  .find(x => WorldDb.exists(x.dir) && playersWorld(x.dir))?.dir
 ipcMain.handle('folder:get', (_e, root) => {
+  // a locked GM world isn't opened on start: the players' world opened last opens instead (a player at a shared computer
+  // gets their own), else the start screen lists what may open
+  if (root === 'data' && config.dataDir && fs.existsSync(config.dataDir) && !mayOpen(config.dataDir)) {
+    const next = lastPlayersWorld()
+    if (!next) return null
+    config.dataDir = next
+    writeConfig(config)
+  }
   const dir = config[ROOTS[root]]
-  // a locked GM world isn't opened on start: the start screen lists what may open
   return dir && fs.existsSync(dir) && (root !== 'data' || mayOpen(dir)) ? dir : null
 })
 /**

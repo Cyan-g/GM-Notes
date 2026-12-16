@@ -20,6 +20,7 @@ import { useDraftSheet } from '../../composables/useDraftSheet'
 import FeatCard from '../world/FeatCard.vue'
 import WzChooser, { type ChooserItem } from './WzChooser.vue'
 import WzTraitChoices from './WzTraitChoices.vue'
+import WzGivenFeat from './WzGivenFeat.vue'
 import EntryLink from '../entry/EntryLink.vue'
 
 const { d, r } = useDraft()
@@ -117,11 +118,9 @@ function beforeTip(lv: number, a: Ability) {
         <FeatCard v-if="get(item.id)" :e="get(item.id)!" title />
       </template>
     </WzChooser>
-    <div v-else-if="origin" class="wz-feat-fixed">
+    <WzGivenFeat v-else-if="origin" :key="origin" :feat="origin" via="origin">
       <p class="small">From your background <EntryLink :id="d.background" />: <b>{{ get(origin)?.name }}</b>.</p>
-      <WzTraitChoices which="feat" :feat="origin" via="origin" />
-      <FeatCard v-if="get(origin)" :e="get(origin)!" title />
-    </div>
+    </WzGivenFeat>
   </template>
 
   <!-- a feat a trait gives (Versatile) -->

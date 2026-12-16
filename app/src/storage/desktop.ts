@@ -4,8 +4,9 @@ import { LIGHT_W } from '../devicesync/lightCopy'
 import '../android/install'
 import type { Storage } from './storage'
 
-/** A new version: downloading (with how far, in percent), downloaded, failed to download, or out (Mac: a link). */
-export interface UpdateInfo { state: 'downloading' | 'ready' | 'failed' | 'available'; version: string; percent?: number; url?: string }
+/** A new version: downloading (with how far, in percent), downloaded, failed to download (with why, on a phone), or out
+ * (Mac: a link; a phone downloads it in the app). */
+export interface UpdateInfo { state: 'downloading' | 'ready' | 'failed' | 'available'; version: string; percent?: number; url?: string; message?: string }
 export interface Bridge {
   read(root: string, rel: string): Promise<Uint8Array | null>
   /** A picture's small preview kept on this computer (main.cjs), if made yet. */
@@ -111,7 +112,8 @@ export interface Bridge {
   }
   live: {
     hostStatus(): Promise<HostStatus>
-    start(title: string): Promise<HostStatus>
+    /** `code`: the world's live code (meta.liveCode), if it has one. */
+    start(title: string, code?: string): Promise<HostStatus>
     stop(): Promise<boolean>
     newCode(): Promise<string>
     sent(): Promise<boolean>
@@ -166,6 +168,8 @@ export interface Bridge {
     move(dir: string): Promise<string>
   }
   onUpdate(cb: (info: UpdateInfo) => void): void
+  /** Phones: downloads the new version in the app (the bar then shows its progress); without it, the bar links to it. */
+  downloadUpdate?(): Promise<boolean>
   installUpdate(): Promise<boolean>
 }
 

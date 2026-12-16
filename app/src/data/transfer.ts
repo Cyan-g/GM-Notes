@@ -27,6 +27,8 @@ import { addImportedPresets, presets, type RulePreset } from '../rules/rules'
 import { checkEntry, checkField } from './validate'
 import { hasSecrets, stable, stripSecrets } from '../model/text'
 import { DATA_VERSION, OLDEST_VERSION, upgradeEntries } from './migrations'
+import { desktop } from '../storage/desktop'
+import { LIGHT_W } from '../devicesync/lightCopy'
 
 export const FORMAT = 'dndesk-export'
 const VERSION = 2
@@ -88,6 +90,23 @@ export function dataPaths(e: Entry): string[] {
   for (const f of e.files ?? []) out.add(f)
   for (const m of (e.body ?? '').matchAll(DATA_PATH)) out.add(decodeURI(m[1]))
   return [...out]
+}
+
+/** A phone's light copy: a picture or file not here whole, fetched from the computer (and kept, as when it's opened), or
+ * else a picture's preview; null on a computer, or when neither is to be had. */
+async function wholeOrPreview(p: string, short: Shortfall): Promise<Blob | null> {
+  const devs = desktop?.devices
+  if (!devs?.fetchMissing) return null
+  // the computer didn't answer once: not asked again for the rest of this export (each try can wait long)
+  if (!short.unreachable) {
+    if (await devs.fetchMissing(p).catch(() => false)) { const b = await state.storage!.readBlob(p); if (b) return b }
+    short.unreachable = true
+  }
+  const preview = p.startsWith('images/') ? await desktop!.previewRead('data', p, LIGHT_W).catch(() => null) : null
+  if (preview) { short.previews++; return new Blob([preview as BlobPart], { type: 'image/webp' }) }
+  // only what the light copy left on the computer counts as missing (not a picture that is gone everywhere)
+  if ((await devs.lightFiles?.() ?? []).includes(p)) short.missing++
+  return null
 }
 
 /** Point an entry's uses of the picture or file `from` at `to` (its picture, picture fields, files and text). */
@@ -216,20 +235,35 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
   return { entries, names }
 }
 
-export async function buildExport(plan: ExportPlan): Promise<{ blob: Blob; name: string }> {
-  const bundle = await bundleOf(plan)
+/** What a phone's light copy couldn't put into an export whole (devicesync/lightCopy.ts): pictures that went as their
+ * preview, attached files left out (the computer wasn't reachable). */
+export interface Shortfall { previews: number; missing: number; unreachable?: boolean }
+/** The shortfall in plain words, or '' when there's none. */
+export function shortfallText(s: Shortfall): string {
+  if (!s.previews && !s.missing) return ''
+  const parts = [
+    s.previews ? `${s.previews} ${s.previews === 1 ? 'picture went' : 'pictures went'} as the smaller copy kept on this phone` : '',
+    s.missing ? `${s.missing} ${s.missing === 1 ? 'picture or file is' : 'pictures or files are'} missing` : '',
+  ].filter(Boolean)
+  return `${parts.join(', and ')}: the computer ${s.previews + s.missing === 1 ? "it's" : "they're"} kept on wasn't reachable. To include them whole, export again on the same Wi-Fi as the computer, or turn on "Keep everything on this phone" in My devices first.`
+}
+
+export async function buildExport(plan: ExportPlan, short?: Shortfall): Promise<{ blob: Blob; name: string }> {
+  const bundle = await bundleOf(plan, short)
   const base = plan.preset ? `${plan.preset.name} (rule preset)` : plan.start ? plan.start.name : `${db().meta.title || 'World'} (world)`
   return { blob: new Blob([JSON.stringify(bundle, null, 1)], { type: 'application/json' }), name: `${base.replace(/[\\/:*?"<>|]+/g, '')}.dndesk.json` }
 }
 
-/** What an export file holds: the plan's entries as they leave, their pictures and files, the lists they use. */
-export async function bundleOf(plan: ExportPlan): Promise<Bundle> {
+/** What an export file holds: the plan's entries as they leave, their pictures and files, the lists they use. On a
+ * phone's light copy, a picture or file kept only as a preview (or not at all) is fetched whole from the computer
+ * first; if it can't be, a picture goes as its preview, and `short` counts what didn't go whole. */
+export async function bundleOf(plan: ExportPlan, short: Shortfall = { previews: 0, missing: 0 }): Promise<Bundle> {
   const { entries, names } = outgoingEntries(plan)
   const files: Record<string, string> = {}
   const paths = [...new Set(entries.flatMap(dataPaths))]
   await stage(progress.title || 'Exporting', 'Pictures and files', paths.length)
   for (const p of paths) {
-    const b = await state.storage!.readBlob(p)
+    const b = await state.storage!.readBlob(p) ?? await wholeOrPreview(p, short)
     if (b) files[p] = await toDataUrl(b)
     await tick()
   }

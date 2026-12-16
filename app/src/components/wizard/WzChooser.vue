@@ -10,11 +10,15 @@
 // Nothing is looked at until a row is clicked (or picked before): the details side says how to choose instead.
 // On a phone (`phone`) the list is the page, boxes four to a row (three with `wide`: choices with traits), each with its
 // fact, `icon` (a class's) and `chips` (a species' traits); tapping one opens its details as a page with a big Take
-// button (looking no longer takes it); taking goes back to the list. In the creator the page's Back and Take go up into
-// its row (#wz-row-tools, CharacterWizard); elsewhere (a dialog) Back is on top and Take at the bottom of the screen.
+// button (looking no longer takes it); taking goes back to the list, unless what was taken asks to choose something
+// (a skill, a feat's spells): then the page stays with those on top, and its button goes to the next open one (Back
+// still leaves them for later). The creator asks for the picked one's page when its open picks are
+// wanted (openPicks.ts). In the creator the page's Back and Take go up into its row (#wz-row-tools, CharacterWizard);
+// elsewhere (a dialog) Back is on top and Take at the bottom of the screen.
 // `toggles`: the step leaves the picked one out when it's picked again (a subclass), so its page offers that.
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { phone } from '../../app/shell'
+import { goToOpen, OPEN_PICKED } from './openPicks'
 
 /** `off`: can't be taken now (its prerequisite): shown dimmed, the reason in `hint`. `icon`: an SVG body (512 box) and
  * `chips`: short facts as chips, both only in a phone's boxes. */
@@ -41,13 +45,38 @@ const page = ref(false)
 /** In the creator: its row takes the page's Back and Take. */
 const inRow = ref(false)
 onMounted(() => { inRow.value = !!document.getElementById('wz-row-tools') })
+/** The page, and how many picks on it are still open (as the step marks them). */
+const pageEl = ref<HTMLElement | null>(null)
+const openHere = ref(0)
+const count = () => { openHere.value = pageEl.value?.querySelectorAll('.wz-todo').length ?? 0 }
+const watcher = new MutationObserver(count)
+watch(pageEl, el => { watcher.disconnect(); if (el) watcher.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); count() }, { flush: 'post' })
+// the creator wants the open picks: the picked one's page, the first open pick on it
+function openPicked(ev: Event) {
+  const d = (ev as CustomEvent<{ handled: boolean }>).detail
+  const id = Array.isArray(props.picked) ? props.picked[0] : props.picked
+  if (!phone.value || page.value || !id || d.handled) return
+  d.handled = true
+  looked.value = id
+  page.value = true
+  window.scrollTo(0, 0)
+  void nextTick(() => goToOpen(pageEl.value))
+}
+onMounted(() => document.addEventListener(OPEN_PICKED, openPicked))
+onBeforeUnmount(() => { document.removeEventListener(OPEN_PICKED, openPicked); watcher.disconnect() })
 /** Back to the list, the row looked at in view. */
 async function close() {
   page.value = false
   await nextTick()
   list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(looked.value ?? '')}"]`)?.scrollIntoView({ block: 'center' })
 }
-function take() { if (shown.value && !isPicked(shown.value.id)) emit('pick', shown.value.id); void close() }
+/** Take the one looked at: back to the list, unless it asks to choose something (shown on top of its page). */
+async function take() {
+  if (shown.value && !isPicked(shown.value.id)) emit('pick', shown.value.id)
+  await nextTick()
+  if (pageEl.value?.querySelector('.wz-todo')) window.scrollTo(0, 0)
+  else void close()
+}
 function untake() { if (shown.value && isPicked(shown.value.id)) emit('pick', shown.value.id); void close() }
 async function move(by: number) {
   const i = props.items.findIndex(x => x.id === shown.value?.id)
@@ -73,7 +102,7 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
 </script>
 
 <template>
-  <div v-if="phone && page && shown" class="wz-ch-page" :class="{ 'in-row': inRow }">
+  <div v-if="phone && page && shown" ref="pageEl" class="wz-ch-page" :class="{ 'in-row': inRow }">
     <Teleport defer :to="inRow ? '#wz-row-tools' : 'body'" :disabled="!inRow">
       <button type="button" class="wz-ch-back" @click="close">‹ {{ label }}</button>
     </Teleport>
@@ -81,7 +110,8 @@ const rows = computed(() => props.items.map((x, i) => ({ x, head: x.group && x.g
     <Teleport defer :to="inRow ? '#wz-row-tools' : 'body'" :disabled="!inRow">
       <div class="wz-take-bar">
         <template v-if="isPicked(shown.id)">
-          <button type="button" class="primary" @click="close"><Ico n="done" /> Taken<span class="wz-take-more"> · back to the list</span></button>
+          <button v-if="openHere" type="button" class="primary" @click="goToOpen(pageEl)">To choose<span class="wz-take-more"> here</span> ↓</button>
+          <button v-else type="button" class="primary" @click="close"><Ico n="done" /> Taken<span class="wz-take-more"> · back to the list</span></button>
           <button v-if="toggles" type="button" @click="untake">Leave it out</button>
         </template>
         <button v-else type="button" class="primary" @click="take">Take {{ shown.label }}</button>

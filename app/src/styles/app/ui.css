@@ -26,13 +26,9 @@ table.grid th { text-align: left; font-weight: 600; color: var(--ink-2); backgro
 table.grid td { padding: .45rem .8rem; border-top: 1px solid var(--line); vertical-align: top; }
 /* columns of short values take only their content's width; the name keeps room; a chip never breaks inside */
 table.grid :is(td, th).short { width: 1%; white-space: nowrap; }
-table.grid td.name { min-width: 11rem; }
+table.grid td.name { min-width: 11rem; font-weight: 500; }
 table.grid .chips .chip, table.grid .chip { white-space: nowrap; }
 table.grid tr:hover td { background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
-table.grid td.name { font-weight: 500; }
-
-/* ---------- empty states: a list, map or timeline with nothing in it yet ---------- */
-.empty-state { padding: 3rem 0; }
 
 /* a list's GM-only column (DataTable): the switch, as narrow as it goes */
 table.grid :is(th, td).col-dm { width: 1%; white-space: nowrap; text-align: center; }
@@ -58,9 +54,9 @@ button:has(> .ai-close:only-child):hover:not(:disabled) { color: var(--bad); bac
 .picker { position: relative; min-width: 0; }
 .picker input { width: 100%; }
 .picker-current { display: flex; align-items: center; gap: .2rem; }
-.picker-value { flex: 1; text-align: left; padding: .35em .6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-value { flex: 1; display: inline-flex; align-items: center; gap: .4em; text-align: left; padding: .35em .6em; min-width: 0; min-height: var(--ctl-h); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: .25rem; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 10px 30px rgb(0 0 0 / .2); max-height: 300px; overflow-y: auto; min-width: 240px; }
-.picker-list li { padding: .35rem .5rem; border-radius: var(--r-sm); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-list li { padding: .35rem .5rem; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .picker-list li.sel { background: var(--chip); }
 .picker-list.ac { right: auto; width: 280px; }
 .refs-input { display: flex; flex-direction: column; gap: .3rem; }
@@ -234,9 +230,7 @@ select.dd option:is(:hover, :focus-visible)::before {
 
 /* ---------- the search pickers (EntryPicker): typed into, but they look like the dropdown ---------- */
 .picker-value, .picker input { font: 400 var(--fs-list)/1.35 var(--sans); }
-.picker-value { display: inline-flex; align-items: center; gap: .4em; min-height: var(--ctl-h); }
 .picker-value::after { content: ''; flex: none; width: .8em; height: .8em; margin-left: auto; background: var(--muted); -webkit-mask: var(--caret-mask); mask: var(--caret-mask); }
-.picker-list li { font-size: var(--fs-ui); }
 
 /* the note after a rest or a removed spell, with Undo (UndoNote.vue) */
 .undo-note {

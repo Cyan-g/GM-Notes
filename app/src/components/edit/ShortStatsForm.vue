@@ -8,6 +8,7 @@ import { presetNames } from '../../rules/rules'
 import { changed } from '../../data/edit'
 import { ABILITY_KEYS, ABILITY_UPPER, type Ability } from '../../model/dnd'
 import ShortStatblockView from '../combat/ShortStatblock.vue'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ e: Entry; id: string }>()
 const blocks = computed<Record<string, ShortStatblock>>(() => (props.e.fields.shortStats ?? {}) as Record<string, ShortStatblock>)
@@ -20,11 +21,10 @@ function put(id: string, patch: Partial<ShortStatblock>) {
   else delete props.e.fields.shortStats
   changed(props.e)
 }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || undefined
 const setMod = (id: string, a: Ability, ev: Event) => {
   const mods = { ...(blocks.value[id]?.mods ?? {}) }
-  const v = num(ev)
+  const v = inputNumberOrNone(ev)
   if (v == null) delete mods[a]; else mods[a] = v
   put(id, { mods: Object.keys(mods).length ? mods : undefined })
 }
@@ -39,10 +39,10 @@ const dropTrait = (id: string, i: number) => { const l = traits(id).filter((_, j
       <div class="sse-form">
         <label class="sse-line">Description <textarea rows="2" :value="blocks[id]?.description ?? ''" placeholder="What it looks like, in a sentence or two" @change="put(id, { description: text($event) })" /></label>
         <div class="sse-row">
-          <label>Level <input type="number" min="0" :value="blocks[id]?.level ?? ''" @change="put(id, { level: num($event) })" /></label>
-          <label>AC <input type="number" min="0" :value="blocks[id]?.ac ?? ''" @change="put(id, { ac: num($event) })" /></label>
+          <label>Level <input type="number" min="0" :value="blocks[id]?.level ?? ''" @change="put(id, { level: inputNumberOrNone($event) })" /></label>
+          <label>AC <input type="number" min="0" :value="blocks[id]?.ac ?? ''" @change="put(id, { ac: inputNumberOrNone($event) })" /></label>
           <label class="sse-wide">AC from <input :value="blocks[id]?.acNote ?? ''" placeholder="e.g. leather + shield" @change="put(id, { acNote: text($event) })" /></label>
-          <label>HP <input type="number" min="0" :value="blocks[id]?.hp ?? ''" @change="put(id, { hp: num($event) })" /></label>
+          <label>HP <input type="number" min="0" :value="blocks[id]?.hp ?? ''" @change="put(id, { hp: inputNumberOrNone($event) })" /></label>
           <label>Alignment <input :value="blocks[id]?.alignment ?? ''" placeholder="L, N or C" @change="put(id, { alignment: text($event) })" /></label>
           <label class="sse-check" title="It never checks morale (undead, constructs): the Combat tracker asks for no morale check"><input type="checkbox" :checked="!!blocks[id]?.noMorale" @change="put(id, { noMorale: ($event.target as HTMLInputElement).checked || undefined })" /> No morale</label>
         </div>

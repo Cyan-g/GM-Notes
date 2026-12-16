@@ -9,7 +9,6 @@ import { countsAsArmor, isShield, isRangedWeapon } from '../items/items'
 import { slotsOn } from '../items/gear'
 import { rule } from '../rules/rules'
 import { speciesSize, speciesTraits } from './species'
-import { ownerOf } from './sheetData'
 import { mod, signed, dieSize } from '../model/dnd'
 import { categoryOf, equipped, proficientWith } from './sheet'
 
@@ -27,9 +26,8 @@ export interface Attack { id: Id; name: string; toHit: number; damage: string; /
  * One attack per equipped weapon: finesse weapons use the better of STR and DEX, ranged ones DEX.
  * The proficiency bonus is only added if the character is proficient with the weapon (or it doesn't say).
  */
-export function attacks(s: CharacterSheet, prof: number): Attack[] {
-  const t = gearTotals(s)
-  const pc = ownerOf(s)
+export function attacks(pc: Entry | undefined, s: CharacterSheet, prof: number): Attack[] {
+  const t = gearTotals(pc, s)
   const str = mod(scoreWith(s, 'str', t)), dex = mod(scoreWith(s, 'dex', t))
   // the base weapons the character masters (Weapon Mastery picks)
   // (none where the preset has no weapon mastery)
@@ -86,8 +84,8 @@ export function attacks(s: CharacterSheet, prof: number): Attack[] {
       : dieList.map((d, i) => `${d.trim()}${plus(i === 1 ? twoHandDmg : dmg)}${dieList.length > 1 ? hands[i] ?? '' : ''}`).join(' / ')
     // a bonus only when thrown (Thrown Weapon Fighting): a line of its own
     const thrown = props.includes('thrown') ? allDmg.filter(p => p.when === 'thrown') : []
-    const untrained = proficientWith(s, e) === false
-    const untrainedFor = proficientWith(s, e) !== true
+    const untrained = proficientWith(pc, s, e) === false
+    const untrainedFor = proficientWith(pc, s, e) !== true
     // Typed extra damage: "+ 2 necrotic", "+ 1d6 radiant", "+ 3d6 (once per turn)"; the proficient-only kind needs the proficiency.
     const extras = [...(t.extraOf[e.id] ?? []), ...t.extraAll].filter(x => (!x.proficient || !untrainedFor) && fits(x.when, ranged, finesse, e))
     // each on a line of its own under the damage: "+ 3d6 · Sneak Attack (once per turn)"

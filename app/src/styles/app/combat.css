@@ -20,7 +20,6 @@ input.init { width: 4em; }
 .init-chip.down.party { color: var(--bad); }
 .init-num { font-weight: 700; color: var(--accent-text); min-width: 1.4em; text-align: right; }
 .init-cond { display: inline-flex; gap: 1px; align-items: center; color: var(--muted); }
-.init-cond .cond-gi { width: 13px; height: 13px; }
 .init-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
 .init-hp > span { display: block; height: 100%; background: var(--good); }
 .init-chip.bloodied .init-hp > span { background: var(--caution); }

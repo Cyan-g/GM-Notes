@@ -19,7 +19,7 @@ import MoveButtons from '../ui/MoveButtons.vue'
 import { attackText, statProblems } from '../../combat/creatures'
 import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
-import { inputValue as val } from '../../app/dom'
+import { inputValue as val, numberOrNone, inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry }>()
 const sb = computed<Statblock>(() => (props.entry.fields.statblock) ?? {})
@@ -39,7 +39,6 @@ function set<K extends keyof Statblock>(key: K, v: Statblock[K] | undefined) {
   else delete props.entry.fields.statblock
   changed(props.entry)
 }
-const num = (raw: string) => (raw.trim() === '' ? undefined : Number(raw))
 
 // ---- identity: size, type (+ tags in brackets), alignment ----
 /** The world's sizes (the Lists page); a statblock keeps the word. */
@@ -104,7 +103,7 @@ function addSkill(ev: Event) {
 function toggleSkill(s: string) {
   set('skills', writeBonuses(skillOn(s) ? skills.value.filter(b => b.name.toLowerCase() !== s.toLowerCase()) : [...skills.value, { name: s, n: skillSuggest(s) }]))
 }
-function setSkillBonus(s: string, raw: string) { set('skills', writeBonuses(skills.value.map(b => (b.name.toLowerCase() === s.toLowerCase() ? { ...b, n: num(raw) ?? null } : b)))) }
+function setSkillBonus(s: string, raw: string) { set('skills', writeBonuses(skills.value.map(b => (b.name.toLowerCase() === s.toLowerCase() ? { ...b, n: numberOrNone(raw) ?? null } : b)))) }
 
 const saves = computed(() => parseBonuses(sb.value.saves))
 const saveOf = (k: Ability) => saves.value.find(b => b.name.toLowerCase().startsWith(k))
@@ -114,7 +113,7 @@ function toggleSave(k: Ability) {
   next.sort((a, b) => ABILITY_KEYS.findIndex(x => a.name.toLowerCase().startsWith(x)) - ABILITY_KEYS.findIndex(x => b.name.toLowerCase().startsWith(x)))
   set('saves', writeBonuses(next))
 }
-function setSaveBonus(k: Ability, raw: string) { set('saves', writeBonuses(saves.value.map(b => (b === saveOf(k) ? { ...b, n: num(raw) ?? null } : b)))) }
+function setSaveBonus(k: Ability, raw: string) { set('saves', writeBonuses(saves.value.map(b => (b === saveOf(k) ? { ...b, n: numberOrNone(raw) ?? null } : b)))) }
 
 // ---- distances: speed and senses ("30 ft., fly 30 ft. (hover)", "darkvision 60 ft., passive Perception 15") ----
 type Dist = { n?: number; note?: string }
@@ -159,11 +158,11 @@ const senses = computed(() => parseDistances(sb.value.senses, SENSES))
 function setSense(mode: string, raw: string) {
   const p = senses.value
   const out = { ...p.out }
-  const n = num(raw)
+  const n = numberOrNone(raw)
   if (n == null) delete out[mode]; else out[mode] = { ...(out[mode] ?? {}), n }
   set('senses', writeDistances(out, SENSES, undefined, p.rest, p.passive))
 }
-function setPassive(raw: string) { const p = senses.value; set('senses', writeDistances(p.out, SENSES, undefined, p.rest, num(raw))) }
+function setPassive(raw: string) { const p = senses.value; set('senses', writeDistances(p.out, SENSES, undefined, p.rest, numberOrNone(raw))) }
 const passiveSuggest = computed(() => 10 + (skillOn('Perception')?.n ?? modOf('wis')))
 function setRest(which: 'speed' | 'senses', v?: string) {
   const extra = (v ?? '').split(',').map(t => t.trim()).filter(Boolean)
@@ -335,13 +334,13 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
       <div class="cf-grid">
         <label class="sf-field"><span class="sf-label">Armour class</span>
           <span class="cf-row">
-            <input type="number" class="cf-num big" :value="sb.ac ?? ''" :placeholder="ph.ac != null ? String(ph.ac) : ''" @change="set('ac', num(val($event)))" />
+            <input type="number" class="cf-num big" :value="sb.ac ?? ''" :placeholder="ph.ac != null ? String(ph.ac) : ''" @change="set('ac', inputNumberOrNone($event))" />
             <input :value="sb.acNote ?? ''" placeholder="natural armor" @change="set('acNote', val($event).trim() || undefined)" />
           </span>
         </label>
         <label class="sf-field"><span class="sf-label">Hit points</span>
           <span class="cf-row">
-            <input type="number" class="cf-num big" :value="sb.hp ?? ''" :placeholder="ph.hp != null ? String(ph.hp) : ''" @change="set('hp', num(val($event)))" />
+            <input type="number" class="cf-num big" :value="sb.hp ?? ''" :placeholder="ph.hp != null ? String(ph.hp) : ''" @change="set('hp', inputNumberOrNone($event))" />
             <input :value="sb.hitDice ?? ''" :placeholder="ph.hitDice ?? 'hit dice, e.g. 4d8 + 4'" @change="set('hitDice', val($event).trim() || undefined)" />
             <button v-if="hitDiceAvg != null && hitDiceAvg !== sb.hp" type="button" class="chip-btn" title="Use the average of the hit dice" @click="set('hp', hitDiceAvg)">= {{ hitDiceAvg }}</button>
           </span>
@@ -350,7 +349,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
           <div class="cf-dists">
             <label v-for="m in SPEEDS" :key="m" class="cf-dist">
               <span>{{ m }}</span>
-              <input type="number" step="5" min="0" :value="speed.out[m]?.n ?? ''" @change="setSpeed(m, { n: num(val($event)) })" />
+              <input type="number" step="5" min="0" :value="speed.out[m]?.n ?? ''" @change="setSpeed(m, { n: inputNumberOrNone($event) })" />
             </label>
             <label v-if="speed.out.fly" class="check-chip small"><input type="checkbox" role="switch" :checked="hover" @change="toggleHover" />hover</label>
           </div>
@@ -413,9 +412,9 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
         <summary>Summoned by a spell</summary>
         <p class="muted small">For a spell's spirit (Summon Fiend's): AC and HP above are at the spell's own level. Its text's "the spell's level", "your spell attack modifier" and "your spell save DC" are filled in when it's cast.</p>
         <div class="cf-row small">
-          <label>Spell's level <input type="number" min="1" max="9" class="effect-value" :value="sb.spellLevel?.base ?? ''" placeholder="—" @change="setLevel('base', num(val($event)))" /></label>
-          <label>AC per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.ac ?? ''" placeholder="0" @change="setLevel('ac', num(val($event)))" /></label>
-          <label>HP per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.hp ?? ''" placeholder="0" @change="setLevel('hp', num(val($event)))" /></label>
+          <label>Spell's level <input type="number" min="1" max="9" class="effect-value" :value="sb.spellLevel?.base ?? ''" placeholder="—" @change="setLevel('base', inputNumberOrNone($event))" /></label>
+          <label>AC per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.ac ?? ''" placeholder="0" @change="setLevel('ac', inputNumberOrNone($event))" /></label>
+          <label>HP per level above <input type="number" min="0" class="effect-value" :value="sb.spellLevel?.hp ?? ''" placeholder="0" @change="setLevel('hp', inputNumberOrNone($event))" /></label>
         </div>
       </details>
     </section>
@@ -442,10 +441,10 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
         <a v-for="[k, label] in FEATS" :key="k" href="#" :class="{ on: tab === k }" @click.prevent="tab = k">{{ label }} <span class="muted small">{{ feats(k).length || '' }}</span></a>
       </nav>
       <div v-if="tab === 'legendary'" class="cf-row cf-legendary small">
-        <label>Uses per round <input type="number" min="0" class="effect-value" :value="sb.legendaryUses ?? ''" placeholder="3" @change="set('legendaryUses', num(val($event)))" /></label>
-        <label>in its lair <input type="number" min="0" class="effect-value" :value="sb.legendaryLair ?? ''" placeholder="—" @change="set('legendaryLair', num(val($event)))" /></label>
-        <label title="Legendary Resistance: fails a save, succeeds instead">Legendary Resistance /day <input type="number" min="0" class="effect-value" :value="sb.legendaryResistance ?? ''" placeholder="—" @change="set('legendaryResistance', num(val($event)))" /></label>
-        <label>in its lair <input type="number" min="0" class="effect-value" :value="sb.legendaryResistanceLair ?? ''" placeholder="—" @change="set('legendaryResistanceLair', num(val($event)))" /></label>
+        <label>Uses per round <input type="number" min="0" class="effect-value" :value="sb.legendaryUses ?? ''" placeholder="3" @change="set('legendaryUses', inputNumberOrNone($event))" /></label>
+        <label>in its lair <input type="number" min="0" class="effect-value" :value="sb.legendaryLair ?? ''" placeholder="—" @change="set('legendaryLair', inputNumberOrNone($event))" /></label>
+        <label title="Legendary Resistance: fails a save, succeeds instead">Legendary Resistance /day <input type="number" min="0" class="effect-value" :value="sb.legendaryResistance ?? ''" placeholder="—" @change="set('legendaryResistance', inputNumberOrNone($event))" /></label>
+        <label>in its lair <input type="number" min="0" class="effect-value" :value="sb.legendaryResistanceLair ?? ''" placeholder="—" @change="set('legendaryResistanceLair', inputNumberOrNone($event))" /></label>
       </div>
       <p v-if="tab === 'lair'" class="muted small">On initiative count 20 (losing ties) it takes one of these.</p>
       <div v-for="(f, i) in feats(tab)" :key="tab + i" class="cf-feat">
@@ -459,11 +458,11 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
           <div class="cf-attack small">
             <SegButtons :model-value="f.attack.kind" :options="ATTACK_KINDS" label="Attack" @update:model-value="k => setAttack(i, { kind: k })" />
             <label>with <Dropdown :value="f.attack.ability" @change="setAttack(i, { ability: val($event) as StatAttack['ability'] })"><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown> <span class="muted">({{ signedText(modOf(f.attack.ability)) }})</span></label>
-            <label v-if="f.attack.kind !== 'ranged'">reach <input type="number" min="5" step="5" class="effect-value" :value="f.attack.reach ?? 5" @change="setAttack(i, { reach: num(val($event)) ?? 5 })" /> ft</label>
+            <label v-if="f.attack.kind !== 'ranged'">reach <input type="number" min="5" step="5" class="effect-value" :value="f.attack.reach ?? 5" @change="setAttack(i, { reach: inputNumberOrNone($event) ?? 5 })" /> ft</label>
             <label v-if="f.attack.kind !== 'melee'">range <input class="effect-value cf-range" :value="f.attack.range ?? ''" placeholder="30/120" @change="setAttack(i, { range: val($event).trim() })" /> ft</label>
             <label>damage <input class="effect-value cf-range" :value="f.attack.dice" placeholder="1d6" @change="setAttack(i, { dice: val($event).trim() || '1d6' })" /></label>
             <Dropdown :value="f.attack.type" aria-label="Damage type" @change="setAttack(i, { type: val($event) })"><option v-for="t in DMG_TYPES" :key="t" :value="t">{{ t }}</option></Dropdown>
-            <label title="A magic weapon's bonus to hit and damage">bonus <input type="number" class="effect-value" :value="f.attack.bonus ?? ''" placeholder="0" @change="setAttack(i, { bonus: num(val($event)) })" /></label>
+            <label title="A magic weapon's bonus to hit and damage">bonus <input type="number" class="effect-value" :value="f.attack.bonus ?? ''" placeholder="0" @change="setAttack(i, { bonus: inputNumberOrNone($event) })" /></label>
             <input class="effect-text" :value="f.attack.plus ?? ''" placeholder="plus… e.g. 7 (2d6) Fire damage" @change="setAttack(i, { plus: val($event).trim() })" />
             <input class="effect-text" :value="f.attack.extra ?? ''" placeholder="and then… e.g. If the target is Large or smaller, it has the Prone condition." @change="setAttack(i, { extra: val($event).trim() })" />
           </div>

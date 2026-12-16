@@ -19,6 +19,7 @@ import ClassKitsInput from './ClassKitsInput.vue'
 import AbilityPicker from '../ui/AbilityPicker.vue'
 import ChipPicker from '../ui/ChipPicker.vue'
 import { SKILLS, ABILITY_KEYS, ABILITY_NAME } from '../../model/dnd'
+import { inputNumberOrNone } from '../../app/dom'
 
 type Key = keyof ClassBasics
 const props = defineProps<{ cls: string }>()
@@ -77,7 +78,6 @@ function setAt(k: 'cantrips' | 'prepared', i: number, v: string) {
   list[i] = Math.max(0, Number(v) || 0)
   set(k, list)
 }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Number(v) }
 const mc = computed(() => cur.value.multiclass ?? { primary: [], armor: [], weapons: [], tools: [] })
 const setMc = (patch: Partial<NonNullable<ClassBasics['multiclass']>>) => set('multiclass', { ...mc.value, ...patch })
 /** The world's tools and instruments (its Tool items), offered as the class's tool proficiencies. */
@@ -97,7 +97,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
         <Dropdown :value="cur.hitDie" @change="set('hitDie', ($event.target as HTMLSelectElement).value)"><option v-for="d in DICE" :key="d" :value="d">{{ d }}</option></Dropdown>
         <span class="cb-tag" :class="tag('hitDie')">{{ tag('hitDie') }}</span><button v-if="isOwn('hitDie')" type="button" class="link-btn small" @click="reset('hitDie')">Reset</button></label>
       <label class="cb-row"><span>Subclass at level</span>
-        <input type="number" min="1" max="20" :value="cur.subclassLevel" @change="set('subclassLevel', num($event))" />
+        <input type="number" min="1" max="20" :value="cur.subclassLevel" @change="set('subclassLevel', inputNumberOrNone($event))" />
         <span class="cb-tag" :class="tag('subclassLevel')">{{ tag('subclassLevel') }}</span><button v-if="isOwn('subclassLevel')" type="button" class="link-btn small" @click="reset('subclassLevel')">Reset</button></label>
     </div>
 
@@ -112,7 +112,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
     <div class="cb-line"><span class="muted small">Tools</span><ProfChips :values="toolIds(cur.tools)" :suggest="toolItems" :create="(x: string) => x" placeholder="Add a tool…" @change="v => set('tools', v)" /></div>
 
     <h4>Skills <span class="cb-tag" :class="tag('skills')">{{ tag('skills') }}</span><button v-if="isOwn('skills')" type="button" class="link-btn small" @click="reset('skills')">Reset</button></h4>
-    <div class="cb-line"><span class="muted small">Pick</span><input class="cb-num" type="number" min="0" max="18" :value="cur.skills?.count ?? 2" @change="set('skills', { count: num($event) ?? 0, from: cur.skills?.from ?? [] })" />
+    <div class="cb-line"><span class="muted small">Pick</span><input class="cb-num" type="number" min="0" max="18" :value="cur.skills?.count ?? 2" @change="set('skills', { count: inputNumberOrNone($event) ?? 0, from: cur.skills?.from ?? [] })" />
       <span class="muted small">from {{ cur.skills?.from?.length ? '' : 'any skill (none ticked)' }}</span></div>
     <ProfChips :values="cur.skills?.from ?? []" :suggest="SKILL_OPTIONS" placeholder="Add a skill…" @change="v => set('skills', { count: cur.skills?.count ?? 2, from: v })" />
 
@@ -163,7 +163,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
           <option value="Holy symbol">a holy symbol (Cleric, Paladin)</option>
           <option value="Instrument">a musical instrument (Bard)</option>
         </Dropdown></label>
-      <label class="cb-line"><span class="muted small">Spellbook spells at level 1 (+2 a level)</span><input class="cb-num" type="number" min="0" :value="cur.spellbook ?? ''" placeholder="none" @change="set('spellbook', num($event) ?? 0)" /></label>
+      <label class="cb-line"><span class="muted small">Spellbook spells at level 1 (+2 a level)</span><input class="cb-num" type="number" min="0" :value="cur.spellbook ?? ''" placeholder="none" @change="set('spellbook', inputNumberOrNone($event) ?? 0)" /></label>
     </template>
 
     <h4>Feat levels <span class="cb-tag" :class="tag('featLevels')">{{ tag('featLevels') }}</span><button v-if="isOwn('featLevels')" type="button" class="link-btn small" @click="reset('featLevels')">Reset</button></h4>
@@ -181,7 +181,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
       <ChipPicker :model-value="[...mc.armor, ...mc.weapons]" :options="[...ARMOR, ...WEAPONS]" label="Gives" @toggle="x => ARMOR.includes(x) ? setMc({ armor: toggle(mc.armor, x) }) : setMc({ weapons: toggle(mc.weapons, x) })" /></div>
     <div class="cb-line"><span class="muted small">Tools</span><ProfChips :values="toolIds(mc.tools)" :suggest="toolItems" :create="(x: string) => x" placeholder="Add a tool…" @change="v => setMc({ tools: v })" /></div>
     <div class="cb-line">
-      <label class="small">Skills <input class="cb-num" type="number" min="0" :value="mc.skills ?? 0" @change="setMc({ skills: num($event) || undefined })" /></label>
-      <label class="small">Instruments <input class="cb-num" type="number" min="0" :value="mc.instruments ?? 0" @change="setMc({ instruments: num($event) || undefined })" /></label></div>
+      <label class="small">Skills <input class="cb-num" type="number" min="0" :value="mc.skills ?? 0" @change="setMc({ skills: inputNumberOrNone($event) || undefined })" /></label>
+      <label class="small">Instruments <input class="cb-num" type="number" min="0" :value="mc.instruments ?? 0" @change="setMc({ instruments: inputNumberOrNone($event) || undefined })" /></label></div>
   </div>
 </template>

@@ -15,7 +15,7 @@ import { choiceCount, choiceOffer, choiceWords, type ActiveTrait, type HaveNow }
 import { categoryOf, skillLevel } from '../../character/sheet'
 import { SKILLS } from '../../model/dnd'
 import { pickFrame } from '../../character/skillFrames'
-import type { CharacterSheet } from '../../model/types'
+import type { CharacterSheet, Entry } from '../../model/types'
 import SkillGrid from './SkillGrid.vue'
 import { get, listOptions } from '../../data/store'
 import { MASTERY_OF } from '../../model/schema'
@@ -33,9 +33,9 @@ const props = defineProps<{
   a: ActiveTrait; disabled?: boolean; owned?: Map<string, string[]>; have?: HaveNow
   /** Options another time of the same repeatable feat took: id → where. */
   taken?: Map<string, string>
-  /** The character's sheet (as it is with the picks made), its proficiency bonus and where its skills come from:
+  /** The character and its sheet (as it is with the picks made), its proficiency bonus and where its skills come from:
    * skill and expertise choices show the skill grid (SkillGrid) with only this choice's picks changeable. */
-  sheet?: CharacterSheet; prof?: number; from?: (name: string) => string | undefined
+  pc?: Entry; sheet?: CharacterSheet; prof?: number; from?: (name: string) => string | undefined
   /** Skills as chips, not the six-card skill grid (a dialog listing several choices showed the grid once per choice). */
   chips?: boolean
 }>()
@@ -69,7 +69,7 @@ function toggleId(id: string) {
 const frame = computed(() => (grid.value && !props.disabled ? pickFrame({
   candidates: options.value.map(o => o.id).filter(id => SKILL_NAMES.has(id)), picked: props.a.picks.filter(Boolean),
   count: n.value === 1 ? props.a.picks.filter(Boolean).length + 1 : n.value, prof: props.prof ?? 2,
-  levelOf: x => skillLevel(props.sheet!, x), had: props.from, expertise: c.value.kind === 'expertise', orExpertise: !!c.value.orExpertise,
+  levelOf: x => skillLevel(props.pc, props.sheet!, x), had: props.from, expertise: c.value.kind === 'expertise', orExpertise: !!c.value.orExpertise,
   toggle: toggleId,
 }) : undefined))
 // ---- tools and languages (and a skill-or-tool's tools): chips to tick ----
@@ -208,7 +208,7 @@ function toggle(id: string) {
     <p v-if="(grid || chipKinds) && folded && full" class="sp-picked-line small">{{ pickedRows.map(r => r.label).join(' · ') }}
       <button v-if="!disabled" type="button" class="link-btn" @click="folded = false">Change</button></p>
     <!-- skills and expertise: the skill grid -->
-    <SkillGrid v-else-if="grid" compact no-saves :s="sheet!" :prof="prof ?? 2" :frame="frame" :from="from" />
+    <SkillGrid v-else-if="grid" compact no-saves :pc="pc" :s="sheet!" :prof="prof ?? 2" :frame="frame" :from="from" />
     <!-- tools and languages: chips -->
     <div v-if="chipKinds && !(folded && full)" class="sp-chips">
       <button v-for="o in chipOptions" :key="o.id" type="button" class="chip-btn" :class="{ on: a.picks.includes(o.id) }" :aria-pressed="a.picks.includes(o.id)"

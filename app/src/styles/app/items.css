@@ -5,7 +5,6 @@
 .item-card.r-legendary { --rc: var(--rarity-legendary); } .item-card.r-artifact { --rc: var(--rarity-artifact); } .item-card.r-magical { --rc: var(--accent-2); }
 .ic-line, .sc-line { font-style: italic; color: var(--ink-2); margin-bottom: .5rem; }
 .ic-summary, .sc-text { margin: .4rem 0 .8rem; }
-.ic-stats { grid-template-columns: max-content 1fr; margin-bottom: .6rem; }
 
 /* ---------- item pages ---------- */
 /* Card and recipe (or stock) side by side; the card's text and stats split once it's wide. */
@@ -16,7 +15,7 @@
 /* an item's facts (value, weight, rarity…) as a strip at the top, its text and features across the full width under
    it (a narrow features column beside 1,200 px of empty card read badly) */
 .ic-body { display: flex; flex-direction: column; gap: .2rem; }
-.ic-stats { order: -1; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin: 0 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--line); }
+.ic-stats { order: -1; display: flex; grid-template-columns: max-content 1fr; flex-wrap: wrap; gap: .3rem 1.6rem; margin: 0 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--line); }
 .ic-fact { display: flex; flex-direction: column; }
 .ic-fact dt { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .ic-fact dd { margin: 0; font-weight: 600; }
@@ -65,9 +64,8 @@ tr.craft-time td { color: var(--ink-2); font-weight: 600; border-top: 0; }
 /* adding to the inventory; coins */
 .cs-inv-add { display: flex; align-items: center; gap: .8rem; margin-top: .5rem; }
 .cs-inv-add > :first-child { flex: 1; }
-.cs-money { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; font-size: var(--fs-ui); }
+.cs-money { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .7rem; font-size: var(--fs-ui); }
 .cs-money input { width: 8em; }
-.cs-money { flex-wrap: wrap; }
 /* counted coins: one small field each, its coin after it */
 .cs-coin { display: inline-flex; align-items: baseline; gap: .2rem; }
 .cs-money .cs-coin input { width: 3.6em; text-align: right; }
@@ -238,9 +236,8 @@ tr.drop-into > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
 .inv-col { display: grid; gap: 1rem; align-content: start; }
 .gear-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .3rem 0 .5rem;
   grid-template-areas: ". head ." "cloak body hands" "main feet off"; }
-.gslot-main { grid-area: main; } .gslot-off { grid-area: off; } .gslot-body { grid-area: body; } .gslot-head { grid-area: head; }
+.gslot-main { grid-area: main; } .gslot-off { grid-area: off; } .gslot-body { grid-area: body; min-height: 5rem; } .gslot-head { grid-area: head; }
 .gslot-cloak { grid-area: cloak; } .gslot-hands { grid-area: hands; } .gslot-feet { grid-area: feet; }
-.gslot-body { min-height: 5rem; }
 /* the clothes under the armor: the Body box's second row */
 .gslot-under { margin-top: .3rem; padding-top: .3rem; border-top: 1px dashed var(--line); font-size: var(--fs-small); }
 .gslot-under .eq-off { margin-left: auto; }

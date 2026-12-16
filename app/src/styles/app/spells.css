@@ -32,7 +32,7 @@
 .slot-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: .5rem; }
 /* One column per level: level on top, its slots as a stack of diamonds, what's left underneath. */
 .slot-row { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem .3rem; border-radius: var(--r-md); background: var(--panel-2); }
-.slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); }
+.slot-lvl { font: 600 var(--fs-ui) var(--sans); font-variant-numeric: lining-nums; color: var(--ink-2); text-align: center; }
 .pips { display: grid; grid-template-columns: repeat(2, 22px); gap: .3rem .35rem; justify-content: center; }
 /* three, five or six slots in rows of three (3 was 2+1); four stay 2+2 */
 .pips:has(> :nth-child(3):last-child, > :nth-child(5):last-child, > :nth-child(6):last-child) { grid-template-columns: repeat(3, 22px); gap: .3rem .1rem; }
@@ -145,7 +145,6 @@ html.short .modal.sbk-class-modal .sbk-scroll { flex: 1; min-height: 0; max-heig
 .slot-row.arcanum { background: color-mix(in srgb, var(--info) 9%, var(--panel-2)); }
 /* "Pact" / "Arcanum" on a small line of its own over the level, so it fits the narrow box */
 .slot-kind { display: block; text-align: center; font: 600 var(--fs-tiny) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.slot-lvl { text-align: center; }
 .slot-own { font-size: var(--fs-small); color: var(--accent-text); }
 .slot-src { margin: .5rem 0 0; }
 .book-col { width: 1%; white-space: nowrap; text-align: right; }

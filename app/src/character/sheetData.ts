@@ -1,13 +1,10 @@
 // A character's sheet as stored on their PC entry (fields.sheet): read with its defaults filled in, or completed for
-// changing; which character a sheet object belongs to; and the small changes made to it from many places (the
-// proficiency lists, the inventory). The numbers worked out from a sheet are in sheet.ts.
+// changing; and the small changes made to it from many places (the proficiency lists, the inventory). The numbers
+// worked out from a sheet are in sheet.ts (they take the character with it: its species, classes and rules count).
 import type { CharacterSheet, Entry, Id, InventoryLine, Proficiencies, Spellbook } from '../model/types'
 import { get, state } from '../data/store'
 import { changed } from '../data/edit'
 
-// ---- whose sheet is this? (the totals only get a sheet; each sheet handed out here is registered) ----
-const OWNER = new WeakMap<object, Entry>()
-/** Remember which character a sheet object belongs to. */
 /** A new inventory line's id (every line has one: positions move, ids don't). */
 export const newLineId = () => Math.random().toString(36).slice(2, 9)
 /**
@@ -26,9 +23,6 @@ export function lineKey(l: object): number {
   if (k == null) { k = ++nextLineKey; lineKeys.set(l, k) }
   return k
 }
-export function own<T extends object>(s: T, pc: Entry): T { OWNER.set(s, pc); return s }
-/** The character a sheet belongs to, if known. */
-export const ownerOf = (s: object | undefined) => (s ? OWNER.get(s) : undefined)
 
 // ---- the sheet ----
 /** A sheet with nothing filled in: every score 10, no proficiencies, nothing carried. */
@@ -38,12 +32,12 @@ export const blankSheet = (): CharacterSheet => ({
 })
 /** A PC's sheet for reading, with anything never filled in at its default. */
 export const sheetOf = (pc: Entry): CharacterSheet | undefined =>
-  pc.fields.sheet ? own({ ...blankSheet(), ...(pc.fields.sheet) }, pc) : undefined
+  pc.fields.sheet ? { ...blankSheet(), ...(pc.fields.sheet) } : undefined
 /** A PC's sheet for reading, blank if never filled in: still theirs, so their species and classes count on it. */
-export const sheetOrBlank = (pc: Entry): CharacterSheet => sheetOf(pc) ?? own(blankSheet(), pc)
+export const sheetOrBlank = (pc: Entry): CharacterSheet => sheetOf(pc) ?? blankSheet()
 /** What's done to a sheet before any change (sheet.ts: note the CON max HP was made with). */
-let beforeEdit: ((s: CharacterSheet) => void) | undefined
-export const onSheetEdit = (fn: (s: CharacterSheet) => void) => { beforeEdit = fn }
+let beforeEdit: ((pc: Entry, s: CharacterSheet) => void) | undefined
+export const onSheetEdit = (fn: (pc: Entry, s: CharacterSheet) => void) => { beforeEdit = fn }
 /** A PC's stored sheet for changing: created, or completed, as needed. */
 export function sheetToEdit(pc: Entry): CharacterSheet {
   const fresh = !pc.fields.sheet
@@ -54,8 +48,8 @@ export function sheetToEdit(pc: Entry): CharacterSheet {
   for (const k of ['abilities', 'saves', 'skills', 'inventory', 'features']) if ((s as Record<string, unknown>)[k] == null) (s as Record<string, unknown>)[k] = blank[k]
   // every line has an id (positions move): one made without is given one here, before anything addresses it
   for (const l of [...(s.inventory ?? []), ...(s.treasury ?? [])]) l.id ??= newLineId()
-  const out = own(s as CharacterSheet, pc)
-  beforeEdit?.(out)
+  const out = s as CharacterSheet
+  beforeEdit?.(pc, out)
   return out
 }
 

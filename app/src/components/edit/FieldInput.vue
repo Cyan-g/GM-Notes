@@ -38,6 +38,7 @@ import EffectsInput from './EffectsInput.vue'
 import ItemSpellsInput from './ItemSpellsInput.vue'
 import RequirementsInput from './RequirementsInput.vue'
 import ImageInput from './ImageInput.vue'
+import { inputNumberOrNone } from '../../app/dom'
 const SKILL_OPTIONS = SKILLS.map(x => ({ id: x.name, label: x.name }))
 
 const props = defineProps<{ def: FieldDef; entry: Entry }>()
@@ -132,8 +133,8 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <SuggestInput v-else-if="def.kind === 'text' && def.key === 'subtype' && entry.type === 'item'" :options="itemSubtypes(entry.fields.kind)" :value="value ?? ''" @input="value = ($event.target as HTMLInputElement).value" />
   <input v-else-if="def.kind === 'text'" :value="value ?? ''" :placeholder="def.placeholder" @input="value = ($event.target as HTMLInputElement).value" />
   <LinkTextarea v-else-if="def.kind === 'longtext'" rows="3" :value="value ?? ''" @input="value = ($event.target as HTMLTextAreaElement).value" />
-  <input v-else-if="def.kind === 'number'" type="number" :value="value ?? ''" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
-  <input v-else-if="def.kind === 'weight'" type="number" step="0.1" min="0" :value="value ?? ''" placeholder="lb" @change="value = ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value)" />
+  <input v-else-if="def.kind === 'number'" type="number" :value="value ?? ''" @change="value = inputNumberOrNone($event)" />
+  <input v-else-if="def.kind === 'weight'" type="number" step="0.1" min="0" :value="value ?? ''" placeholder="lb" @change="value = inputNumberOrNone($event)" />
   <label v-else-if="def.kind === 'bool'" class="check-chip"><input type="checkbox" role="switch" :checked="!!value" @change="value = ($event.target as HTMLInputElement).checked || undefined" /> {{ def.label }}</label>
   <Dropdown v-else-if="def.kind === 'select'" :value="value ?? ''" @change="value = ($event.target as HTMLSelectElement).value">
     <option value="">{{ fromParent ? `— (${fromParent})` : '—' }}</option>

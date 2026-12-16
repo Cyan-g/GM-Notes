@@ -144,7 +144,7 @@ function beforeTip(lv: number, a: Ability) {
         <div v-if="picked && get(item.id)?.fields.abilityIncrease" class="wz-choice">
           <b>Its ability increase</b>
           <FeatScoreTable :key="item.id" :bonus="featBonusFor(get(item.id), r ? r.saves : d.ownSaves)!" :before="scoresBefore(level!.level)" :before-tip="a => beforeTip(level!.level, a)" counted
-                          :s="draftNow.sheet.value" :prof="draftNow.prof.value" :level="d.level" :primary="draftNow.primary.value.list" :hp="draftNow.hp.value" :die="dieOfDraft(d)"
+                          :pc="draftNow.pc.value" :s="draftNow.sheet.value" :prof="draftNow.prof.value" :level="d.level" :primary="draftNow.primary.value.list" :hp="draftNow.hp.value" :die="dieOfDraft(d)"
                           :casting="draftNow.casting.value" :spell="draftNow.spell.value" :model-value="featAt(level!.level)!.choice" @update:model-value="c => setFeatChoice(level!.level, c)" />
         </div>
         <WzTraitChoices v-if="picked" which="feat" :feat="item.id" via="sheet" />

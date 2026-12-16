@@ -5,7 +5,7 @@
 // raise stay in the table, grey. Fills in the BonusChoice once every point is placed (useSpread), like SpreadPicker.
 //   counted: the sheet already has the choice made so far (the creator's draft); in the level-up it doesn't yet
 import { computed, toRef } from 'vue'
-import type { AbilityBonus, CharacterSheet } from '../../model/types'
+import type { AbilityBonus, CharacterSheet, Entry } from '../../model/types'
 import { bonusApplied, type BonusChoice } from '../../character/abilityBonus'
 import { ABILITY_NAME, type Ability } from '../../model/dnd'
 import { useSpread } from '../../composables/useSpread'
@@ -13,7 +13,7 @@ import ScoreTable from './ScoreTable.vue'
 import { phone } from '../../app/shell'
 
 const props = defineProps<{
-  bonus: AbilityBonus; before: Record<Ability, number>; s: CharacterSheet; prof: number; level: number
+  bonus: AbilityBonus; before: Record<Ability, number>; pc: Entry | undefined; s: CharacterSheet; prof: number; level: number
   counted?: boolean
   /** Where a score before the feat comes from, for its hover. */
   beforeTip?: (a: Ability) => string | undefined
@@ -32,7 +32,7 @@ const left = computed(() => points.value - spent.value)
     <p v-if="left" class="small"><b class="wz-left">{{ left }} left</b>
       <span class="muted">{{ points }} point{{ points === 1 ? '' : 's' }} to place with + and −<template v-if="cap !== 20">, a score up to {{ cap }}</template>.</span></p>
     <p v-else class="small muted">{{ points === 1 ? 'The point is' : `All ${points} points are` }} placed; − takes one back.</p>
-    <ScoreTable :s="s" :prof="prof" :level="level" :pending="pending" :primary="primary" :hp="hp" :die="die" :casting="casting" :spell="spell" :dim="a => !allowed(a) && !fixed(a)">
+    <ScoreTable :pc="pc" :s="s" :prof="prof" :level="level" :pending="pending" :primary="primary" :hp="hp" :die="die" :casting="casting" :spell="spell" :dim="a => !allowed(a) && !fixed(a)">
       <template #head><th>Before</th><th :class="{ 'wz-todo': left > 0 && !phone }">This feat</th></template>
       <template #cols="{ a }">
         <td :title="beforeTip?.(a)" data-label="Before">{{ before[a] }}</td>

@@ -36,7 +36,7 @@ const cols = computed(() => 2)
 
 /** The container this grid is (none: the character's own slots). */
 const box = computed(() => (props.container != null ? props.s.inventory[props.container] : undefined))
-const capacity = computed(() => (box.value ? holdsOf(box.value, props.s) : loadOf(props.s, gearTotals(props.s))?.capacity ?? 10))
+const capacity = computed(() => (box.value ? holdsOf(box.value, props.s) : loadOf(props.pc, props.s, gearTotals(props.pc, props.s))?.capacity ?? 10))
 /** The lines the grid is about: those in this container (or in the pack), not the ingredient pouch, nor what sits in
  * a gear slot while worn gear is free. */
 const lines = computed(() => {

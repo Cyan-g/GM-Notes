@@ -1,6 +1,7 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="R">
 // A short table of spells to pick from (the Spellbook's known spells and class list): the name, its level, and the
-// row's buttons (the `actions` slot). A `remove` slot adds a narrow last column for an ×.
+// row's buttons (the `actions` slot). A `remove` slot adds a narrow last column for an ×. `info` holds what the page
+// worked out for each spell once (by id); the slots get it as `r`.
 import type { ClassValue } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import SpellLink from './SpellLink.vue'
@@ -11,7 +12,9 @@ defineProps<{
   levelHead: string
   levelOf: (e: Entry) => string
   rowClass?: (e: Entry) => ClassValue
+  info?: Map<Id, R>
 }>()
+defineSlots<{ actions(p: { e: Entry; r: R }): unknown; remove?(p: { e: Entry; r: R }): unknown }>()
 const emit = defineEmits<{ open: [id: Id] }>()
 </script>
 
@@ -22,9 +25,9 @@ const emit = defineEmits<{ open: [id: Id] }>()
       <tr v-for="e in spells" :key="e.id" :class="rowClass?.(e)">
         <td><SpellLink :id="e.id" ritual @open="emit('open', $event)" /></td>
         <td>{{ levelOf(e) }}</td>
-        <td class="sbk-actions"><slot name="actions" :e="e" /></td>
+        <td class="sbk-actions"><slot name="actions" :e="e" :r="info?.get(e.id) as R" /></td>
         <!-- its own column, so the buttons before it line up whether or not a row has one -->
-        <td v-if="$slots.remove" class="sbk-x"><slot name="remove" :e="e" /></td>
+        <td v-if="$slots.remove" class="sbk-x"><slot name="remove" :e="e" :r="info?.get(e.id) as R" /></td>
       </tr>
     </tbody>
   </table>

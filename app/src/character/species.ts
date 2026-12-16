@@ -422,7 +422,7 @@ export function speciesSize(pc: Entry | undefined): string | undefined {
 export const byLevel = (steps: [number, number][] | undefined, level: number, base: number) =>
   steps?.length ? steps.filter(([at]) => level >= at).at(-1)?.[1] ?? 0 : base
 /** An ability score on a sheet, as the sheet counts it (sheet.ts's `score`, with gear): what a trait's uses count from. */
-export type ScoreOf = (s: CharacterSheet, a: Ability) => number
+export type ScoreOf = (pc: Entry | undefined, s: CharacterSheet, a: Ability) => number
 /** How many uses a trait has at the level that counts for it; 0 when it has none. `score` gives the ability scores. */
 export function usesMax(pc: Entry, a: ActiveTrait, s: CharacterSheet | undefined, score: ScoreOf): number {
   const u = a.trait.uses
@@ -432,7 +432,7 @@ export function usesMax(pc: Entry, a: ActiveTrait, s: CharacterSheet | undefined
   else if (u.count === 'level') n = a.level
   else if (typeof u.count === 'string') {
     const sh = s ?? sheetOf(pc)
-    n = Math.max(1, sh ? mod(score(sh, u.count as Ability)) : 1)
+    n = Math.max(1, sh ? mod(score(pc, sh, u.count as Ability)) : 1)
   } else n = Math.max(0, Number(u.count) || 0)
   n = byLevel(u.steps, a.level, n)
   return n * (u.times ?? 1) + (u.plus ?? 0)

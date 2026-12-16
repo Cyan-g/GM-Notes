@@ -58,9 +58,9 @@ const newLevel = computed(() => (line.value?.level ?? 0) + 1)
 // ---- hit points ----
 const die = computed(() => (line.value ? dieOf(line.value) : cls.value ? hitDieOf(cls.value) : props.s.hitDie || 'd8'))
 const size = computed(() => Number(die.value.replace(/\D/g, '')) || 8)
-const con = computed(() => mod(scoreWith(props.s, 'con', gearTotals(props.s))))
+const con = computed(() => mod(scoreWith(props.s, 'con', gearTotals(props.pc, props.s))))
 /** What rolls the level's hit points with advantage (a Dwarf's Stout), if anything. */
-const hpAdv = computed(() => gearTotals(props.s).hpRollAdv)
+const hpAdv = computed(() => gearTotals(props.pc, props.s).hpRollAdv)
 /** The roll (HitDieChoice): undefined the average, null rolled but not typed yet. */
 const roll = ref<number | null | undefined>(undefined)
 /** What the level adds, as the Ruleset counts it (hitPoints.ts); null while a roll is missing. */
@@ -123,7 +123,7 @@ const baseScores = computed(() => Object.fromEntries(ABILITY_KEYS.map(a => [a, p
 // ---- multiclassing: the scores it asks for, and what the new class brings ----
 const isNew = computed(() => !!cls.value && !line.value && lines.value.length > 0)
 const mc = computed(() => (isNew.value ? multiclassOf(cls.value) : undefined))
-const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.s))
+const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.pc, props.s))
 const needText = (c: string) => { const m = multiclassOf(c); return m ? `${label(c)} ${m.primary.map(a => a.toUpperCase()).join(m.any ? ' or ' : ' + ')} 13` : '' }
 /** What the classes ask for and the character lacks: "Wizard: INT 13 (has 10)". */
 const prereqs = computed(() => {
@@ -148,10 +148,10 @@ const mcFrame = computed(() => {
   const from = rulesOf(cls.value)?.skills.from ?? []
   const f = pickFrame({
     candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profBonus(newLevel.value),
-    levelOf: n => skillLevel(props.s, n),
+    levelOf: n => skillLevel(props.pc, props.s, n),
     toggle: n => { mcSkills.value = mcSkills.value.includes(n) ? mcSkills.value.filter(x => x !== n) : [...mcSkills.value, n] },
   })
-  return { ...f, level: (n: string) => (mcSkills.value.includes(n) ? Math.max(1, skillLevel(props.s, n)) : undefined) }
+  return { ...f, level: (n: string) => (mcSkills.value.includes(n) ? Math.max(1, skillLevel(props.pc, props.s, n)) : undefined) }
 })
 const instruments = computed(() => entries.value.filter(isToolKind).sort((a, b) => a.name.localeCompare(b.name)))
 const gains = computed(() => (mc.value ? [...mc.value.armor.map(x => (x === 'Shield' ? 'Shields' : get(x)?.name ?? `${x} armor`)), ...mc.value.weapons.map(x => `${x} weapons`), ...mc.value.tools.map(t => get(t)?.name ?? t)] : []))
@@ -169,7 +169,7 @@ const spells = computed(() => {
   if (castsByCheck(cls.value) || (!r?.cantrips && !r?.prepared)) return undefined
   const was = (l?: number[]) => (newLevel.value > 1 ? l?.[newLevel.value - 2] ?? 0 : 0), now = (l?: number[]) => l?.[newLevel.value - 1] ?? 0
   // more cantrips from features (Thaumaturge, Magician): the numbers match the Spellbook's
-  const more = sum(gearTotals(props.s).cantrips)
+  const more = sum(gearTotals(props.pc, props.s).cantrips)
   return {
     cantrips: [was(r.cantrips) + (r.cantrips ? more : 0), now(r.cantrips) + (r.cantrips ? more : 0)] as const,
     prepared: [was(r.prepared), now(r.prepared)] as const,
@@ -231,7 +231,7 @@ async function apply() {
   const add = bonusApplied(featBonus.value, choice.value), sp = spells.value
   const brings = mc.value, skills = [...mcSkills.value], instrument = mcInstrument.value
   // max HP before: the current HP goes up by what the maximum does (the level's HP, a per-level bonus, a higher CON)
-  const maxBefore = maxHpOf(sheetToEdit(pc))
+  const maxBefore = maxHpOf(pc, sheetToEdit(pc))
   // the class line
   const l: ClassLine[] = JSON.parse(JSON.stringify(lines.value))
   const at = l.find(x => x.class === cls.value)
@@ -272,7 +272,7 @@ async function apply() {
   })
   // the current HP goes up by as much as the maximum did
   editSheet(pc, s => {
-    const after = maxHpOf(s)
+    const after = maxHpOf(pc, s)
     if (s.hp != null && after != null && maxBefore != null) s.hp = Math.min(after, s.hp + Math.max(0, after - maxBefore))
   })
   changed(pc)
@@ -308,7 +308,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
         <div v-if="mc?.skills" class="lu-pick">
           <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
-          <SkillGrid compact no-saves :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
+          <SkillGrid compact no-saves :pc="pc" :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
         </div>
         <div v-if="mc?.instruments" class="lu-pick">
           <span class="small">Musical instrument:</span>
@@ -361,8 +361,8 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         </optgroup>
       </Dropdown>
       <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
-      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :s="s" :prof="profBonus(total)" :level="total"
-                      :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
+      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :pc="pc" :s="s" :prof="profBonus(total)" :level="total"
+                      :hp="maxHpOf(pc, s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
     </section>
 
     <!-- the spells the features give at this level: what they are, before taking them -->

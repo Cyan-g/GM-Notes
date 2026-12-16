@@ -27,7 +27,7 @@ import EntryPopup from '../entry/EntryPopup.vue'
 const props = defineProps<{ pc: Entry }>()
 const s = computed(() => sheetOrBlank(props.pc))
 const prof = computed(() => profFor(levelOf(props.pc), props.pc))
-const atks = computed(() => attacks(s.value, prof.value))
+const atks = computed(() => attacks(props.pc, s.value, prof.value))
 /** Attacks typed on the Edit page (with a name or something to show). */
 const customAtks = computed(() => (s.value.customAttacks ?? []).filter(a => a.name || a.hit || a.text))
 /** A weapon's ammunition carried (Arrows for a bow), and spending one. */
@@ -35,13 +35,13 @@ const ammo = (id: Id) => ammoFor(s.value, get(id))
 const shoot = (id: Id) => { const a = ammo(id); if (a && a.qty > 0 && !ro.value) editSheet(props.pc, x => { const l = x.inventory[a.i]; if (l && l.qty > 0) l.qty -= 1 }) }
 const cast = computed(() => castingAbility(props.pc, s.value))
 // Gear counts: a raised casting score, a +1 to spell attacks or the save DC (an Amulet of the Devout).
-const gt = computed(() => gearTotals(s.value))
+const gt = computed(() => gearTotals(props.pc, s.value))
 const castMod = computed(() => (cast.value ? mod(scoreWith(s.value, cast.value, gt.value)) : 0))
 const dc = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
 const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
 /** Every casting class casts by checks (Shadowdark): a spellcasting check (d20 + this against 10 + the tier). */
 const byChecks = computed(() => { const c = classesOf(props.pc).filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
-const profs = computed(() => profsOf(s.value))
+const profs = computed(() => profsOf(props.pc, s.value))
 /** Advantage or disadvantage on attack rolls from conditions (Poisoned, Invisible…), grouped by which. */
 const rollMode = computed(() => (['adv', 'dis'] as const).flatMap(mode => {
   const from = (gt.value.attackMode ?? []).filter(x => x.mode === mode).map(x => x.from)
@@ -65,7 +65,7 @@ const cantrips = computed(() => {
     const atk = st?.attack ?? spellAtk.value, save = st?.dc ?? dc.value, m = ability ? mod(scoreWith(s.value, ability, gt.value)) : castMod.value
     const check = e.fields.spellType === 'Attack' ? signed(atk) : `DC ${save}`
     const tip = e.fields.spellType === 'Attack' ? `Spell attack${ability ? `, cast with ${ability.toUpperCase()}` : ''}` : `${String(e.fields.savingThrow ?? '').slice(0, 3).toUpperCase()} save${ability ? `, cast with ${ability.toUpperCase()}` : ''}`
-    return [{ id, name: e.name, check, tip, rolls: rollsLine(e, { level: levelOf(props.pc), mod: m, add: spellDamageAdd(s.value, e) }) }]
+    return [{ id, name: e.name, check, tip, rolls: rollsLine(e, { level: levelOf(props.pc), mod: m, add: spellDamageAdd(props.pc, s.value, e) }) }]
   })
 })
 const armorTypes = computed(() => listOptions('item.armorType'))

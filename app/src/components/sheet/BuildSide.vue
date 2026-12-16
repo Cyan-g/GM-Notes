@@ -30,7 +30,7 @@ function setAtk(i: number, key: 'name' | 'hit' | 'text', ev: Event) {
 }
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
-const gt = computed(() => gearTotals(s.value))
+const gt = computed(() => gearTotals(props.pc, s.value))
 const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
 const classes = computed(() => classesOf(props.pc))
 const cast = computed(() => castingAbility(props.pc, s.value))
@@ -43,7 +43,7 @@ const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellA
 const tipOf = (total: number, parts: Part[], fmt = signed) => breakdown(`${fmt(total - sum(parts))} without gear`, parts)
 // ---- proficiencies: picked from the lists items use, so attacks, armor and the Workbench can check them ----
 // (only the typed ones here; the species' and the others' are shown greyed)
-const profs = computed(() => profsOf(s.value, true))
+const profs = computed(() => profsOf(props.pc, s.value, true))
 const armorTypes = computed(() => listOptions('item.armorType'))
 const tools = computed(() => (byType.value.get('item') ?? []).filter(e => e.fields.kind === 'Tool').map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
 /** A language typed on the sheet that isn't in the list yet is added to it. */

@@ -104,7 +104,7 @@ export function activeBench(of?: Entry): Bench {
   const crafting = () => (sheetToEdit(pc).crafting ??= { known: [] })
   return {
     // The tools are the character's tool proficiencies: typed ones and those their class, background, species and feats give.
-    tools: profsOf(sheetOrBlank(pc)).tools, known: raw?.crafting?.known ?? [],
+    tools: profsOf(pc, sheetOrBlank(pc)).tools, known: raw?.crafting?.known ?? [],
     // The pouch is the ingredients in the inventory; "crafted" is everything else made from a recipe.
     list: w => inv.filter(l => l.item && wanted(w, l.item) && (w === 'pouch' || (get(l.item)?.fields.recipe)?.length)).map(l => ({ item: l.item!, qty: l.qty })),
     add(_w, id, n) { edit(s => stackItem(s, id, n)) },

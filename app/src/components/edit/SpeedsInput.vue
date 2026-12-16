@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import type { Speeds } from '../../model/types'
 import { SPEED_TYPES } from '../../model/dnd'
+import { inputNumberOrNone } from '../../app/dom'
 
 const props = defineProps<{ inherited?: Speeds }>()
 const model = defineModel<Speeds | undefined>()
@@ -14,7 +15,7 @@ function set(p: Partial<Speeds>) {
   for (const k of Object.keys(n) as (keyof Speeds)[]) if (n[k] === undefined || n[k] === '' || n[k] === false) delete n[k]
   model.value = Object.keys(n).length ? n : undefined
 }
-const num = (ev: Event) => { const v = (ev.target as HTMLInputElement).value.trim(); return v === '' ? undefined : Math.max(0, Number(v) || 0) }
+const num = (ev: Event) => { const v = inputNumberOrNone(ev); return v === undefined ? undefined : Math.max(0, v || 0) }
 </script>
 
 <template>

@@ -2,7 +2,7 @@
 // An organization's ranks as rows, highest first: title, renown needed, and what the rank means.
 import { computed } from 'vue'
 import type { RankLine } from '../../model/types'
-import { inputValue as val } from '../../app/dom'
+import { inputValue as val, inputNumberOrNone } from '../../app/dom'
 import EditTable from '../ui/EditTable.vue'
 import MoveButtons from '../ui/MoveButtons.vue'
 
@@ -36,7 +36,7 @@ const add = () => emit('update:modelValue', [...ranks.value, { title: '', renown
     <template #row="{ row: k, i }">
       <td class="num rank-n">{{ i + 1 }}</td>
       <td><input :value="k.title" placeholder="Title" @change="update(i, { title: val($event).trim() })" /></td>
-      <td class="num"><input type="number" class="short" :value="k.renown ?? ''" placeholder="—" @change="update(i, { renown: val($event) === '' ? undefined : Number(val($event)) })" /></td>
+      <td class="num"><input type="number" class="short" :value="k.renown ?? ''" placeholder="—" @change="update(i, { renown: inputNumberOrNone($event) })" /></td>
       <td><input :value="k.station ?? ''" placeholder="What this rank means" @change="update(i, { station: val($event).trim() })" /></td>
     </template>
     <template #actions="{ i }"><MoveButtons :up="i > 0" :down="i < ranks.length - 1" up-title="Higher" down-title="Lower" @move="by => move(i, by)" /></template>

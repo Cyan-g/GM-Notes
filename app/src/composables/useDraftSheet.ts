@@ -10,25 +10,25 @@ import { get } from '../data/store'
 
 export function useDraftSheet() {
   const d = computed(() => wizard.d)
-  const sheet = computed(() => { const sh = draftSheet(d.value, true); draftPc(d.value, sh); return sh })
+  const sheet = computed(() => draftSheet(d.value, true))
   const pc = computed(() => draftPc(d.value, sheet.value))
   const prof = computed(() => profFor(d.value.level, draftRules(d.value)))
   /** What the draft's preset leaves out: the proficiency bonus, skills, saving throws. */
   const lacks = computed(() => ({ prof: rule('proficiency', draftRules(d.value)) === 'off', skills: rule('skills', draftRules(d.value)) === 'none', saves: rule('saves', draftRules(d.value)) === 'plain' }))
   /** Each ability: score, modifier, saving throw (and whether proficient in it). */
   const abilities = computed(() => ABILITY_KEYS.map(a => {
-    const s = score(sheet.value, a)
-    return { a, score: s, mod: mod(s), save: saveBonus(sheet.value, a, prof.value), saveProf: (sheet.value.saves ?? []).includes(a) }
+    const s = score(pc.value, sheet.value, a)
+    return { a, score: s, mod: mod(s), save: saveBonus(pc.value, sheet.value, a, prof.value), saveProf: (sheet.value.saves ?? []).includes(a) }
   }))
   /** Every skill with its bonus and proficiency (0, 1 or 2 for expertise). */
-  const skills = computed(() => SKILLS.map(x => ({ ...x, bonus: skillBonus(sheet.value, x.name, prof.value), level: skillLevel(sheet.value, x.name) })))
+  const skills = computed(() => SKILLS.map(x => ({ ...x, bonus: skillBonus(pc.value, sheet.value, x.name, prof.value), level: skillLevel(pc.value, sheet.value, x.name) })))
   const hp = computed(() => (d.value.cls ? hpOf(d.value) : undefined))
-  const ac = computed(() => armorClass(sheet.value).ac)
-  const init = computed(() => initiative(sheet.value))
-  const speed = computed(() => speedOf(sheet.value) ?? '30 ft')
+  const ac = computed(() => armorClass(pc.value, sheet.value).ac)
+  const init = computed(() => initiative(pc.value, sheet.value))
+  const speed = computed(() => speedOf(pc.value, sheet.value) ?? '30 ft')
   /** Why it differs from the species' speed (armor too heavy for the STR, a load). */
-  const speedNote = computed(() => speedWhy(sheet.value).join(', '))
-  const passive = computed(() => passivePerception(sheet.value, prof.value))
+  const speedNote = computed(() => speedWhy(pc.value, sheet.value).join(', '))
+  const passive = computed(() => passivePerception(pc.value, sheet.value, prof.value))
   /** The class's spellcasting ability, and the attack and DC it gives. */
   const casting = computed<Ability | undefined>(() => (d.value.cls ? castingOf(d.value.cls) : undefined))
   const spell = computed(() => (casting.value ? spellStats(pc.value, casting.value) : undefined))

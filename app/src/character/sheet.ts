@@ -15,7 +15,7 @@ import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from '../rules/rules'
 import { casterOf, castingOf, castsByCheck, hitDicePools, srdOf } from './classRules'
 import { speciesExpertise, speciesGrants, speciesSkills, speciesSpeed, speciesSpeeds, speciesSpells, toolKindOf, type HaveNow } from './species'
-import { blankProfs, emptyBook, onSheetEdit, ownerOf, sheetOf, sheetOrBlank, sheetToEdit } from './sheetData'
+import { blankProfs, emptyBook, onSheetEdit, sheetOf, sheetOrBlank, sheetToEdit } from './sheetData'
 import { SKILLS, mod, signed, type Ability } from '../model/dnd'
 
 /**
@@ -24,7 +24,7 @@ import { SKILLS, mod, signed, type Ability } from '../model/dnd'
  */
 export function hitDiceOf(pc: Entry, s: CharacterSheet): { die: string; total: number; spent: number }[] {
   const pools = hitDicePools(pc, s)
-  const extra = gearTotals(s).hitDice.reduce((t, x) => t + x.n + (x.ability ? Math.max(1, mod(score(s, x.ability))) : 0), 0)
+  const extra = gearTotals(pc, s).hitDice.reduce((t, x) => t + x.n + (x.ability ? Math.max(1, mod(score(pc, s, x.ability))) : 0), 0)
   if (extra > 0 && pools.length) {
     const p = pools[0]
     p.total += extra
@@ -39,11 +39,11 @@ export function hitDiceOf(pc: Entry, s: CharacterSheet): { die: string; total: n
  * A sheet's proficiencies for reading, with empty lists for anything never filled in, plus what the character's
  * species grants (not with `typedOnly`, for editing the typed ones).
  */
-export function profsOf(s?: CharacterSheet, typedOnly = false): Proficiencies {
+export function profsOf(pc: Entry | undefined, s?: CharacterSheet, typedOnly = false): Proficiencies {
   const p: Proficiencies = { ...blankProfs(), ...s?.proficiencies }
   if (typedOnly) return p
   const LIST = { armor: 'armor', weapon: 'weapons', tool: 'tools', language: 'languages' } as const
-  for (const g of speciesGrants(ownerOf(s), s)) {
+  for (const g of speciesGrants(pc, s)) {
     if (g.kind === 'skill') continue
     const k = LIST[g.kind]
     if (!p[k].includes(g.id)) p[k] = [...p[k], g.id]
@@ -51,8 +51,8 @@ export function profsOf(s?: CharacterSheet, typedOnly = false): Proficiencies {
   return p
 }
 /** Proficiency in a skill: 0, 1 (proficient: typed, or from the species or a feature) or 2 (expertise: typed, or picked in a feature). */
-export const skillLevel = (s: CharacterSheet, name: string): number =>
-  speciesExpertise(ownerOf(s), s).has(name) ? 2 : Math.max(s.skills[name] ?? 0, speciesSkills(ownerOf(s), s).has(name) ? 1 : 0)
+export const skillLevel = (pc: Entry | undefined, s: CharacterSheet, name: string): number =>
+  speciesExpertise(pc, s).has(name) ? 2 : Math.max(s.skills[name] ?? 0, speciesSkills(pc, s).has(name) ? 1 : 0)
 
 /** The category of a standard weapon ("Light Crossbow" → Simple), if it is one. */
 export function categoryOf(weapon: string): 'Simple' | 'Martial' | undefined {
@@ -66,8 +66,8 @@ export function categoryOf(weapon: string): 'Simple' | 'Martial' | undefined {
  * by the armor itself (or the plain armor it's made from),
  * a Tool item by being that tool. Undefined when the item needs no proficiency or doesn't say which it needs.
  */
-export function proficientWith(s: CharacterSheet | undefined, e: Entry): boolean | undefined {
-  const p = profsOf(s)
+export function proficientWith(pc: Entry | undefined, s: CharacterSheet | undefined, e: Entry): boolean | undefined {
+  const p = profsOf(pc, s)
   if (e.fields.kind === 'Weapon') {
     const base = e.fields.baseWeapon
     const cat = e.fields.weaponCategory ?? (base ? categoryOf(base) : undefined)
@@ -121,45 +121,45 @@ export function activeSpellbook(of?: Entry, edit = true): Spellbook {
 export const levelOf = (pc: Entry) => totalLevel(pc)
 
 /** An ability score with the active gear (set by a belt, raised by a tome…). */
-export const score = (s: CharacterSheet, a: Ability) => scoreWith(s, a, gearTotals(s))
-export const saveBonus = (s: CharacterSheet, a: Ability, prof: number) => {
-  const t = gearTotals(s)
+export const score = (pc: Entry | undefined, s: CharacterSheet, a: Ability) => scoreWith(s, a, gearTotals(pc, s))
+export const saveBonus = (pc: Entry | undefined, s: CharacterSheet, a: Ability, prof: number) => {
+  const t = gearTotals(pc, s)
   return mod(scoreWith(s, a, t)) + (s.saves.includes(a) ? prof : 0) + sum(t.saves) + sum(t.save[a])
 }
-export const skillBonus = (s: CharacterSheet, name: string, prof: number) => {
+export const skillBonus = (pc: Entry | undefined, s: CharacterSheet, name: string, prof: number) => {
   const sk = SKILLS.find(x => x.name === name)!
-  const t = gearTotals(s), level = skillLevel(s, name)
+  const t = gearTotals(pc, s), level = skillLevel(pc, s, name)
   // without proficiency, half the bonus (rounded down) with Jack of All Trades
   return mod(scoreWith(s, sk.ability, t)) + (level ? level * prof : t.halfProf ? Math.floor(prof / 2) : 0) + sum(t.skill[name])
 }
 /** Initiative: DEX (with gear), the sheet's own bonus and any gear. */
-export const initiative = (s: CharacterSheet) => { const t = gearTotals(s); return mod(scoreWith(s, 'dex', t)) + (s.initBonus ?? 0) + sum(t.initiative) }
+export const initiative = (pc: Entry | undefined, s: CharacterSheet) => { const t = gearTotals(pc, s); return mod(scoreWith(s, 'dex', t)) + (s.initBonus ?? 0) + sum(t.initiative) }
 /** The CON modifier now, with gear and features: what max HP follows. */
-export const conModOf = (s: CharacterSheet) => mod(scoreWith(s, 'con', gearTotals(s)))
+export const conModOf = (pc: Entry | undefined, s: CharacterSheet) => mod(scoreWith(s, 'con', gearTotals(pc, s)))
 /** What a change of CON since max HP was set adds (or takes): the modifier's difference × the character's level. */
-export function conHpPart(s: CharacterSheet): Part | undefined {
+export function conHpPart(pc: Entry | undefined, s: CharacterSheet): Part | undefined {
   if (s.maxHp == null || s.hpCon == null) return undefined
-  const d = conModOf(s) - s.hpCon
+  const d = conModOf(pc, s) - s.hpCon
   if (!d) return undefined
-  const pc = ownerOf(s), level = conLevels(pc ? Math.max(1, totalLevel(pc)) : 1, pc)
+  const level = conLevels(pc ? Math.max(1, totalLevel(pc)) : 1, pc)
   return { label: `${d > 0 ? "higher" : "lower"} CON since it was set (${signed(d)} × ${level === 1 ? 'level 1' : `level ${level}`})`, n: d * level }
 }
 /** Maximum HP without gear: the one set, following CON. */
-export const baseMaxHp = (s: CharacterSheet) => (s.maxHp == null ? undefined : s.maxHp + (conHpPart(s)?.n ?? 0))
+export const baseMaxHp = (pc: Entry | undefined, s: CharacterSheet) => (s.maxHp == null ? undefined : s.maxHp + (conHpPart(pc, s)?.n ?? 0))
 /** Maximum HP with gear (a Belt of Dwarvenkind-style +n); undefined while none is set. */
-export const maxHpOf = (s: CharacterSheet) => {
-  const base = baseMaxHp(s)
+export const maxHpOf = (pc: Entry | undefined, s: CharacterSheet) => {
+  const base = baseMaxHp(pc, s)
   if (base == null) return undefined
-  const t = gearTotals(s), n = base + sum(t.maxHp)
+  const t = gearTotals(pc, s), n = base + sum(t.maxHp)
   return t.maxHpHalf ? Math.floor(n / 2) : n // 2014 exhaustion, level 4
 }
 /** Set max HP (typed, or the average): it's made with the CON there is now. */
-export function setMaxHp(s: CharacterSheet, n: number | undefined) {
+export function setMaxHp(pc: Entry | undefined, s: CharacterSheet, n: number | undefined) {
   s.maxHp = n
-  if (n == null) delete s.hpCon; else s.hpCon = conModOf(s)
+  if (n == null) delete s.hpCon; else s.hpCon = conModOf(pc, s)
 }
 // Before a sheet changes, note the CON its max HP was made with, so a change of CON from now on is followed.
-onSheetEdit(s => { if (s.maxHp != null && s.hpCon == null) s.hpCon = conModOf(s) })
+onSheetEdit((pc, s) => { if (s.maxHp != null && s.hpCon == null) s.hpCon = conModOf(pc, s) })
 /** A speed with what changes Speed: gear and features (+10 ft), exhaustion, encumbrance, and conditions that halve it or
  *  stop the character. Every speed changes alike (walking, swimming, flying…). */
 function changedSpeed(base: number, t: ReturnType<typeof gearTotals>): number {
@@ -168,76 +168,75 @@ function changedSpeed(base: number, t: ReturnType<typeof gearTotals>): number {
   return t.speedHalf ? Math.floor(n / 2) : n
 }
 /** The species' other speeds, in words: "swim 30 ft, fly 30 ft (hover)", changed like the walking speed. */
-export function otherSpeeds(s: CharacterSheet): string {
-  const sp = speciesSpeeds(ownerOf(s)), t = gearTotals(s)
+export function otherSpeeds(pc: Entry | undefined, s: CharacterSheet): string {
+  const sp = speciesSpeeds(pc), t = gearTotals(pc, s)
   // a feat's speed equal to the walking one (Athlete's climb), where the species gives less
-  const walk = baseSpeed(s) ?? 30
+  const walk = baseSpeed(pc, s) ?? 30
   const given: Partial<Record<string, number>> = {}
   for (const x of t.speedTypes) given[x.type] = walk
   return (['swim', 'fly', 'climb', 'burrow'] as const).filter(k => sp[k] || given[k])
     .map(k => `${k} ${changedSpeed(Math.max(sp[k] ?? 0, given[k] ?? 0), t)} ft${k === 'fly' && sp.hover ? ' (hover)' : ''}`).join(', ')
 }
 /** The walking speed before gear, in feet: typed on the sheet, else the species', else nothing (30 is assumed). */
-export function baseSpeed(s: CharacterSheet): number | undefined {
-  return s.speed ?? (speciesSpeed(ownerOf(s)) || undefined)
+export function baseSpeed(pc: Entry | undefined, s: CharacterSheet): number | undefined {
+  return s.speed ?? (speciesSpeed(pc) || undefined)
 }
 /** Speed with gear, in words ("30 ft"): the base speed plus any bonus, stopped or halved by conditions. */
-export function speedOf(s: CharacterSheet): string | undefined {
-  const t = gearTotals(s), add = sum(t.speed), base = baseSpeed(s)
+export function speedOf(pc: Entry | undefined, s: CharacterSheet): string | undefined {
+  const t = gearTotals(pc, s), add = sum(t.speed), base = baseSpeed(pc, s)
   // a condition (Grappled, Restrained…) or exhaustion stops the character, or halves their speed
   if (!t.speedZero && !add && !t.speedHalf) return base != null ? `${base} ft` : undefined
   return `${changedSpeed(base ?? 30, t)} ft`
 }
 /** Why the speed isn't the species' own: "Chain Mail (needs STR 13) −10 ft", "Encumbered −10 ft" (the creator's summary
  * says it beside the number). */
-export function speedWhy(s: CharacterSheet): string[] {
-  const t = gearTotals(s)
+export function speedWhy(pc: Entry | undefined, s: CharacterSheet): string[] {
+  const t = gearTotals(pc, s)
   const out = t.speed.filter(x => x.n).map(x => `${x.label} ${x.n > 0 ? '+' : '−'}${Math.abs(x.n)} ft`)
   if (t.speedHalf) out.push('halved')
   if (t.speedZero) out.push('a condition stops them')
   return out
 }
 /** What a character has now, for a choice's options (species.ts choiceOffer). */
-export function haveNow(s: CharacterSheet): HaveNow {
-  const p = profsOf(s)
-  const pc = ownerOf(s)
+export function haveNow(pc: Entry | undefined, s: CharacterSheet): HaveNow {
+  const p = profsOf(pc, s)
   // the spells they have, for a "one they have" spell choice: the spellbook's and what features give
   const spells = [...(s.spellbook?.known ?? []), ...(pc ? speciesSpells(pc, s).map(x => x.spell.spell) : [])]
-  return { skills: SKILLS.filter(x => skillLevel(s, x.name) > 0).map(x => x.name), weapons: p.weapons, languages: p.languages, classes: pc ? classesOf(pc).map(l => l.class) : [], spells, who: s }
+  return { skills: SKILLS.filter(x => skillLevel(pc, s, x.name) > 0).map(x => x.name), weapons: p.weapons, languages: p.languages, classes: pc ? classesOf(pc).map(l => l.class) : [], spells, who: s }
 }
 /**
  * What features add to a spell's damage rolls (Agonizing Blast to Eldritch Blast, Elemental Affinity to fire spells)
  * and to its healing at a slot level (Disciple of Life: 2 + the spell's level, for spells of level 1 and up): for
  * `rollText`'s `add`.
  */
-export function spellDamageAdd(s: CharacterSheet | undefined, e: Entry): ((r: SpellRoll, slot: number) => number) | undefined {
+export function spellDamageAdd(pc: Entry | undefined, s: CharacterSheet | undefined, e: Entry): ((r: SpellRoll, slot: number) => number) | undefined {
   if (!s) return undefined
-  const t = gearTotals(s)
+  const t = gearTotals(pc, s)
   if (!t.spellDamage.length && !t.spellHealing.length) return undefined
   return (r, slot) => r.kind === 'healing' ? (slot > 0 ? t.spellHealing.reduce((n, x) => n + x.n + (x.slotLevel ? slot : 0), 0) : 0) : r.kind !== 'damage' ? 0 : t.spellDamage
     .filter(x => (!x.spell || x.spell === e.id) && (!x.type || x.type.toLowerCase() === (r.type ?? '').toLowerCase()))
     .reduce((n, x) => n + x.n + (x.ability ? mod(scoreWith(s, x.ability, t)) : 0), 0)
 }
 /** A passive score: 10 + the skill, +5 with advantage on its checks, −5 with disadvantage. */
-export function passiveOf(s: CharacterSheet, skill: string, prof: number) {
-  const m = advOf(gearTotals(s).skillAdv[skill]).mode
-  return 10 + skillBonus(s, skill, prof) + (m === 'adv' ? 5 : m === 'dis' ? -5 : 0)
+export function passiveOf(pc: Entry | undefined, s: CharacterSheet, skill: string, prof: number) {
+  const m = advOf(gearTotals(pc, s).skillAdv[skill]).mode
+  return 10 + skillBonus(pc, s, skill, prof) + (m === 'adv' ? 5 : m === 'dis' ? -5 : 0)
 }
-export const passivePerception = (s: CharacterSheet, prof: number) => passiveOf(s, 'Perception', prof)
+export const passivePerception = (pc: Entry | undefined, s: CharacterSheet, prof: number) => passiveOf(pc, s, 'Perception', prof)
 
 /** A character at a glance, for the GM's party overview: AC, max HP, the passives, spell save DC, languages. No
  * passives without skills, and no save DC for a caster by checks (Shadowdark). */
 export function partyLine(pc: Entry) {
-  const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(s)
+  const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(pc, s)
   const cast = classesOf(pc).every(l => !castsByCheck(l.class)) ? castingAbility(pc, s) : undefined
   const skills = rule('skills', pc) !== 'none'
-  const langs = profsOf(s).languages, names = listOptions('language')
+  const langs = profsOf(pc, s).languages, names = listOptions('language')
   return {
-    ac: armorClass(s).ac,
-    maxHp: maxHpOf(s),
-    perception: skills ? passiveOf(s, 'Perception', prof) : undefined,
-    insight: skills ? passiveOf(s, 'Insight', prof) : undefined,
-    investigation: skills ? passiveOf(s, 'Investigation', prof) : undefined,
+    ac: armorClass(pc, s).ac,
+    maxHp: maxHpOf(pc, s),
+    perception: skills ? passiveOf(pc, s, 'Perception', prof) : undefined,
+    insight: skills ? passiveOf(pc, s, 'Insight', prof) : undefined,
+    investigation: skills ? passiveOf(pc, s, 'Investigation', prof) : undefined,
     spellDc: cast ? 8 + prof + mod(scoreWith(s, cast, gt)) + sum(gt.spellDC) : undefined,
     languages: langs.map(id => names.find(o => o.id === id)?.label ?? id),
   }
@@ -265,7 +264,7 @@ export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: 
   const s = sheetOf(pc)!
   const a = ability ?? castingAbility(pc, s)
   if (!a) return undefined
-  const t = gearTotals(s)
+  const t = gearTotals(pc, s)
   const p = profFor(levelOf(pc), pc), m = mod(scoreWith(s, a, t))
   return { attack: p + m + sum(t.spellAttack), dc: 8 + p + m + sum(t.spellDC), ability: a }
 }
@@ -305,11 +304,11 @@ export function untrainedText(kind: 'weapon' | 'armor', who?: RulesFor, names?: 
   if (rule('proficiency', who) === 'off') return `Not trained ${kind === 'weapon' ? 'with' : 'in'} ${names?.length ? names.join(', ') : `this ${kind}`}`
   return `Not proficient${names?.length ? ` with ${names.join(', ')}` : ''}: ${kind === 'weapon' ? 'no proficiency bonus to hit' : 'disadvantage on STR and DEX rolls, no spellcasting'}`
 }
-export function armorClass(s: CharacterSheet): { ac: number; from: string; untrained: string[] } {
+export function armorClass(pc: Entry | undefined, s: CharacterSheet): { ac: number; from: string; untrained: string[] } {
   // Armor worn without its proficiency (disadvantage on STR and DEX rolls, no spellcasting).
-  const untrained = equipped(s).filter(e => e.fields.kind === 'Armor' && proficientWith(s, e) === false).map(e => e.name)
+  const untrained = equipped(s).filter(e => e.fields.kind === 'Armor' && proficientWith(pc, s, e) === false).map(e => e.name)
   if (s.acOverride != null) return { ac: s.acOverride, from: 'typed on the sheet', untrained }
-  const t = gearTotals(s)
+  const t = gearTotals(pc, s)
   const m = (a: Ability) => mod(scoreWith(s, a, t))
   const dex = m('dex')
   let base = 10 + dex, from = 'unarmored', extra = 0, armored = false, shield = false
@@ -322,7 +321,7 @@ export function armorClass(s: CharacterSheet): { ac: number; from: string; untra
     // a shield is one however its AC is given (a number, or an AC effect like the world's Roundshield)
     if (isShield(e)) {
       shield = true
-      if (proficientWith(s, e) === false && rule('untrainedShield', s) !== '2014') { shieldOff.add(get(e.id)?.name ?? e.name); parts.push(`${e.name}: no AC without shield training`); continue }
+      if (proficientWith(pc, s, e) === false && rule('untrainedShield', s) !== '2014') { shieldOff.add(get(e.id)?.name ?? e.name); parts.push(`${e.name}: no AC without shield training`); continue }
       if (typeof n === 'number') { extra += n; parts.push(`+${n} ${e.name}`) }
       continue
     }
@@ -377,7 +376,7 @@ export const XP_AT = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000
 export function trackerStats(pc: Entry) {
   const s = sheetOf(pc)
   if (!s) return undefined
-  return { ac: armorClass(s).ac, hp: s.hp ?? maxHpOf(s), maxHp: maxHpOf(s), initMod: initiative(s) }
+  return { ac: armorClass(pc, s).ac, hp: s.hp ?? maxHpOf(pc, s), maxHp: maxHpOf(pc, s), initMod: initiative(pc, s) }
 }
 
 // ---------- inventory: what can be done with a line, and dragging lines around ----------
@@ -401,7 +400,7 @@ export function blockedFor(pc: Entry, l: InventoryLine, key: 'equipped' | 'attun
   const e = get(l.item), s = sheetOf(pc)
   if (!e || !s) return undefined
   if (key !== (needsAttunement(e, pc) ? 'attuned' : 'equipped')) return undefined
-  const why = unmet(pc, s, e, a => score(s, a as Ability), !!castingAbility(pc, s))
+  const why = unmet(pc, s, e, a => score(pc, s, a as Ability), !!castingAbility(pc, s))
   return why.length ? `${e.name} ${why.join(', ')}` : undefined
 }
 

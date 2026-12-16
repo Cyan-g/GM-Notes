@@ -23,7 +23,7 @@ import { editSheet } from '../../character/sheetData'
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 const emit = defineEmits<{ close: [] }>()
 const level = computed(() => totalLevel(props.pc))
-const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.s))
+const scoreNow = (a: string) => scoreWith(props.s, a as (typeof ABILITY_KEYS)[number], gearTotals(props.pc, props.s))
 /** Every feat, Epic Boons too (a GM can give one at any level), by kind. */
 const groups = computed(() => featGroups(true, true, props.pc))
 /** The Ruleset allows the Ability Score Improvement only: said, not enforced (the editor decides). */
@@ -62,8 +62,8 @@ function take() {
     <template v-if="picked">
       <!-- what it still needs: said, not enforced -->
       <p v-if="lacks(picked)" class="small warn-text">Doesn't fit yet: {{ lacks(picked) }}. It can be added anyway.</p>
-      <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :s="s" :prof="profBonus(level)" :level="level"
-                      :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" />
+      <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :pc="pc" :s="s" :prof="profBonus(level)" :level="level"
+                      :hp="maxHpOf(pc, s)" :casting="castNow" :spell="spellNow" />
       <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>
     </template>
     <template #foot><span class="spacer" /><button @click="emit('close')">Cancel</button><button class="primary" :disabled="!picked" @click="take">Add {{ picked?.name ?? 'feat' }}</button></template>

@@ -36,7 +36,7 @@ const swapping = ref<string | null>(null)
 const skillGrants = (a: ActiveTrait) => traitGrants(a, props.s).filter(g => g.kind === 'skill')
 const swapGrid = (a: ActiveTrait) => swapFrame({
   given: skillGrants(a).map(g => ({ key: g.key, id: g.id, was: g.was })), selected: swapping.value,
-  select: k => { swapping.value = k }, swap, levelOf: n => skillLevel(props.s, n), prof: prof.value,
+  select: k => { swapping.value = k }, swap, levelOf: n => skillLevel(props.pc, props.s, n), prof: prof.value,
 })
 const pick = (a: ActiveTrait, picks: string[]) => editSheet(props.pc, x => setPicks(x, a.key, picks))
 const cast = (a: ActiveTrait, ability: string) => editSheet(props.pc, x => setCastAbility(x, a.key, ability as Parameters<typeof setCastAbility>[2]))
@@ -55,7 +55,7 @@ const optionName = (x: ActiveTrait) => props.a.options.find(o => o.id === x.pare
     <details v-if="traitGrants(a, s).length" class="sp-given small" :open="swapped(a)">
       <summary><span class="muted">Gives</span> {{ givenText(a) }} <span class="link-like">· swap…</span></summary>
       <!-- skills: on the grid (click a given one, then the new one); the rest: a dropdown each -->
-      <SkillGrid v-if="skillGrants(a).length && !ro" compact no-saves :s="s" :prof="prof" :frame="swapGrid(a)" :from="(x: string) => sources.get(x)" />
+      <SkillGrid v-if="skillGrants(a).length && !ro" compact no-saves :pc="pc" :s="s" :prof="prof" :frame="swapGrid(a)" :from="(x: string) => sources.get(x)" />
       <div class="sp-grants">
         <label v-for="gr in traitGrants(a, s).filter(g => g.kind !== 'skill' || ro)" :key="gr.key" class="sp-grant small" :class="{ swapped: gr.was }" :title="gr.was ? `Swapped; it gives ${nameOf({ kind: gr.kind, id: gr.was })}` : `${kindName(gr.kind)}; pick another to swap it`">
           <span class="muted">{{ gr.kind === 'language' ? 'Speaks' : kindName(gr.kind) }}</span>
@@ -80,11 +80,11 @@ const optionName = (x: ActiveTrait) => props.a.options.find(o => o.id === x.pare
         </Dropdown>
       </label>
     </div>
-    <TraitChoicePicker v-if="a.trait.choice" :a="a" :sheet="s" :chips="chips" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(a, p)" />
+    <TraitChoicePicker v-if="a.trait.choice" :a="a" :pc="pc" :sheet="s" :chips="chips" :prof="prof" :from="(x: string) => sources.get(x)" :have="haveNow(pc, s)" :disabled="ro" @pick="p => pick(a, p)" />
     <!-- what a picked option asks for in turn, under it: Agonizing Blast's cantrip, Pact of the Tome's cantrips -->
     <div v-for="x in subs ?? []" :key="x.key" class="sp-sub" :class="{ 'sp-pending': choiceOpen(x) }">
       <div class="sp-sub-head small"><b>{{ optionName(x) }}</b> <span class="muted">· {{ subLabel(x) }}</span></div>
-      <TraitChoicePicker :a="x" :sheet="s" :chips="chips" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(s)" :disabled="ro" @pick="p => pick(x, p)" />
+      <TraitChoicePicker :a="x" :pc="pc" :sheet="s" :chips="chips" :prof="prof" :from="(n: string) => sources.get(n)" :have="haveNow(pc, s)" :disabled="ro" @pick="p => pick(x, p)" />
     </div>
   </div>
 </template>

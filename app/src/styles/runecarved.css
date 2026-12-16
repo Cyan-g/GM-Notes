@@ -39,10 +39,10 @@
   --fx-field-line: 1px solid transparent;
   --fx-field-radius: 0;
   --fx-field-paint: var(--rc-cut);
-  --fx-field-shadow: var(--rc-sunk), inset 0 -1px 0 var(--rc-edge);
+  --fx-field-shadow: var(--rc-sunk), inset 0 -1px 0 var(--line-strong);
   --fx-field-clip: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   --fx-field-focus-line: 1px solid transparent;
-  --fx-field-focus-shadow: var(--rc-sunk), inset 0 -2px 0 var(--accent);
+  --fx-field-focus-shadow: var(--rc-sunk), inset 0 -2px 0 var(--accent-mark);
 
   /* hp: ten notches */
   --fx-hp-edge: var(--rc-edge);
@@ -72,11 +72,11 @@
   --fx-check-lift: -2px;
   --fx-check-radius: 0;
   --fx-check-paint: var(--rc-cut);
-  --fx-check-shadow: inset 0 0 0 1px var(--rc-edge), inset 0 2px 2px color-mix(in srgb, var(--bg) 70%, transparent);
+  --fx-check-shadow: inset 0 0 0 1px var(--line-strong), inset 0 2px 2px color-mix(in srgb, var(--bg) 70%, transparent);
   --fx-tick: '';
   --fx-tick-width: 10px;
   --fx-tick-height: 2.5px;
-  --fx-tick-paint: var(--accent);
+  --fx-tick-paint: var(--accent-mark);
   --fx-tick-off: rotate(-35deg) scale(0);
   --fx-tick-on: rotate(-35deg) scale(1);
 
@@ -118,9 +118,10 @@
 /* a toggle (ToggleChip): a gem at its start, dark when off, lit in the accent when on */
 :where(.fx[data-fx="runecarved"]) .tgl { padding-left: .75em; padding-right: .85em; }
 .fx[data-fx="runecarved"] .tgl-mark { width: .7em; height: 1em; border: none; border-radius: 0; -webkit-mask: url(./ornaments/gem.svg) center / contain no-repeat; mask: url(./ornaments/gem.svg) center / contain no-repeat;
-  background: color-mix(in srgb, var(--ink) 30%, var(--panel)); }
-.fx[data-fx="runecarved"] .tgl.on .tgl-mark { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 50%, #fff), var(--accent) 45%, color-mix(in srgb, var(--accent) 65%, #000)); }
-/* charges and spell slots: hexagons; death saves too */
+  background: var(--line-strong); }
+.fx[data-fx="runecarved"] .tgl.on .tgl-mark { background: linear-gradient(150deg, color-mix(in srgb, var(--accent-mark) 50%, #fff), var(--accent-mark) 45%, color-mix(in srgb, var(--accent-mark) 65%, #000)); }
+/* charges and spell slots: hexagons; death saves too. Empty: the hexagon's rim in the mark's colour round a sunk
+   centre; filled: all of it */
 /* the portrait: set in stone, cut corners, a bevel inside, a small gem at each corner */
 .fx[data-fx="runecarved"] .pc-portrait:has(> .pc-portrait-img) { --frame: 9px; border: none; border-radius: 0; box-shadow: none;
   background: linear-gradient(160deg, color-mix(in srgb, var(--ink) 10%, var(--rc-cut)), var(--rc-cut) 45%, color-mix(in srgb, var(--bg) 70%, #000));
@@ -132,11 +133,11 @@
     url(./ornaments/gem.svg) 9px calc(100% - 3px) / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) calc(100% - 3px) / 7px 10px no-repeat;
   mask: url(./ornaments/gem.svg) 9px 3px / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) 3px / 7px 10px no-repeat,
     url(./ornaments/gem.svg) 9px calc(100% - 3px) / 7px 10px no-repeat, url(./ornaments/gem.svg) calc(100% - 9px) calc(100% - 3px) / 7px 10px no-repeat; }
-.fx[data-fx="runecarved"] .pip { transform: none; border: none; border-radius: 0; width: 15px; height: 17px; clip-path: var(--hex); background: color-mix(in srgb, var(--accent) 22%, var(--rc-cut)); }
-.fx[data-fx="runecarved"] .pip.on { background: var(--accent); }
+.fx[data-fx="runecarved"] .pip { position: relative; transform: none; border: none; border-radius: 0; width: 15px; height: 17px; clip-path: var(--hex); background: var(--accent-mark); }
+.fx[data-fx="runecarved"] .ds-box { position: relative; border-radius: 0; clip-path: var(--hex); border: none; background: currentColor; }
+.fx[data-fx="runecarved"] :is(.pip, .ds-box):not(.on)::after { content: ''; position: absolute; inset: 2px 2px; clip-path: var(--hex); pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 12%, var(--rc-cut)); }
 .fx[data-fx="runecarved"] .pip:hover { box-shadow: none; filter: brightness(1.15); }
-.fx[data-fx="runecarved"] .ds-box { border-radius: 0; clip-path: var(--hex); border: none; background: color-mix(in srgb, currentColor 25%, transparent); }
-.fx[data-fx="runecarved"] .ds-box.on { background: currentColor; }
 :where(.fx[data-fx="runecarved"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(.7); }
 /* menus: square and bevelled */
 :where(.fx[data-fx="runecarved"]) :where(.menu-panel, .settings-list, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }

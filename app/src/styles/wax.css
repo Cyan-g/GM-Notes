@@ -5,9 +5,10 @@
    (The parts: base.css) */
 .fx[data-fx="wax"] {
   --wx-edge: color-mix(in srgb, var(--accent) 14%, var(--line));
-  --wx-wax: var(--accent);
+  --wx-wax: var(--accent-mark);
   --wx-wax-light: color-mix(in srgb, var(--accent) 72%, var(--panel));
-  --wx-empty: color-mix(in srgb, var(--accent) 30%, var(--line));
+  /* an empty seal's rim, a field's dotted line, an unticked ring: the edge of a control, at 3:1 */
+  --wx-empty: color-mix(in srgb, var(--wx-wax) 30%, var(--line-strong));
   --tail: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
 
   /* frame and mark: rounded, a ribbon bookmark on the main cards */
@@ -35,7 +36,7 @@
   --fx-field-line: 1.5px dotted var(--wx-empty);
   --fx-field-radius: 0;
   --fx-field-paint: transparent;
-  --fx-field-focus-line: 1.5px solid var(--accent);
+  --fx-field-focus-line: 1.5px solid var(--wx-wax);
 
   /* hp: a ribbon with a notched end */
   --fx-hp-edge: transparent;
@@ -83,7 +84,7 @@
   --fx-row-mark-shift: -7px;
   --fx-row-mark-paint: var(--wx-wax);
   --fx-row-mark-clip: var(--tail);
-  --fx-sep-line: 1.5px dotted var(--wx-empty);
+  --fx-sep-line: 1.5px dotted color-mix(in srgb, var(--accent) 30%, var(--line));
   --fx-sep-margin: 4px 10px;
 
   /* th, tr: a short ribbon under the first column header */

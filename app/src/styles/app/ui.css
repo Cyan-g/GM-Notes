@@ -150,7 +150,7 @@ td.clip { max-width: 360px; }
    tint, so the state reads without the colour. Each style draws its own mark (its file): a lozenge, a gem, a wax seal. */
 .tgl { display: inline-flex; align-items: center; gap: .4em; font-size: var(--fs-small); padding: .15rem .6rem .15rem .4rem; border-radius: var(--fx-chip-radius, var(--r-pill)); white-space: nowrap; }
 .tgl.small { padding-top: .05rem; padding-bottom: .05rem; }
-.tgl-mark { flex: none; box-sizing: border-box; width: .8em; height: .8em; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); }
+.tgl-mark { flex: none; box-sizing: border-box; width: .8em; height: .8em; border-radius: 50%; border: 1.5px solid var(--line-strong); }
 .tgl.on { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); border-color: var(--accent); color: var(--ink); font-weight: 600; }
 .tgl.on .tgl-mark { background: var(--accent); border-color: var(--accent); }
 .tgl.unmet:not(.on) { border-style: dashed; }

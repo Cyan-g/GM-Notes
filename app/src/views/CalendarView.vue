@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// A month of the world calendar: holidays, events, sessions and moon phases, plus moving "today".
+// A month of the world calendar: holidays, events, sessions and moon phases, plus moving "today". A day is picked by
+// clicking it, or from the keyboard: Tab to the month, the arrow keys to move, Home/End for its first and last day.
 import InTopBar from '../components/ui/InTopBar.vue'
 import MoonPhase from '../components/ui/MoonPhase.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { Entry, WorldDate } from '../model/types'
 import { db, entries, formatDate, get, touch } from '../data/store'
 import { campaignColor, createSession, currentCampaign } from '../world/sessions'
@@ -63,6 +64,19 @@ const cells = computed(() => {
 
 const selected = ref<number | null>(null)
 watch(() => [year.value, month.value], () => { selected.value = same(today.value, year.value, month.value) ? today.value.day ?? null : null }, { immediate: true })
+/** The day that Tab lands on: the one picked, else the 1st. */
+const focusDay = computed(() => selected.value ?? 1)
+const grid = ref<HTMLElement | null>(null)
+/** The arrow keys move a day (left, right) or a week (up, down), within the month; Home and End go to its ends. */
+function dayKey(ev: KeyboardEvent, day: number) {
+  const n = monthDays(cal.value, year.value, month.value), w = cal.value.weekdays.length
+  const to = ({ ArrowLeft: day - 1, ArrowRight: day + 1, ArrowUp: day - w, ArrowDown: day + w, Home: 1, End: n } as Record<string, number>)[ev.key]
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selected.value = day; return }
+  if (to == null) return
+  ev.preventDefault()
+  selected.value = Math.min(n, Math.max(1, to))
+  nextTick(() => grid.value?.querySelector<HTMLElement>(`[data-day="${selected.value}"]`)?.focus())
+}
 const selDate = computed<WorldDate | null>(() => (selected.value ? { year: year.value, month: month.value, day: selected.value } : null))
 
 // a session in its campaign's colour (one each, so two campaigns' sessions on a day can be told apart)
@@ -117,11 +131,12 @@ const yearInput = (v: string) => { const y = Number(v); if (v.trim() && !Number.
         <div v-if="items.monthOnly.length" class="month-notes">
           <span v-for="e in items.monthOnly" :key="e.id" class="badge">This month: <EntryLink :id="e.id" /></span>
         </div>
-        <div class="cal-grid" :style="{ '--cols': cal.weekdays.length }">
+        <div ref="grid" class="cal-grid" :style="{ '--cols': cal.weekdays.length }">
           <div v-for="w in cal.weekdays" :key="w" class="cal-wd">{{ w.slice(0, 3) }}</div>
           <template v-for="(c, i) in cells" :key="i">
             <div v-if="!c" class="cal-cell empty" />
-            <div v-else class="cal-cell" :class="{ today: same(today, year, month, c.day), sel: selected === c.day }" @click="selected = c.day">
+            <div v-else class="cal-cell" :class="{ today: same(today, year, month, c.day), sel: selected === c.day }" :data-day="c.day" :tabindex="c.day === focusDay ? 0 : -1"
+                 :aria-label="`Day ${c.day}${selected === c.day ? ', picked' : ''}`" :aria-current="same(today, year, month, c.day) ? 'date' : undefined" @click="selected = c.day" @keydown.self="dayKey($event, c.day)">
               <div class="cal-day"><span>{{ c.day }}</span><span v-if="c.moon" class="moon" :title="c.moon.name"><MoonPhase :phase="c.moon.phase" /></span></div>
               <div v-for="h in holidays.filter(h => h.day === c.day)" :key="h.name" class="cal-item holiday" :title="godsText(h.name)">{{ h.name }}</div>
               <a v-for="e in items.byDay.get(c.day) ?? []" :key="e.id" class="cal-item" :title="e.name" :href="'#/e/' + e.id" :style="{ '--c': colorOf(e) ?? 'var(--accent-2)' }" @click.stop>{{ e.name }}</a>

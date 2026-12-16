@@ -221,7 +221,7 @@ import { conditionName } from '../rules/conditionList'
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
       <ToggleChip v-if="t.combatants.length" :on="compact" title="One row per fighter, so the whole fight fits on the screen" @toggle="toggleCompact">Compact</ToggleChip>
-      <button v-if="t.combatants.length" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
+      <button v-if="t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>

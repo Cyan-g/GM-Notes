@@ -14,6 +14,7 @@ import { blankSheet, emptyBook, newLineId, own } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from '../model/traits'
 import { byType, entries, get, standIns } from '../data/store'
+import { deitiesFitting } from '../world/deity'
 import { isShield } from '../items/items'
 import { currentCampaign } from '../world/sessions'
 import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor, isAsiFeat } from '../rules/rules'
@@ -131,6 +132,21 @@ export function makeBlankCharacter(name: string): Entry {
 
 export const rules = (d: Draft) => rulesOf(d.cls)
 export const dieOfDraft = (d: Draft) => d.die || (d.cls ? hitDieOf(d.cls) : 'd8')
+
+/** Tools the class gives that the species or background gives too (Rogue and Criminal: Thieves' Tools), with where
+ * else they come from: the player may pick another tool for each (the 2024 rule), never forced to. */
+export function doubledTools(d: Draft): { tool: string; from: string }[] {
+  const fixed = new Set((rules(d)?.tools ?? []).map(t => t.trim().toLowerCase()))
+  if (!fixed.size) return []
+  return speciesGrants(draftPc(d)).filter(g => g.kind === 'tool').map(g => ({ tool: get(g.id)?.name ?? g.id, from: g.from }))
+    .filter(x => fixed.has(x.tool.trim().toLowerCase()))
+}
+/** The tools the player picked that count: the class's choice, and one for each doubled tool (a pick kept from a
+ * background picked before doesn't). */
+export function pickedTools(d: Draft): string[] {
+  const r = rules(d)
+  return r ? d.tools.slice(0, (r.toolChoice?.count ?? 0) + doubledTools(d).length) : d.tools
+}
 
 /** The draft as a character entry that isn't stored, for the species' choices and the spell slots. */
 export function draftPc(d: Draft, sheet?: CharacterSheet): Entry {
@@ -398,11 +414,12 @@ export function kitsOf(d: Draft): { items: KitLine[]; money: Copper } {
   }
   const kit = classKitsOf(d.cls)[d.classKit]
   // "Musical Instrument (one you chose)": the instrument or tool the player picked for the class (a Bard's, a Monk's)
-  const chosen = d.tools.map(t => (get(t)?.type === 'item' ? get(t)! : itemNamed(t))).filter((e): e is Entry => !!e)
-  let next = 0
+  // (an instrument line takes an instrument picked, so a tool picked in place of a doubled one doesn't fill it)
+  const chosen = pickedTools(d).map(t => (get(t)?.type === 'item' ? get(t)! : itemNamed(t))).filter((e): e is Entry => !!e)
   const cls = kit && { ...kit, items: kit.items.map(l => {
     if (l.item || !/one you chose|of your choice|chosen above/i.test(l.name)) return l
-    const t = chosen[next++]
+    const i = /instrument/i.test(l.name) ? chosen.findIndex(e => e.fields.kind === 'Instrument') : 0
+    const t = i < 0 ? undefined : chosen.splice(i, 1)[0]
     return t ? { ...l, name: t.name, item: t.id } : l
   }) }
   const bg = d.bgKit === 'items' ? backgroundKit(d) : { items: [], money: backgroundGold(d) ?? 0 }
@@ -590,7 +607,7 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
   if (d.size) s.size = d.size
   // Tools by name become the world's Tool items where it has them, else a line of their own.
   const toolIds: Id[] = [], other: string[] = []
-  for (const t of [...(r?.tools ?? []), ...d.tools]) {
+  for (const t of [...(r?.tools ?? []), ...pickedTools(d)]) {
     const id = get(t)?.type === 'item' ? t : itemNamed(t)?.id
     if (id) toolIds.push(id); else other.push(t)
   }
@@ -673,14 +690,5 @@ export async function makeCharacter(d: Draft): Promise<Entry> {
 // ---------- a deity (Shadowdark's Priest) ----------
 /** Whether the draft's class worships a deity (its basics say so). */
 export const needsDeity = (d: Draft) => !!d.cls && !!basicsOf(d.cls).deity
-/** An alignment as its initials ("Lawful Good" → "LG", "Neutral" → "N", "True Neutral" → "N"). */
-const alignKey = (a: string) => { const w = a.trim().toLowerCase().replace(/^true\s+/, ''); return /^[lncge]{1,2}$/.test(w) ? w.toUpperCase() : w.split(/[\s-]+/).filter(Boolean).map(x => x[0].toUpperCase()).join('') }
-/** Whether a deity's alignment goes with a character's: the same, or the character's one word its first ("Lawful" and
- * "LG"). A deity without one goes with any. */
-export function alignmentFits(deity: string | undefined, pc: string | undefined): boolean {
-  if (!deity?.trim() || !pc?.trim()) return true
-  const a = alignKey(deity), b = alignKey(pc)
-  return a === b || (b.length === 1 && a.startsWith(b)) || (a.length === 1 && b.startsWith(a))
-}
 /** The world's deities a draft can pick: those of its alignment (all of them while none is picked). */
-export const deitiesFor = (d: Draft) => (byType.value.get('deity') ?? []).filter(e => alignmentFits(String(e.fields.alignment ?? ''), d.alignment)).sort((a, b) => a.name.localeCompare(b.name))
+export const deitiesFor = (d: Draft) => deitiesFitting(d.alignment)

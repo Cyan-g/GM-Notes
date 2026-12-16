@@ -188,6 +188,9 @@ export function tokens(picked: ThemeColors): Record<string, string> {
     // the keyboard focus ring: the accent, or the ink where the accent is too faint on the panel
     '--focus': contrast(c.accent, c.panel) >= 3 ? c.accent : readable(c.accent, [c.panel], c.ink, 3),
     '--accent': c.accent,
+    // the accent as a mark that carries a state (a ticked box, a filled charge, the open tab's mark in the decorative
+    // styles): 3:1 on the backgrounds, pushed toward the ink where a picked accent is too faint (the presets' own as is)
+    '--accent-mark': readable(c.accent, grounds, c.ink, 3),
     // the accent where it's read: headings, labels, the current tab (pushed toward the ink when the accent is too faint)
     '--accent-text': asText(c.accent),
     // the lighter accent of hovers and second-level marks; as text it reads at 4.5:1 too

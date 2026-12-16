@@ -7,7 +7,9 @@
  *
  * Only what every style sets, or what has a neutral default (none, transparent, the part's own look), is taken over
  * here: a variable a style leaves unset falls back to that, never to nothing. Everything else stays in the style's
- * file. The colours always come from the theme (--accent, --panel, --line …).
+ * file. The colours always come from the theme (--accent, --panel, --line …). What marks a state or the edge of a control
+ * (a ticked box, a filled charge, the open tab, a field's line) reads at 3:1 in every theme, a picked colour too: it
+ * uses --accent-mark and --line-strong, not the accent or --line as such.
  *
  * The parts:
  *   frame      cards and the character sheet's boxes          small    stat and ability boxes, tiles, feat cards
@@ -84,10 +86,10 @@
 
 /* ---------- tab: the open tab's mark ---------- */
 .fx[data-fx] .tabs { border-bottom-color: var(--fx-tab-rule); }
-.fx[data-fx] :is(.tabs a, .tabstrip .tab).on { position: relative; border-bottom-color: var(--fx-tab-bar, var(--accent)); }
+.fx[data-fx] :is(.tabs a, .tabstrip .tab).on { position: relative; border-bottom-color: var(--fx-tab-bar, var(--accent-mark)); }
 .fx[data-fx] :is(.tabs a, .tabstrip .tab).on::after {
   content: ''; position: absolute; left: var(--fx-tab-mark-left); right: var(--fx-tab-mark-right, auto); top: var(--fx-tab-mark-top, auto); bottom: var(--fx-tab-mark-bottom, auto);
-  width: var(--fx-tab-mark-width); height: var(--fx-tab-mark-height); margin: var(--fx-tab-mark-margin, 0); background: var(--fx-tab-mark-paint, var(--accent)); clip-path: var(--fx-tab-mark-clip);
+  width: var(--fx-tab-mark-width); height: var(--fx-tab-mark-height); margin: var(--fx-tab-mark-margin, 0); background: var(--fx-tab-mark-paint, var(--accent-mark)); clip-path: var(--fx-tab-mark-clip);
 }
 
 /* ---------- chip: chips and badges ---------- */

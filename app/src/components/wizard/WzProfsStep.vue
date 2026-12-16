@@ -2,10 +2,10 @@
 // The wizard's proficiencies step: what the class gives (or, for a class without rules, its saves, armor, weapons
 // and how many skills), what the species and background give, then the skills, tools and languages to pick. The
 // skills sit under their abilities with the numbers they come to (as the sheet works them out), and what picking one
-// would make it.
+// would make it. A tool given twice (Rogue and Criminal: Thieves' Tools) can be traded for another one.
 import AbilityPicker from '../ui/AbilityPicker.vue'
 import ChipPicker from '../ui/ChipPicker.vue'
-import { draftRules } from '../../character/wizard'
+import { doubledTools, draftRules, pickedTools } from '../../character/wizard'
 import { rule, term } from '../../rules/rules'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
@@ -50,7 +50,16 @@ function offers(e: Entry): boolean {
   if (!inst && !art && !tool) return true
   return (inst && e.fields.kind === 'Instrument') || (art && e.fields.kind === 'Tool' && artisan(e)) || (tool && !art && e.fields.kind === 'Tool')
 }
-const toolItems = computed(() => entries.value.filter(e => isToolKind(e) && offers(e)).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
+/** A tool the class and the species or background both give: another one may be picked (wizard.ts doubledTools). */
+const doubled = computed(() => doubledTools(d.value))
+/** The class's tool picks, and one more for each tool given twice. */
+const toolPicks = computed(() => (r.value?.toolChoice?.count ?? 0) + doubled.value.length)
+/** The picks that count (one kept from another background doesn't). */
+const tools = computed(() => pickedTools(d.value))
+const toolsWhere = (f: (e: Entry) => boolean) => entries.value.filter(e => isToolKind(e) && f(e)).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label))
+const toolItems = computed(() => toolsWhere(offers))
+/** What the tool box suggests: the class's kind of tool; any tool when one is picked in place of a doubled one. */
+const toolSuggest = computed(() => (doubled.value.length ? toolsWhere(() => true) : toolItems.value))
 const languages = computed(() => listOptions('language'))
 const langRule = computed(() => languageRule(d.value))
 const picked = computed(() => pickedLanguages(d.value))
@@ -87,9 +96,10 @@ const toggleIn = (key: 'ownSaves' | 'ownArmor' | 'ownWeapons', v: string) => {
   <!-- the skills as the sheet shows them, under their abilities: ○ ● ◉ and the numbers they come to -->
   <SkillGrid pick-list :s="sheet" :prof="prof" :frame="classFrame" :from="fromOf" :class="{ 'wz-todo': skillsLeft > 0 }" :data-left="skillsLeft ? `${skillsLeft} left` : undefined" />
   </template>
-  <template v-if="r?.toolChoice">
-    <h3>{{ r.toolChoice.count }} {{ r.toolChoice.what }} <span class="muted small">{{ d.tools.length }} of {{ r.toolChoice.count }}</span></h3>
-    <ProfChips :class="{ 'wz-todo': d.tools.length < r.toolChoice.count }" :values="d.tools" :suggest="toolItems" :create="(x: string) => x" placeholder="Add one, or type a name…" @change="v => wizard.d.tools = v.slice(0, r!.toolChoice!.count)" />
+  <template v-if="r && toolPicks">
+    <h3><template v-if="r.toolChoice">{{ r.toolChoice.count }} {{ r.toolChoice.what }}</template><template v-else>Tools</template> <span class="muted small">{{ tools.length }} of {{ toolPicks }}</span></h3>
+    <p v-for="x in doubled" :key="x.tool" class="small muted">Already proficient with {{ x.tool }} from the class and {{ x.from }}: pick another tool instead (2024 rules).</p>
+    <ProfChips :class="{ 'wz-todo': tools.length < (r.toolChoice?.count ?? 0) }" :values="tools" :suggest="toolSuggest" :create="(x: string) => x" placeholder="Add one, or type a name…" @change="v => wizard.d.tools = v.slice(0, toolPicks)" />
   </template>
   <h3>Languages <span v-if="langRule.picks" class="muted small">{{ langRule.speciesLists ? '' : 'Common and ' }}{{ picked.length }} of {{ langRule.picks }} to pick</span></h3>
   <p v-if="langRule.given.length" class="small"><span class="muted">Known from the {{ term('species', draftRules(), 'lower') }}, {{ term('background', draftRules(), 'lower') }} and class:</span> {{ langRule.given.map(g => `${listOptions('language').find(o => o.id === g.id)?.label ?? g.id} (${g.from})`).join(', ') }}</p>

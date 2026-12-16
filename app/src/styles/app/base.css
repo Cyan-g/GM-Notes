@@ -35,6 +35,7 @@
   --line: #dad2c4;
   --line-strong: #888278;
   --focus: #8c2f1f;
+  --accent-mark: #8c2f1f;
   --accent: #8c2f1f;
   --accent-text: #8c2f1f;
   --accent-2: #a35949;
@@ -69,6 +70,7 @@
     --line: #393532;
     --line-strong: #756f69;
     --focus: #e0835f;
+    --accent-mark: #e0835f;
     --accent: #e0835f;
     --accent-text: #e0835f;
     --accent-2: #e69c7f;

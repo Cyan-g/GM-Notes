@@ -133,6 +133,21 @@ export function makeBlankCharacter(name: string): Entry {
 export const rules = (d: Draft) => rulesOf(d.cls)
 export const dieOfDraft = (d: Draft) => d.die || (d.cls ? hitDieOf(d.cls) : 'd8')
 
+/** Tools the class gives that the species or background gives too (Rogue and Criminal: Thieves' Tools), with where
+ * else they come from: the player may pick another tool for each (the 2024 rule), never forced to. */
+export function doubledTools(d: Draft): { tool: string; from: string }[] {
+  const fixed = new Set((rules(d)?.tools ?? []).map(t => t.trim().toLowerCase()))
+  if (!fixed.size) return []
+  return speciesGrants(draftPc(d)).filter(g => g.kind === 'tool').map(g => ({ tool: get(g.id)?.name ?? g.id, from: g.from }))
+    .filter(x => fixed.has(x.tool.trim().toLowerCase()))
+}
+/** The tools the player picked that count: the class's choice, and one for each doubled tool (a pick kept from a
+ * background picked before doesn't). */
+export function pickedTools(d: Draft): string[] {
+  const r = rules(d)
+  return r ? d.tools.slice(0, (r.toolChoice?.count ?? 0) + doubledTools(d).length) : d.tools
+}
+
 /** The draft as a character entry that isn't stored, for the species' choices and the spell slots. */
 export function draftPc(d: Draft, sheet?: CharacterSheet): Entry {
   const classLevels: ClassLine[] = d.cls ? [{ class: d.cls, level: d.level, ...(d.subclass ? { subclass: d.subclass } : {}), ...(d.die ? { die: d.die } : {}) }] : []
@@ -399,11 +414,12 @@ export function kitsOf(d: Draft): { items: KitLine[]; money: Copper } {
   }
   const kit = classKitsOf(d.cls)[d.classKit]
   // "Musical Instrument (one you chose)": the instrument or tool the player picked for the class (a Bard's, a Monk's)
-  const chosen = d.tools.map(t => (get(t)?.type === 'item' ? get(t)! : itemNamed(t))).filter((e): e is Entry => !!e)
-  let next = 0
+  // (an instrument line takes an instrument picked, so a tool picked in place of a doubled one doesn't fill it)
+  const chosen = pickedTools(d).map(t => (get(t)?.type === 'item' ? get(t)! : itemNamed(t))).filter((e): e is Entry => !!e)
   const cls = kit && { ...kit, items: kit.items.map(l => {
     if (l.item || !/one you chose|of your choice|chosen above/i.test(l.name)) return l
-    const t = chosen[next++]
+    const i = /instrument/i.test(l.name) ? chosen.findIndex(e => e.fields.kind === 'Instrument') : 0
+    const t = i < 0 ? undefined : chosen.splice(i, 1)[0]
     return t ? { ...l, name: t.name, item: t.id } : l
   }) }
   const bg = d.bgKit === 'items' ? backgroundKit(d) : { items: [], money: backgroundGold(d) ?? 0 }
@@ -591,7 +607,7 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
   if (d.size) s.size = d.size
   // Tools by name become the world's Tool items where it has them, else a line of their own.
   const toolIds: Id[] = [], other: string[] = []
-  for (const t of [...(r?.tools ?? []), ...d.tools]) {
+  for (const t of [...(r?.tools ?? []), ...pickedTools(d)]) {
     const id = get(t)?.type === 'item' ? t : itemNamed(t)?.id
     if (id) toolIds.push(id); else other.push(t)
   }

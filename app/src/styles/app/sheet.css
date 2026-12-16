@@ -348,6 +348,10 @@ input.ab-score { width: 3em; padding: 0; border: 1px solid var(--line); border-r
 .lu-gain { color: var(--accent-text); }
 .lu-feats { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; }
 .lu-text { color: var(--ink-2, var(--muted)); }
+.lu-asks { margin-top: .15rem; }
+.lu-feat-spells li + li { margin-top: .2rem; }
+/* a subclass due: the creator's chooser (list left, the subclass right), at a fixed height as in Add a feat (below) */
+.modal.levelup.lu-wide { width: min(940px, 100%); }
 .lu-foot { display: flex; gap: .5rem; align-items: center; border-top: 1px solid var(--line); padding-top: .6rem; }
 .lu-foot .spacer { flex: 1; }
 .cs-conc-check { display: flex; gap: .4rem; align-items: center; flex-basis: 100%; font-size: var(--fs-small); }
@@ -443,4 +447,5 @@ input.ab-score { width: 3em; padding: 0; border: 1px solid var(--line); border-r
 
 /* Add a feat: the creator's chooser (list left, the feat's card right) at a fixed height inside the dialog */
 .modal.add-feat-modal { width: min(940px, 100%); }
+html:not(.phone) :is(.add-feat-modal, .levelup) .wz-chooser { height: min(52vh, 460px); min-height: 0; }
 .add-feat-modal .wz-chooser { height: min(52vh, 460px); }

@@ -2,7 +2,7 @@
 // The full page of what's picked in the character wizard, under the choices: a class's or species' lore text and
 // its facts (the class table, the species' size and speed) and features or traits, as on its own page. Each part
 // folds; what's folded stays folded on the next class (remembered on this computer).
-import { formatMoney } from '../../rules/rules'
+import { formatMoney, type RulesFor } from '../../rules/rules'
 import { draftRules, pickOrigin } from '../../character/wizard'
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
@@ -15,10 +15,11 @@ import ClassOverview from './ClassOverview.vue'
 import RaceGlance from './RaceGlance.vue'
 import TraitList from '../sheet/TraitList.vue'
 
-/** `level`: a class's or subclass's features up to it come first, as a line ("At level 3: …"). */
-const props = defineProps<{ e: Entry; title?: string; level?: number; /** In a pop-up: no heading of its own. */ bare?: boolean }>()
+/** `level`: a class's or subclass's features up to it come first, as a line ("At level 3: …"). `who`: whose rules
+ * count (a character levelling up); the creator's draft by default. */
+const props = defineProps<{ e: Entry; title?: string; level?: number; /** In a pop-up: no heading of its own. */ bare?: boolean; who?: RulesFor }>()
 // only what counts for the draft's preset (a merged race's Shadowdark trait isn't a 5e character's)
-const traitsOf = (x: Entry) => traitsFor(x, draftRules())
+const traitsOf = (x: Entry) => traitsFor(x, props.who ?? draftRules())
 const traits = computed(() => traitsOf(props.e))
 // a description that's only the source line ("Source: System Reference Document 5.2.1") isn't one
 const hasLore = computed(() => !!props.e.body.trim() && !/^\*?\s*source:[^\n]*\*?$/i.test(props.e.body.trim()))

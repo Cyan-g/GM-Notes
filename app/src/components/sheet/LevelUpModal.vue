@@ -2,7 +2,9 @@
 // Levelling a character up, in one dialog: which class gains the level (or a new one, multiclassing), the hit points
 // it adds (the die's average or a typed roll, plus CON), the features that level brings, the subclass when it's due,
 // the feat (or Ability Score Improvement) at the class's feat levels, and how many more spells the class gets.
-// Choices the new features ask for are made in the dialog too (or later, from "to pick" on the sheet).
+// The subclass is picked as in the creator (its features up to the new level and their spells beside the list); the
+// spells the new features give (Domain Spells) and what they'll ask to choose are listed before the level is taken.
+// Choices the new features ask for are made in the dialog too, right after (or later, from "to pick" on the sheet).
 import { ask } from '../../app/ask'
 import { stripSource } from '../../model/text'
 import Dropdown from '../ui/Dropdown.vue'
@@ -33,6 +35,11 @@ import { changed } from '../../data/edit'
 import { renderInline } from '../../text/markdown'
 import FeatScoreTable from './FeatScoreTable.vue'
 import EntryLink from '../entry/EntryLink.vue'
+import WzChooser, { type ChooserItem } from '../wizard/WzChooser.vue'
+import { phone } from '../../app/shell'
+import WizardPage from '../world/WizardPage.vue'
+import { byLevel, choiceCandidates, choiceWords, howText } from '../../character/species'
+import type { Trait } from '../../model/types'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 const emit = defineEmits<{ close: [] }>()
@@ -67,6 +74,28 @@ const needsSub = computed(() => newLevel.value === subclassLevelOf(cls.value) &&
 const sub = ref('')
 const subId = computed(() => line.value?.subclass ?? (needsSub.value ? sub.value : ''))
 const features = computed(() => [classEntry(cls.value), get(subId.value || undefined)].flatMap(e => (e ? traitsOf(e).filter(t => (t.level ?? 1) === newLevel.value).map(t => ({ from: e, t })) : [])))
+/** The subclasses as the creator lists them: how many features each has up to the new level. */
+const subItems = computed<ChooserItem[]>(() => subclasses.value.map(e => {
+  const n = traitsOf(e).filter(t => (t.level ?? 1) <= newLevel.value).length
+  return { id: e.id, label: e.name, hint: `${n} feature${n === 1 ? '' : 's'}` }
+}))
+/** The spells the class's and subclass's features give at the new level (Domain Spells at Cleric 5), by feature, and
+ * by each option of a feature's choice that brings its own (Circle of the Land: Arid Land's, Polar Land's…). */
+const featSpells = computed(() => [classEntry(cls.value), get(subId.value || undefined)].flatMap(e => (e ? traitsOf(e) : []).flatMap(t =>
+  [{ name: t.name, spells: t.spells }, ...(t.choice?.options ?? []).map(o => ({ name: `${t.name}, ${o.name}`, spells: o.spells }))].map(x => ({
+    key: `${e!.id}.${x.name}`, name: x.name, from: e!,
+    spells: (x.spells ?? []).filter(sp => sp.how !== 'known' && (sp.from ?? t.level ?? 1) === newLevel.value),
+  })))).filter(x => x.spells.length))
+/** What a new feature will ask to choose, in a line: "1 option: Archery, Defense, Dueling…" (the list when short). */
+function choiceLine(t: Trait) {
+  const c = t.choice
+  if (!c) return ''
+  const n = byLevel(c.steps, newLevel.value, c.count ?? 1)
+  if (!n) return ''
+  const all = choiceCandidates(c, props.pc)
+  const fits = c.kind === 'option' ? all.filter(o => (c.options?.find(x => x.id === o.id)?.needs?.level ?? 0) <= newLevel.value) : all
+  return `${n} ${choiceWords(c, n)}${fits.length && fits.length <= 12 ? `: ${fits.map(o => o.label).join(', ')}` : fits.length ? ` (${fits.length} to choose from)` : ''}`
+}
 
 // ---- feat ----
 const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 16, 19])
@@ -254,7 +283,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
 </script>
 
 <template>
-  <ModalFrame class="levelup" aria-label="Level up" :title="phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}`" :dirty="dirty" ask="Close the level-up? The picks made here are lost." @close="emit('close')">
+  <ModalFrame class="levelup" :class="{ 'lu-wide': needsSub }" aria-label="Level up" :title="phase === 'choices' ? `Level ${total}: its choices` : `Level up to ${total + 1}`" :dirty="dirty" ask="Close the level-up? The picks made here are lost." @close="emit('close')">
     <FeatureChoices v-if="phase === 'choices'" :pc="pc" :s="s" />
     <template v-else>
     <section>
@@ -293,12 +322,17 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
       <HitDieChoice v-model="roll" :die="die" :con="conAdds" :no-con="rule('hpCon', pc) === 'first'" :mode="hpMode(pc)" :adv="hpAdv" />
     </section>
 
-    <section v-if="needsSub">
+    <!-- the subclass as in the creator: the list, and beside it the one looked at (its features up to the new level,
+         their spells); clicking the picked one again leaves it unpicked. A phone: the creator's boxes (.wz-parea), a tap
+         opens one as a page with its Take button -->
+    <section v-if="needsSub" :class="{ 'wz-parea': phone }">
       <h3>{{ term('subclass', pc) }}</h3>
-      <Dropdown v-model="sub" :aria-label="term('subclass', pc)">
-        <option value="">Pick {{ term('subclass', pc, 'a') }}…</option>
-        <option v-for="e in subclasses" :key="e.id" :value="e.id">{{ e.name }}</option>
-      </Dropdown>
+      <WzChooser :items="subItems" :picked="sub || null" toggles :label="term('subclass', pc, 'Plural')" :need="!sub" :intro="`Click ${term('subclass', pc, 'a')} on the left to see what it gives; clicking takes it.`" @pick="id => (sub = sub === id ? '' : id)">
+        <template #detail="{ item, picked }">
+          <p v-if="!picked" class="small muted wz-ch-hint-line">Click {{ item.label }} on the left to take it.</p>
+          <WizardPage v-if="get(item.id)" :e="get(item.id)!" :title="item.label" :level="newLevel" :who="pc" />
+        </template>
+      </WzChooser>
     </section>
 
     <section>
@@ -306,7 +340,8 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
       <ul v-if="features.length" class="lu-feats">
         <li v-for="f in features" :key="f.from.id + f.t.name"><b>{{ f.t.name }}</b> <span class="muted small">· {{ f.from.name }}</span>
           <div v-if="f.t.text" class="small lu-text"><MarkdownView :source="firstPara(String(f.t.text))" />
-            <details v-if="restOf(String(f.t.text))" class="lu-more"><summary class="small">more</summary><MarkdownView :source="restOf(String(f.t.text))" /></details></div></li>
+            <details v-if="restOf(String(f.t.text))" class="lu-more"><summary class="small">more</summary><MarkdownView :source="restOf(String(f.t.text))" /></details></div>
+          <div v-if="choiceLine(f.t)" class="small lu-asks"><span class="muted">Asks for</span> {{ choiceLine(f.t) }}</div></li>
       </ul>
       <p v-else-if="!grows.length" class="muted small">None listed for {{ label(cls) }} {{ newLevel }}<template v-if="!classEntry(cls)"> (the world has no class entry for it)</template>.</p>
       <ul v-if="grows.length" class="plain small lu-grows"><li v-for="g in grows" :key="g">{{ g }}</li></ul>
@@ -327,6 +362,14 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
                       :hp="maxHpOf(s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
     </section>
 
+    <!-- the spells the features give at this level: what they are, before taking them -->
+    <section v-if="featSpells.length">
+      <h3>Spells from features</h3>
+      <ul class="plain small lu-feat-spells">
+        <li v-for="f in featSpells" :key="f.key"><b>{{ f.name }}</b> <span class="muted">· {{ f.from.name }}:</span>{{ ' ' }}
+          <template v-for="(x, i) in f.spells" :key="x.spell"><template v-if="i">, </template><EntryLink :id="x.spell" /> <span class="muted">({{ howText(x) }})</span></template></li>
+      </ul>
+    </section>
     <section v-if="tierGains.length">
       <h3>Spells</h3>
       <ul class="plain small">

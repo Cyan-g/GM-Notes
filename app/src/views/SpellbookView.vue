@@ -456,6 +456,8 @@ function togglePrepared(id: Id) {
 /** No casting class and no slots (a Drow Rogue): the caster cards are left out; species and feature spells remain. */
 const noCasting = computed(() => !!owner.value && classesKnown.value && !lines.value.length && !rows.value.some(r => r.max > 0))
 const SOURCE_HINT: Record<string, string> = { list: 'changed after a long rest', swap: 'one swapped when it gains a level' }
+/** How the class list's spells change ("Warlock: one swapped when it gains a level"). */
+const classHint = computed(() => listClasses.value.map(l => `${className(l.class)}: ${SOURCE_HINT[spellSourceOf(l.class)]}`).join(' · '))
 /** The known spells matching the search box. */
 const knownQ = ref('')
 const knownShown = computed(() => { const q = knownQ.value.trim().toLowerCase(); return q ? knownList.value.filter(e => e.name.toLowerCase().includes(q)) : knownList.value })
@@ -551,8 +553,13 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
            (the side column is the slots', to stay in view) -->
       <Teleport defer to="#sbk-book-host" :disabled="byChecks">
       <ModalFrame v-if="showBook && (byChecks || bookOpen)" :inline="byChecks" class="sbk-class-modal sbk-book-modal" aria-label="Known spells" title="Known spells" @close="bookOpen = false">
+      <!-- a short screen: the count and Find in the dialog's head, the list gets the room -->
+      <template v-if="short && !byChecks" #actions>
+        <span class="muted small sbk-head-hint">{{ knownList.length }} in the book</span>
+        <FilterBar v-model="knownQ" tag="span" class="sbk-find" input-class="sbk-search" placeholder="Find…" label="Find a known spell" :total="knownList.length" :threshold="1" />
+      </template>
       <section class="sbk-list" :class="{ card: byChecks }">
-        <h3><template v-if="byChecks">Known spells </template><span class="muted small">{{ knownList.length }}<template v-if="!byChecks"> in the book</template></span>
+        <h3 v-if="!short || byChecks"><template v-if="byChecks">Known spells </template><span class="muted small">{{ knownList.length }}<template v-if="!byChecks"> in the book</template></span>
           <FilterBar v-model="knownQ" tag="span" class="sbk-find" input-class="sbk-search" placeholder="Find…" label="Find a known spell" :total="knownList.length" :threshold="1" />
         </h3>
         <p v-if="byChecks && fromSheet" class="sbk-head-stats sbk-check-line"><span class="muted" title="Cast with">{{ fromSheet.ability.toUpperCase() }}</span><span title="A spellcasting check: d20 + this against 10 + the spell's tier">Check <b v-flash="fromSheet.attack">{{ signed(fromSheet.attack) }}</b></span><span>DC <b>10 + tier</b></span><span v-if="mishaps.length">Natural 1: <template v-for="(id, i) in mishaps" :key="id"><template v-if="i"> · </template><EntryLink :id="id" /></template></span></p>
@@ -687,8 +694,13 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
     <!-- the class's spell list, to learn and prepare from: a dialog (More menu → Class spells…), since spells are
          rarely changed during play -->
     <ModalFrame v-if="classOpen && listClasses.length" class="sbk-class-modal" aria-label="Class spells" title="Class spells" @close="classOpen = false">
+      <!-- a short screen: how the list changes and Find in the dialog's head, the list gets the room -->
+      <template v-if="short" #actions>
+        <span class="muted small sbk-head-hint">{{ classHint }}</span>
+        <FilterBar v-model="classQ" tag="span" class="sbk-find" input-class="sbk-search" placeholder="Find…" label="Find a spell on the class list" />
+      </template>
       <section class="sbk-list sbk-classlist">
-        <h3><span class="muted small">{{ listClasses.map(l => `${className(l.class)}: ${SOURCE_HINT[spellSourceOf(l.class)]}`).join(' · ') }}</span>
+        <h3 v-if="!short"><span class="muted small">{{ classHint }}</span>
           <FilterBar v-model="classQ" tag="span" class="sbk-find" input-class="sbk-search" placeholder="Find…" label="Find a spell on the class list" />
         </h3>
         <ScrollTable capped class="sbk-scroll">

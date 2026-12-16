@@ -5,8 +5,9 @@
 // second click (or the card's button) takes it. A cantrip is taken; a spell is prepared (a class without a book), or
 // for a Wizard goes into the spellbook, prepared too while prepared spells are left. Preparing is optional: the
 // Spellbook does it later as well.
-// On a phone it's a list: a row per spell with a Take button beside it, and tapping the spell opens its card as a page,
-// with what taking it means (Take this cantrip, Into the spellbook, Prepare it) in a bar at the bottom.
+// On a phone the tiles take as many columns as fit: tapping a tile ticks its checkbox (takes it), tapping its name opens
+// its card as a page, with what taking it means (Take this cantrip, Into the spellbook, Prepare it) in a bar at the
+// bottom.
 import { computed, ref } from 'vue'
 import { phone } from '../../app/shell'
 import type { Entry, Id } from '../../model/types'
@@ -107,9 +108,12 @@ const tiles = computed(() => {
 const looked = ref<Id | null>(null)
 const lookedEntry = computed(() => (looked.value ? get(looked.value) : undefined))
 function clickTile(id: Id) {
-  if (phone.value) { looked.value = id; pageOpen.value = true; window.scrollTo(0, 0); return }
   if (looked.value === id) pick(id); else looked.value = id
 }
+/** On a phone: the spell's name opens its card as a page. */
+function openPage(id: Id) { looked.value = id; pageOpen.value = true; window.scrollTo(0, 0) }
+/** On a phone: the tile's checkbox, ticked or not as the pick turned out (a full level refuses it). */
+function check(id: Id, ev: Event) { pick(id); (ev.target as HTMLInputElement).checked = isPicked(id) }
 /** On a phone: the spell looked at is open as a page. */
 const pageOpen = ref(false)
 function closePage() { pageOpen.value = false; window.scrollTo(0, 0) }
@@ -168,18 +172,24 @@ function pick(id: Id) {
       <!-- the name filter and what kind of spell -->
       <FilterBar v-model="spellFilter" class="wz-sp-filters" input-class="wz-filter" label="Filter the spells by name" :shown="tiles.length">
         <SegButtons v-model="sortFilter" :options="SORTS" toggle empty="" label="Kind of spell" />
-        <template #count> · click to read, click again to take</template>
+        <template #count> · {{ phone ? 'tap a name to read it' : 'click to read, click again to take' }}</template>
       </FilterBar>
       <!-- the level's spells as tiles -->
       <div class="wz-sp-grid" :class="{ 'wz-todo': tab?.open }" role="listbox" :aria-label="`${tab?.label ?? ''} spells`" aria-multiselectable="true">
         <template v-for="e in tiles" :key="e.id">
-        <button type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
+        <!-- a phone: the tile is its checkbox's label (for=: else it would be the name's); the name is a button of its
+             own (a label leaves those alone) -->
+        <label v-if="phone" :for="`wz-sp-${e.id}`" class="wz-sp-tile wz-sp-row" :class="{ on: isPicked(e.id), had: !!hasIt(e.id) }" :title="hasIt(e.id) ? `Already has it: ${hasIt(e.id)}` : ''">
+          <button type="button" class="wz-sp-name" @click="openPage(e.id)">{{ e.name }}</button>
+          <span class="wz-sp-facts">{{ facts(e).join(' · ') }}<template v-if="bookCaster && d.spells.includes(e.id)"> · prepared</template><template v-else-if="d.book.includes(e.id)"> · in the book</template></span>
+          <input :id="`wz-sp-${e.id}`" type="checkbox" class="wz-sp-check" :checked="isPicked(e.id)" :aria-label="`Take ${e.name}`" @change="check(e.id, $event)" />
+        </label>
+        <button v-else type="button" class="wz-sp-tile" role="option" :aria-selected="isPicked(e.id)"
                 :class="{ on: isPicked(e.id), looked: looked === e.id, had: !!hasIt(e.id) }" :title="hasIt(e.id) ? `Already has it: ${hasIt(e.id)}` : ''"
                 @click="clickTile(e.id)" @keydown="keyTile($event, e.id)">
           <span class="wz-sp-name"><span class="wz-sp-tick"><Ico v-if="isPicked(e.id)" n="done" /></span>{{ e.name }}</span>
           <span class="wz-sp-facts">{{ facts(e).join(' · ') }}<template v-if="bookCaster && d.spells.includes(e.id)"> · prepared</template><template v-else-if="d.book.includes(e.id)"> · in the book</template></span>
         </button>
-        <button v-if="phone" type="button" class="wz-sp-take" :class="{ on: isPicked(e.id) }" :aria-pressed="isPicked(e.id)" :aria-label="`${isPicked(e.id) ? 'Taken' : 'Take'}: ${e.name}`" @click="pick(e.id)"><Ico v-if="isPicked(e.id)" n="done" />{{ isPicked(e.id) ? 'Taken' : 'Take' }}</button>
         </template>
         <p v-if="!tiles.length" class="muted small">{{ sc.cantrips.length || sc.spells.length ? 'No spell matches.' : 'The world has no spells for this class (a spell\'s Classes field lists who can cast it).' }}</p>
       </div>

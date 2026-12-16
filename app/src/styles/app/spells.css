@@ -90,6 +90,8 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 /* prepared spells (the wide column) on the left, the side column (spellcasting, slots, the book) on the right */
 .sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
 .sbk-columns > .sbk-side { order: 2; }
+/* a short screen (a phone): the slots first, above the prepared spells */
+html.short .sbk-columns > .sbk-side { order: 0; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
 /* the side column (the slots) stays in view while the prepared spells scroll, under the menu bar and a sticky header
    (--stick-h). It's no taller than the room between them and the page's foot (main's 4rem padding: the column ends with
@@ -123,6 +125,9 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 
 /* the spellbook's search in a list's heading */
 .sbk-find { margin-left: auto; }
+/* in a dialog's head (a short screen): beside the title, cut short when it doesn't fit */
+.modal-head .sbk-head-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-head .sbk-find { flex: none; margin-left: .5rem; }
 .sbk-search { width: 9rem; font: var(--fs-small) var(--sans, inherit); font-variant: normal; letter-spacing: 0; padding: .15rem .4rem; }
 .sbk-list h3 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 

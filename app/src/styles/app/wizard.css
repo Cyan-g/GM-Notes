@@ -430,13 +430,17 @@ html.wz-own-bar .topbar { display: none; }
 html.phone :is(.wz-ch-page, .wz-sp-page) .trait-list { display: block; }
 html.phone :is(.wz-ch-page, .wz-sp-page) .trait-list dd { margin: .2rem 0 .9rem; }
 html.phone .wz-race-glance { float: none; width: auto; margin: 0 0 1rem; }
-/* the Spells step: a row per spell with Take beside it; the spell opens as a page */
+/* the Spells step: as many tiles side by side as fit, each with a checkbox at its right end (a tap on the tile takes
+   the spell), its name a button that opens it as a page */
 .wz-parea .wz-spells { display: block; height: auto; }
 .wz-parea .wz-sp-filters .wz-filter { width: 100%; }
-.wz-parea .wz-sp-grid { grid-template-columns: minmax(0, 1fr) auto; max-height: none; overflow: visible; margin-bottom: 0; }
-.wz-parea .wz-sp-tile { min-height: 56px; }
-.wz-sp-take { height: auto; min-width: 5.5rem; min-height: 56px; }
-.wz-sp-take.on { border-color: var(--accent); color: var(--accent-text); }
+.wz-parea .wz-sp-grid { max-height: none; overflow: visible; margin-bottom: 0; }
+.wz-sp-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; min-height: 52px; }
+.wz-sp-row .wz-sp-name { justify-self: start; max-width: 100%; height: auto; min-height: 0; padding: .1rem 0; border: 0; background: none;
+  color: var(--accent-text); text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.wz-sp-row .wz-sp-facts { padding-left: 0; }
+/* the style's own checkbox (base.css); the whole tile is what's tapped */
+.wz-sp-check { grid-column: 2; grid-row: 1 / span 2; margin: 0; cursor: pointer; }
 .wz-sp-page { padding-bottom: 5rem; }
 /* the scores as a tile each, six side by side (three on a narrow screen) (ScoreTable, also the feats' and the
    level-up's): name, score and modifier on top, the caller's columns as labelled rows with steppers (what it does is left out on a

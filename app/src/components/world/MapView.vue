@@ -58,12 +58,21 @@ let resizeTimer: number | undefined
 const onResize = () => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(fit, 150) }
 onMounted(() => window.addEventListener('resize', onResize))
 onUnmounted(() => { window.removeEventListener('resize', onResize); clearTimeout(resizeTimer) })
+/** The map stops at its edges: a side larger than the frame can't be pulled past it, a smaller one stays centred. */
+function keepIn() {
+  const el = box.value
+  if (!el) return
+  const w = natural.w * view.s, h = natural.h * view.s, W = el.clientWidth, H = el.clientHeight
+  view.x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, view.x))
+  view.y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, view.y))
+}
 function zoomAt(factor: number, cx: number, cy: number) {
   const s = Math.min(8, Math.max(minScale.value, view.s * factor))
   const k = s / view.s
   view.x = cx - (cx - view.x) * k
   view.y = cy - (cy - view.y) * k
   view.s = s
+  keepIn()
 }
 function onWheel(ev: WheelEvent) {
   ev.preventDefault()
@@ -78,6 +87,7 @@ function centerOn(pinId: string) {
   view.s = Math.max(view.s, Math.min(2, minScale.value * 3))
   view.x = el.clientWidth / 2 - p.x * natural.w * view.s
   view.y = el.clientHeight / 2 - p.y * natural.h * view.s
+  keepIn()
   selected.value = pinId
 }
 
@@ -117,7 +127,7 @@ function move(ev: PointerEvent) {
   const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy
   // a fingertip wobbles more than a mouse: a tap that moved a few pixels is still a tap
   if (Math.abs(dx) + Math.abs(dy) > (ev.pointerType === 'touch' ? 8 : 3)) drag.moved = true
-  if (drag.kind === 'pan') { view.x = drag.vx + dx; view.y = drag.vy + dy }
+  if (drag.kind === 'pan') { view.x = drag.vx + dx; view.y = drag.vy + dy; keepIn() }
   else if (drag.moved) {
     const p = pins.value.find(x => x.id === drag!.id)
     if (p) { const m = toMap(ev); p.x = clamp(m.x); p.y = clamp(m.y) }

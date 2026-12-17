@@ -40,9 +40,18 @@ html.short .modal-head { position: sticky; top: -1rem; z-index: 3; background: v
 html.short .qs-backdrop { padding-top: 8px; align-items: flex-start; }
 html.short .qs { width: calc(100vw - 16px); }
 html.short .qs ul { max-height: calc(100dvh - 90px); }
-/* The search itself is slimmer, so the dimmed sides stay wide enough to tap it closed. */
-html.short .qs:not(.transfer, .new-entry) { width: min(520px, calc(100vw - 160px - var(--cut-l, 0px) - var(--cut-r, 0px))); }
-html.short .qs:not(.transfer, .new-entry) ul { max-height: calc(100dvh - 150px); }
+/* The search (QuickSwitcher) is a page of its own on a phone: the results fill everything above the keyboard, which
+   goes away when they're touched; ✕ or Back closes it. One line a result, so more of them fit. */
+html.phone .qs-page { padding: 0; align-items: stretch; }
+html.phone .qs-page .qs { position: relative; width: 100%; height: 100dvh; display: flex; flex-direction: column; border: none; border-radius: 0; box-shadow: none; padding: 0 var(--cut-r, 0px) 0 var(--cut-l, 0px); }
+html.phone .qs-page .qs input { flex: none; padding-right: 52px; }
+html.phone .qs-page .qs ul { flex: 1; min-height: 0; max-height: none; }
+html.phone .qs-close { position: absolute; top: 0; right: var(--cut-r, 0px); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; font-size: var(--fs-lead); }
+html.phone .qs-page .qs li:not(.qs-head) { align-items: center; min-height: 36px; padding: .2rem .7rem; }
+html.phone .qs-page :is(.qs-name, .qs-type) { white-space: nowrap; }
+html.phone .qs-page .qs-alias { min-width: 0; }
+html.phone .qs-page .qs-text-body { flex: 1; flex-direction: row; align-items: baseline; gap: .5rem; }
+html.phone .qs-page .qs-snippet { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
 
 /* the one-row top bar (TopBar.vue, compact) */
 .topbar.compact { height: var(--bar-h); min-height: 0; flex-wrap: nowrap; gap: .4rem; padding: 0 .5rem; }
@@ -149,19 +158,31 @@ html.short .cs-strip .cs-title { min-width: 11rem; }
 
 /* maps: the picture fills what is left of the screen, no 360px minimum */
 html.short :is(.map-box, .map-view.banner .map-box, .map-view.tall .map-box) { height: min(480px, 70dvh); min-height: 0; }
-/* the journal fills the screen under the bar (one scroller, not two); its name is in the bar, its buttons one slim
-   row: ☆ ◀ the page ▶ ✎ (Party and Last are a swipe or the edge arrows away) */
-html.short .journal { height: calc(100dvh - var(--bar-h) - 1rem); }
+/* the journal fills the screen under the bar (one scroller, not two), the book from top to bottom; its name is in the
+   bar, its buttons a slim column on the book's right: ☆ and ✎ at the top, low down by the thumb the last page, ▶, the
+   page, ◀ and the first page */
+html.short .journal { height: calc(100dvh - var(--bar-h) - 1rem); flex-direction: row; }
 html.short .main:has(> .journal-entry) { padding-bottom: .4rem; }
-html.short .journal .book { min-height: 0; }
-html.short .journal-head { align-items: center; gap: .4rem; margin-bottom: .4rem; }
-html.short :is(.journal-name, .journal-head > .spacer, .journal-nav .jump, .journal-head .jlabel) { display: none; }
+html.short .journal .book { min-height: 0; flex: 1; min-width: 0; }
+/* (one page at a time: its spine runs along the screen's left edge; the whole journal moves out, as it clips what
+   sticks out sideways) */
+html.short .journal:has(.book.single) { margin-left: -16px; }
+html.short .journal .book.single { grid-template-columns: 0 minmax(0, 1fr) 0; }
+html.short .journal .book.single .book-edge { visibility: hidden; }
+html.short .journal-head { order: 2; flex-direction: column; align-items: center; gap: .4rem; margin: 0 0 0 .5rem; }
+html.short :is(.journal-name, .journal-head .jlabel) { display: none; }
+html.short .journal-nav .jump .ai { display: inline-block; }
 html.short .journal-nav { display: contents; }
 html.short .journal-current { order: 1; }
-html.short .jprev { order: 2; }
-html.short .journal-where { order: 3; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-html.short .jnext { order: 4; }
-html.short .journal-edit { order: 5; }
+html.short .journal-edit { order: 2; }
+html.short .journal-head > .spacer { order: 3; }
+html.short .jlast { order: 4; }
+html.short .jnext { order: 5; }
+html.short .journal-where { order: 6; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.short .journal-where .jlong { display: none; }
+html.short .journal-where .jshort { display: inline; }
+html.short .jprev { order: 7; }
+html.short .jfirst { order: 8; }
 html.short .jbody { padding: .8rem 1.2rem .6rem; }
 html.short .jcover-title { font-size: var(--fs-h2); }
 html.short .jpage-title { font-size: var(--fs-h3); margin: .1rem 0 .5rem; }

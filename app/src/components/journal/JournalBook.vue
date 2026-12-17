@@ -5,7 +5,7 @@
 // open, without a step in the history for every page; Home is the cover, End the blank page. A narrow window shows one page
 // at a time.
 import InTopBar from '../ui/InTopBar.vue'
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, toRaw, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import { sessionsOf, setCurrentCampaign } from '../../world/sessions'
 import AppIcon from '../ui/AppIcon.vue'
@@ -24,6 +24,10 @@ import { settings } from '../../app/theme'
 const STRIPS = 8, STRIPS_QUICK = 4
 /** Flipping through: at most this many pages in the air at once, a new one at most every this many ms. */
 const MAX_TURNS = 4, TURN_GAP = 120
+/** The journal is a bound notebook of at least this many spreads: the ones not written yet lie blank under the right
+ * side (not pages to turn to), so a new journal is a thick book whose spine moves a little a page, not a booklet that
+ * flops over. */
+const NOTEBOOK = 30
 // ---- the stacks under the open spread: the pages read so far (left) and still to come (right) ----
 /** How many bands the book's pages are bound in across the seam: a sheet for each band's binding point. */
 const BINDS = 24
@@ -115,7 +119,17 @@ interface Turn { id: number; from: number; to: number; dir: 'fwd' | 'back'; stri
   vars: Record<string, string>
   /** Moving: set once its strips have been drawn standing still (looking just like the open page). Its copies of the
    * page take a frame or two to lay out and draw; started at once, the animation jumped ahead meanwhile. */
-  go?: boolean }
+  go?: boolean
+  /** Dragged: a finger or the mouse holds it (its animations paused and moved along by the pointer), and how far over it
+   * is (0 to 1). `back`: let go short of halfway, it falls back where it was. */
+  held?: boolean; at?: number; back?: boolean
+  /** Its animations (the strips', their shading's, its shadows'), the swing itself first: set once they've started. */
+  anims?: Animation[]
+  /** Dragged: where its free edge is on the screen (px) at shares of its time, measured as it starts (the strips' curl
+   * and the perspective put it elsewhere than a plain swing would). */
+  edge?: { s: number; x: number }[]
+  /** One page at a time: how far the page it turns away was scrolled (its copy shows that part). */
+  scroll: number }
 const turns = ref<Turn[]>([])
 let turnIds = 0, lastTurn = 0
 const timers = new Map<number, number[]>()
@@ -146,8 +160,10 @@ function tick() {
 const LAND_STEPS = 4
 /** How far a turning page has come down: 0 until it's halfway over, 1 once it has landed (eased, in LAND_STEPS steps). */
 function landed(t: Turn, now: number) {
-  if (t.start === null) return 0
-  const x = Math.min(1, Math.max(0, ((now - t.start) / t.dur - 0.5) * 2))
+  // (a dragged turn goes where the pointer takes it, and back too: by its animation's own clock)
+  const a = t.anims?.[0]?.currentTime
+  if (a == null && t.start === null) return 0
+  const x = Math.min(1, Math.max(0, ((a != null ? Number(a) : now - (t.start ?? now)) / t.dur - 0.5) * 2))
   return Math.round(x * x * (3 - 2 * x) * LAND_STEPS) / LAND_STEPS
 }
 /** Where the book's shape is, in pages (between two while a page comes down): each side's, and the spine's. */
@@ -168,33 +184,181 @@ function onTurnStart(t: Turn, e: AnimationEvent) {
   if (!isTurn(e) || e.target !== (e.currentTarget as Element).firstElementChild) return
   t.dur = parseFloat(getComputedStyle(e.target as Element).animationDuration) * 1000
   t.start = performance.now() - e.elapsedTime * 1000
+  // all of the turn's animations, the swing first: a dragged one is held where the pointer has it
+  const swing = (e.target as Element).getAnimations().find(a => (a as CSSAnimation).animationName === e.animationName)
+  const all = (e.currentTarget as Element).parentElement?.getAnimations({ subtree: true }) ?? []
+  t.anims = swing ? [swing, ...all.filter(a => a !== swing)] : all
+  if (t.held) {
+    for (const a of t.anims) a.pause()
+    measureEdge(t, e.currentTarget as Element)
+    if (drag?.turn && toRaw(drag.turn) === toRaw(t)) toPointer(drag)
+  }
   if (!raf) raf = requestAnimationFrame(tick)
 }
-function onTurnEnd(t: Turn, e: AnimationEvent) { if (isTurn(e) && e.target === (e.currentTarget as Element).firstElementChild) endTurn(t.id) }
+function onTurnEnd(t: Turn, e: AnimationEvent) { if (isTurn(e) && e.target === (e.currentTarget as Element).firstElementChild) finishTurn(t) }
+/** A turn is over: landed, or fallen back (then the page it was turning is the open one again, scrolled as it was). */
+function finishTurn(t: Turn) {
+  if (!turns.value.includes(t)) return
+  if (t.back) { page.value = t.from; if (narrow.value) void nextTick(() => spreadEl.value?.scrollTo({ top: t.scroll })) }
+  else if (narrow.value && t.dir === 'back') spreadEl.value?.scrollTo({ top: 0 })
+  endTurn(t.id)
+}
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 function turnTo(i: number) {
   const l = leaves.value
-  if (i < 0 || i >= l.length || i === page.value) return
-  if (!reduced() && !narrow.value) {
+  if (i < 0 || i >= l.length || i === page.value || drag?.turn) return
+  if (!reduced()) {
     const dir = i > page.value ? 'fwd' : 'back', now = performance.now()
     // flipping through: not faster than one every TURN_GAP ms, nor more than MAX_TURNS in the air; turning the other
     // way waits until the pages in the air have landed
     if (turns.value.length && turns.value[0].dir !== dir) { queued = i; return }
     if (turns.value.length >= MAX_TURNS || now - lastTurn < TURN_GAP) return
     lastTurn = now
-    const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200, vars: { ...bindingVars.value } }
-    turns.value.push(t)
-    // it starts moving two frames later, once it's drawn
-    requestAnimationFrame(() => requestAnimationFrame(() => { const x = turns.value.find(y => y.id === t.id); if (x) x.go = true }))
-    // (it ends when it has landed; this only in case its animation never ends)
-    timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
-  }
+    begin(i, false)
+  } else page.value = i
+  arrive(i)
+}
+/** A page starts turning over to page `i` (`held`: by the pointer, which moves it from here on). */
+function begin(i: number, held: boolean): Turn {
+  const dir = i > page.value ? 'fwd' : 'back'
+  const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200,
+    vars: { ...bindingVars.value }, held, at: 0, scroll: narrow.value ? spreadEl.value?.scrollTop ?? 0 : 0 }
+  turns.value.push(t)
+  // it starts moving two frames later, once it's drawn
+  requestAnimationFrame(() => requestAnimationFrame(() => { const x = turns.value.find(y => y.id === t.id); if (x) x.go = true }))
+  // (it ends when it has landed; this only in case its animation never ends)
+  if (!held) timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
   page.value = i
+  // one page at a time: the page it uncovers opens at its top (going back, once the page coming over has covered it)
+  if (narrow.value && dir === 'fwd') void nextTick(() => spreadEl.value?.scrollTo({ top: 0 }))
+  return t
+}
+/** The book is open at page `i` now: the address follows it. */
+function arrive(i: number) {
   writeNow.value = null
-  const x = l[i]
+  const x = leaves.value[i]
   lastOpen.set(props.campaign.id, x.kind === 'session' ? x.s.id : x.kind)
   replaceTo(hrefEntry(x.kind === 'session' ? x.s.id : props.campaign.id))
 }
+
+// ---- turning a page by hand: it follows the finger (anywhere on the page, once the move is sideways) or the mouse
+// (from a page's outer edge, .jgrip), and turns over once let go past halfway or flicked, else falls back ----
+/** Hold a dragged turn at share `s` of its time (0 to 1). */
+function scrub(t: Turn, s: number) {
+  t.at = s
+  for (const x of t.anims ?? []) x.currentTime = s * t.dur
+}
+/** Where the turning page's free edge is (its last strip's .ledge) at shares of the turn's time. */
+function measureEdge(t: Turn, leafEl: Element) {
+  const mark = leafEl.querySelector('.ledge')
+  if (!mark || !t.anims) return
+  const out: { s: number; x: number }[] = []
+  for (let k = 0; k <= 24; k++) {
+    for (const a of t.anims) a.currentTime = (k / 24) * t.dur
+    const r = mark.getBoundingClientRect()
+    out.push({ s: k / 24, x: r.left + r.width / 2 })
+  }
+  t.edge = out
+  scrub(t, t.at ?? 0)
+}
+/** The share of the turn's time at which its free edge is at `x` (the first time it gets there). */
+function shareAt(e: { s: number; x: number }[], x: number) {
+  const down = e[e.length - 1].x < e[0].x
+  for (let k = 1; k < e.length; k++) {
+    const a = e[k - 1], b = e[k]
+    if (down ? x >= b.x : x <= b.x) return a.s + (b.s - a.s) * Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x || 1)))
+  }
+  return 1
+}
+/** Move a dragged page to the pointer: its free edge goes as far from where it was as the pointer has gone, scaled so
+ * that the pointer at the book's far side has the page all the way over (from the page's edge: the edge under it). */
+function toPointer(d: Drag) {
+  const t = d.turn, e = t?.edge
+  if (!t || !e) return
+  // (from the page's side at most: one page coming back over the open one rises at its left edge, not out of sight)
+  const e0 = Math.min(d.right, Math.max(d.left, e[0].x)), e1 = e[e.length - 1].x
+  const k = (e1 - e0) / (d.far - d.x0 || 1)
+  scrub(t, shareAt(e, e0 + (d.x - d.x0) * k))
+}
+interface Drag { pointer: number; el: EventTarget | null; x0: number; y0: number; x: number; dir: 'fwd' | 'back' | null; turn: Turn | null; far: number; left: number; right: number; trail: { x: number; t: number }[] }
+let drag: Drag | null = null
+/** A pointer goes down on the page (`dir`: on a page's edge, which way it turns). */
+function grab(ev: PointerEvent, dir?: 'fwd' | 'back') {
+  const mouse = ev.pointerType === 'mouse'
+  if (drag || turns.value.length || (mouse && (ev.button !== 0 || !dir)) || typing(ev.target)) return
+  drag = { pointer: ev.pointerId, el: ev.target, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, dir: null, turn: null, far: 0, left: 0, right: 0, trail: [] }
+  // (a finger's events stay with what it touched, even once the turn has swapped that part of the page out of the
+  // book: heard there too, not only as they reach the window)
+  for (const at of [window, drag.el]) {
+    at?.addEventListener('pointermove', follow as EventListener)
+    at?.addEventListener('pointerup', letGo as EventListener)
+    at?.addEventListener('pointercancel', letGo as EventListener)
+  }
+  if (dir) { ev.preventDefault(); if (!lift(dir)) quit() }
+}
+function quit() {
+  for (const at of [window, drag?.el]) {
+    at?.removeEventListener('pointermove', follow as EventListener)
+    at?.removeEventListener('pointerup', letGo as EventListener)
+    at?.removeEventListener('pointercancel', letGo as EventListener)
+  }
+  drag = null
+}
+/** Each pointer event once (heard on what was touched, and again on the window). */
+const heard = new WeakSet<Event>()
+const fresh = (ev: Event) => !heard.has(ev) && !!heard.add(ev)
+/** The page starts turning `dir`: false when there's no page that way. */
+function lift(dir: 'fwd' | 'back') {
+  const d = drag!, to = page.value + (dir === 'fwd' ? 1 : -1)
+  if (to < 0 || to >= leaves.value.length || !spreadEl.value) return false
+  d.dir = dir
+  if (reduced()) { turnTo(to); return false }
+  // dragged across to the book's far side, the page is all the way over
+  const r = spreadEl.value.getBoundingClientRect()
+  d.far = dir === 'fwd' ? Math.min(r.left, d.x0 - 60) : Math.max(r.right, d.x0 + 60)
+  d.left = r.left; d.right = r.right
+  d.turn = begin(to, true)
+  return true
+}
+function follow(ev: PointerEvent) {
+  const d = drag
+  if (!d || ev.pointerId !== d.pointer || !fresh(ev)) return
+  const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0
+  if (!d.dir) {
+    // a finger: up and down scrolls; sideways turns (not while writing, nor while text is being selected)
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) return quit()
+    if (Math.abs(dx) < 12 || Math.abs(dx) < 1.5 * Math.abs(dy)) return
+    if (typing(document.activeElement) || getSelection()?.toString() || !lift(dx < 0 ? 'fwd' : 'back')) return quit()
+  }
+  const t = d.turn
+  if (!t) return
+  d.trail = [...d.trail.filter(p => ev.timeStamp - p.t < 120), { x: ev.clientX, t: ev.timeStamp }]
+  // (not past where it started, nor past the far side)
+  d.x = d.dir === 'fwd' ? Math.min(d.x0, Math.max(d.far, ev.clientX)) : Math.max(d.x0, Math.min(d.far, ev.clientX))
+  toPointer(d)
+}
+function letGo(ev: PointerEvent) {
+  const d = drag
+  if (!d || ev.pointerId !== d.pointer || !fresh(ev)) return
+  quit()
+  const t = d.turn
+  if (!t) return
+  // over it goes when let go past halfway, or flicked its way; a click on the edge (no move) turns it too
+  // (how fast it went in the last moment: held still before letting go, it's no flick)
+  const recent = d.trail.filter(p => ev.timeStamp - p.t < 120)
+  const first = recent[0], last = recent.at(-1)
+  const v = first && last && last.t > first.t ? ((last.x - first.x) / (last.t - first.t)) * (d.dir === 'fwd' ? -1 : 1) : 0
+  const still = Math.abs(ev.clientX - d.x0) < 5 && Math.abs(ev.clientY - d.y0) < 5
+  const over = ev.type !== 'pointercancel' && (still || v > 0.4 || ((t.at ?? 0) > 0.5 && v > -0.4))
+  t.held = false
+  if (over) arrive(t.to)
+  else t.back = true
+  timers.set(t.id, [window.setTimeout(() => finishTurn(t), 4000)])
+  if (!t.anims) { if (!over) finishTurn(t); return }
+  for (const a of t.anims) { a.playbackRate = over ? 1 : -1; a.play() }
+  void t.anims[0].finished.then(() => finishTurn(t), () => {})
+}
+onBeforeUnmount(quit)
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 function onKey(ev: KeyboardEvent) {
   if (ev.altKey || ev.ctrlKey || ev.metaKey || typing(ev.target) || document.querySelector('.modal-back')) return
@@ -203,17 +367,6 @@ function onKey(ev: KeyboardEvent) {
   // the cover, and the blank page after the last session
   else if (ev.key === 'Home') { ev.preventDefault(); turnTo(0) }
   else if (ev.key === 'End') { ev.preventDefault(); turnTo(leaves.value.length - 1) }
-}
-// A sideways swipe on the spread turns the page (a mostly vertical one scrolls it, as before); not while writing
-let swipe: { x: number; y: number } | null = null
-function swipeStart(ev: TouchEvent) {
-  swipe = ev.touches.length === 1 && !typing(ev.target) ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null
-}
-function swipeEnd(ev: TouchEvent) {
-  const s = swipe; swipe = null
-  if (!s || typing(document.activeElement) || getSelection()?.toString()) return
-  const dx = ev.changedTouches[0].clientX - s.x, dy = ev.changedTouches[0].clientY - s.y
-  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnTo(page.value + (dx < 0 ? 1 : -1))
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -227,11 +380,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 /** Where the book is open, in words: "Session 12 of 63", "Cover", "Next page". */
 const where = computed(() => (leaf.value.kind === 'cover' ? 'The party' : leaf.value.kind === 'next' ? 'The next session'
   : `Session ${leaf.value.s.fields.number ?? page.value} of ${sessions.value.length}`))
+/** The same, short enough for the phone's button column ("66/68"). */
+const whereShort = computed(() => (leaf.value.kind === 'cover' ? 'Party' : leaf.value.kind === 'next' ? 'Next'
+  : `${leaf.value.s.fields.number ?? page.value}/${sessions.value.length}`))
 /** Where the spine sits across the seam's binding points (BINDS of them, 0 at its left end): at its ends on the first
  * page and the last; between, from just past the first point to just short of the last, so the first page turned
  * either way already shows a sheet of its own. */
 function slotAt(p: number) {
-  const n = leaves.value.length - 1
+  const n = bookEnd.value
   if (n < 1) return BINDS / 2
   if (p <= 0) return 0
   if (p >= n) return BINDS
@@ -261,8 +417,10 @@ onBeforeUnmount(() => sizeWatch?.disconnect())
 const dropFor = (pages: number) => Math.round(STACK - stackThickness(Math.max(1, pages)))
 /** The pages under each side (between two while a page comes down on it). */
 const pagesL = computed(() => shapedAt.value.l)
-const pagesR = computed(() => Math.max(0, leaves.value.length - 1 - shapedAt.value.r))
-const n1 = () => leaves.value.length - 1
+const pagesR = computed(() => Math.max(0, bookEnd.value - shapedAt.value.r))
+/** The book's last spread, blank ones included (NOTEBOOK). */
+const bookEnd = computed(() => Math.max(leaves.value.length - 1, NOTEBOOK - 1))
+const n1 = () => bookEnd.value
 const dL = computed(() => between(shapedAt.value.l, dropFor))
 const dR = computed(() => between(shapedAt.value.r, p => dropFor(Math.max(0, n1() - p))))
 const dropL = computed(() => `${dL.value.toFixed(2)}px`)
@@ -290,6 +448,15 @@ function sheetsOf(side: 'l' | 'r', pages: number) {
     style: { '--o': `${x.off.toFixed(2)}px`, '--ox': `${x.out.toFixed(2)}px`, '--k': x.k.toFixed(3), opacity: x.alpha.toFixed(2), ...(measured ? { clipPath: `path('${sheetClip(side, shapeIn.value, x)}')` } : {}) },
   }))
 }
+/** One page at a time (the right-hand page, the spine at its left): the paper still to come shows as a few edges along
+ * its right side, as many as those pages make thick (up to three, 1px each, alternately paper and the line between two
+ * sheets). */
+const padEdges = computed(() => {
+  const pages = pagesR.value, k = pages <= 0 ? 0 : Math.max(1, Math.round((3 * stackThickness(pages)) / STACK))
+  const out: string[] = []
+  for (let i = 1; i <= k * 2; i++) out.push(`${i * 2}px 0 0 ${-i}px ${i % 2 ? 'color-mix(in srgb, var(--ink) 22%, var(--page))' : 'var(--page)'}`)
+  return [...out, '0 1px 3px rgb(0 0 0 / .3)'].join(', ')
+})
 const sheetsL = computed(() => sheetsOf('l', pagesL.value))
 const sheetsR = computed(() => sheetsOf('r', pagesR.value))
 // the pages draw their frames from it (JournalPage)
@@ -331,12 +498,12 @@ function remembered() { return lastOpenByCampaign }
       <!-- the campaign the app's Campaign menu opens (and home shows): marked here -->
       <button type="button" class="chip-btn journal-current" :class="{ on: isCurrent }" :title="isCurrent ? 'The Campaign menu opens this journal' : 'Open this journal from the Campaign menu'" @click="setCurrentCampaign(isCurrent ? undefined : campaign.id)">
         <AppIcon ui="star" :class="{ off: !isCurrent }" /> <span class="jlabel">{{ isCurrent ? 'Current campaign' : 'Make current' }}</span></button>
-      <span class="muted small journal-where">{{ where }}</span>
+      <span class="muted small journal-where"><span class="jlong">{{ where }}</span><span class="jshort">{{ whereShort }}</span></span>
       <div class="journal-nav">
-        <button type="button" class="jump" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
+        <button type="button" class="jump jfirst" title="Page 1: the campaign and its party (Home)" aria-label="The first page" :disabled="page <= 0" @click="turnTo(0)"><Ico n="first" /><span class="jlabel">Party</span></button>
         <button type="button" class="jprev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
         <button type="button" class="jnext" title="The page after (→)" aria-label="The page after" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
-        <button type="button" class="jump" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
+        <button type="button" class="jump jlast" title="The last page: the next session's (End)" aria-label="The last page" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)"><Ico n="last" /><span class="jlabel">Last</span></button>
       </div>
       <a v-if="editable" class="button journal-edit" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour" aria-label="Edit the campaign"><Ico n="edit" /><span class="jlabel">Campaign</span></a>
     </header>
@@ -350,9 +517,11 @@ function remembered() { return lastOpenByCampaign }
       <i v-if="!narrow" class="spine-back" aria-hidden="true" /><i v-if="!narrow" class="spine-gap" aria-hidden="true" />
       <div v-if="!narrow" class="stack l" aria-hidden="true"><i v-for="(x, d) in sheetsL" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsL.length - 1)).toFixed(3), ...x.style }" /></div>
       <div v-if="!narrow" class="stack r" aria-hidden="true"><i v-for="(x, d) in sheetsR" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsR.length - 1)).toFixed(3), ...x.style }" /></div>
-      <div ref="spreadEl" class="spread" @touchstart.passive="swipeStart" @touchend="swipeEnd" @touchcancel="swipe = null">
+      <div ref="spreadEl" class="spread" :style="narrow ? { boxShadow: padEdges } : undefined" @pointerdown="grab($event)">
         <template v-if="narrow">
-          <JournalPage :campaign="campaign" :leaf="leaf" side="both" :num="page * 2 + 1" :write-now="leaf.kind === 'session' && leaf.s.id === writeNow" />
+          <!-- (going back, the page stays until the one coming over has covered it) -->
+          <JournalPage v-if="oldest?.dir === 'back' && leaves[oldest.from]" :campaign="campaign" :leaf="leaves[oldest.from]" side="both" :num="oldest.from * 2 + 1" />
+          <JournalPage v-else :campaign="campaign" :leaf="leaf" side="both" :num="page * 2 + 1" :write-now="leaf.kind === 'session' && leaf.s.id === writeNow" />
         </template>
         <template v-else>
           <!-- while a page turns, the side it lands on still shows the page there until it's covered -->
@@ -364,7 +533,8 @@ function remembered() { return lastOpenByCampaign }
                shadow it casts on the page it uncovers, then on the one it lands on -->
           <!-- (several at once when flipping through: in one 3D space, so the one further over lies above) -->
           <div v-if="turns.length" class="leaves">
-            <template v-for="t in turns" :key="t.id">
+            <!-- (each turn's own box-less group: its animations are found, and held by a drag, together) -->
+            <div v-for="t in turns" :key="t.id" class="turn">
               <template v-if="leaves[t.from] && leaves[t.to]">
                 <div class="leaf-cast under" :class="[t.dir, { go: t.go }]" aria-hidden="true" />
                 <div class="leaf-cast land" :class="[t.dir, { go: t.go }]" aria-hidden="true" />
@@ -373,10 +543,28 @@ function remembered() { return lastOpenByCampaign }
                              :dir="t.dir" :i="0" :n="t.strips" />
                 </div>
               </template>
-            </template>
+            </div>
           </div>
         </template>
       </div>
+      <!-- one page at a time: the page turns over the spine at the left edge (forward), the next one lying under it, or
+           the one before comes back over it (the same turn, run backwards); outside the page's scrolling, its copy
+           shows the part that was in view -->
+      <div v-if="narrow && turns.length" class="leaves single">
+        <div v-for="t in turns" :key="t.id" class="turn">
+          <template v-if="leaves[t.from] && leaves[t.to]">
+            <div class="leaf-cast under fwd" :class="{ go: t.go, rev: t.dir === 'back' }" aria-hidden="true" />
+            <div class="leaf fwd" :class="{ go: t.go, rev: t.dir === 'back' }" :style="{ '--n': t.strips, '--scroll': `${t.dir === 'fwd' ? t.scroll : 0}px` }"
+                 @animationstart="onTurnStart(t, $event)" @animationend="onTurnEnd(t, $event)">
+              <LeafStrip :campaign="campaign" :leaf="leaves[t.dir === 'fwd' ? t.from : t.to]" :num="(t.dir === 'fwd' ? t.from : t.to) * 2 + 1"
+                         :back-leaf="leaves[t.to]" :back-num="t.to * 2 + 1" dir="fwd" :i="0" :n="t.strips" single />
+            </div>
+          </template>
+        </div>
+      </div>
+      <!-- a page's outer edge, for the mouse: drag it over (or click it) -->
+      <i v-if="page > 0" class="jgrip prev" aria-hidden="true" @pointerdown="grab($event, 'back')" />
+      <i v-if="page < leaves.length - 1" class="jgrip next" aria-hidden="true" @pointerdown="grab($event, 'fwd')" />
       </div>
       <button type="button" class="book-edge next" title="The page after (→)" aria-label="The page after" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)">›</button>
     </div>

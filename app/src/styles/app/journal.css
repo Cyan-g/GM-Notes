@@ -53,9 +53,10 @@
 .jleft { border-radius: 10px 0 0 10px; box-shadow: inset -22px 0 26px -22px rgb(0 0 0 / .3); }
 .jright { border-radius: 0 10px 10px 0; box-shadow: inset 22px 0 26px -22px rgb(0 0 0 / .3); }
 /* one page at a time: the page scrolls as a whole, its facts above its notes */
-.book.single .spread { display: block; overflow-y: auto; border-radius: var(--r-lg); background: var(--grain), var(--page); }
+.book.single .spread { display: block; overflow-y: auto; }
 .book.single .jpage, .book.single .jbody { overflow: visible; border-radius: 0; box-shadow: none; }
 .book.single .jfoot { text-align: center; padding: .3rem 0 .7rem; }
+.book.single .jhead { padding: .5rem 0 0; }
 .jpage-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .jpage-no { font-variant: small-caps; letter-spacing: .06em; color: var(--accent-text); font-weight: 600; margin: 0; }
 .jpage-title { margin: .2rem 0 .8rem; font-size: var(--fs-h2); }
@@ -69,7 +70,7 @@
 .jcover-kicker { font-variant: small-caps; letter-spacing: .12em; color: var(--muted); margin: 0; }
 .jcover-title { font-size: var(--fs-h1); margin: 0; }
 .jcover-img { max-width: 70%; max-height: 45%; object-fit: contain; border-radius: var(--r-md); }
-.jnext { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
+.jpage .jnext { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; }
 /* a page turning over: the open page swings around the spine; the one it uncovers fades in behind it */
 .leaf { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 3; pointer-events: none; transform-style: preserve-3d; }
 /* (the pages turning over, several when flipping through, in one 3D space: the one further over lies above the next) */
@@ -124,6 +125,48 @@
 /* (still until it has been drawn, JournalBook's Turn.go: as it stands, it looks just like the open page) */
 .leaf:not(.go), .leaf:not(.go) *, .leaf:not(.go) *::before, .leaf:not(.go) *::after, .leaf-cast:not(.go), .leaf-cast:not(.go)::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .leaf, .leaf-cast { display: none; } }
+/* (each turn's group: no box of its own, so its pages stay in the book's one 3D space) */
+.turn { display: contents; }
+/* (the page's free edge, measured while it's dragged: on its last strip's outer side) */
+.ledge { position: absolute; top: 50%; width: 1px; height: 1px; pointer-events: none; }
+.leaf.fwd .ledge { right: 0; }
+.leaf.back .ledge { left: 0; }
+/* turning a page by hand (JournalBook's grab): a finger anywhere on the page, sideways (up and down still scrolls);
+   the mouse from a page's outer edge, which takes a grab hand */
+/* (on every scrolling part of the page too: a finger's gesture is decided by the nearest one) */
+.journal :is(.spread, .jpage, .jbody) { touch-action: pan-y; }
+.jgrip { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .jgrip { display: block; position: absolute; z-index: 4; top: var(--bind); bottom: calc(var(--bind) + var(--stack-max)); width: clamp(18px, 3%, 40px); cursor: grab; }
+  .jgrip.prev { left: calc(var(--bind) + var(--stack-side)); }
+  .jgrip.next { right: calc(var(--bind) + var(--stack-side)); }
+  .book.single .jgrip { bottom: var(--bind); }
+  .book.single .jgrip.prev { left: 0; }
+  .book.single .jgrip.next { right: var(--bind); }
+  .jgrip:active { cursor: grabbing; }
+}
+/* one page at a time: the right-hand page of an open book, its spine along the left edge (the page before lies
+   beyond it, out of view). The page turns over the spine, curling in its strips as on the spread, its back plain
+   paper, the page under it in its shadow; going back, the page before comes over the spine the same way, run
+   backwards (.rev). Its copy shows the part of the page that was in view (--scroll). (The paper to come, edges along
+   its right side: JournalBook's padEdges.) */
+.book.single .binding { padding: var(--bind) var(--bind) var(--bind) 0; border-radius: 0 13px 13px 0; overflow: hidden; background: var(--cover); }
+/* (its two halves are one sheet: the paper and the spine's shade are the page's, not each half's) */
+.journal .book.single .jpage { background: none; }
+.book.single .binding > .spread { border-radius: 0 7px 7px 0; }
+/* (the spine's shade on the page, staying put as the page scrolls) */
+.book.single .spread, .leaves.single .lpage { background: linear-gradient(90deg, rgb(0 0 0 / .32), rgb(0 0 0 / .1) 14px, transparent 46px), var(--grain), var(--page); }
+.leaves.single { inset: var(--bind) var(--bind) var(--bind) 0; perspective: 3000px; }
+.leaves.single .leaf { left: 0; width: 100%; }
+.leaves.single .lpage { top: calc(-1 * var(--scroll, 0px)); bottom: auto; height: calc(100% + var(--scroll, 0px)); }
+/* (the copy is the whole page, cut off below what's in view: its foot stays at the page's end) */
+.leaves.single .lpage > .jpage { height: auto; min-height: 100%; }
+.leaves.single .lback { background: var(--grain), var(--page); }
+.leaves.single .leaf-cast.under.fwd { left: 0; width: 100%; clip-path: none; }
+/* (one page held at its free edge curls more than a spread's: each strip bends further against the one before) */
+.leaves.single .leaf.fwd .lstrip .lstrip { animation-name: curl-deep; }
+@keyframes curl-deep { 0% { transform: rotateY(0); } 35% { transform: rotateY(-11deg); } 75% { transform: rotateY(4deg); } 100% { transform: rotateY(0); } }
+.leaves.single .rev, .leaves.single .rev *, .leaves.single .rev::before, .leaves.single .rev *::before, .leaves.single .rev *::after { animation-direction: reverse !important; }
 /* the journal fills the window: the book's pages scroll, the window doesn't */
 .journal {
   height: calc(100vh - var(--bar-h, 52px) - 5.6rem); display: flex; flex-direction: column;
@@ -141,7 +184,6 @@
 .binding { position: relative; min-height: 0; display: flex; padding: var(--bind) calc(var(--bind) + var(--stack-side)) calc(var(--bind) + var(--stack-max));
   background: linear-gradient(90deg, transparent calc(50% - 10px), rgb(0 0 0 / .35) 50%, transparent calc(50% + 10px)), var(--cover);
   border-radius: 9px 13px 13px 9px; box-shadow: 0 20px 44px rgb(0 0 0 / .38), 0 2px 6px rgb(0 0 0 / .25), inset 0 0 0 1px rgb(0 0 0 / .35); }
-.book.single .binding { padding: var(--bind); }
 .binding > .spread { flex: 1; position: relative; z-index: 1; box-shadow: 0 1px 3px rgb(0 0 0 / .3); border-radius: 4px 7px 7px 4px; }
 /* the open pages' shadow on the sheets below follows their curved edges (a box's shadow would rule a straight line) */
 .journal .book:not(.single) .binding > .spread { box-shadow: none; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .16)); }
@@ -326,6 +368,9 @@
 .fx[data-fx="runecarved"] .journal .book:not(.single) .jright { clip-path: var(--clip-r); }
 /* the journal's controls on the right of its header */
 .journal-head > .spacer { flex: 1; }
+.journal-where .jshort { display: none; }
+/* (the first and last page buttons: their words here, their icons on a phone, touch.css) */
+.journal-nav .jump .ai { display: none; }
 .jnum { display: inline-block; }
 
 /* Illuminated: a gilded rule inside each page, scrolled corners, the page number between two fleurons */
@@ -389,7 +434,7 @@
 @property --gut-a-l { syntax: '*'; inherits: false; }
 @property --gut-a-r { syntax: '*'; inherits: false; }
 @property --spine-top { syntax: '*'; inherits: false; }
-.journal .book:not(.single) :is(.stack, .spread, .leaves, .leaf-cast, .lstrip, .lclip, .lpage, .lback, .lback-page),
+.journal .book:not(.single) :is(.stack, .spread, .leaves, .turn, .leaf-cast, .lstrip, .lclip, .lpage, .lback, .lback-page),
 .journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage,
 .journal .book:not(.single) .spread::after,
 .journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage::before,

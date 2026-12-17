@@ -22,6 +22,9 @@ import { settings } from '../../app/theme'
 /** How many strips a turning page bends in: fewer for one turned while others are still in the air (flipping through,
  * where the finer bend can't be seen and every strip is two more pages to draw). */
 const STRIPS = 8, STRIPS_QUICK = 4
+/** One page at a time (a phone): strips of the turning page, fewer (each holds a whole copy of the page, slow to build
+ * and lay out on a phone; the bend is journal.css curl-deep). */
+const STRIPS_ONE = 4
 /** Flipping through: at most this many pages in the air at once, a new one at most every this many ms. */
 const MAX_TURNS = 4, TURN_GAP = 120
 /** The journal is a bound notebook of at least this many spreads: the ones not written yet lie blank under the right
@@ -218,19 +221,73 @@ function turnTo(i: number) {
   } else page.value = i
   arrive(i)
 }
+/** A turn of the open page over to page `i`, not started yet. */
+function makeTurn(i: number, held: boolean): Turn {
+  const dir = i > page.value ? 'fwd' : 'back'
+  return { id: ++turnIds, from: page.value, to: i, dir, strips: narrow.value ? STRIPS_ONE : turns.value.length ? STRIPS_QUICK : STRIPS, start: null,
+    dur: 1200, vars: { ...bindingVars.value }, held, at: 0, scroll: narrow.value ? spreadEl.value?.scrollTop ?? 0 : 0 }
+}
+/** It starts moving two frames later, once it's drawn (in the air, or made ready). */
+function goSoon(t: Turn) {
+  requestAnimationFrame(() => requestAnimationFrame(() => { const x = [...turns.value, spare.value].find(y => y?.id === t.id); if (x) x.go = true }))
+}
 /** A page starts turning over to page `i` (`held`: by the pointer, which moves it from here on). */
 function begin(i: number, held: boolean): Turn {
-  const dir = i > page.value ? 'fwd' : 'back'
-  const t: Turn = { id: ++turnIds, from: page.value, to: i, dir, strips: turns.value.length ? STRIPS_QUICK : STRIPS, start: null, dur: 1200,
-    vars: { ...bindingVars.value }, held, at: 0, scroll: narrow.value ? spreadEl.value?.scrollTop ?? 0 : 0 }
+  const ready = takeSpare(i, held)
+  if (ready) return ready
+  const t = makeTurn(i, held), dir = t.dir
   turns.value.push(t)
-  // it starts moving two frames later, once it's drawn
-  requestAnimationFrame(() => requestAnimationFrame(() => { const x = turns.value.find(y => y.id === t.id); if (x) x.go = true }))
+  goSoon(t)
   // (it ends when it has landed; this only in case its animation never ends)
   if (!held) timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
   page.value = i
   // one page at a time: the page it uncovers opens at its top (going back, once the page coming over has covered it)
   if (narrow.value && dir === 'fwd') void nextTick(() => spreadEl.value?.scrollTo({ top: 0 }))
+  return t
+}
+// One page at a time, the turn to the next page is made ready while the page lies open: out of sight, held at its
+// start, its edge measured. Building its copies of the page takes a phone a good part of a second, and a finger
+// turning the page saw nothing until then (it had come halfway across); made ready, the page moves with it at once.
+// Not while a page turns, while the page is written on, or with reduced motion; dropped when the page or the window
+// changes (and remade a moment later).
+const spare = ref<Turn | null>(null)
+let spareTimer = 0
+/** The turns drawn: those in the air, and the one made ready (last, so it keeps its place as it starts). */
+const drawnTurns = computed(() => (spare.value ? [...turns.value, spare.value] : turns.value))
+function dropSpare() {
+  clearTimeout(spareTimer)
+  spare.value = null
+}
+/** Made ready a moment from now (also once the page is no longer written on: it isn't while it is). */
+function spareSoon() {
+  dropSpare()
+  spareTimer = window.setTimeout(readySpare, 500)
+}
+function readySpare() {
+  if (!narrow.value || turns.value.length || drag || reduced() || page.value >= leaves.value.length - 1
+    || spreadEl.value?.querySelector('.writing') || typing(document.activeElement)) return
+  const t = makeTurn(page.value + 1, true)
+  t.scroll = 0
+  spare.value = t
+  goSoon(t)
+}
+/** The ready turn, if it's the one to page `i` and set to go: it starts now (held by the pointer, or on its own). */
+function takeSpare(i: number, held: boolean): Turn | null {
+  const t = spare.value
+  if (!t || t.from !== page.value || t.to !== i || !t.anims || !t.edge || turns.value.length) return null
+  clearTimeout(spareTimer)
+  spare.value = null
+  t.scroll = spreadEl.value?.scrollTop ?? 0
+  t.held = held
+  turns.value.push(t)
+  if (!raf) raf = requestAnimationFrame(tick)
+  if (!held) {
+    t.start = performance.now()
+    for (const a of t.anims) a.play()
+    timers.set(t.id, [window.setTimeout(() => endTurn(t.id), 4000)])
+  }
+  page.value = i
+  void nextTick(() => spreadEl.value?.scrollTo({ top: 0 }))
   return t
 }
 /** The book is open at page `i` now: the address follows it. */
@@ -373,7 +430,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 // ---- one page at a time in a narrow window ----
 const narrow = ref(window.innerWidth < 1000)
-const onResize = () => { narrow.value = window.innerWidth < 1000 }
+/** The window's size, when it changes (a turn made ready measured its edge at the size before). */
+const winW = ref(`${window.innerWidth}x${window.innerHeight}`)
+const onResize = () => { narrow.value = window.innerWidth < 1000; winW.value = `${window.innerWidth}x${window.innerHeight}` }
+// (the turn to the next page made ready: remade when the page or the window changes, see readySpare)
+watch(() => [page.value, narrow.value, turns.value.length, leaves.value, winW.value] as const, spareSoon, { immediate: true })
+onBeforeUnmount(dropSpare)
 onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
@@ -517,7 +579,7 @@ function remembered() { return lastOpenByCampaign }
       <i v-if="!narrow" class="spine-back" aria-hidden="true" /><i v-if="!narrow" class="spine-gap" aria-hidden="true" />
       <div v-if="!narrow" class="stack l" aria-hidden="true"><i v-for="(x, d) in sheetsL" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsL.length - 1)).toFixed(3), ...x.style }" /></div>
       <div v-if="!narrow" class="stack r" aria-hidden="true"><i v-for="(x, d) in sheetsR" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsR.length - 1)).toFixed(3), ...x.style }" /></div>
-      <div ref="spreadEl" class="spread" :style="narrow ? { boxShadow: padEdges } : undefined" @pointerdown="grab($event)">
+      <div ref="spreadEl" class="spread" :style="narrow ? { boxShadow: padEdges } : undefined" @pointerdown="grab($event)" @focusout="narrow && !spare && spareSoon()">
         <template v-if="narrow">
           <!-- (going back, the page stays until the one coming over has covered it) -->
           <JournalPage v-if="oldest?.dir === 'back' && leaves[oldest.from]" :campaign="campaign" :leaf="leaves[oldest.from]" side="both" :num="oldest.from * 2 + 1" />
@@ -550,8 +612,8 @@ function remembered() { return lastOpenByCampaign }
       <!-- one page at a time: the page turns over the spine at the left edge (forward), the next one lying under it, or
            the one before comes back over it (the same turn, run backwards); outside the page's scrolling, its copy
            shows the part that was in view -->
-      <div v-if="narrow && turns.length" class="leaves single">
-        <div v-for="t in turns" :key="t.id" class="turn">
+      <div v-if="narrow && drawnTurns.length" class="leaves single">
+        <div v-for="t in drawnTurns" :key="t.id" class="turn" :class="{ spare: t.id === spare?.id }">
           <template v-if="leaves[t.from] && leaves[t.to]">
             <div class="leaf-cast under fwd" :class="{ go: t.go, rev: t.dir === 'back' }" aria-hidden="true" />
             <div class="leaf fwd" :class="{ go: t.go, rev: t.dir === 'back' }" :style="{ '--n': t.strips, '--scroll': `${t.dir === 'fwd' ? t.scroll : 0}px` }"

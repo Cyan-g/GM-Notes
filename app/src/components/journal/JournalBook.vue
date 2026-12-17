@@ -498,7 +498,7 @@ function remembered() { return lastOpenByCampaign }
       <!-- the campaign the app's Campaign menu opens (and home shows): marked here -->
       <button type="button" class="chip-btn journal-current" :class="{ on: isCurrent }" :title="isCurrent ? 'The Campaign menu opens this journal' : 'Open this journal from the Campaign menu'" @click="setCurrentCampaign(isCurrent ? undefined : campaign.id)">
         <AppIcon ui="star" :class="{ off: !isCurrent }" /> <span class="jlabel">{{ isCurrent ? 'Current campaign' : 'Make current' }}</span></button>
-      <span class="muted small journal-where"><span class="jlong">{{ where }}</span><span class="jshort" aria-hidden="true">{{ whereShort }}</span></span>
+      <span class="muted small journal-where"><span class="jlong">{{ where }}</span><span class="jshort">{{ whereShort }}</span></span>
       <div class="journal-nav">
         <button type="button" class="jump jfirst" title="Page 1: the campaign and its party (Home)" aria-label="The first page" :disabled="page <= 0" @click="turnTo(0)"><Ico n="first" /><span class="jlabel">Party</span></button>
         <button type="button" class="jprev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>

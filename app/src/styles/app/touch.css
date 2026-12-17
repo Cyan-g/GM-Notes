@@ -166,7 +166,7 @@ html.short .main:has(> .journal-entry) { padding-bottom: .4rem; }
 html.short .journal .book { min-height: 0; flex: 1; min-width: 0; }
 /* (one page at a time: its spine runs along the screen's left edge; the whole journal moves out, as it clips what
    sticks out sideways) */
-html.short .journal { margin-left: -16px; }
+html.short .journal:has(.book.single) { margin-left: -16px; }
 html.short .journal .book.single { grid-template-columns: 0 minmax(0, 1fr) 0; }
 html.short .journal .book.single .book-edge { visibility: hidden; }
 html.short .journal-head { order: 2; flex-direction: column; align-items: center; gap: .4rem; margin: 0 0 0 .5rem; }

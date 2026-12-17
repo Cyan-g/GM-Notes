@@ -101,6 +101,8 @@ const firstLast = computed(() => {
     <svg v-if="side !== 'both' && shapeOf('left')" class="jframe shaped" :viewBox="`0 0 ${shapeOf('left')!.w} ${shapeOf('left')!.h}`" preserveAspectRatio="none" aria-hidden="true">
       <path class="outer" :d="shapeOf('left')!.frameOuter" /><path class="inner" :d="shapeOf('left')!.frameInner" /></svg>
     <svg v-for="f in ['outer', 'inner']" v-else :key="f" class="jframe" :class="f" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path :d="FRAME_LEFT" /></svg>
+    <!-- (one page at a time, both halves on one page: one number each, the left half's at its top, the right's at its end) -->
+    <header v-if="side === 'both'" class="jfoot jhead"><span class="jnum">{{ num }}</span></header>
     <div class="jbody">
     <!-- while the right page is written: how it reads, here -->
     <template v-if="previewing && textOf">
@@ -145,7 +147,7 @@ const firstLast = computed(() => {
       </div>
     </template>
     </div>
-    <footer class="jfoot"><span class="jnum">{{ side === 'both' ? `${num}–${num + 1}` : num }}</span></footer>
+    <footer v-if="side !== 'both'" class="jfoot"><span class="jnum">{{ num }}</span></footer>
   </section>
 
   <!-- the right page -->
@@ -173,6 +175,6 @@ const firstLast = computed(() => {
       </section>
     </template>
     </div>
-    <footer v-if="side !== 'both'" class="jfoot"><span class="jnum">{{ num + 1 }}</span></footer>
+    <footer class="jfoot"><span class="jnum">{{ num + 1 }}</span></footer>
   </section>
 </template>

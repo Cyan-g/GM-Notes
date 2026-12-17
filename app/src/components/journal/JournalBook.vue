@@ -380,6 +380,9 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 /** Where the book is open, in words: "Session 12 of 63", "Cover", "Next page". */
 const where = computed(() => (leaf.value.kind === 'cover' ? 'The party' : leaf.value.kind === 'next' ? 'The next session'
   : `Session ${leaf.value.s.fields.number ?? page.value} of ${sessions.value.length}`))
+/** The same, short enough for the phone's button column ("66/68"). */
+const whereShort = computed(() => (leaf.value.kind === 'cover' ? 'Party' : leaf.value.kind === 'next' ? 'Next'
+  : `${leaf.value.s.fields.number ?? page.value}/${sessions.value.length}`))
 /** Where the spine sits across the seam's binding points (BINDS of them, 0 at its left end): at its ends on the first
  * page and the last; between, from just past the first point to just short of the last, so the first page turned
  * either way already shows a sheet of its own. */
@@ -445,6 +448,15 @@ function sheetsOf(side: 'l' | 'r', pages: number) {
     style: { '--o': `${x.off.toFixed(2)}px`, '--ox': `${x.out.toFixed(2)}px`, '--k': x.k.toFixed(3), opacity: x.alpha.toFixed(2), ...(measured ? { clipPath: `path('${sheetClip(side, shapeIn.value, x)}')` } : {}) },
   }))
 }
+/** One page at a time (the right-hand page, the spine at its left): the paper still to come shows as a few edges along
+ * its right side, as many as those pages make thick (up to three, 1px each, alternately paper and the line between two
+ * sheets). */
+const padEdges = computed(() => {
+  const pages = pagesR.value, k = pages <= 0 ? 0 : Math.max(1, Math.round((3 * stackThickness(pages)) / STACK))
+  const out: string[] = []
+  for (let i = 1; i <= k * 2; i++) out.push(`${i * 2}px 0 0 ${-i}px ${i % 2 ? 'color-mix(in srgb, var(--ink) 22%, var(--page))' : 'var(--page)'}`)
+  return [...out, '0 1px 3px rgb(0 0 0 / .3)'].join(', ')
+})
 const sheetsL = computed(() => sheetsOf('l', pagesL.value))
 const sheetsR = computed(() => sheetsOf('r', pagesR.value))
 // the pages draw their frames from it (JournalPage)
@@ -486,12 +498,12 @@ function remembered() { return lastOpenByCampaign }
       <!-- the campaign the app's Campaign menu opens (and home shows): marked here -->
       <button type="button" class="chip-btn journal-current" :class="{ on: isCurrent }" :title="isCurrent ? 'The Campaign menu opens this journal' : 'Open this journal from the Campaign menu'" @click="setCurrentCampaign(isCurrent ? undefined : campaign.id)">
         <AppIcon ui="star" :class="{ off: !isCurrent }" /> <span class="jlabel">{{ isCurrent ? 'Current campaign' : 'Make current' }}</span></button>
-      <span class="muted small journal-where">{{ where }}</span>
+      <span class="muted small journal-where"><span class="jlong">{{ where }}</span><span class="jshort" aria-hidden="true">{{ whereShort }}</span></span>
       <div class="journal-nav">
-        <button type="button" class="jump" title="Page 1: the campaign and its party (Home)" :disabled="page <= 0" @click="turnTo(0)">Party</button>
+        <button type="button" class="jump jfirst" title="Page 1: the campaign and its party (Home)" aria-label="The first page" :disabled="page <= 0" @click="turnTo(0)"><Ico n="first" /><span class="jlabel">Party</span></button>
         <button type="button" class="jprev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
         <button type="button" class="jnext" title="The page after (→)" aria-label="The page after" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
-        <button type="button" class="jump" title="The last page: the next session's (End)" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)">Last</button>
+        <button type="button" class="jump jlast" title="The last page: the next session's (End)" aria-label="The last page" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)"><Ico n="last" /><span class="jlabel">Last</span></button>
       </div>
       <a v-if="editable" class="button journal-edit" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour" aria-label="Edit the campaign"><Ico n="edit" /><span class="jlabel">Campaign</span></a>
     </header>
@@ -505,7 +517,7 @@ function remembered() { return lastOpenByCampaign }
       <i v-if="!narrow" class="spine-back" aria-hidden="true" /><i v-if="!narrow" class="spine-gap" aria-hidden="true" />
       <div v-if="!narrow" class="stack l" aria-hidden="true"><i v-for="(x, d) in sheetsL" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsL.length - 1)).toFixed(3), ...x.style }" /></div>
       <div v-if="!narrow" class="stack r" aria-hidden="true"><i v-for="(x, d) in sheetsR" :key="d" class="sheet" :class="{ melt: x.melt }" :style="{ '--d': d, '--dn': (d / Math.max(1, sheetsR.length - 1)).toFixed(3), ...x.style }" /></div>
-      <div ref="spreadEl" class="spread" @pointerdown="grab($event)">
+      <div ref="spreadEl" class="spread" :style="narrow ? { boxShadow: padEdges } : undefined" @pointerdown="grab($event)">
         <template v-if="narrow">
           <!-- (going back, the page stays until the one coming over has covered it) -->
           <JournalPage v-if="oldest?.dir === 'back' && leaves[oldest.from]" :campaign="campaign" :leaf="leaves[oldest.from]" side="both" :num="oldest.from * 2 + 1" />
@@ -535,8 +547,9 @@ function remembered() { return lastOpenByCampaign }
           </div>
         </template>
       </div>
-      <!-- one page at a time: the page turns away over its left edge (forward), or the one before comes back over it
-           (the same turn, run backwards); outside the page's scrolling, its copy shows the part that was in view -->
+      <!-- one page at a time: the page turns over the spine at the left edge (forward), the next one lying under it, or
+           the one before comes back over it (the same turn, run backwards); outside the page's scrolling, its copy
+           shows the part that was in view -->
       <div v-if="narrow && turns.length" class="leaves single">
         <div v-for="t in turns" :key="t.id" class="turn">
           <template v-if="leaves[t.from] && leaves[t.to]">

@@ -21,6 +21,8 @@ export const ACTION_ICONS = {
   round: p('M20 4.5V10h-5.5') + p('M19.4 10A8 8 0 1 0 18 16.8'),
   play: f('M7 4.5l12.5 7.5L7 19.5z'),
   back: f('M17 4.5L4.5 12 17 19.5z'),
+  first: p('M5.5 4.5v15') + f('M19 4.5L8 12 19 19.5z'),
+  last: f('M5 4.5L16 12 5 19.5z') + p('M18.5 4.5v15'),
   // going back and forward through the pages (the top bar)
   arrowLeft: p('M19.5 12H4.5M10.5 6l-6 6 6 6'),
   arrowRight: p('M4.5 12h15M13.5 6l6 6-6 6'),

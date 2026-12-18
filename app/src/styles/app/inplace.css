@@ -75,8 +75,9 @@
 /* on a touchscreen: a finger's room between the tools, and the values a little taller to hit (touch.css gives the
    small buttons their 44px hit area) */
 @media (pointer: coarse) {
-  .ip-tools { gap: .9rem; }
-  .ip-x { padding: .2em .35em; }
+  /* the small buttons' 44px hit areas (touch.css) stay off the value beside them and off each other */
+  .ip-tools { gap: 1.6rem; }
+  .ip-x { padding: .2em .35em; margin-left: .8rem; }
   :is(.sb-edit, .ip-card) :is(.ip-in, select.dd.ip-dd) { padding-block: .2em; }
   :is(.sb-edit, .ip-card) .ip-num { min-width: 4ch; }
 }

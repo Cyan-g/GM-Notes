@@ -9,7 +9,7 @@ import { listOptions } from '../../data/store'
 import { statBlocks } from '../../combat/encounter'
 import { putBlock } from '../../combat/blockEdit'
 import { ABILITY_KEYS, ABILITY_NAME, ABILITY_UPPER, signed, type Ability } from '../../model/dnd'
-import { inputNumberOrNone } from '../../app/dom'
+import { bonusOrNone, inputNumberOrNone } from '../../app/dom'
 import Dropdown from '../ui/Dropdown.vue'
 import LinkTextarea from './LinkTextarea.vue'
 
@@ -24,7 +24,9 @@ const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || unde
 const TYPES = computed(() => listOptions('creature.creatureType'))
 const setMod = (a: Ability, ev: Event) => {
   const mods = { ...(b.value.mods ?? {}) }
-  const v = inputNumberOrNone(ev)
+  const el = ev.target as HTMLInputElement, v = bonusOrNone(el.value)
+  // not a number: the box shows the old modifier again
+  if (v === undefined) { el.value = mods[a] == null ? '' : signed(mods[a]!, '-'); return }
   if (v == null) delete mods[a]; else mods[a] = v
   put({ mods: Object.keys(mods).length ? mods : undefined })
 }

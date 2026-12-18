@@ -24,7 +24,7 @@ import MoveButtons from '../ui/MoveButtons.vue'
 import { attackText, statProblems } from '../../combat/creatures'
 import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILLS as SKILL_LIST, crProf, mod, signed, type Ability } from '../../model/dnd'
 import type { StatAttack } from '../../model/types'
-import { inputValue as val, numberOrNone, inputNumberOrNone } from '../../app/dom'
+import { inputValue as val, numberOrNone, inputNumberOrNone, bonusOrNone } from '../../app/dom'
 
 const props = defineProps<{ entry: Entry; presetId: string }>()
 const sb = computed<Statblock>(() => statBlocks(props.entry)[props.presetId] ?? {})
@@ -105,7 +105,13 @@ function addSkill(ev: Event) {
 function toggleSkill(s: string) {
   set('skills', writeBonuses(skillOn(s) ? skills.value.filter(b => b.name.toLowerCase() !== s.toLowerCase()) : [...skills.value, { name: s, n: skillSuggest(s) }]))
 }
-function setSkillBonus(s: string, raw: string) { set('skills', writeBonuses(skills.value.map(b => (b.name.toLowerCase() === s.toLowerCase() ? { ...b, n: numberOrNone(raw) ?? null } : b)))) }
+/** A bonus typed: emptied, it's none; not a number, the box shows the old one again. */
+function typedBonus(ev: Event, old: number | null | undefined) {
+  const n = bonusOrNone(val(ev))
+  if (n === undefined) (ev.target as HTMLInputElement).value = bonusText(old)
+  return n
+}
+function setSkillBonus(s: string, ev: Event) { const n = typedBonus(ev, skillOn(s)?.n); if (n !== undefined) set('skills', writeBonuses(skills.value.map(b => (b.name.toLowerCase() === s.toLowerCase() ? { ...b, n } : b)))) }
 
 const saves = computed(() => parseBonuses(sb.value.saves))
 const saveOf = (k: Ability) => saves.value.find(b => b.name.toLowerCase().startsWith(k))
@@ -115,7 +121,7 @@ function toggleSave(k: Ability) {
   next.sort((a, b) => ABILITY_KEYS.findIndex(x => a.name.toLowerCase().startsWith(x)) - ABILITY_KEYS.findIndex(x => b.name.toLowerCase().startsWith(x)))
   set('saves', writeBonuses(next))
 }
-function setSaveBonus(k: Ability, raw: string) { set('saves', writeBonuses(saves.value.map(b => (b === saveOf(k) ? { ...b, n: numberOrNone(raw) ?? null } : b)))) }
+function setSaveBonus(k: Ability, ev: Event) { const n = typedBonus(ev, saveOf(k)?.n); if (n !== undefined) set('saves', writeBonuses(saves.value.map(b => (b === saveOf(k) ? { ...b, n } : b)))) }
 
 // ---- distances: speed and senses ("30 ft., fly 30 ft. (hover)", "darkvision 60 ft., passive Perception 15") ----
 type Dist = { n?: number; note?: string }
@@ -304,7 +310,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
           <span><input type="number" min="1" max="30" class="ip-in ip-num" :value="sb.abilities?.[a] ?? ''" placeholder="10" :aria-label="ABILITY_NAME[a]" @change="setAbility(a, val($event))" /> <span class="ip-hint">({{ signedText(modOf(a)) }})</span></span>
           <span class="ip-save">
             <button type="button" class="cf-save" :class="{ on: !!saveOf(a) }" :title="saveOf(a) ? 'Proficient in this saving throw (click to remove)' : 'Add a saving throw proficiency'" @click="toggleSave(a)">save</button>
-            <input v-if="saveOf(a)" inputmode="numeric" class="ip-in ip-num" :value="bonusText(saveOf(a)!.n)" :aria-label="`${ABILITY_NAME[a]} saving throw bonus`" @change="setSaveBonus(a, val($event))" />
+            <input v-if="saveOf(a)" inputmode="numeric" class="ip-in ip-num" :value="bonusText(saveOf(a)!.n)" :aria-label="`${ABILITY_NAME[a]} saving throw bonus`" @change="setSaveBonus(a, $event)" />
           </span>
         </div>
       </div>
@@ -312,7 +318,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
 
       <!-- the lines: drawn when they have something (or were just added), in the block's order -->
       <div v-if="lineOn('skills')" class="sb-line"><b>Skills</b>{{ ' ' }}
-        <template v-for="(s, i) in skillsOn" :key="s">{{ i ? ', ' : '' }}<span class="ip-part" :title="`${s} (${SKILLS[s].toUpperCase()})`">{{ s }} <input inputmode="numeric" class="ip-in ip-num" :value="bonusText(skillOn(s)!.n)" :placeholder="signedText(skillSuggest(s))" :aria-label="`${s} bonus`" @change="setSkillBonus(s, val($event))" /><button type="button" class="ip-x" :title="`Remove ${s}`" @click="toggleSkill(s)"><Ico n="close" /></button></span></template>{{ skillsOn.length ? ', ' : '' }}
+        <template v-for="(s, i) in skillsOn" :key="s">{{ i ? ', ' : '' }}<span class="ip-part" :title="`${s} (${SKILLS[s].toUpperCase()})`">{{ s }} <input inputmode="numeric" class="ip-in ip-num" :value="bonusText(skillOn(s)!.n)" :placeholder="signedText(skillSuggest(s))" :aria-label="`${s} bonus`" @change="setSkillBonus(s, $event)" /><button type="button" class="ip-x" :title="`Remove ${s}`" @click="toggleSkill(s)"><Ico n="close" /></button></span></template>{{ skillsOn.length ? ', ' : '' }}
         <SuggestInput class="ip-in" :options="Object.keys(SKILLS).filter(s => !skillOn(s))" placeholder="skill…" aria-label="Add a skill" @change="addSkill" />
         <button type="button" class="ip-x ip-line-x" title="Remove the skills" @click="lines.close('skills')"><Ico n="close" /></button></div>
       <template v-for="[k, label, opts] in ([['vulnerabilities', 'Damage Vulnerabilities', DAMAGE], ['resistances', 'Damage Resistances', [...DAMAGE, NONMAGICAL]], ['immunities', 'Damage Immunities', [...DAMAGE, NONMAGICAL]], ['conditionImmunities', 'Condition Immunities', conditionIds.map(x => conditionName(x))]] as const)" :key="k">

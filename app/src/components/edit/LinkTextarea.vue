@@ -25,7 +25,7 @@ defineExpose({ el })
 /** What's in the box now: the value, or what's typed since (a box that saves on change gets its value back only then,
  *  and the copy behind must show the letters as they're typed). */
 const text = ref(props.value ?? '')
-watch(() => props.value, v => { text.value = v ?? '' })
+watch(() => props.value, v => { text.value = v ?? ''; if (props.grow) nextTick(() => { if (el.value) growTo(el.value) }) }) // (another text in the same box: a list moved)
 const html = computed(() => highlightHtml(text.value))
 const COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'] as const

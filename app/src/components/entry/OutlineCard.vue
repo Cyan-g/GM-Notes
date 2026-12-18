@@ -32,7 +32,8 @@ function onScroll() {
   scrolled.value = window.scrollY > 600
   const line = window.innerHeight * 0.25
   let k = -1
-  heads.value.forEach((h, i) => { if (h.el.getBoundingClientRect().top < line) k = i })
+  // a heading folded away (headingFold.ts) has no box and would always count as above
+  heads.value.forEach((h, i) => { if (h.el.getClientRects().length && h.el.getBoundingClientRect().top < line) k = i })
   at.value = k
 }
 onMounted(() => { window.addEventListener('scroll', onScroll, { passive: true }); onScroll() })

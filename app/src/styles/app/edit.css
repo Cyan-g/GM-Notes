@@ -491,7 +491,7 @@
    weight on the marks: the letters have to line up with the textarea's) */
 .lt-wrap { position: relative; display: block; min-width: 0; }
 .lt-back { position: absolute; z-index: 0; overflow: hidden; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; color: var(--ink); background: var(--panel); pointer-events: none; }
-.lt-ta { position: relative; z-index: 1; background: transparent !important; color: transparent !important; caret-color: var(--ink); }
+.lt-ta { tab-size: 4; position: relative; z-index: 1; background: transparent !important; color: transparent !important; caret-color: var(--ink); }
 .lt-ta::placeholder { color: var(--muted); }
 .lt-ta::selection { color: transparent; background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .lt-back .lt-link { color: var(--link); background: color-mix(in srgb, var(--link) 14%, transparent); border-radius: var(--r-xs); }

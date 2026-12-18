@@ -1,4 +1,5 @@
-// Markdown rendering with [[id|label]] links, :::secret blocks, callout boxes (> [!note]) and images from the data folder.
+// Markdown rendering with [[id|label]] links, :::secret blocks, callout boxes (> [!note]), indented lines (mdIndent.ts)
+// and images from the data folder.
 // Text may hold HTML (a table, a <details>), but it comes from imported files and the GM's publishes too, so what's
 // rendered is cleaned (DOMPurify): no scripts, event handlers (onerror=…), frames, forms or javascript: links.
 import MarkdownIt from 'markdown-it'
@@ -7,8 +8,9 @@ import { get, hiddenFromPlayers, playerMode, state } from '../data/store'
 import { hrefEntry } from '../app/router'
 import { SECRET_BLOCK, stripSecrets } from '../model/text'
 import { entryByName } from '../entries/lookup'
+import { indentBlocks } from './mdIndent'
 
-const md = new MarkdownIt({ html: true, linkify: true, breaks: true })
+const md = new MarkdownIt({ html: true, linkify: true, breaks: true }).use(indentBlocks)
 
 // [[id]] / [[id|label]] / [[id\|label]] (inside tables)
 md.inline.ruler.before('link', 'wikilink', (state, silent) => {

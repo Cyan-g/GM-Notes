@@ -256,6 +256,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .renown-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
 .renown-row:last-of-type { border-bottom: 0; }
 .renown-row input.short { width: 4rem; }
+.renown-row .renown-x { margin-left: auto; align-self: center; }
 .party-renown > :last-child { margin-top: .5rem; }
 .org-goals { margin: 0; white-space: pre-line; }
 /* ---- places: roll tables, the outline, the party, residents, shops ---- */

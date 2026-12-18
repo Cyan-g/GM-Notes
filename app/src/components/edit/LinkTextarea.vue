@@ -4,19 +4,29 @@
 // (textHighlight.ts); the textarea's own letters are see-through, so typing, undo, spell check and the caret stay the
 // browser's. With the caret in a link, a small line in its corner says where it goes.
 //   grow: as tall as its text (like v-grow)
+// Tab and Shift+Tab indent the caret's lines; a right click (not on the phone) opens the writing menu (writeMenu.ts):
+//   tables: a table can go in (the box around edits tables as grids); more: rows the box adds at the menu's end.
 // Everything else (value, rows, placeholder, listeners, class) goes to the textarea; `el` is it, for the caller.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
 import { highlightHtml, linkAt } from '../../text/textHighlight'
 import { grow as growTo } from '../../directives/grow'
+import { android } from '../../app/shell'
+import { openContextMenu } from '../../app/contextMenu'
+import type { MenuNode } from '../../app/menu'
+import { onTabKey, writeMenu } from './writeMenu'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ value: string; grow?: boolean }>()
+const props = defineProps<{ value: string; grow?: boolean; tables?: boolean; more?: () => MenuNode[] }>()
 const el = ref<HTMLTextAreaElement>()
 const back = ref<HTMLDivElement>()
 defineExpose({ el })
 
-const html = computed(() => highlightHtml(props.value ?? ''))
+/** What's in the box now: the value, or what's typed since (a box that saves on change gets its value back only then,
+ *  and the copy behind must show the letters as they're typed). */
+const text = ref(props.value ?? '')
+watch(() => props.value, v => { text.value = v ?? '' })
+const html = computed(() => highlightHtml(text.value))
 const COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'] as const
 /** The copy behind exactly over the textarea's inside (its scrollbar left out), scrolled as it is. */
@@ -39,25 +49,37 @@ onMounted(() => {
   nextTick(sync)
 })
 onBeforeUnmount(() => ro?.disconnect())
-watch(() => props.value, () => nextTick(sync))
+watch(text, () => nextTick(sync))
 
 // ---- where the link at the caret goes ----
 const caret = ref(-1)
 const track = () => { caret.value = el.value?.selectionStart ?? -1; sync() }
-const at = computed(() => linkAt(props.value ?? '', caret.value))
+const at = computed(() => linkAt(text.value, caret.value))
 const hint = computed(() => {
   const l = at.value
   if (!l) return ''
   if (!l.entry) return `→ ${l.url}`
   return l.e ? `→ ${l.e.name} · ${TYPES[l.e.type]?.label ?? l.e.type}` : `No entry “${l.inner.split('|')[0].trim()}”`
 })
-function onInput(ev: Event) { if (props.grow) growTo(ev.target as HTMLTextAreaElement); track() }
+// ---- Tab indents, the right-click menu ----
+const tabState = { leave: false }
+const onKey = (ev: KeyboardEvent) => el.value && onTabKey(el.value, ev, tabState)
+function onMenu(ev: MouseEvent) {
+  if (android || !el.value || el.value.readOnly || el.value.disabled) return
+  openContextMenu(ev, writeMenu(el.value, { tables: props.tables, more: props.more }))
+}
+function onInput(ev: Event) {
+  text.value = (ev.target as HTMLTextAreaElement).value
+  if (props.grow) growTo(ev.target as HTMLTextAreaElement)
+  track()
+}
 </script>
 
 <template>
   <div class="lt-wrap">
     <div ref="back" class="lt-back" aria-hidden="true" v-html="html" />
-    <textarea ref="el" v-bind="$attrs" class="lt-ta" :value="value" @scroll="sync" @input="onInput" @keyup="track" @click="track" @select="track" @focus="track" @blur="caret = -1" />
+    <textarea ref="el" v-bind="$attrs" class="lt-ta" :value="text" @scroll="sync" @input="onInput" @keyup="track" @click="track" @select="track" @focus="track" @blur="caret = -1"
+      @keydown="onKey" @contextmenu="onMenu" />
     <span v-if="hint" class="lt-hint" :class="{ missing: at?.entry && !at.e }">{{ hint }}</span>
   </div>
 </template>

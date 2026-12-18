@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The party's renown with an organization: each character's number (the GM hands it out), the rank it earns and
-// what the next one takes. Characters show once they have renown or belong; others are a pick away.
+// what the next one takes. Characters show once they have renown or belong; others are a pick away. × takes a character's
+// renown away (a member stays listed, without a number).
 import { ref } from 'vue'
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
@@ -40,6 +41,8 @@ const adding = ref(false)
         <b v-if="r.rank">{{ r.rank.title }}</b><span v-else class="muted">no rank yet</span>
         <span v-if="r.next" class="muted"> · {{ r.next.title }} at {{ r.next.renown }}</span>
       </span>
+      <button v-if="canEdit && r.n != null" type="button" class="x renown-x" :title="memberIds.has(r.pc.id) ? 'Clear their renown (they stay listed as a member)' : 'Remove their renown'"
+        :aria-label="'Remove the renown of ' + r.pc.name" @click="setRenown(r.pc, '')"><Ico n="close" /></button>
     </div>
     <button v-if="canEdit && rows.length < pcs.length && !adding" type="button" class="chip-btn" @click="adding = true"><Ico n="plus" /> A character's renown</button>
     <EntryPicker v-if="canEdit && rows.length < pcs.length && adding" add focus :types="['pc']" :exclude="rows.map(r => r.pc.id)" placeholder="＋ a character's renown…" @pick="add" />

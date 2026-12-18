@@ -330,3 +330,22 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .campaign-join .join-btn { margin: 0 .4rem .4rem 0; }
 .ps-add { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin-top: .5rem; }
 .ps-add .ps-srd, .ps-add .ps-entry { width: 14rem; }
+
+/* an entry page's text folds at its headings in read mode (headingFold.ts): an arrow left of each heading, shown on
+   hover (always on a touch screen, inline there); a folded heading ends in "…" and what it holds is hidden on screen
+   (printed in full) */
+.md-foldable > :is(h1, h2, h3, h4, h5, h6) { position: relative; }
+.md-fold {
+  position: absolute; left: -1.3em; top: .5lh; transform: translateY(-50%); width: 1.1em; height: 1.1em; padding: 0;
+  border: 0; background: none; color: var(--ink-2); cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.md-fold::before { content: ''; display: block; margin: auto; width: .4em; height: .4em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-15%, -15%); transition: transform .15s; }
+.md-folded > .md-fold::before { transform: rotate(-45deg); }
+.md-foldable > :is(h1, h2, h3, h4, h5, h6):hover > .md-fold, .md-fold:focus-visible, .md-folded > .md-fold { opacity: 1; }
+.md-fold:hover { color: var(--accent-text); }
+.md-folded > .md-fold-more::before { content: ' …'; color: var(--ink-2); }
+@media screen { .md-fold-hidden { display: none !important; } }
+@media (hover: none) {
+  .md-fold { position: static; transform: none; display: inline-block; vertical-align: middle; margin-right: .3em; opacity: .7; }
+}
+@media print { .md-fold, .md-fold-more { display: none; } }

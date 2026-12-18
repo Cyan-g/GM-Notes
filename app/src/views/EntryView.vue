@@ -253,7 +253,7 @@ const journalOf = computed(() => {
         <DeityGlance v-if="e.type === 'deity'" :e="e" />
         <BackgroundGlance v-if="e.type === 'background'" :e="e" />
         <template v-for="(p, i) in e.type === 'pc' ? [] : bodyParts.parts" :key="i">
-          <MarkdownView v-if="p.md" :source="p.md" :tasks="canTick" :keep-end="i < bodyParts.parts.length - 1" @update:source="v => setPart(p, v)" />
+          <MarkdownView v-if="p.md" :source="p.md" :tasks="canTick" :keep-end="i < bodyParts.parts.length - 1" :fold-key="`${e.id}:${i}`" @update:source="v => setPart(p, v)" />
           <FieldValue v-else-if="p.insert === 'ranks' && ranksDef" :def="ranksDef" :value="e.fields.ranks" :entry="e" />
           <div v-else-if="p.insert === 'feats'" class="feat-list"><FeatCard v-for="f in grantedFeats" :key="f.id" :e="f" title /></div>
         </template>

@@ -1,8 +1,7 @@
 // Encounter maths: XP by challenge rating, and turning encounter lines into tracker combatants.
-import type { Combatant, EncounterLine, Entry, ShortStatblock, Statblock } from '../model/types'
-import { presetFor, rule, type RulesFor } from '../rules/rules'
-import { get } from '../data/store'
-import { withSrd } from './srd'
+import type { Combatant, EncounterLine, Entry, Statblock } from '../model/types'
+import { presetFor, type RulesFor } from '../rules/rules'
+import { get, listOptions } from '../data/store'
 import { trackerStats } from '../character/sheet'
 import { sheetOf } from '../character/sheetData'
 import { mod } from '../model/dnd'
@@ -15,34 +14,33 @@ const XP: Record<string, number> = {
   '26': 90000, '27': 105000, '28': 120000, '29': 135000, '30': 155000,
 }
 export const xpFor = (cr?: string) => (cr ? XP[cr.trim()] : undefined)
-/** A creature's statblock: its own, on top of its SRD monster's when it names one. */
-export function statsOf(e?: Entry, depth = 0): Statblock | undefined {
-  const sb = e?.fields.statblock as Statblock | undefined
-  // based on a creature of this world: its stats (themselves maybe on an SRD monster), with this one's on top
-  const base = sb?.base && depth < 5 ? statsOf(get(sb.base), depth + 1) : undefined
-  if (!base) return withSrd(sb)
-  const own = Object.fromEntries(Object.entries(sb!).filter(([k, v]) => k !== 'base' && v != null && v !== '' && !(Array.isArray(v) && !v.length)))
-  return { ...base, ...own }
-}
-
-/** An NPC's or creature's short stat block under a preset that uses them (Shadowdark); none under 5e. */
-export function shortStatsOf(e: Entry | undefined, who?: RulesFor): ShortStatblock | undefined {
-  if (!e || rule('statblocks', who) !== 'short') return undefined
-  const b = (e.fields.shortStats as Record<string, ShortStatblock> | undefined)?.[presetFor(who).id]
+/** An NPC's or creature's stat blocks, by rule preset id. */
+export const statBlocks = (e?: Entry): Record<string, Statblock> => (e?.fields.stats ?? {}) as Record<string, Statblock>
+/** An NPC's or creature's stat block under a preset (whose rules: the active preset's by default); none when it has no
+ * block for that preset, whatever it has for others. */
+export function statsOf(e?: Entry, who?: RulesFor): Statblock | undefined {
+  const b = statBlocks(e)[presetFor(who).id]
   return b && Object.keys(b).length ? b : undefined
 }
+/** A block's type as the world's creature type list has it ("humanoid (goblinoid)" → "Humanoid"). */
+export function creatureTypeOf(e?: Entry, who?: RulesFor): string | undefined {
+  const t = (statsOf(e, who)?.creatureType ?? '').replace(/\s*\(.*\)\s*$/, '').trim()
+  if (!t) return undefined
+  const o = listOptions('creature.creatureType').find(x => x.id.toLowerCase() === t.toLowerCase() || x.label.toLowerCase() === t.toLowerCase())
+  return o?.label ?? t[0].toUpperCase() + t.slice(1)
+}
+/** A block's Dexterity modifier: the one written (Shadowdark), else the score's. */
+export const dexMod = (sb?: Statblock) => sb?.mods?.dex ?? mod(sb?.abilities?.dex)
 /** A creature that never checks morale under a preset (Shadowdark's undead, constructs: "Immune to morale checks"):
- * its short block says so, by the switch or a trait. */
+ * its block there says so, by the switch or a trait. */
 export function moraleImmune(e: Entry | undefined, who?: RulesFor): boolean {
-  const b = shortStatsOf(e, who)
+  const b = statsOf(e, who)
   return !!b && (!!b.noMorale || (b.traits ?? []).some(t => /immune to morale/i.test(`${t.name} ${t.text}`)))
 }
-/** What a fight needs of a creature under a preset: its short block's numbers there, else its 5e block's. */
+/** What a fight needs of a creature under a preset: its block's numbers there. */
 export function fightNumbers(e: Entry | undefined, who?: RulesFor): { hp?: number; ac?: number; initMod: number; cr?: string } {
-  const short = shortStatsOf(e, who)
-  if (short) return { hp: short.hp, ac: short.ac, initMod: short.mods?.dex ?? 0 }
-  const sb = statsOf(e)
-  return { hp: sb?.hp, ac: sb?.ac, initMod: mod(sb?.abilities?.dex), cr: sb?.cr }
+  const sb = statsOf(e, who)
+  return { hp: sb?.hp, ac: sb?.ac, initMod: dexMod(sb), cr: sb?.cr }
 }
 
 /** The creature a line typed by name stands for: the world's creature with exactly that name (a "Mummy" line). */

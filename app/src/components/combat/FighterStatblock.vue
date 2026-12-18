@@ -1,20 +1,19 @@
 <script setup lang="ts">
-// A fighter's statblock in the tracker: its short one under the fight's rules (Shadowdark, tracker.ts fighterShort),
-// else its full one as summoned (at the slot's level), else a line saying it has none.
+// A fighter's statblock in the tracker: its block for the fight's rule preset (as summoned: at the slot's level), in
+// that preset's style, else a line saying it has none under these rules.
 import { computed } from 'vue'
-import type { Combatant, Statblock } from '../../model/types'
-import { fighterShort } from '../../combat/tracker'
+import type { Combatant } from '../../model/types'
+import { fightPreset } from '../../combat/tracker'
 import { combatantStats } from '../../combat/summons'
+import { blockStyle } from '../../combat/statStyle'
 import StatblockView from './Statblock.vue'
-import ShortStatblockView from './ShortStatblock.vue'
 
 const props = defineProps<{ c: Combatant }>()
-const short = computed(() => fighterShort(props.c))
-const sb = computed(() => combatantStats(props.c) as Statblock | undefined)
+const sb = computed(() => combatantStats(props.c))
+const fight = computed(() => fightPreset())
 </script>
 
 <template>
-  <ShortStatblockView v-if="short" :sb="short.sb" :name="c.name" :preset="short.preset" />
-  <StatblockView v-else-if="sb" :sb="sb" :name="c.name" />
-  <p v-else class="muted small">No statblock for this one.</p>
+  <StatblockView v-if="sb" :sb="sb" :name="c.name" :block-style="blockStyle(fight)" />
+  <p v-else class="muted small">No stats for {{ fight.name }}.</p>
 </template>

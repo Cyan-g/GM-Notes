@@ -1,7 +1,9 @@
 // The SRD 5.2.1 monsters (seed/srd-monsters.json, read from the SRD's text): loaded when first needed, found by name.
-// A creature that names one as its SRD monster uses its stats, with whatever the creature sets on top.
+// A source to copy from (a stat block's "From an SRD monster", StatsCard), not a link: a creature keeps its own copy.
+// Data saved before version 42 named them instead; the upgrade writes their stats in (srdLookupFor).
 import { computed, shallowRef } from 'vue'
 import type { Statblock } from '../model/types'
+import type { SrdLookup } from '../data/migrations'
 
 interface SrdMonster { name: string; statblock: Statblock }
 const data = shallowRef<Map<string, SrdMonster> | null>(null)
@@ -25,11 +27,10 @@ export function srdMonster(name?: string): SrdMonster | undefined {
   const starts = [...data.value.values()].filter(x => x.name.toLowerCase().startsWith(n + ' '))
   return starts.length === 1 ? starts[0] : undefined
 }
-/** A statblock with its SRD monster's stats under it: the SRD's, then what the creature sets itself. */
-export function withSrd(sb: Statblock | undefined): Statblock | undefined {
-  if (!sb?.srd) return sb
-  const base = srdMonster(sb.srd)?.statblock
-  if (!base) return sb
-  const own = Object.fromEntries(Object.entries(sb).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)))
-  return { ...base, ...own }
+/** What upgrading data of this version needs: the monsters by name (loaded first) for data older than 42, which
+ *  named them (migrations.ts step 42); nothing for newer data, so opening a world doesn't load them. */
+export async function srdLookupFor(version: number | undefined): Promise<SrdLookup | undefined> {
+  if ((version ?? 1) >= 42) return undefined
+  await loadSrdMonsters()
+  return name => srdMonster(name)?.statblock
 }

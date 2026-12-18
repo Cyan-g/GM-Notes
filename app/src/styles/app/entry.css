@@ -328,3 +328,5 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .field-md > :last-child { margin-bottom: 0; }
 .field-md .secret { margin: .9rem 0 .3rem; }
 .campaign-join .join-btn { margin: 0 .4rem .4rem 0; }
+.ps-add { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin-top: .5rem; }
+.ps-add .ps-srd, .ps-add .ps-entry { width: 14rem; }

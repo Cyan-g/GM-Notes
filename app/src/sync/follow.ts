@@ -5,6 +5,7 @@ import type { Database, Entry, Follow, Id } from '../model/types'
 import { mapRefs } from '../model/refs'
 import { backupNow, db, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from '../data/migrations'
+import { srdLookupFor } from '../combat/srd'
 import { finish, stage, tick } from '../app/progress'
 import { desktop } from '../storage/desktop'
 import { clone, dataPaths, repointPath } from '../data/transfer'
@@ -104,7 +105,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (own.size) { pub.entries = pub.entries.filter(e => !own.has(e.id)); pub.relations = pub.relations.filter(r => !own.has(r.a) && !own.has(r.b)) }
   // Published by an older version: its entries are brought up to date, as the GM's world will be.
   if (pub.dataVersion < DATA_VERSION) {
-    const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options)
+    const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options, [], await srdLookupFor(pub.dataVersion))
     pub.entries = u.entries
     if (u.lists) pub.options = u.lists
   }

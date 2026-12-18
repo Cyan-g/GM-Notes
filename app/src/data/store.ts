@@ -9,6 +9,7 @@ import { LIST_BY_KEY, LISTS, labelIn, listKeyOf, optionsIn, subtypesIn, type Lis
 import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
+import { srdLookupFor } from '../combat/srd'
 import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
 import { lightState } from '../devicesync/lightCopy'
 import SYNC_KEYS from '../../electron/syncKeys.json'
@@ -98,7 +99,7 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
   // data as it was, before its first save, that thinning never removes
   const from = d.version ?? 1
   let upgraded = false
-  try { upgraded = upgrade(d) } catch (e) {
+  try { upgraded = upgrade(d, await srdLookupFor(d.version)) } catch (e) {
     state.db = null
     state.readOnly = `This world couldn't be brought up to date for this version of the app (${(e as Error).message}). Nothing was changed or saved.`
     throw e
@@ -320,7 +321,7 @@ export async function createWorld(backend: Backend, storage: Storage, title: str
       entries: Object.fromEntries(seed.entries.map(e => [e.id, JSON.parse(JSON.stringify(e)) as Entry])),
       relations: JSON.parse(JSON.stringify(seed.relations)),
     }
-    upgrade(d)
+    upgrade(d, await srdLookupFor(seed.dataVersion))
   } else {
     d = {
       version: DATA_VERSION,

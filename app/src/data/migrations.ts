@@ -1,7 +1,7 @@
 // Bringing data saved by an earlier version of the app up to date, one step per data version (store.ts runs them when
 // a world is opened or started from the seed). The steps are frozen: each must keep converting old data exactly as it
 // did when it was written, so a step is changed only to fix it, never to follow a later change elsewhere in the app.
-import type { ClassLine, Database, Entry, GearEffect, Id, Regain, Speeds, Trait } from '../model/types'
+import type { ClassLine, Database, Entry, Feature, GearEffect, Id, Regain, Speeds, Statblock, Trait } from '../model/types'
 import { SCHEMA, MARTIAL_WEAPONS, SIMPLE_WEAPONS, byKey } from '../model/schema'
 import { listKeyOf, optionsIn, type ListOption } from '../model/lists'
 import { cleanBonus, parseAbilityBonus } from '../character/abilityBonus'
@@ -10,17 +10,21 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 41
+export const DATA_VERSION = 42
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
+/** An SRD monster's stat block by name (srd.ts srdLookupFor): step 42 writes the stats of creatures that named one. */
+export type SrdLookup = (name: string) => Statblock | undefined
+
 /**
- * Bring older saved data up to date. Returns true if anything changed (it's then saved).
+ * Bring older saved data up to date. Returns true if anything changed (it's then saved). `srd`: needed when the data
+ * is older than 42 and a creature names an SRD monster (the step throws without it rather than lose the stats).
  * Everything before data version 20 was converted and those steps removed.
  * Adding one? Write it as `if ((d.version ?? 1) < 22) { …; d.version = 22; changed = true }`, raise DATA_VERSION
  * to match, and lower OLDEST_VERSION only if the step can handle older data.
  */
-export function upgrade(d: Database): boolean {
+export function upgrade(d: Database, srd?: SrdLookup): boolean {
   let changed = false
   if ((d.version ?? 1) < 21) { upgradeTo21(d); d.version = 21; changed = true }
   if ((d.version ?? 1) < 22) { upgradeTo22(d); d.version = 22; changed = true }
@@ -45,6 +49,7 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
   if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
   if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
+  if ((d.version ?? 1) < 42) { upgradeTo42(d, srd); d.version = 42; changed = true }
   return changed
 }
 
@@ -404,16 +409,103 @@ export function upgradeRulesTo32(d: Database) {
  * Entries from a file or a publish made at an older data version, upgraded like a world: the steps run on them with
  * the file's lists (some steps add options or entries). Returns the entries (with any the steps made) and the lists.
  * `world`: the class entries of the world they come into (copies are used), so a class the file names but doesn't
- * carry is linked to the world's (32) instead of getting an entry of its own.
+ * carry is linked to the world's (32) instead of getting an entry of its own. `srd`: as for upgrade().
  */
-export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>, world: Entry[] = []): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
+export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>, world: Entry[] = [], srd?: SrdLookup): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
   if (version >= DATA_VERSION) return { entries, lists }
   const mine = new Set(entries.map(e => e.id))
   const context = world.filter(e => e.type === 'class' && !mine.has(e.id)).map(e => JSON.parse(JSON.stringify(e)) as Entry)
   const d = { version, meta: { lists }, entries: Object.fromEntries([...context, ...entries].map(e => [e.id, e])), relations: [] } as unknown as Database
-  upgrade(d)
+  upgrade(d, srd)
   const borrowed = new Set(context.map(e => e.id))
   return { entries: Object.values(d.entries).filter(e => !borrowed.has(e.id)), lists: d.meta.lists }
+}
+
+/** "2 claw +3 (1d6) and 1 bite +2 (1d4)" (a Shadowdark block's attacks, as of 41): one action per attack, split at
+ * "and" and commas outside brackets ("or", ", or" keep alternatives together), each named by what comes before its
+ * bonus. */
+export function splitAttacks42(text: string): Feature[] {
+  const parts: string[] = []
+  let depth = 0, cur = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '(' || c === '[') depth++
+    else if ((c === ')' || c === ']') && depth) depth--
+    if (!depth) {
+      const and = text.slice(i).match(/^\s+and\s+/i)
+      if ((c === ',' && !/^,\s*or\s/i.test(text.slice(i))) || and) { parts.push(cur); cur = ''; if (and) i += and[0].length - 1; continue }
+    }
+    cur += c
+  }
+  parts.push(cur)
+  return parts.map(p => p.trim()).filter(Boolean).map(p => {
+    const m = p.match(/^(.*?)\s+([+-]\d[\s\S]*)$/)
+    return m ? { name: m[1], text: m[2] } : { name: p, text: '' }
+  })
+}
+
+/**
+ * 42: an NPC's or creature's stats are one full stat block per rule preset (fields.stats, by preset id), all in the
+ * same shape; no block for a preset means no stats under it.
+ * - The 5e block (fields.statblock) is written out in full, its SRD monster's (srd) or world creature's (base) stats
+ *   under its own, and goes to the "standard" preset (else the first preset with 5e stat blocks). An SRD name that
+ *   isn't found is said in its description.
+ * - Each short block (fields.shortStats, by preset id) goes to its preset: movement is its speed, the attacks are
+ *   actions (splitAttacks42); the rest keeps its name (ac, acNote, hp, mods, alignment, level, traits, noMorale,
+ *   description).
+ * - A creature's type (fields.creatureType) goes into its blocks that have none (lowercase in a 5e block); a creature
+ *   with a type and no stats gets a block with only the type.
+ */
+function upgradeTo42(d: Database, srd?: SrdLookup) {
+  type Old = Statblock & { srd?: string; base?: Id }
+  const presets = d.meta.rules?.presets ?? [{ id: 'standard', name: '5e', values: {} }]
+  const short = new Set(presets.filter(p => p.values?.statblocks === 'short').map(p => p.id))
+  const target = (presets.find(p => p.id === 'standard' && !short.has(p.id)) ?? presets.find(p => !short.has(p.id)))?.id ?? 'standard'
+  const filled = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.length)
+  const own = (sb: Old) => Object.fromEntries(Object.entries(sb).filter(([k, v]) => k !== 'srd' && k !== 'base' && filled(v))) as Statblock
+  const resolve = (e: Entry | undefined, depth: number): Statblock | undefined => {
+    const sb = (e?.fields as Record<string, unknown> | undefined)?.statblock as Old | undefined
+    if (!sb || typeof sb !== 'object') return undefined
+    const base = sb.base && depth < 5 ? resolve(d.entries[sb.base], depth + 1) : undefined
+    if (base) return { ...base, ...own(sb) }
+    if (!sb.srd) return own(sb)
+    if (!srd) throw new Error("the SRD monsters weren't loaded")
+    const found = srd(sb.srd)
+    if (found) return { ...found, ...own(sb) }
+    return { description: `Its stats were to come from the SRD monster “${sb.srd}”, which wasn't found.`, ...own(sb) }
+  }
+  // every 5e block first, from the data as it was (a creature's base may be converted before it)
+  const full = new Map<Id, Statblock>()
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'npc' && e.type !== 'creature') continue
+    const sb = resolve(e, 0)
+    if (sb && Object.keys(sb).length) full.set(e.id, JSON.parse(JSON.stringify(sb)) as Statblock)
+  }
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'npc' && e.type !== 'creature') continue
+    const f = e.fields as Record<string, unknown>
+    const stats: Record<string, Statblock> = {}
+    const shorts = (f.shortStats && typeof f.shortStats === 'object' ? f.shortStats : {}) as Record<string, Record<string, unknown>>
+    for (const [id, b] of Object.entries(shorts)) {
+      if (!b || typeof b !== 'object') continue
+      const { movement, attacks, ...rest } = b
+      const out = Object.fromEntries(Object.entries(rest).filter(([, v]) => filled(v))) as Statblock
+      if (typeof movement === 'string' && movement.trim()) out.speed = movement.trim()
+      if (typeof attacks === 'string' && attacks.trim()) out.actions = splitAttacks42(attacks)
+      if (Object.keys(out).length) stats[id] = out
+    }
+    const five = full.get(e.id)
+    if (five) stats[stats[target] ? '5e' : target] = five
+    const type = typeof f.creatureType === 'string' ? f.creatureType.trim() : ''
+    if (type && e.type === 'creature') {
+      if (!Object.keys(stats).length) stats[target] = {}
+      for (const [id, b] of Object.entries(stats)) if (!b.creatureType) b.creatureType = short.has(id) ? type : type.toLowerCase()
+    }
+    delete f.statblock
+    delete f.shortStats
+    if (e.type === 'creature') delete f.creatureType
+    if (Object.keys(stats).length) f.stats = stats
+  }
 }
 
 /**

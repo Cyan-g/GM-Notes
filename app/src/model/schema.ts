@@ -1,13 +1,13 @@
 // Describes every entry type: its label, fields and dropdown options.
 // Forms and pages are generated from this, so adding a field here is enough.
 import type {
-  PresetStats, ShortStatblock,
+  PresetStats,
   Abilities, AbilityBonus, CharacterSheet, ClassBasics, Equipment, Regain, SpellArea, Speeds, ClassLine, Copper, GearEffect, ItemSpell, SpellRoll, Trait, MapRoute, MapScale, Requirements, EncounterLine, EntryType, Id, Pin, RankLine, RecipeLine, RelationKind, Statblock, StockLine, WorldDate,
 } from './types'
 
 export type FieldKind =
   | 'text' | 'longtext' | 'number' | 'bool' | 'select' | 'list' | 'money' | 'weight'
-  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'statblock' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats' | 'shortStats'
+  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'stats' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats' | 'shortStats'
   // A picture in the data folder (its path), copied along when the entry is exported or published.
   | 'image'
 
@@ -123,9 +123,8 @@ export const SCHEMA = [
       { key: 'voice', label: 'Voice & mannerisms', kind: 'longtext', group: 'Roleplay' },
       { key: 'wants', label: 'Wants', kind: 'longtext', group: 'Roleplay' },
       { key: 'secret', label: 'Secret', kind: 'longtext', group: 'Roleplay', dmOnly: true },
-      { key: 'statblock', label: 'Stats', kind: 'statblock', group: 'Stats' },
-      // Short stat blocks (Shadowdark's) by rule preset id, beside the 5e one (creatures.ts shortStatsOf).
-      { key: 'shortStats', label: 'Short stat blocks', kind: 'shortStats', group: 'Stats' },
+      // One stat block per rule preset (by preset id); none for a preset shows nothing (encounter.ts statsOf).
+      { key: 'stats', label: 'Stats', kind: 'stats', group: 'Stats' },
       // a merchant's own shop (ShopSection)
       ...SHOP, STOCK,
     ],
@@ -250,10 +249,8 @@ export const SCHEMA = [
   },
   {
     type: 'creature', label: 'Creature', plural: 'Creatures', icon: '🐉', fields: [
-      { key: 'creatureType', label: 'Type', kind: 'select', options: ['Aberration', 'Beast', 'Celestial', 'Construct', 'Dragon', 'Elemental', 'Fey', 'Fiend', 'Giant', 'Humanoid', 'Monstrosity', 'Ooze', 'Plant', 'Undead'] },
-      { key: 'statblock', label: 'Stats', kind: 'statblock', group: 'Stats' },
-      // Short stat blocks (Shadowdark's) by rule preset id, beside the 5e one (creatures.ts shortStatsOf).
-      { key: 'shortStats', label: 'Short stat blocks', kind: 'shortStats', group: 'Stats' },
+      // One stat block per rule preset (by preset id), its type in it (the list "creature.creatureType", lists.ts).
+      { key: 'stats', label: 'Stats', kind: 'stats', group: 'Stats' },
     ],
   },
   {
@@ -487,9 +484,9 @@ export const TYPES = Object.fromEntries(SCHEMA.map(t => [t.type, t])) as unknown
 export interface KindValue {
   text: string; longtext: string; number: number; bool: boolean; select: string; list: string[]
   money: Copper; weight: number; ref: Id; refs: Id[]; date: WorldDate
-  recipe: RecipeLine[]; stock: StockLine[]; statblock: Statblock; abilities: Abilities
+  recipe: RecipeLine[]; stock: StockLine[]; stats: Record<string, Statblock>; abilities: Abilities
   combatants: EncounterLine[]; pins: Pin[]; ranks: RankLine[]; sheet: CharacterSheet; classes: ClassLine[]; effects: GearEffect[]; itemSpells: ItemSpell[]; requires: Requirements; mapData: MapScale | MapRoute[]
-  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea; srdClass: string; presets: string[]; presetStats: Record<string, PresetStats>; shortStats: Record<string, ShortStatblock>
+  speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea; srdClass: string; presets: string[]; presetStats: Record<string, PresetStats>
   image: string
 }
 type Defs = (typeof SCHEMA)[number]['fields'][number]

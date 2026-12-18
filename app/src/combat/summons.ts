@@ -5,11 +5,10 @@
 import { watch } from 'vue'
 import type { Combatant, Companion, Entry, Feature, Id, Statblock, Summoned } from '../model/types'
 import { byType, get, state, touch } from '../data/store'
-import { statsOf } from './encounter'
-import { newCombatantId } from './encounter'
+import { dexMod, newCombatantId, statsOf } from './encounter'
+import type { RulesFor } from '../rules/rules'
 import { editSheet, sheetOf } from '../character/sheetData'
-import { mod } from '../model/dnd'
-import { sortByInitiative, tracker } from './tracker'
+import { fightPreset, sortByInitiative, tracker } from './tracker'
 import { noteUndo } from '../app/undoNote'
 import { fromPlayer, isShared } from '../sync/sync'
 
@@ -43,9 +42,10 @@ export function summonText(text: string, s: Pick<Summoned, 'level' | 'attack' | 
   return t
 }
 
-/** A creature's stat block as summoned: AC and HP at the slot's level, its text filled in. Without a summon, as it is. */
-export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | 'attack' | 'dc'>): Statblock | undefined {
-  const sb = statsOf(e)
+/** A creature's stat block under a preset (the caster's, the fight's) as summoned: AC and HP at the slot's level, its
+ * text filled in. Without a summon, as it is. */
+export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | 'attack' | 'dc'>, who?: RulesFor): Statblock | undefined {
+  const sb = statsOf(e, who)
   if (!sb || !s) return sb
   const up = sb.spellLevel ? Math.max(0, s.level - sb.spellLevel.base) : 0
   const feats = (l?: Feature[]) => l?.map(f => ({ ...f, name: summonText(f.name, s), text: summonText(f.text, s) }))
@@ -57,8 +57,8 @@ export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | '
     traits: feats(sb.traits), actions: feats(sb.actions), bonusActions: feats(sb.bonusActions), reactions: feats(sb.reactions),
   }
 }
-/** A combatant's stat block: a summon's at its level. */
-export const combatantStats = (c?: Combatant | null) => summonStats(get(c?.entry), c?.summon)
+/** A combatant's stat block under the fight's rules: a summon's at its level. */
+export const combatantStats = (c?: Combatant | null) => summonStats(get(c?.entry), c?.summon, fightPreset())
 
 /** What a cast calls: a creature, and how many. */
 export interface SummonPick { creature: Id; n: number }
@@ -89,9 +89,9 @@ export function summon(pc: Entry, spell: Entry, level: number, picks: SummonPick
   const t = tracker(), me = t.combatants.find(c => c.entry === pc.id && c.isPlayer)
   if (me) {
     for (const c of added) {
-      const sb = summonStats(get(c.creature), c.summon)
+      const sb = summonStats(get(c.creature), c.summon, fightPreset())
       t.combatants.push({ id: newCombatantId(), name: c.name || get(c.creature)?.name || 'Summon', entry: c.creature, isPlayer: false, side: 'party', init: c.summon!.ownTurn ? null : me.init,
-        initMod: mod(sb?.abilities?.dex), hp: sb?.hp, maxHp: sb?.hp, ac: sb?.ac, conditions: [], summon: { ...c.summon!, pc: pc.id, key: c.key } })
+        initMod: dexMod(sb), hp: sb?.hp, maxHp: sb?.hp, ac: sb?.ac, conditions: [], summon: { ...c.summon!, pc: pc.id, key: c.key } })
     }
     sortByInitiative()
   }

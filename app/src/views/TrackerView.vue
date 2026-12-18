@@ -9,11 +9,11 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Combatant, Id, Statblock } from '../model/types'
 import { byType, get, playerMode, touch } from '../data/store'
-import { newCombatantId, statsOf } from '../combat/encounter'
+import { newCombatantId } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
 import { rule } from '../rules/rules'
-import { addCombatant, addEntryToTracker, addPlayers, clearTracker, fighterShort, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
+import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
 import { hrefEntry } from '../app/router'
 import EntryLink from '../components/entry/EntryLink.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
@@ -77,7 +77,7 @@ const enemyLayout = computed(() => {
 const groupName = (g: { list: Combatant[] }) => (g.list[0].entry ? get(g.list[0].entry)?.name : undefined) ?? groupKey(g.list[0])
 function toggleDown(id: string) { const s = new Set(openDown.value); if (s.has(id)) s.delete(id); else s.add(id); openDown.value = s }
 /** The first creature without stats (allies, then enemies): only its card says how to give them. */
-const firstBare = computed(() => [...party.value, ...enemies.value].find(c => !c.isPlayer && !statsOf(get(c.entry)) && c.maxHp == null && c.ac == null)?.id)
+const firstBare = computed(() => [...party.value, ...enemies.value].find(c => !c.isPlayer && !combatantStats(c) && c.maxHp == null && c.ac == null)?.id)
 /**
  * The initiative order around whoever is acting: they stand in the middle, those who went before them to the
  * left (oldest at the far left), those still to come to the right. "↻" marks where a new round begins.
@@ -144,12 +144,10 @@ const panelWhy = computed(() => {
   return c.id === lastActed.value ? 'last turn' : 'acts next'
 })
 const panelStats = computed(() => combatantStats(panelC.value) as Statblock | undefined)
-// ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), and the short stat
-// blocks it shows under Shadowdark (tracker.ts fighterShort) ----
+// ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), whose stat blocks the
+// creatures show and fight by ----
 const fight = computed(() => fightPreset(t.value))
-const shortOf = (c: Combatant | null | undefined) => fighterShort(c, t.value)?.sb
-const panelShort = computed(() => shortOf(panelC.value))
-const hasStats = (c: Combatant) => !!shortOf(c) || !!statsOf(get(c.entry))
+const hasStats = (c: Combatant) => !!combatantStats(c)
 /** The Rules picker's first line: what the fight follows by itself, and why. */
 const autoRules = computed(() => ({ encounter: `${fight.value.name} (the encounter's)`, party: `${fight.value.name} (as the party)`, default: `${fight.value.name} (the default: the party mixes rules)`, pick: `${fight.value.name}` })[fightSource(t.value)])
 /** The same, short, for the picker (the reason is in its tooltip). */
@@ -274,7 +272,7 @@ import { conditionName } from '../rules/conditionList'
       </template>
     </div>
 
-    <div class="sides" :class="{ compact, 'with-panel': !!(panelShort || panelStats) && !!panelC }">
+    <div class="sides" :class="{ compact, 'with-panel': !!panelStats && !!panelC }">
       <section class="side-col">
         <h2 class="side-title"><AppIcon ui="shield" /> Party &amp; allies <span class="muted small">{{ party.length }}</span></h2>
         <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id" @stats="showStats(c)" />
@@ -310,7 +308,7 @@ import { conditionName } from '../rules/conditionList'
         </div>
       </section>
       <!-- the statblock of whoever's acting (or was looked at last), beside the cards -->
-      <aside v-if="(panelShort || panelStats) && panelC" class="side-col stat-panel card">
+      <aside v-if="panelStats && panelC" class="side-col stat-panel card">
         <header class="stat-panel-head">
           <h2 class="side-title">{{ panelC.name }} <span v-if="current(panelC)" class="muted small">acting</span><span v-else-if="panelWhy" class="muted small">{{ panelWhy }}</span></h2>
           <a v-if="panelC.entry" class="small" :href="hrefEntry(panelC.entry)">Open page</a>

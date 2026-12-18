@@ -1,5 +1,5 @@
 // Every place an entry points at another entry, in one walk: ref and refs fields, recipe and stock lines, map pins,
-// encounter lines, a statblock's base creature and spells, required races, a background's and a class's starting
+// encounter lines, a stat block's spells, required races, a background's and a class's starting
 // equipment, the classes of a character's class lines and of spell lists and requirements, a character sheet's inventory, spellbook, active and concentrated spells, recipes, tools, companions
 // and renown, an item's spells, a species trait's spells and tools, and [[links]] in the text.
 // Sharing uses it both to follow what an entry needs and to rewrite the ids when it lands in another world.
@@ -121,16 +121,11 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
         })
         break
       }
-      case 'statblock': {
-        // The creature it's based on, and the spells it casts.
-        const sb = v as Statblock
-        if (typeof sb !== 'object') break
-        if (sb.base) {
-          const n = to(sb.base)
-          if (n != null) sb.base = n
-          else { delete sb.base; cut.add(def.key) }
-        }
-        if (Array.isArray(sb.spellcasting?.lists)) {
+      case 'stats': {
+        // The spells each preset's block casts.
+        if (!v || typeof v !== 'object') break
+        for (const sb of Object.values(v as Record<string, Statblock>)) {
+          if (!sb || typeof sb !== 'object' || !Array.isArray(sb.spellcasting?.lists)) continue
           sb.spellcasting.lists = sb.spellcasting.lists.map(l => {
             if (!Array.isArray(l.spells)) return l
             const spells = l.spells.flatMap(id => { const n = to(id); return n == null ? [] : [n] })

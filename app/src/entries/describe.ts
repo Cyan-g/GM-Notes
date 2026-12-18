@@ -1,7 +1,8 @@
 // One-line descriptions and short excerpts of entries, for headers, previews and search.
 import { usesTiers } from '../rules/rules'
 import { classLabel } from '../character/classRules'
-import type { Entry, Statblock, WorldDate } from '../model/types'
+import type { Entry, WorldDate } from '../model/types'
+import { creatureTypeOf, statsOf } from '../combat/encounter'
 import { TYPES, byKey } from '../model/schema'
 import { fieldLabel, formatDate, get } from '../data/store'
 import { classText, totalLevel } from '../model/classes'
@@ -31,8 +32,8 @@ export function describe(e: Entry, { parent = true } = {}): string {
     case 'item': return join([L(e, 'rarity'), f.magical && !f.rarity ? 'magical' : '', f.subtype || L(e, 'kind')].filter(Boolean).join(' '), focusText(e).toLowerCase(), f.attunement && 'requires attunement')
     case 'spell': return f.level === 'Cantrip' ? join(`${L(e, 'school') ?? ''} cantrip`.trim()) : join(f.level ? `${usesTiers(e) ? 'Tier' : 'Level'} ${f.level} ${String(L(e, 'school') ?? '')}`.trim() : L(e, 'school'))
     case 'creature': {
-      const sb = f.statblock as Statblock | undefined
-      return join([sb?.size, L(e, 'creatureType') ?? sb?.creatureType].filter(Boolean).join(' '), sb?.cr && `CR ${sb.cr}`)
+      const sb = statsOf(e)
+      return join([sb?.size, creatureTypeOf(e)].filter(Boolean).join(' '), sb?.cr && `CR ${sb.cr}`, sb?.level != null && `level ${sb.level}`)
     }
     case 'deity': return join(L(e, 'rank'), f.epithet, f.alignment)
     case 'feat': return join(L(e, 'category'), f.level && `level ${f.level}+`, name(f.source) && `from ${name(f.source)}`)

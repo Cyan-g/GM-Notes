@@ -1,7 +1,7 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
-import type { Combatant, DeathSaveState, Entry, Id, LightSource, ShortStatblock, Tracker } from '../model/types'
+import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from '../model/types'
 import { byType, db, get, touch } from '../data/store'
-import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant, shortStatsOf, statsOf } from './encounter'
+import { combatantsFrom, fightNumbers, moraleImmune, newCombatantId, playerCombatant } from './encounter'
 import { concentrationDc, signed } from '../model/dnd'
 import { armorClass, focusCheck, initiative, levelOf, maxHpOf, saveBonus } from '../character/sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from '../character/effects'
@@ -98,7 +98,7 @@ const isDown = (c: Combatant) => { const s = fighterStats(c); return s.hp != nul
 
 // ---- the rules a fight goes by ----
 /** The preset a fight goes by: the tracker's pick, else the encounter's, else the one all the party's characters play
- * by, else the world's default. Creatures show and count that preset's stat block (a short one under Shadowdark). */
+ * by, else the world's default. Creatures show and count their stat block for that preset. */
 /** Where the fight's preset comes from: picked, the encounter's, the party's (all on one preset), or the world's default
  * (no pick, and the party plays more than one). */
 export function fightSource(t: Tracker = tracker()): 'pick' | 'encounter' | 'party' | 'default' {
@@ -116,17 +116,6 @@ export function fightPreset(t: Tracker = tracker()): RulePreset {
   const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
   const ids = new Set(pcs.map(p => presetFor(p).id))
   return ids.size === 1 ? presetFor(pcs[0]) : activePreset.value
-}
-/** A fighter's short stat block for the fight; with no 5e block either, the one it has for another preset (a
- * Shadowdark-only creature in a 5e fight), with that preset's name. None for the party. */
-export function fighterShort(c: Combatant | null | undefined, t: Tracker = tracker()): { sb: ShortStatblock; preset: string } | undefined {
-  if (!c || isParty(c)) return undefined
-  const fight = fightPreset(t), e = get(c.entry), own = shortStatsOf(e, fight)
-  if (own) return { sb: own, preset: fight.name }
-  if (statsOf(e)) return undefined
-  const all = e?.fields.shortStats as Record<string, ShortStatblock> | undefined
-  const id = all && Object.keys(all).find(k => Object.keys(all[k] ?? {}).length)
-  return id ? { sb: all![id], preset: presets.value.find(p => p.id === id)?.name ?? 'another preset' } : undefined
 }
 /** Pick the fight's preset (none: as it follows by itself). Creatures not hurt yet take that preset's numbers (a short
  * stat block's under Shadowdark); hurt ones keep theirs. */

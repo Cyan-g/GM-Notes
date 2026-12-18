@@ -11,7 +11,7 @@ import { membersOf, sessionNo, sessionsOf } from '../world/sessions'
 import { abilityBonusText } from '../character/abilityBonus'
 import { describeRequirements } from '../character/requirements'
 import { presets } from '../rules/rules'
-import { lineInfo, statsOf } from '../combat/encounter'
+import { creatureTypeOf, lineInfo, statsOf } from '../combat/encounter'
 import { basicsOf, classTagName } from '../character/classRules'
 import { ABILITY_SHORT } from '../model/dnd'
 import { statusText } from '../world/npc'
@@ -83,7 +83,9 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@lastPlayed': { label: 'Last session', value: e => (e.type === 'campaign' ? formatDate(sessionsOf(e.id).at(-1)?.fields.date) : ''), sort: e => (e.type === 'campaign' ? -(sessionsOf(e.id).length) : 0), kind: 'text' },
   '@party': { label: 'Party', value: e => (e.type === 'campaign' ? membersOf(e.id).map(p => p.id) : []), sort: e => (e.type === 'campaign' ? -membersOf(e.id).length : 0), kind: 'ids' },
   '@level': { label: 'Level', value: e => (e.type === 'pc' ? totalLevel(e) : ''), sort: e => (e.type === 'pc' ? -totalLevel(e) : 0), kind: 'text' },
-  '@cr': { label: 'CR', value: e => statsOf(e)?.cr, sort: e => { const cr = statsOf(e)?.cr; return cr ? crNum(cr) : 999 }, kind: 'text' },
+  // a creature's challenge and type, from its stat block under the default preset
+  '@cr': { label: 'CR', value: e => statsOf(e)?.cr ?? (statsOf(e)?.level != null ? `L${statsOf(e)!.level}` : undefined), sort: e => { const sb = statsOf(e); return sb?.cr ? crNum(sb.cr) : sb?.level ?? 999 }, kind: 'text' },
+  '@creatureType': { label: 'Type', value: e => creatureTypeOf(e), sort: e => creatureTypeOf(e) ?? '~', kind: 'text' },
   '@recipeCost': { label: 'Ingredients', value: e => recipeCost(e), sort: e => recipeCost(e) ?? -1, kind: 'money' },
   '@margin': {
     label: 'Profit', kind: 'money',
@@ -174,6 +176,7 @@ export function facet(key: string, type?: EntryType): Facet {
     const st = (e: Entry) => { const s = String(e.fields.status ?? '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : 'Alive' }
     return { key, label: 'Status', values: rows => [...new Set(rows.map(st))].sort((a, b) => (a === 'Alive' ? -1 : b === 'Alive' ? 1 : a.localeCompare(b))), match: (e, v) => st(e) === v }
   }
+  if (key === '@creatureType') return { key, label: 'Type', values: rows => [...new Set(rows.map(e => creatureTypeOf(e)).filter((x): x is string => !!x))].sort(), match: (e, v) => creatureTypeOf(e) === v }
   if (key === '@attackSave') return { key, label: 'Attack / save', values: rows => [...new Set(rows.map(attackOrSave).filter(Boolean))].sort(), match: (e, v) => attackOrSave(e) === v }
   // feats a character of a level can take: those needing that level or less (or none)
   if (key === '@takeable') return { key, label: 'Takeable at level', values: () => Array.from({ length: 20 }, (_, i) => String(i + 1)), match: (e, v) => !e.fields.level || Number(e.fields.level) <= Number(v) }

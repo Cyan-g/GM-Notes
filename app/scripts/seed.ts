@@ -21,6 +21,7 @@ import { mapRefs } from '../src/model/refs'
 import { defaultCalendar } from '../src/world/calendar'
 import { cleanBonus, parseAbilityBonus } from '../src/character/abilityBonus'
 import { norm, slug, stripSecrets } from '../src/model/text'
+import { DATA_VERSION, upgrade } from '../src/data/migrations'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const { WorldDb } = createRequire(import.meta.url)('../electron/db.cjs')
@@ -43,6 +44,12 @@ const textless = (e: Entry) => e.type === 'item' && !gearIds.has(e.id)
 
 const w = new WorldDb(dataDir, { readOnly: true })
 const d = w.load().data as Database
+// A world saved by an older app is brought up to date here (not saved back), as the app would, so the seed is in the
+// current shape (an NPC's or creature's stats: fields.stats; SRD monsters named before 42 written in from the app's
+// copy). A world from a newer app is refused.
+if ((d.version ?? 1) > DATA_VERSION) throw new Error(`The world is data version ${d.version}; this checkout knows up to ${DATA_VERSION}. Pull first.`)
+const monsters = new Map((JSON.parse(readFileSync(resolve(here, '../src/seed/srd-monsters.json'), 'utf8')).monsters as { name: string; statblock: NonNullable<Entry['fields']['stats']>[string] }[]).map(m => [m.name.toLowerCase(), m.statblock]))
+upgrade(d, name => monsters.get(name.trim().toLowerCase()))
 
 // Every SRD 5.2.1 spell and feat (scripts/srd-5.2.1.json, CC BY 4.0). A world's own entry of the same name that kept
 // its own text (it was there before the SRD import) is replaced by the SRD's, keeping the world's id and spell type.
@@ -168,10 +175,12 @@ const entries = picked.map(e => {
   return c
 })
 const relations = d.relations.filter(r => ids.has(r.a) && ids.has(r.b))
+// stats only in the current shape: an old field slipping in would be shipped to every new world as it is
+for (const e of entries) for (const k of ['statblock', 'shortStats'] as const) if (k in e.fields) throw new Error(`${e.name} (${e.type}) still has the old "${k}" field.`)
 
 const seed = {
   about: 'What every new world starts with. Made by `npm run seed` from the DM\'s world; don\'t edit by hand.',
-  dataVersion: d.version,
+  dataVersion: DATA_VERSION,
   meta: {
     calendar: defaultCalendar(),
     eventCategories: d.meta.eventCategories.filter(c => c.name === 'Session'),

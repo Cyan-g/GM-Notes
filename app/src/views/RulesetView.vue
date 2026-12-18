@@ -60,7 +60,7 @@ function startNaming(kind: 'new' | 'rename') {
 function saveName() {
   const n = nameText.value.trim()
   if (n && naming.value === 'new') {
-    // a copy: the entries tagged for the preset, items' numbers and short blocks come along (rules.ts addPreset)
+    // a copy: the entries tagged for the preset, items' numbers and stat blocks come along (rules.ts addPreset)
     addPreset(n)
   } else if (n) renamePreset(p.value.id, n)
   naming.value = null

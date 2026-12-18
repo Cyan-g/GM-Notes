@@ -16,8 +16,7 @@ import { progress, stage, tick } from '../app/progress'
 import { parseClassText } from '../model/classes'
 // - Choices (kind, rarity, school…) travel with their labels: one this world doesn't have is added to its list;
 //   from a world's file, a renamed option is renamed here too.
-import type { Database, Entry, EntryType, Id, Pin, Relation, Statblock } from '../model/types'
-import { statsOf } from '../combat/encounter'
+import type { Database, Entry, EntryType, Id, Pin, Relation } from '../model/types'
 import { db, get, listOptions, setList, state, touch } from './store'
 import { LIST_BY_KEY, LISTS, listKeyOf, type ListOption } from '../model/lists'
 import { addRelation, newId } from './edit'
@@ -27,6 +26,7 @@ import { addImportedPresets, presets, type RulePreset } from '../rules/rules'
 import { checkEntry, checkField } from './validate'
 import { hasSecrets, stable, stripSecrets } from '../model/text'
 import { DATA_VERSION, OLDEST_VERSION, upgradeEntries } from './migrations'
+import { srdLookupFor } from '../combat/srd'
 import { desktop } from '../storage/desktop'
 import { LIGHT_W } from '../devicesync/lightCopy'
 
@@ -224,9 +224,6 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
     if (!plan.opts.dmText) for (const k of dmOnlyKeys(c.type)) delete (c.fields as Record<string, unknown>)[k]
     // and the GM-only blocks written into a field's text (an item's description, a feature's text)
     if (!plan.opts.dmText) c.fields = noSecrets(c.fields) as Entry['fields']
-    // stats based on a creature that doesn't go along: its stats written out, so the copy is complete
-    const sb = c.fields.statblock as Statblock | undefined
-    if (sb?.base && !ids.has(sb.base)) { const full = { ...(statsOf(e) ?? sb) }; delete full.base; c.fields.statblock = full }
     // a map's pins on what doesn't go along and isn't known: left out, label and place too (not just the link)
     if (Array.isArray(c.fields.pins)) c.fields.pins = (c.fields.pins as Pin[]).filter(p => !p.entry || keep(p.entry))
     mapRefs(c, id => { if (!keep(id)) return null; if (!ids.has(id)) names[id] = word(id); return id }, word)
@@ -370,7 +367,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   let known = b.entries.filter(e => isObj(e) && typeof e.id === 'string' && typeof e.name === 'string' && isObj(e.fields) && TYPES[e.type])
   // Entries saved by an older version are brought up to date first, as a world would be.
   if (fileVersion < DATA_VERSION) {
-    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined, Object.values(d.entries))
+    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined, Object.values(d.entries), await srdLookupFor(fileVersion))
     known = u.entries.filter(e => TYPES[e.type])
     if (u.lists) b.options = u.lists
   }

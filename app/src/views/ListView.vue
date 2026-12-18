@@ -27,7 +27,7 @@ const COLS: Partial<Record<EntryType, { cols: string[]; facets?: string[]; sort?
   race: { cols: ['size', 'creatureType', '@speed', 'abilityIncrease'], tree: 'parent' },
   // the pantheon: what a deity table in a sourcebook shows
   deity: { cols: ['epithet', 'rank', 'domains', 'portfolio', 'alignment', 'plane', 'worshippers', 'symbol'], facets: ['rank', 'domains', 'alignment'], groups: ['rank', 'plane'] },
-  creature: { cols: ['creatureType', '@cr'], facets: ['creatureType'] },
+  creature: { cols: ['@creatureType', '@cr'], facets: ['@creatureType'] },
   item: { cols: ['kind', 'subtype', 'rarity', 'magical', 'attunement', 'weight', 'value', '@where'], facets: ['kind', 'rarity', 'attunement', 'magical'], groups: ['kind', 'rarity'] },
   spell: { cols: ['level', 'school', 'castingTime', 'spellType', 'classes'], facets: ['@presets', 'level', 'school', 'classes'] },
   event: { cols: ['date', 'category', 'places'], facets: ['category'] },

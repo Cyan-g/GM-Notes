@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// A creature's statblock as a form: buttons and boxes instead of statblock text. The free-text parts of the
-// stored statblock ("30 ft., fly 30 ft. (hover)", "perception +5") are read into fields and written back the same way.
+// An NPC's or creature's 5e-style stat block for one rule preset (fields.stats[presetId], StatsCard) as a form: buttons
+// and boxes instead of statblock text. The free-text parts of the stored statblock ("30 ft., fly 30 ft. (hover)",
+// "perception +5") are read into fields and written back the same way.
 import SuggestInput from '../ui/SuggestInput.vue'
 import LinkTextarea from './LinkTextarea.vue'
 import Dropdown from '../ui/Dropdown.vue'
-import { computed, onMounted, ref } from 'vue'
-import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady, withSrd } from '../../combat/srd'
-import { fieldOptions, get, listOptions, optionLabel } from '../../data/store'
+import { computed, ref } from 'vue'
+import { fieldOptions, listOptions, optionLabel } from '../../data/store'
 import type { Abilities, Entry, Feature, Statblock } from '../../model/types'
 import { TYPES } from '../../model/schema'
-import { changed, isEmpty } from '../../data/edit'
-import { statsOf, xpFor } from '../../combat/encounter'
+import { isEmpty } from '../../data/edit'
+import { statBlocks, xpFor } from '../../combat/encounter'
+import { putBlock } from '../../combat/blockEdit'
 import TokenField from './TokenField.vue'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../entry/EntryLink.vue'
@@ -21,8 +22,8 @@ import { ABILITY_KEYS, ABILITY_NAME, ALIGNMENTS, SENSE_TYPES, SPEED_TYPES, SKILL
 import type { StatAttack } from '../../model/types'
 import { inputValue as val, numberOrNone, inputNumberOrNone } from '../../app/dom'
 
-const props = defineProps<{ entry: Entry }>()
-const sb = computed<Statblock>(() => (props.entry.fields.statblock) ?? {})
+const props = defineProps<{ entry: Entry; presetId: string }>()
+const sb = computed<Statblock>(() => statBlocks(props.entry)[props.presetId] ?? {})
 
 /** A spell summon's level numbers: without the spell's level there is nothing to count from. */
 function setLevel(k: 'base' | 'ac' | 'hp', v: number | undefined) {
@@ -35,30 +36,23 @@ function set<K extends keyof Statblock>(key: K, v: Statblock[K] | undefined) {
   const next: Statblock = { ...sb.value }
   if (isEmpty(v)) delete next[key]
   else next[key] = v
-  if (Object.keys(next).length) props.entry.fields.statblock = next
-  else delete props.entry.fields.statblock
-  changed(props.entry)
+  putBlock(props.entry, props.presetId, next)
 }
 
 // ---- identity: size, type (+ tags in brackets), alignment ----
 /** The world's sizes (the Lists page); a statblock keeps the word. */
 const SIZES = computed(() => listOptions('size').map(o => o.label))
 const sizeIs = (s: string) => (sb.value.size ?? '').toLowerCase() === s.toLowerCase()
-const TYPE_OPTIONS = computed(() => fieldOptions(TYPES.creature.fields.find(f => f.key === 'creatureType')))
+const TYPE_OPTIONS = computed(() => listOptions('creature.creatureType'))
 const typeParts = computed(() => {
   const m = (sb.value.creatureType ?? '').match(/^\s*([^(]*?)\s*(?:\((.*)\))?\s*$/)
   return { base: m?.[1] ?? '', tags: m?.[2] ?? '' }
 })
 const typeValue = computed(() => {
-  const t = (props.entry.fields.creatureType) ?? typeParts.value.base
+  const t = typeParts.value.base
   return TYPE_OPTIONS.value.find(o => o.id.toLowerCase() === t.toLowerCase() || o.label.toLowerCase() === t.toLowerCase())?.id ?? t
 })
 function setType(base: string, tags: string) {
-  // (a creature's type is a field of its own too, for its list's filter)
-  if (props.entry.type === 'creature') {
-    if (base) props.entry.fields.creatureType = base
-    else delete props.entry.fields.creatureType
-  }
   const line = [optionLabel('creature.creatureType', base).toLowerCase(), tags.trim() ? `(${tags.trim()})` : ''].filter(Boolean).join(' ')
   set('creatureType', line || undefined)
 }
@@ -207,48 +201,12 @@ function setAttack(i: number, p: Partial<StatAttack>) {
 }
 const DMG_TYPES = DAMAGE
 
-// ---- what to start from: its own stats, one of the world's creatures, or an SRD monster ----
-const source = ref<'own' | 'world' | 'srd'>(sb.value.base ? 'world' : sb.value.srd ? 'srd' : 'own')
-const SOURCES = [
-  { value: 'own' as const, label: 'its own stats' },
-  { value: 'world' as const, label: 'one of your creatures', title: "One of this world's creatures: its stats, kept up to date, with what you set here on top" },
-  { value: 'srd' as const, label: 'an SRD monster' },
-]
 const ATTACK_KINDS = [{ value: 'melee' as const, label: 'Melee' }, { value: 'ranged' as const, label: 'Ranged' }, { value: 'both' as const, label: 'Melee or ranged' }]
-function setSource(s: 'own' | 'world' | 'srd') {
-  source.value = s
-  const next: Statblock = { ...sb.value }
-  if (s !== 'world') delete next.base
-  if (s !== 'srd') delete next.srd
-  if (Object.keys(next).length) props.entry.fields.statblock = next
-  else delete props.entry.fields.statblock
-  changed(props.entry)
-}
-const srdBase = computed(() => srdMonster(sb.value.srd))
-const worldBase = computed(() => (sb.value.base ? get(sb.value.base) : undefined))
-const worldStats = computed(() => statsOf(worldBase.value))
-/** What it's based on: a field's value there shows greyed while the form leaves it empty. */
-const ph = computed(() => (sb.value.base ? worldStats.value : srdBase.value?.statblock) ?? {} as Statblock)
-function copySrd() {
-  const base = sb.value.base ? worldStats.value : srdBase.value?.statblock
-  if (!base) return
-  const next = JSON.parse(JSON.stringify(statsOf(props.entry) ?? withSrd(sb.value))) as Statblock
-  delete next.srd
-  delete next.base
-  props.entry.fields.statblock = next
-  const t = (base.creatureType ?? '').replace(/\s*\(.*\)$/, '')
-  if (props.entry.type === 'creature' && t && !props.entry.fields.creatureType) props.entry.fields.creatureType = t
-  source.value = 'own'
-  changed(props.entry)
-}
-onMounted(() => { void loadSrdMonsters() })
 
 // ---- what imported text left behind ----
 const problems = computed(() => statProblems(sb.value))
 function fixProblem(apply: (x: Statblock) => Statblock) {
-  const next = apply({ ...sb.value })
-  props.entry.fields.statblock = next
-  changed(props.entry)
+  putBlock(props.entry, props.presetId, apply({ ...sb.value }))
 }
 
 // ---- spellcasting: the ability and the spells by how often ----
@@ -271,28 +229,6 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
       <b class="small">Check these</b>
       <div v-for="p in problems" :key="p.key" class="cf-problem small">{{ p.text }} <button type="button" class="chip-btn" @click="fixProblem(p.apply)">{{ p.fix }}</button></div>
     </section>
-    <!-- an SRD monster to start from: its stats under the ones set here -->
-    <section class="card cf-card cf-start">
-      <div class="cf-row">
-        <span class="sf-label">Start from</span>
-        <SegButtons :model-value="source" :options="SOURCES" label="Start from" @update:model-value="setSource" />
-      </div>
-      <template v-if="source === 'world'">
-        <div class="cf-row">
-          <EntryPicker class="cf-srd-input" :model-value="sb.base ?? null" :types="['creature']" :exclude="[entry.id]" placeholder="Pick one of your creatures…" @update:model-value="v => set('base', v ?? undefined)" />
-          <button v-if="worldStats" type="button" class="chip-btn" title="Write its stats into the form (with what's set here on top), to change them; the link to it ends" @click="copySrd">Copy its stats in</button>
-        </div>
-        <p v-if="worldBase" class="muted small"><EntryLink :id="worldBase.id" />: {{ [worldStats?.size, worldStats?.creatureType].filter(Boolean).join(' ') }}<template v-if="worldStats?.cr">, CR {{ worldStats.cr }}</template>. Its stats show greyed in the form and stay linked: change {{ worldBase.name }} and this follows. Anything you fill in replaces them.</p>
-      </template>
-      <template v-if="source === 'srd'">
-        <div class="cf-row">
-          <SuggestInput class="cf-srd-input" :value="sb.srd ?? ''" :options="srdMonsterNames" :placeholder="srdMonstersReady ? `Search the SRD's ${srdMonsterNames.length} monsters…` : 'Loading the SRD monsters…'" @change="set('srd', val($event).trim() || undefined)" /><span v-if="!srdMonstersReady" class="spinner" aria-label="Loading the SRD monsters" />
-          <button v-if="srdBase" type="button" class="chip-btn" title="Write its stats into the form (with what's set here on top), to change them; the creature then has its own stats" @click="copySrd">Copy its stats in</button>
-        </div>
-        <p v-if="srdBase" class="muted small">{{ srdBase.name }}<template v-if="srdBase.name.toLowerCase() !== (sb.srd ?? '').toLowerCase()"> (for “{{ sb.srd }}”)</template>: {{ srdBase.statblock.size }} {{ srdBase.statblock.creatureType }}, CR {{ srdBase.statblock.cr }}. Its stats show on the right, greyed in the form; anything you fill in replaces them.</p>
-        <p v-else-if="sb.srd" class="small warn-text">“{{ sb.srd }}” isn't one of the SRD's monsters: pick one from the list.</p>
-      </template>
-    </section>
     <!-- who it is -->
     <section class="card cf-card">
       <div class="cf-grid">
@@ -314,7 +250,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
           <input :value="typeParts.tags" placeholder="e.g. shapechanger" @change="setType(typeValue, val($event))" />
         </label>
         <label class="sf-field"><span class="sf-label">Alignment</span>
-          <SuggestInput :value="sb.alignment ?? ''" :options="CREATURE_ALIGNMENTS" :placeholder="ph.alignment ?? 'e.g. neutral evil'" @change="set('alignment', val($event).trim() || undefined)" />
+          <SuggestInput :value="sb.alignment ?? ''" :options="CREATURE_ALIGNMENTS" placeholder="e.g. neutral evil" @change="set('alignment', val($event).trim() || undefined)" />
         </label>
         <label class="sf-field"><span class="sf-label">Challenge</span>
           <span class="cf-row">
@@ -334,14 +270,14 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
       <div class="cf-grid">
         <label class="sf-field"><span class="sf-label">Armour class</span>
           <span class="cf-row">
-            <input type="number" class="cf-num big" :value="sb.ac ?? ''" :placeholder="ph.ac != null ? String(ph.ac) : ''" @change="set('ac', inputNumberOrNone($event))" />
+            <input type="number" class="cf-num big" :value="sb.ac ?? ''" @change="set('ac', inputNumberOrNone($event))" />
             <input :value="sb.acNote ?? ''" placeholder="natural armor" @change="set('acNote', val($event).trim() || undefined)" />
           </span>
         </label>
         <label class="sf-field"><span class="sf-label">Hit points</span>
           <span class="cf-row">
-            <input type="number" class="cf-num big" :value="sb.hp ?? ''" :placeholder="ph.hp != null ? String(ph.hp) : ''" @change="set('hp', inputNumberOrNone($event))" />
-            <input :value="sb.hitDice ?? ''" :placeholder="ph.hitDice ?? 'hit dice, e.g. 4d8 + 4'" @change="set('hitDice', val($event).trim() || undefined)" />
+            <input type="number" class="cf-num big" :value="sb.hp ?? ''" @change="set('hp', inputNumberOrNone($event))" />
+            <input :value="sb.hitDice ?? ''" placeholder="hit dice, e.g. 4d8 + 4" @change="set('hitDice', val($event).trim() || undefined)" />
             <button v-if="hitDiceAvg != null && hitDiceAvg !== sb.hp" type="button" class="chip-btn" title="Use the average of the hit dice" @click="set('hp', hitDiceAvg)">= {{ hitDiceAvg }}</button>
           </span>
         </label>
@@ -363,7 +299,7 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
       <div class="cf-abilities">
         <label v-for="a in ABILITY_KEYS" :key="a" class="cf-ability" :title="ABILITY_NAME[a]">
           <b>{{ a.toUpperCase() }}</b>
-          <input type="number" min="1" max="30" :value="sb.abilities?.[a] ?? ''" :placeholder="String(ph.abilities?.[a] ?? 10)" @change="setAbility(a, val($event))" />
+          <input type="number" min="1" max="30" :value="sb.abilities?.[a] ?? ''" placeholder="10" @change="setAbility(a, val($event))" />
           <span class="cf-mod">{{ signedText(modOf(a)) }}</span>
           <button type="button" class="cf-save" :class="{ on: !!saveOf(a) }" :title="saveOf(a) ? 'Proficient in this saving throw (click to remove)' : 'Add a saving throw proficiency'" @click.prevent="toggleSave(a)">save</button>
           <input v-if="saveOf(a)" type="number" class="cf-save-n" :value="saveOf(a)!.n ?? ''" title="Saving throw bonus" @click.prevent @change="setSaveBonus(a, val($event))" />

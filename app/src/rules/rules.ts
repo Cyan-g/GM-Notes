@@ -430,11 +430,11 @@ export const RULES: RuleDef[] = [
     default: 'feet', keywords: 'distance range speed close near far feet shadowdark',
   },
   {
-    id: 'statblocks', group: 'Combat', label: 'Stat blocks',
-    text: 'Which stat block NPCs and creatures use in fights under this preset (an entry can have both).',
+    id: 'statblocks', group: 'Combat', label: 'Stat block style',
+    text: 'What an NPC’s or creature’s stat block for this preset holds (each preset has its own block).',
     options: [
-      { id: '5e', label: '5e stat blocks', text: 'Scores, saves, CR, actions.' },
-      { id: 'short', label: 'Short stat blocks (Shadowdark)', text: 'AC, HP, attacks, movement, modifiers, alignment, level.' },
+      { id: '5e', label: '5e', text: 'Scores, saves, CR, actions.' },
+      { id: 'short', label: 'Shadowdark', text: 'AC, HP, attacks, movement, modifiers, alignment, level.' },
     ],
     default: '5e', keywords: 'stat block monster creature npc shadowdark',
   },
@@ -694,10 +694,10 @@ export function addPreset(name: string): RulePreset {
   const m = meta(), from = edited(m)
   const p: RulePreset = { id: newId(), name: name.trim() || 'New preset', values: { ...from.values } }
   m.presets.push(p)
-  // what the world keeps per preset comes along: items' numbers, creatures' short blocks, entries' preset tags
+  // what the world keeps per preset comes along: items' numbers, NPCs' and creatures' stat blocks, entries' preset tags
   for (const e of Object.values(state.db?.entries ?? {})) {
     let hit = false
-    for (const k of ['presetStats', 'shortStats'] as const) {
+    for (const k of ['presetStats', 'stats'] as const) {
       const per = e.fields[k] as Record<string, unknown> | undefined
       if (per?.[from.id] != null && per[p.id] == null) { e.fields[k] = { ...per, [p.id]: JSON.parse(JSON.stringify(per[from.id])) } as never; hit = true }
     }
@@ -721,23 +721,23 @@ export function cannotDelete(id: string): string | undefined {
   if (who.length) return `Used by ${who.length} character${who.length === 1 ? '' : 's'}: ${who.slice(0, 5).map(e => e.name).join(', ')}${who.length > 5 ? '…' : ''}.`
   return undefined
 }
-/** What still refers to a preset: entries tagged for it, and entries holding its numbers (items) or short blocks. */
+/** What still refers to a preset: entries tagged for it, and entries holding its numbers (items) or stat blocks. */
 export function presetRefs(id: string): { tagged: number; blocks: number } {
   const all = Object.values(state.db?.entries ?? {})
   return {
     tagged: all.filter(e => Array.isArray(e.fields.presets) && e.fields.presets.includes(id)).length,
-    blocks: all.filter(e => (['presetStats', 'shortStats'] as const).some(k => (e.fields[k] as Record<string, unknown> | undefined)?.[id] != null)).length,
+    blocks: all.filter(e => (['presetStats', 'stats'] as const).some(k => (e.fields[k] as Record<string, unknown> | undefined)?.[id] != null)).length,
   }
 }
 /** Remove a preset nobody plays by (cannotDelete says when not), and what refers to it: its tag (an entry tagged only
- * for it is then for every preset) and its item numbers and short blocks. */
+ * for it is then for every preset) and its item numbers and stat blocks. */
 export function deletePreset(id: string) {
   if (cannotDelete(id)) return
   const m = meta()
   for (const e of Object.values(state.db?.entries ?? {})) {
     let hit = false
     if (Array.isArray(e.fields.presets) && e.fields.presets.includes(id)) { const l = e.fields.presets.filter(x => x !== id); if (l.length) e.fields.presets = l; else delete e.fields.presets; hit = true }
-    for (const k of ['presetStats', 'shortStats'] as const) {
+    for (const k of ['presetStats', 'stats'] as const) {
       const per = e.fields[k] as Record<string, unknown> | undefined
       if (per?.[id] != null) { const { [id]: _gone, ...rest } = per; if (Object.keys(rest).length) e.fields[k] = rest as never; else delete e.fields[k]; hit = true }
     }

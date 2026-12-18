@@ -9,7 +9,6 @@ import { computed, nextTick, ref } from 'vue'
 import type { Combatant } from '../../model/types'
 import { byType, get, touch } from '../../data/store'
 import SuggestInput from '../ui/SuggestInput.vue'
-import { statsOf } from '../../combat/encounter'
 import { combatantStats } from '../../combat/summons'
 import { signed } from '../../model/dnd'
 import { conditionIdsFor, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
@@ -17,7 +16,6 @@ import ConditionIcon from '../ui/ConditionIcon.vue'
 import DeathSaves from '../sheet/DeathSaves.vue'
 import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
 import { focusCheckText } from '../../character/sheet'
-import { shortStatsOf } from '../../combat/encounter'
 import { numberOrNone } from '../../app/dom'
 
 /** `compact`: one row (name, AC, HP, damage box, conditions), for a big fight on one screen. */
@@ -97,7 +95,7 @@ async function edit(what: string) {
 /** A character's concentration spell, from their sheet. */
 /** What it could be concentrating on: its own concentration spells (a creature's statblock) first, then the world's. */
 const concSpells = computed(() => {
-  const own = (statsOf(get(c.value.entry))?.spellcasting?.lists ?? []).flatMap(l => l.spells).map(id => get(id)).filter(e => e?.fields.concentration).map(e => e!.name)
+  const own = (sb.value?.spellcasting?.lists ?? []).flatMap(l => l.spells).map(id => get(id)).filter(e => e?.fields.concentration).map(e => e!.name)
   const all = (byType.value.get('spell') ?? []).filter(e => e.fields.concentration).map(e => e.name).sort((a, b) => a.localeCompare(b))
   return [...new Set([...own, ...all])]
 })
@@ -119,12 +117,10 @@ const rollNotes = computed(() => saveRollNotes(c.value))
 const focus = computed(() => focusCheckOf(c.value))
 /** A creature's legendary actions per round (its statblock; in its lair, the lair count isn't assumed). */
 const sb = computed(() => (c.value.isPlayer ? undefined : combatantStats(c.value)))
-/** Its short stat block under the fight's preset (Shadowdark), if it has one. */
-const short = computed(() => (c.value.isPlayer ? undefined : shortStatsOf(get(c.value.entry), fightPreset())))
 const legendary = computed(() => (c.value.inLair && sb.value?.legendaryLair ? sb.value.legendaryLair : sb.value?.legendaryUses ?? 0))
 function toggleLair() { if (c.value.inLair) delete c.value.inLair; else c.value.inLair = true; touch() }
 /** A creature or NPC with nothing to fight with: no statblock, no HP, no AC. */
-const noStats = computed(() => !c.value.isPlayer && !sb.value && !short.value && c.value.maxHp == null && c.value.ac == null)
+const noStats = computed(() => !c.value.isPlayer && !sb.value && c.value.maxHp == null && c.value.ac == null)
 function useLegendary(n: number) { const used = c.value.legendaryUsed ?? 0; c.value.legendaryUsed = used >= n ? n - 1 : n; if (!c.value.legendaryUsed) delete c.value.legendaryUsed; touch() }
 
 /** Clicking into a box selects its number, so typing replaces it. */

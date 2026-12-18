@@ -12,8 +12,8 @@
     --ctl-h: 2.75rem; --ctl-h-sm: 2.5rem;
   }
   /* small buttons keep their look and get a 44px hit area from a transparent box around them */
-  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x) { position: relative; }
-  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x)::before {
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x, .ip-x) { position: relative; }
+  :where(button.x, .link-btn, .chip-btn, .chip-toggle, .menu-arrow, .sg-x, .eq-off, .cond-x, .ip-x)::before {
     content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .menu-row { min-height: 44px; }

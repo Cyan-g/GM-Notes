@@ -6,6 +6,7 @@
 @import './styles/app/entry.css';
 @import './styles/app/spells.css';
 @import './styles/app/edit.css';
+@import './styles/app/inplace.css';
 @import './styles/app/combat.css';
 @import './styles/app/sheet.css';
 @import './styles/app/world.css';

@@ -45,7 +45,7 @@ function sync() {
 let ro: ResizeObserver | undefined
 onMounted(() => {
   if (el.value) { ro = new ResizeObserver(sync); ro.observe(el.value) }
-  if (props.grow && el.value) requestAnimationFrame(() => { growTo(el.value!); sync() })
+  if (props.grow && el.value) requestAnimationFrame(() => { if (el.value) { growTo(el.value); sync() } }) // (gone if the page closed first)
   nextTick(sync)
 })
 onBeforeUnmount(() => ro?.disconnect())

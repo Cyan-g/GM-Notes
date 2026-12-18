@@ -1,10 +1,15 @@
 <script setup lang="ts">
-// An item's Edit form. On top, what it is: the basics (rarity with its usual price) and the stats of its kind — a
-// weapon's showing its base weapon's damage, properties and mastery as defaults, armor's AC only for real armor.
-// Below, side by side: what it gives (when it works, then its effects, spells & charges and features, each with
-// what it's for; empty ones fold into + buttons) and what it needs (attunement, and who can use it, step by step).
-import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, unused, viewOf } from '../../composables/itemPresetView'
-import { presets } from '../../rules/rules'
+// An item's Edit form. On top, a chip per rule preset (as a creature's Stats card): the active one edits the item,
+// another that preset's own values (composables/itemPresetView). Then its card, edited in place as read mode prints it
+// (ItemCard): the italic first line is what it is (kind · subtype · rarity, with its usual price, and its switches),
+// the facts row its kind's stats in the card's order (Damage · Mastery · Category · Range … Weight · Value; a weapon's
+// base weapon's damage, range and mastery as hints, armor's AC only for real armor), then its description and its
+// properties. Below the card, side by side: what it gives (when it works, then its effects, spells & charges and
+// features, each with what it's for; empty ones fold into + buttons) and what it needs (attunement, and who can use
+// it, step by step). Styles: styles/app/inplace.css.
+import { clearOwn, editsBlock, entryFor, hasOwn, isOwnKey, setView, unused, viewOf } from '../../composables/itemPresetView'
+import { activePreset, presets } from '../../rules/rules'
+import SegButtons from '../ui/SegButtons.vue'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, reactive, watchEffect } from 'vue'
 import type { Entry, Regain } from '../../model/types'
@@ -39,6 +44,13 @@ const entryOf = (key: string) => (isOwnKey(key) ? target.value : props.entry)
 const hidden = computed(() => unused(view.value))
 const hasOwnHere = computed(() => hasOwn(props.entry, view.value))
 const viewName = computed(() => presets.value.find(p => p.id === view.value)?.name ?? '')
+/** The preset chips: the active preset is the item; another with values of its own gets a dot. */
+const presetChips = computed(() => presets.value.map(p => ({ value: p.id, label: p.id === activePreset.value.id ? `${p.name} · the item` : hasOwn(props.entry, p.id) ? `${p.name} •` : p.name,
+  title: p.id === activePreset.value.id ? 'The item itself: its values under every preset that has none of its own' : hasOwn(props.entry, p.id) ? `${p.name} has values of its own` : `As the item under ${p.name}: type a value to give it its own` })))
+/** The card's colour edge, as read mode's (ItemCard). */
+const rarityClass = computed(() => 'r-' + String(f.value.rarity ?? (f.value.magical ? 'magical' : 'mundane')).toLowerCase().replace(' ', '-'))
+/** The facts row's own fields: every short field but those the first line, the facts' own inputs or the parts below hold. */
+const FIRST_LINE = ['kind', 'subtype', 'value', 'weight']
 /** Under a preset's own values: the item's own one, as a hint, while the preset has none of its own. */
 function baseHint(key: string): string {
   if (!own.value || !isOwnKey(key) || t.value[key] != null) return ''
@@ -93,6 +105,8 @@ const groups = computed(() => {
   for (const d of fields.value) if (d.group && !SPECIAL.includes(d.key)) out.set(d.group, [...(out.get(d.group) ?? []), d])
   return [...out]
 })
+/** All the groups' fields of one kind (short or wide), the Crafting ones while its recipe is shown. */
+const groupFields = (pick: (l: FieldDef[]) => FieldDef[], g?: string) => groups.value.filter(([n]) => (g ? n === g : true) && (n !== 'Crafting' || recipeShown(props.entry))).flatMap(([, ds]) => pick(ds))
 const WIDE = ['list', 'longtext', 'effects', 'itemSpells', 'requires', 'speciesTraits', 'equipment']
 const short = (l: FieldDef[]) => l.filter(d => !WIDE.includes(d.kind) && d.kind !== 'bool')
 const wide = (l: FieldDef[]) => l.filter(d => WIDE.includes(d.kind))
@@ -177,82 +191,90 @@ function useParsed() { if (parsed.value) { f.value.regain = parsed.value; delete
 
 <template>
   <div class="item-form" :class="{ 'if-own': own }">
-    <!-- another preset's own values: which inputs are its own, and the rest shared -->
-    <p v-if="own" class="small if-own-note"><b>{{ viewName }}</b>: the marked fields are its own values (empty: as the item); the others are the same under every preset.
-      <button v-if="hasOwnHere" type="button" class="link-btn small" :title="`Remove ${viewName}'s own values: it shows the item's again`" @click="clearOwn(entry, view)">Clear its own values</button></p>
-    <section class="if-section">
-      <h4>Basics</h4>
-      <div class="if-grid">
-        <label v-for="d in short(basics)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small>
-          <!-- clothing: where it's worn decides its gear slot -->
-          <small v-if="d.key === 'slot' && f.kind === 'Clothing'" class="muted">{{ f.slot === 'Chest' ? 'under the armor, in the clothes slot' : f.slot ? 'fills that gear slot' : 'none: worn over the rest, as many as one likes' }}</small></label>
+    <!-- the rule presets: the active one is the item, another shows its own values (empty: as the item) -->
+    <div v-if="presets.length > 1" class="ps-head">
+      <SegButtons wrap class="ps-switch" :options="presetChips" :model-value="view" label="Values under" @update:model-value="v => setView(entry, v)" />
+      <span v-if="own" class="muted small">Marked: {{ viewName }}'s own values (empty: as the item); the rest are the same under every preset.</span>
+      <button v-if="hasOwnHere" type="button" class="link-btn small" :title="`Remove ${viewName}'s own values: it shows the item's again`" @click="clearOwn(entry, view)">Clear {{ viewName }}'s own values</button>
+    </div>
+
+    <div class="item-card ip-card" :class="rarityClass">
+      <!-- what it is: the card's italic first line -->
+      <div class="ic-line ip-kindline">
+        <FieldInput v-if="fieldOf('kind')" :def="fieldOf('kind')!" :entry="entry" />
+        <template v-if="fieldOf('subtype')"> · <FieldInput :def="fieldOf('subtype')!" :entry="entry" /></template>
+        ·
+        <Dropdown compact class="ip-dd" :value="String(f.rarity ?? '')" aria-label="Rarity" @change="setRarity(val($event))">
+          <option value="">no rarity</option>
+          <!-- the world's rarities (the Lists page) -->
+          <option v-for="r in listOptions('item.rarity')" :key="r.id" :value="r.id">{{ r.label }}</option>
+        </Dropdown>
+        <span v-if="usualPrice" class="ip-hint">usual price {{ formatMoney(usualPrice) }}{{ consumable ? ' (consumable: half)' : '' }}</span>
+        <span v-else-if="f.rarity === 'Artifact'" class="ip-hint">priceless</span>
+        <label v-for="d in bools(basics)" :key="d.key" class="ip-check" :class="{ 'own-field': own && isOwnKey(d.key) }"><input type="checkbox" :checked="!!(isOwnKey(d.key) ? t : f)[d.key]" @change="toggleBool(d.key)" /> {{ d.label.toLowerCase() }}</label>
+      </div>
+
+      <!-- its stats, in the card's order: each value an input under its label -->
+      <dl class="ic-stats ip-stats">
+        <template v-if="groups.some(([g]) => g === 'Weapon')">
+          <div class="ic-fact" :class="{ 'own-field': own }"><dt>Damage</dt><dd>
+            <input class="ip-in" :value="String(t.damage ?? '')" :placeholder="own ? String(f.damage ?? '1d8') : base?.fields.damage ? `${base.fields.damage} (${base.name})` : '1d8'" aria-label="Damage" @change="setText('damage', val($event))" />
+            <FieldInput v-if="fieldOf('damageType')" class="ip-inline-list" :def="fieldOf('damageType')!" :entry="entry" />
+            <small v-if="baseHint('damage')" class="ip-hint">{{ baseHint('damage') }}</small></dd></div>
+          <div v-if="!hidden.has('mastery') && fieldOf('mastery')" class="ic-fact"><dt>Mastery</dt><dd><FieldInput :def="fieldOf('mastery')!" :entry="entry" />
+            <small v-if="!f.mastery && baseMastery" class="ip-hint">{{ baseMastery }} ({{ f.baseWeapon }})</small></dd></div>
+          <div class="ic-fact"><dt>Category</dt><dd>
+            <template v-for="(d, i) in short(groupFields(x => x, 'Weapon'))" :key="d.key">{{ i ? ' · ' : '' }}<FieldInput :def="d" :entry="entryOf(d.key)" /></template></dd></div>
+          <div v-if="ranged" class="ic-fact" :class="{ 'own-field': own }"><dt>Range</dt><dd>
+            <input class="ip-in" :value="String(t.range ?? '')" :placeholder="own ? String(f.range ?? '') : base?.fields.range ? `${base.fields.range} (${base.name})` : '80/320'" aria-label="Range" @change="setText('range', val($event))" />
+            <small v-if="baseHint('range')" class="ip-hint">{{ baseHint('range') }}</small></dd></div>
+        </template>
+        <template v-if="groups.some(([g]) => g === 'Armor')">
+          <div v-for="d in short(groupFields(x => x, 'Armor'))" :key="d.key" class="ic-fact" :class="{ 'own-field': own && isOwnKey(d.key) }"><dt>{{ d.label }}</dt><dd><FieldInput :def="d" :entry="entryOf(d.key)" />
+            <small v-if="baseHint(d.key)" class="ip-hint">{{ baseHint(d.key) }}</small></dd></div>
+          <div v-if="realArmor" class="ic-fact" :class="{ 'own-field': own }"><dt>Armor class</dt><dd>
+            <input type="number" min="0" class="ip-in ip-num" :value="t.armorClass ?? ''" :placeholder="own && f.armorClass != null ? String(f.armorClass) : armorType === 'Shield' ? '2' : '14'" aria-label="Armor class" @change="setNumber('armorClass', val($event))" />
+            <small v-if="baseHint('armorClass') || acHint" class="ip-hint">{{ [baseHint('armorClass'), acHint].filter(Boolean).join(' · ') }}</small></dd></div>
+          <div v-if="armorType === 'Heavy' && !hidden.has('strength')" class="ic-fact" title="Worn without it: −10 ft speed"><dt>Strength</dt><dd>
+            <input type="number" min="0" max="30" class="ip-in ip-num" :value="strNeeded ?? ''" placeholder="15" aria-label="Strength needed" @change="setStr(val($event))" /></dd></div>
+          <div v-if="!hidden.has('stealthDis') && (realArmor || t.stealthDis || f.stealthDis)" class="ic-fact" :class="{ 'own-field': own }" title="Disadvantage on Stealth checks while worn"><dt>Stealth</dt><dd>
+            <label class="ip-check"><input type="checkbox" :checked="!!t.stealthDis" @change="toggleBool('stealthDis')" /> disadvantage</label>
+            <small v-if="baseHint('stealthDis')" class="ip-hint">{{ baseHint('stealthDis') }}</small></dd></div>
+        </template>
+        <!-- the rest of what it is: a scroll's spell, a tool's type, where it's worn, a container's room, what it's crafted with -->
+        <div v-for="d in [...short(basics).filter(d => !FIRST_LINE.includes(d.key)), ...short(groups.filter(([g]) => g !== 'Weapon' && g !== 'Armor' && (g !== 'Crafting' || recipeShown(entry))).flatMap(([, ds]) => ds))]" :key="d.key" class="ic-fact" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]">
+          <dt>{{ d.label }}</dt><dd><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="ip-hint">{{ baseHint(d.key) }}</small>
+            <!-- clothing: where it's worn decides its gear slot -->
+            <small v-if="d.key === 'slot' && f.kind === 'Clothing'" class="ip-hint">{{ f.slot === 'Chest' ? 'under the armor, in the clothes slot' : f.slot ? 'fills that gear slot' : 'none: worn over the rest' }}</small></dd></div>
         <!-- inventory slots: what one takes, or how many share one, whole numbers only -->
-        <div v-if="slotsShown" class="sheet-field if-slots" :class="{ 'own-field': own }"><span>Inventory slots</span>
-          <span class="if-slots-row">
-            <input type="number" min="0" step="1" :value="slotsValue ?? ''" :placeholder="perMode ? '20' : '1'" :aria-label="perMode ? 'How many fit in one slot' : 'Slots one takes'" @change="setSlots(val($event))" />
-            <!-- slots one takes (plate mail: 3), or how many share one (arrows: 20 per slot) -->
-            <Dropdown compact :value="perMode ? 'per' : 'takes'" aria-label="Slots each, or how many per slot" @change="setMode(val($event) === 'per')">
-              <option value="takes">{{ slotsValue === 1 ? 'slot' : 'slots' }} each</option><option value="per">per slot</option>
-            </Dropdown>
-          </span>
-          <small v-if="slotsValue == null" class="muted">{{ slotsHint }}</small></div>
-        <label class="sheet-field"><span>Rarity</span>
-          <Dropdown :value="String(f.rarity ?? '')" @change="setRarity(val($event))">
-            <option value="">—</option>
-            <!-- the world's rarities (the Lists page) -->
-            <option v-for="r in listOptions('item.rarity')" :key="r.id" :value="r.id">{{ r.label }}</option>
+        <div v-if="slotsShown" class="ic-fact" :class="{ 'own-field': own }"><dt>Slots</dt><dd class="if-slots-row">
+          <input type="number" min="0" step="1" class="ip-in ip-num" :value="slotsValue ?? ''" :placeholder="perMode ? '20' : '1'" :aria-label="perMode ? 'How many fit in one slot' : 'Slots one takes'" @change="setSlots(val($event))" />
+          <!-- slots one takes (plate mail: 3), or how many share one (arrows: 20 per slot) -->
+          <Dropdown compact class="ip-dd" :value="perMode ? 'per' : 'takes'" aria-label="Slots each, or how many per slot" @change="setMode(val($event) === 'per')">
+            <option value="takes">{{ slotsValue === 1 ? 'slot' : 'slots' }} each</option><option value="per">per slot</option>
           </Dropdown>
-          <small v-if="usualPrice" class="muted">usual price {{ formatMoney(usualPrice) }}{{ consumable ? ' (consumable: half)' : '' }}</small>
-          <small v-else-if="f.rarity === 'Artifact'" class="muted">priceless</small></label>
-      </div>
-      <!-- a basic that's a list of options: the spellcasting focus types it is -->
-      <template v-for="d in wide(basics)" :key="d.key">
-        <label class="sheet-field if-wide" :class="'k-' + d.kind"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entry" /></label>
-      </template>
-      <div v-if="bools(basics).length" class="if-bools">
-        <label v-for="d in bools(basics)" :key="d.key" class="check-chip"><input type="checkbox" role="switch" :checked="!!(isOwnKey(d.key) ? t : f)[d.key]" @change="toggleBool(d.key)" />{{ d.label }}</label>
-      </div>
-    </section>
+          <small v-if="slotsValue == null" class="ip-hint">{{ slotsHint }}</small></dd></div>
+        <div v-for="d in ['weight', 'value'].map(k => fieldOf(k)).filter(Boolean) as FieldDef[]" :key="d.key" class="ic-fact" :class="{ 'own-field': own && isOwnKey(d.key) }">
+          <dt>{{ d.label }}</dt><dd><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="ip-hint">{{ baseHint(d.key) }}</small></dd></div>
+      </dl>
 
-    <!-- an item that can be made but has no recipe yet: one button instead of an empty Crafting part and Recipe card -->
-    <div v-if="groups.some(([g]) => g === 'Crafting') && !recipeShown(entry)" class="if-add">
-      <button type="button" class="chip-btn" title="What it's made of, the tool it's made with, the crafting time and its effect" @click="openRecipe(entry)"><Ico n="plus" /> Recipe</button>
+      <!-- what it says: on its card, in pop-ups and printed cards; under another preset, that preset's own (empty: the item's) -->
+      <div v-if="f.kind !== 'Scroll'" class="ip-desc" :class="{ 'own-field': own }">
+        <BodyEditor :key="own ? view : 'item'" compact :model-value="String(t.summary ?? '')" :hint="entry.name" @update:model-value="v => setField(target, 'summary', v.trim() ? v : undefined)" />
+        <p v-if="own && !t.summary && f.summary" class="ip-hint">Empty: {{ viewName }} shows the item's description.</p>
+      </div>
+      <!-- its lists (a weapon's properties, an ingredient's, a pack's contents) and longer texts, each under a small label -->
+      <div v-for="d in [...wide(basics), ...wide(groupFields(x => x)).filter(d => d.key !== 'damageType')]" :key="d.key" class="ip-wide-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]">
+        <span class="ip-label">{{ d.label }}</span>
+        <FieldInput v-if="!(d.key === 'properties' && noProps)" :def="d" :entry="entryOf(d.key)" />
+        <small v-if="baseHint(d.key) && !(d.key === 'properties' && noProps)" class="ip-hint">{{ baseHint(d.key) }}</small>
+        <!-- a weapon without properties under this preset (Shadowdark's longsword), where none would mean the item's -->
+        <label v-if="d.key === 'properties' && own" class="ip-check"><input type="checkbox" :checked="noProps" @change="setNoProps(($event.target as HTMLInputElement).checked)" /> none under {{ viewName }}</label>
+      </div>
+      <!-- an item that can be made but has no recipe yet: one button instead of an empty Crafting part and Recipe card -->
+      <p v-if="groups.some(([g]) => g === 'Crafting') && !recipeShown(entry)" class="ip-add"><button type="button" class="link-btn" title="What it's made of, the tool it's made with, the crafting time and its effect" @click="openRecipe(entry)"><Ico n="plus" /> recipe</button></p>
     </div>
-    <section v-for="[g, ds] in groups.filter(([g]) => g !== 'Crafting' || recipeShown(entry))" :key="g" class="if-section">
-      <h4>{{ g }}</h4>
-      <div class="if-grid">
-        <label v-for="d in short(ds)" :key="d.key" class="sheet-field" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span><FieldInput :def="d" :entry="entryOf(d.key)" /><small v-if="baseHint(d.key)" class="muted">{{ baseHint(d.key) }}</small></label>
-        <!-- a weapon: damage, range and mastery with its base weapon's as defaults -->
-        <template v-if="g === 'Weapon'">
-          <label class="sheet-field" :class="{ 'own-field': own }"><span>Damage</span><input :value="String(t.damage ?? '')" :placeholder="own ? String(f.damage ?? '') : base?.fields.damage ? `${base.fields.damage} (from ${base.name})` : 'e.g. 1d8'" @change="setText('damage', val($event))" /><small v-if="baseHint('damage')" class="muted">{{ baseHint('damage') }}</small></label>
-          <label v-if="ranged" class="sheet-field" :class="{ 'own-field': own }"><span>Range</span><input :value="String(t.range ?? '')" :placeholder="own ? String(f.range ?? '') : base?.fields.range ? `${base.fields.range} (from ${base.name})` : 'e.g. 80/320'" @change="setText('range', val($event))" /><small v-if="baseHint('range')" class="muted">{{ baseHint('range') }}</small></label>
-          <label v-if="!hidden.has('mastery')" class="sheet-field"><span>Mastery</span><FieldInput v-if="fieldOf('mastery')" :def="fieldOf('mastery')!" :entry="entry" />
-            <small v-if="!f.mastery && baseMastery" class="muted">{{ baseMastery }} (from {{ f.baseWeapon }})</small></label>
-        </template>
-        <template v-if="g === 'Armor'">
-          <label v-if="realArmor" class="sheet-field" :class="{ 'own-field': own }"><span>Armor class</span><input type="number" min="0" :value="t.armorClass ?? ''" :placeholder="own && f.armorClass != null ? String(f.armorClass) : armorType === 'Shield' ? 'e.g. 2' : 'e.g. 14'" @change="setNumber('armorClass', val($event))" /><small v-if="baseHint('armorClass') || acHint" class="muted">{{ [baseHint('armorClass'), acHint].filter(Boolean).join(' · ') }}</small></label>
-          <label v-if="armorType === 'Heavy' && !hidden.has('strength')" class="sheet-field"><span>Strength needed</span><input type="number" min="0" max="30" :value="strNeeded ?? ''" placeholder="e.g. 15" @change="setStr(val($event))" /><small class="muted">worn without it: −10 ft speed</small></label>
-        </template>
-      </div>
-      <div v-if="g === 'Armor' && !hidden.has('stealthDis') && (realArmor || t.stealthDis || f.stealthDis)" class="if-bools">
-        <label class="check-chip" :class="{ 'own-field': own }" title="Disadvantage on Stealth checks while worn"><input type="checkbox" role="switch" :checked="!!t.stealthDis" @change="toggleBool('stealthDis')" />Stealth disadvantage<small v-if="baseHint('stealthDis')" class="muted"> ({{ baseHint('stealthDis') }})</small></label>
-      </div>
-      <template v-for="d in wide(ds)" :key="d.key">
-        <label class="sheet-field if-wide" :class="['k-' + d.kind, { 'own-field': own && isOwnKey(d.key) }]"><span>{{ d.label }}</span>
-          <FieldInput v-if="!(d.key === 'properties' && noProps)" :def="d" :entry="entryOf(d.key)" />
-          <small v-if="baseHint(d.key) && !(d.key === 'properties' && noProps)" class="muted">{{ baseHint(d.key) }}</small>
-          <!-- a weapon without properties under this preset (Shadowdark's longsword), where none would mean the item's -->
-          <span v-if="d.key === 'properties' && own" class="small"><label class="check-chip"><input type="checkbox" role="switch" :checked="noProps" @change="setNoProps(($event.target as HTMLInputElement).checked)" />None under {{ viewName }}</label></span>
-        </label>
-      </template>
-    </section>
 
-    <!-- what it says: on its card, in pop-ups and printed cards; under another preset, that preset's own (empty: the item's) -->
-    <div v-if="f.kind !== 'Scroll'" class="sheet-desc if-desc" :class="{ 'own-field': own }">
-      <h4 class="field-label" title="What it says: shown on its card, in pop-ups and printed cards"><span>Description</span></h4>
-      <BodyEditor :key="own ? view : 'item'" compact :model-value="String(t.summary ?? '')" :hint="entry.name" @update:model-value="v => setField(target, 'summary', v.trim() ? v : undefined)" />
-      <p v-if="own && !t.summary && f.summary" class="muted small">Empty: {{ viewName }} shows the item's description.</p>
-    </div>
     <div v-if="isGear" class="item-cols">
       <div class="ff-col ff-gives">
         <h4>What it gives</h4>

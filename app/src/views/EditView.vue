@@ -28,9 +28,6 @@ import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import BuildSide from '../components/sheet/BuildSide.vue'
-import Dropdown from '../components/ui/Dropdown.vue'
-import { activePreset, presets } from '../rules/rules'
-import { hasOwn, setView, viewOf } from '../composables/itemPresetView'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
 import RelationsEditor from '../components/edit/RelationsEditor.vue'
@@ -103,8 +100,6 @@ const showDesc = computed(() => e.value?.type !== 'item')
 const creature = computed(() => e.value?.type === 'creature')
 const sheet = computed(() => !!e.value && SHEET_TYPES.includes(e.value.type))
 /** An item's rule preset in the form (beside its aliases): the active one edits the item, another its own values. */
-const itemPresets = computed(() => (e.value?.type === 'item' && presets.value.length > 1 ? presets.value : []))
-const itemView = computed(() => (e.value ? viewOf(e.value) : ''))
 const setSummary = (v: string) => setField(e.value!, 'summary', v.trim() ? v : undefined)
 const bigFields = computed(() => (def.value?.fields ?? []).filter(f => BIG.includes(f.kind) && shown(f)))
 
@@ -195,12 +190,6 @@ async function remove() {
           <span>Known to players</span>
         </label>
         <PresetTags v-if="RULE_TYPES.includes(e.type)" :e="e" />
-        <!-- an item's numbers per rule preset: the active preset edits the item, another its own values; the form shows
-             only the inputs that preset's rules use -->
-        <label v-if="itemPresets.length" class="item-preset-pick" title="The rule preset the form shows: its values, and only the inputs its rules use"><span>Rules</span>
-          <Dropdown compact :value="itemView" aria-label="Rule preset shown" @change="setView(e, ($event.target as HTMLSelectElement).value)">
-            <option v-for="p in itemPresets" :key="p.id" :value="p.id">{{ p.name }}{{ p.id === activePreset.id ? ' (the item)' : hasOwn(e, p.id) ? ' · own values' : '' }}</option>
-          </Dropdown></label>
         <label class="grow aliases"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
       </div>
     </header>
@@ -211,7 +200,8 @@ async function remove() {
           <StatsCard :entry="e" creature />
         </template>
         <template v-else-if="sheet">
-          <section class="card sheet-form">
+          <!-- an item's form is its own card (ItemForm), with its rule presets' chips above it -->
+          <section :class="e.type === 'item' ? 'item-edit' : 'card sheet-form'">
             <SpellForm v-if="e.type === 'spell'" :entry="e" />
             <ItemForm v-else-if="e.type === 'item'" :entry="e" />
             <FeatForm v-else-if="e.type === 'feat'" :entry="e" />

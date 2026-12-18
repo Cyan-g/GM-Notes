@@ -1,9 +1,12 @@
 // What a writing box (LinkTextarea) does with Tab and its right-click menu: the edits come from text/textInsert.ts and
 // are typed into the box as one edit (the browser's undo takes them back), so the box's own input/change listeners see
-// them as typing. The menu: cut, copy and paste, then what to insert where the caret is (headings, a divider, a table,
+// them as typing. The menu: corrections for a misspelled word at the caret (the desktop's spell checker), cut, copy and
+// paste, then what to insert where the caret is (headings, a divider, a table,
 // lists and checklists, boxes, a GM-only block), then what the box adds (`more`: a link, a picture).
 import type { MenuNode } from '../../app/menu'
 import { playerMode } from '../../data/store'
+import { desktop, type Spelling } from '../../storage/desktop'
+import { openContextMenuAt } from '../../app/contextMenu'
 import { NEW_TABLE } from '../../text/textTables'
 import { blockAt, calloutAt, headingAt, indentLines, listAt, secretAt, type TextEdit } from '../../text/textInsert'
 
@@ -38,13 +41,57 @@ async function paste(el: HTMLTextAreaElement) {
 
 const SEP: MenuNode = { label: '', separator: true }
 
-/** The right-click menu for this box. `tables`: the box edits tables as grids (a table can go in). */
-export function writeMenu(el: HTMLTextAreaElement, opts: { tables?: boolean; more?: () => MenuNode[] } = {}): MenuNode[] {
+/** The word around the caret (letters, and apostrophes inside it): where it is and what it says. */
+export function wordAt(v: string, pos: number): { from: number; to: number; word: string } | null {
+  const isL = (c: string | undefined) => !!c && /[\p{L}\p{M}]/u.test(c)
+  let from = pos, to = pos
+  while (from > 0 && (isL(v[from - 1]) || (v[from - 1] === "'" && isL(v[from - 2])))) from--
+  while (to < v.length && (isL(v[to]) || (v[to] === "'" && isL(v[to + 1])))) to++
+  return to > from ? { from, to, word: v.slice(from, to) } : null
+}
+
+/** Corrections for a misspelled word at the caret (the spell checker's `fixes`), each replacing it: the word as the
+ *  right click selected it, else the one around the caret. */
+function corrections(el: HTMLTextAreaElement, sp?: Spelling): MenuNode[] {
+  if (!sp?.word || !sp.fixes.length) return []
+  const s = el.selectionStart, e = el.selectionEnd
+  const w = el.value.slice(s, e) === sp.word ? { from: s, to: e } : wordAt(el.value, s)
+  if (!w || el.value.slice(w.from, w.to) !== sp.word) return []
+  return [...sp.fixes.map(f => ({ label: f, action: () => applyEdit(el, { from: w.from, to: w.to, text: f, sel: [w.from + f.length, w.from + f.length] as [number, number] }) })), SEP]
+}
+
+// On the desktop the menu opens once the spell checker has said what's under the mouse (electron/main.cjs sends it right
+// after the click); if it says nothing in a moment, it opens without corrections.
+let waiting: { open: (sp?: Spelling) => void; timer: number } | null = null
+let listening = false
+function spellingCame(sp: Spelling) {
+  const w = waiting
+  if (!w) return
+  waiting = null
+  clearTimeout(w.timer)
+  w.open(sp)
+}
+
+/** A right click in a writing box: its menu, with corrections on top for a misspelled word (desktop). */
+export function openWriteMenu(ev: MouseEvent, el: HTMLTextAreaElement, opts: { tables?: boolean; more?: () => MenuNode[] } = {}) {
+  const x = ev.clientX, y = ev.clientY
+  const open = (sp?: Spelling) => openContextMenuAt(x, y, writeMenu(el, { ...opts, spelling: sp }))
+  if (!desktop?.onSpelling || !el.spellcheck) { ev.preventDefault(); open(); return }
+  // not prevented: the window's own context-menu event (and with it the spelling) comes only for a right click let through
+  if (!listening) { desktop.onSpelling(spellingCame); listening = true }
+  if (waiting) clearTimeout(waiting.timer)
+  waiting = { open, timer: window.setTimeout(() => { const w = waiting; waiting = null; w?.open() }, 300) }
+}
+
+/** The right-click menu for this box. `tables`: the box edits tables as grids (a table can go in); `spelling`: what
+ *  the spell checker said about the word right-clicked. */
+export function writeMenu(el: HTMLTextAreaElement, opts: { tables?: boolean; more?: () => MenuNode[]; spelling?: Spelling } = {}): MenuNode[] {
   const s = () => el.selectionStart, e = () => el.selectionEnd, v = () => el.value
   const run = (make: () => TextEdit | null) => () => applyEdit(el, make())
   const picked = el.selectionEnd > el.selectionStart
   const more = opts.more?.() ?? []
   return [
+    ...corrections(el, opts.spelling),
     ...(picked ? [
       { label: 'Cut', hint: 'Ctrl+X', action: () => { el.focus(); document.execCommand('cut') } },
       { label: 'Copy', hint: 'Ctrl+C', action: () => { el.focus(); document.execCommand('copy') } },

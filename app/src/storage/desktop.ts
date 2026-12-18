@@ -176,11 +176,15 @@ export interface Bridge {
   /** Phones: downloads the new version in the app (the bar then shows its progress); without it, the bar links to it. */
   downloadUpdate?(): Promise<boolean>
   installUpdate(): Promise<boolean>
+  /** After a right click in a text box: the word there the system's spell checker finds misspelled ('' if none) and
+   *  its corrections. */
+  onSpelling?(cb: (s: Spelling) => void): void
 }
 
 /** The desktop bridge, if this runs in the desktop app. */
 export const desktop: Bridge | undefined = (window as unknown as { dndesk?: Bridge }).dndesk
 
+export interface Spelling { word: string; fixes: string[] }
 export type DesktopRoot = 'data' | 'backup' | 'publish' | 'shared' | 'live' | 'here'
 /** The lock on GM worlds on this computer: whether there's a PIN, and whether it's locked now. */
 export interface LockStatus { set: boolean; locked: boolean }

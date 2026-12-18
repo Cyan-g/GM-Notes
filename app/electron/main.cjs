@@ -503,6 +503,11 @@ function createWindow() {
   win.webContents.on('will-navigate', (ev, url) => { if (url.split('#')[0] !== page) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   win.webContents.once('did-finish-load', () => updates.check(win))
+  // A right click in a text box: the system's spell checker says what's misspelled there and what it might be; the page
+  // shows it in its own menu (components/edit/writeMenu.ts). Only the checker knows: the page can't ask it.
+  win.webContents.on('context-menu', (_e, p) => {
+    if (p.isEditable) win.webContents.send('spell:menu', { word: p.misspelledWord || '', fixes: (p.dictionarySuggestions || []).slice(0, 5) })
+  })
   return win
 }
 

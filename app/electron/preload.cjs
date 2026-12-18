@@ -114,4 +114,6 @@ contextBridge.exposeInMainWorld('dndesk', {
   },
   onUpdate: cb => ipcRenderer.on('update', (_e, info) => cb(info)),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  // a right click in a text box: the misspelled word there and the spell checker's corrections (the writing menu)
+  onSpelling: cb => ipcRenderer.on('spell:menu', (_e, s) => cb(s)),
 })

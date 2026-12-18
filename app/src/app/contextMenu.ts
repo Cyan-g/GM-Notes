@@ -6,8 +6,12 @@ import { openTab } from './router'
 export const contextMenu = reactive({ items: null as MenuNode[] | null, anchor: null as DOMRect | null, n: 0 })
 export function openContextMenu(ev: MouseEvent, items: MenuNode[]) {
   ev.preventDefault()
+  openContextMenuAt(ev.clientX, ev.clientY, items)
+}
+/** The menu at a point in the window (a menu opened a moment after its click: the writing menu waits for spelling). */
+export function openContextMenuAt(x: number, y: number, items: MenuNode[]) {
   contextMenu.items = items
-  contextMenu.anchor = new DOMRect(ev.clientX, ev.clientY - 2, 0, 0)
+  contextMenu.anchor = new DOMRect(x, y - 2, 0, 0)
   contextMenu.n++
 }
 export const closeContextMenu = () => { contextMenu.items = null }

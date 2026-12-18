@@ -4,7 +4,8 @@
 // (textHighlight.ts); the textarea's own letters are see-through, so typing, undo, spell check and the caret stay the
 // browser's. With the caret in a link, a small line in its corner says where it goes.
 //   grow: as tall as its text (like v-grow)
-// Tab and Shift+Tab indent the caret's lines; a right click (not on the phone) opens the writing menu (writeMenu.ts):
+// Tab and Shift+Tab indent the caret's lines; a right click (not on the phone) opens the writing menu (writeMenu.ts),
+// with corrections on top for a misspelled word:
 //   tables: a table can go in (the box around edits tables as grids); more: rows the box adds at the menu's end.
 // Everything else (value, rows, placeholder, listeners, class) goes to the textarea; `el` is it, for the caller.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -12,9 +13,8 @@ import { TYPES } from '../../model/schema'
 import { highlightHtml, linkAt } from '../../text/textHighlight'
 import { grow as growTo } from '../../directives/grow'
 import { android } from '../../app/shell'
-import { openContextMenu } from '../../app/contextMenu'
 import type { MenuNode } from '../../app/menu'
-import { onTabKey, writeMenu } from './writeMenu'
+import { onTabKey, openWriteMenu } from './writeMenu'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ value: string; grow?: boolean; tables?: boolean; more?: () => MenuNode[] }>()
@@ -66,7 +66,7 @@ const tabState = { leave: false }
 const onKey = (ev: KeyboardEvent) => el.value && onTabKey(el.value, ev, tabState)
 function onMenu(ev: MouseEvent) {
   if (android || !el.value || el.value.readOnly || el.value.disabled) return
-  openContextMenu(ev, writeMenu(el.value, { tables: props.tables, more: props.more }))
+  openWriteMenu(ev, el.value, { tables: props.tables, more: props.more })
 }
 function onInput(ev: Event) {
   text.value = (ev.target as HTMLTextAreaElement).value

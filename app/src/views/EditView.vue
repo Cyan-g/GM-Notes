@@ -14,6 +14,9 @@ import RaceBonusEdit from '../components/edit/RaceBonusEdit.vue'
 import BackgroundEdit from '../components/edit/BackgroundEdit.vue'
 import { changed, deleteEntry, setField } from '../data/edit'
 import { hasSecrets } from '../model/text'
+import { addShop } from '../items/shop'
+import ShopSection from '../components/items/ShopSection.vue'
+import { hasShop } from '../items/shopPrices'
 import { go, hrefEntry, hrefList } from '../app/router'
 import { noteUndo } from '../app/undoNote'
 import FieldInput from '../components/edit/FieldInput.vue'
@@ -133,6 +136,13 @@ function addSection(h: string) {
   const b = e.value!.body.replace(/\s+$/, '')
   setBody(`${b}${b ? '\n\n' : ''}## ${h}\n\n`)
 }
+/** "Shop" among the sections: it adds the shop, changed below the text (ShopSection). */
+const canShop = computed(() => !playerMode.value && !!e.value && (e.value.type === 'place' || e.value.type === 'npc') && !hasShop(e.value))
+function addShopHere() {
+  const x = e.value!
+  addShop(x)
+  setTimeout(() => document.querySelector('.shop-section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+}
 function addSecretBlock() {
   const b = e.value!.body.replace(/\s+$/, '')
   setBody(`${b}${b ? '\n\n' : ''}:::secret\n\n:::\n`)
@@ -233,9 +243,11 @@ async function remove() {
             <span class="muted small">Add a section:</span>
             <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)"><Ico n="plus" /> {{ h }}</button>
             <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> GM-only part</button>
+            <button v-if="canShop" type="button" class="chip-btn" title="Sell items here: a stock with prices, what it buys from the party" @click="addShopHere"><Ico n="plus" /> Shop</button>
           </div>
         </section>
         <StatsCard v-if="npc" :entry="e" />
+        <ShopSection v-if="npc || e.type === 'place'" :e="e" form />
         <section v-if="e.type === 'place'">
           <h2>Map</h2>
           <ImageInput :model-value="e.fields.map" :hint="e.name + ' map'" :no-preview="!!e.fields.map" @update:model-value="setMap" />

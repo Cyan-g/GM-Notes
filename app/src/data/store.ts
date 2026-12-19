@@ -5,6 +5,7 @@ import type { Database, Entry, EntryType, Id, Relation, RelationKind, WorldDate 
 import type { Storage } from '../storage/storage'
 import type { Backend, Changes } from '../storage/backend'
 import { SCHEMA, RELATION_KINDS, type FieldDef } from '../model/schema'
+import { refsOf } from '../model/refs'
 import { LIST_BY_KEY, LISTS, labelIn, listKeyOf, optionsIn, subtypesIn, type ListOption } from '../model/lists'
 import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
@@ -408,18 +409,13 @@ export const childrenOf = computed(() => {
   return m
 })
 
-/** Every entry that mentions this one, in its text or in a field. */
+/** Every entry that mentions this one: in a field or a [[link]] in its text (model/refs.ts, the walk sharing uses). */
 export const backlinks = computed(() => {
   const m = new Map<Id, Set<Id>>()
-  const add = (to: Id, from: Id) => { if (to !== from) { if (!m.has(to)) m.set(to, new Set()); m.get(to)!.add(from) } }
-  for (const e of entries.value) {
-    for (const [, id] of e.body.matchAll(/\[\[([^\]|#]+)/g)) add(id, e.id)
-    const walk = (v: unknown) => {
-      if (typeof v === 'string') { if (state.db!.entries[v]) add(v, e.id) }
-      else if (Array.isArray(v)) v.forEach(walk)
-      else if (v && typeof v === 'object') Object.values(v).forEach(walk)
-    }
-    walk(e.fields)
+  for (const e of entries.value) for (const to of refsOf(e)) {
+    if (to === e.id) continue
+    if (!m.has(to)) m.set(to, new Set())
+    m.get(to)!.add(e.id)
   }
   return m
 })

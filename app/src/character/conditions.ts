@@ -9,7 +9,7 @@ import { changed } from '../data/edit'
 import { sheetToEdit } from './sheetData'
 import { speciesTraits } from './species'
 import { watch } from 'vue'
-import { ABILITY_KEYS, SKILLS } from '../model/dnd'
+import { ABILITY_KEYS, SKILLS, concentrationDc } from '../model/dnd'
 import { conditionDef, isIncapacitating } from '../rules/conditionList'
 
 /** What the 2014 exhaustion levels do, from level 1 up. */
@@ -118,6 +118,8 @@ export function massiveDamage(name: string, hpBefore: number, damage: number, ma
   const left = damage - Math.max(0, hpBefore)
   return max && left > 0 && left >= max ? `Massive damage: ${left} left over at 0 HP is at least ${name}'s maximum of ${max}. By the rules, ${name} dies.` : ''
 }
+/** The CON save DC to keep concentrating after `damage`, capped at 30 unless the rules (2014) don't cap it. */
+export const concentrationSaveDc = (damage: number, who?: RulesFor) => concentrationDc(damage, rule('concentrationCap', who) === '2014' ? Infinity : 30)
 /** Dead: three failed death saves. */
 export const isDead = (d: DeathSaveState | undefined) => (d?.fail ?? 0) >= 3
 

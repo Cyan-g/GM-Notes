@@ -1,6 +1,6 @@
 // Gear slots: which slots items fit and where equipped lines sit: npx jiti tests/gearSlots.mjs
 import assert from 'node:assert'
-import { slotsFor, placeGear, pickSlot, isTwoHanded } from '../src/items/gearSlots.ts'
+import { slotsFor, placeGear, pickSlot, isShield, isTwoHanded } from '../src/items/gearSlots.ts'
 
 const sword = { kind: 'Weapon', properties: ['Versatile'] }
 const dagger = { kind: 'Weapon', properties: ['Finesse', 'Light', 'Thrown'] }
@@ -18,6 +18,9 @@ assert.deepEqual(slotsFor({ kind: 'Armor', slot: 'Chest', armorType: 'Light' }),
 assert.deepEqual(slotsFor(helm), ['head'])
 assert.deepEqual(slotsFor(ring), [])
 assert.ok(isTwoHanded(greatsword))
+// a shield by its armor type or by the slot it's worn on; nothing else is one
+assert.ok(isShield(shield) && isShield({ kind: 'Armor', slot: 'Shield' }))
+assert.ok(!isShield(chain) && !isShield(sword) && !isShield(undefined))
 
 const L = (f, more = {}) => ({ fits: slotsFor(f), twoHanded: isTwoHanded(f), ...more })
 

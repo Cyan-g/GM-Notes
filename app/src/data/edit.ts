@@ -3,7 +3,9 @@ import type { Entry, EntryType, Id, Relation, RelationKind } from '../model/type
 import { db, get, playerMode, state, touch } from './store'
 import { slug } from '../model/text'
 import { android } from '../app/shell'
-import { byKey } from '../model/schema'
+import { byKey, TYPES } from '../model/schema'
+import { nameLinksToIds } from '../model/refs'
+import { entryByName } from '../entries/lookup'
 
 export function newId(name: string): Id {
   const base = slug(name)
@@ -14,8 +16,24 @@ export function newId(name: string): Id {
 
 /** Mark an entry as changed (call after editing its fields, name or body). */
 export function changed(e: Entry) {
+  linkByIds(e)
   e.updated = new Date().toISOString()
   touch()
+}
+
+/** [[links]] written by name in an entry's text and longtext fields made to point at the id (model/refs.ts), the way
+ * the page finds them, so linked from, export and renames see them too. */
+function linkByIds(e: Entry) {
+  const fix = (s: string) => nameLinksToIds(s, id => !!get(id), name => entryByName(name)?.id)
+  const body = fix(e.body ?? '')
+  if (body !== e.body) e.body = body
+  const f = byKey(e.fields)
+  for (const def of TYPES[e.type]?.fields ?? []) {
+    const v = f[def.key]
+    if (def.kind !== 'longtext' || typeof v !== 'string') continue
+    const n = fix(v)
+    if (n !== v) f[def.key] = n
+  }
 }
 
 /** A value that counts as not filled in: undefined, null, '', an empty list, false or NaN. Fields never store one. */

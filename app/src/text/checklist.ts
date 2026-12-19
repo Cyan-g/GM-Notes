@@ -1,5 +1,6 @@
 // Checklists in texts ("- [ ] open", "- [x] done"): ticking one in read mode, and carrying a session's open items
 // into the next session. Items are counted in the order they appear, the same order the renderer numbers them.
+import { secretLines } from '../model/text'
 
 /** A list item that starts with a box; quotes ("> ") and numbered lists count too. */
 const TASK = /^(\s*(?:>\s?)*(?:[-*+]|\d+[.)])\s+)\[([ xX])\](?=\s|$)/
@@ -49,15 +50,19 @@ export function carryOver(prev: string): string {
     if (kept) keep.add(i)
   })
   const out: string[] = []
+  // GM-only blocks as the page sees them (model/text.ts): an unclosed one runs to the end and is closed here
+  const where = secretLines(prev)
   let secret: string[] | null = null
   const emit = (s: string) => (secret ? secret.push(s) : out.push(s))
+  const close = () => { if (secret?.length) out.push(':::secret', ...secret, ':::', ''); secret = null }
   lines.forEach((l, i) => {
-    if (/^:::secret\s*$/.test(l.trim())) { secret = []; return }
-    if (secret && l.trim() === ':::') { if (secret.length) out.push(':::secret', ...secret, ':::', ''); secret = null; return }
+    if (where[i] === 'open') { secret = []; return }
+    if (where[i] === 'close') { close(); return }
     if (/^#{1,6}\s/.test(l)) {
       if (out.length && out[out.length - 1] !== '') out.push('')
       out.push(l.trimEnd(), '')
     } else if (keep.has(i)) emit(l.trimEnd())
   })
+  close()
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n'
 }

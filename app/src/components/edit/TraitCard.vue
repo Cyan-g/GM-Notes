@@ -20,7 +20,7 @@ import { cleanTrait, hasSpells, newChoice, scaleSummary } from '../../character/
 import AbilityPicker from '../ui/AbilityPicker.vue'
 import MoveButtons from '../ui/MoveButtons.vue'
 import { inputValue as val } from '../../app/dom'
-import { presets } from '../../rules/rules'
+import { presets, taggedPreset } from '../../rules/rules'
 
 const props = defineProps<{
   trait: Trait
@@ -33,6 +33,7 @@ const props = defineProps<{
   canDown: boolean
   /** A subrace's: its main races' traits, one of which this may replace. */ parentTraits?: { id: string; name: string }[]
   /** The entry's other features (casting "as another feature"). */ others: { id: string; name: string }[]
+  /** The presets the entry is tagged for (the feature's own tags come first). */ entryPresets?: string[]
 }>()
 const emit = defineEmits<{ update: [Trait]; up: []; down: []; copy: []; remove: [] }>()
 const t = computed(() => props.trait)
@@ -78,7 +79,7 @@ const REST_USE = { short: 'on a short rest', long: 'on a long rest', both: 'on e
   <TraitOptionFields no-name :model-value="t" :trait-level="lv" :by-level="levelWord" @update:model-value="v => emit('update', v as Trait)">
     <template #sections>
       <TraitChoiceSection v-if="t.choice" :choice="t.choice" :trait-level="lv" :level-word="levelWord" :option-level-word="forClass ? levelWord : 'level'" :name="t.name" @update="c => patch({ choice: c })" />
-      <TraitUsesSection v-if="t.uses" :uses="t.uses" :trait-level="lv" :level-label="forClass ? levelWord : 'character level'" :spells="[...(t.spells ?? []), ...(t.choice?.options ?? []).flatMap(o => o.spells ?? [])].map(x => x.spell)" :free-cast="t.freeCast" @update="u => patch({ uses: u })" @free="l => patch({ freeCast: l })" />
+      <TraitUsesSection v-if="t.uses" :uses="t.uses" :trait-level="lv" :level-label="forClass ? levelWord : 'character level'" :spells="[...(t.spells ?? []), ...(t.choice?.options ?? []).flatMap(o => o.spells ?? [])].map(x => x.spell)" :free-cast="t.freeCast" :rules="taggedPreset(t.presets) ?? taggedPreset(entryPresets)" @update="u => patch({ uses: u })" @free="l => patch({ freeCast: l })" />
 
       <!-- a value that grows with the level -->
       <TraitSection v-if="t.scale" title="Scaling value" :summary="scaleSummary(t.scale)" @remove="dropScale">

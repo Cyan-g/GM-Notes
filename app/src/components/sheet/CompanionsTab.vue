@@ -9,6 +9,7 @@ import type { Companion, Entry } from '../../model/types'
 import { byType, get } from '../../data/store'
 import { editSheet, sheetOrBlank } from '../../character/sheetData'
 import { summonStats } from '../../combat/summons'
+import { changeHp } from '../../character/hpChange'
 import { blockStyle } from '../../combat/statStyle'
 import Statblock from '../combat/Statblock.vue'
 import EntryLink from '../entry/EntryLink.vue'
@@ -36,14 +37,13 @@ const hpOf = (c: Companion) => c.hp ?? maxOf(c)
 function setHp(key: string, v: string) {
   edit(l => { const c = at(l, key); if (!c) return; const n = v === '' ? undefined : Math.max(0, Number(v)); c.hp = n === maxOf(c) ? undefined : n })
 }
-/** Damage takes temporary hit points first; healing stops at the maximum. */
+/** Damage or healing, by the HP rule everywhere (changeHp): temporary hit points first, healing stops at the maximum. */
 function change(key: string, d: number) {
   edit(l => {
     const c = at(l, key); if (!c || !d) return
-    let hp = hpOf(c) ?? 0, temp = c.tempHp ?? 0
-    if (d < 0) { const off = Math.min(temp, -d); temp -= off; hp = Math.max(0, hp + d + off) } else hp = Math.min(maxOf(c) ?? hp + d, hp + d)
-    c.hp = hp === maxOf(c) ? undefined : hp
-    c.tempHp = temp || undefined
+    const r = changeHp({ hp: c.hp, maxHp: maxOf(c), tempHp: c.tempHp }, d < 0 ? '-' : '+', Math.abs(d))
+    c.hp = r.hp === maxOf(c) ? undefined : r.hp
+    c.tempHp = r.tempHp
   })
 }
 const setTemp = (key: string, v: string) => edit(l => { const c = at(l, key); if (c) c.tempHp = Number(v) > 0 ? Number(v) : undefined })

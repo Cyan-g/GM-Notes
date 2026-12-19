@@ -8,6 +8,7 @@ import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Prese
 import { byType, get } from '../data/store'
 import { ord } from '../model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
+import { isShield } from './gearSlots'
 import { buyPriceOf, SHOP_TYPES } from './shopPrices'
 import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
@@ -176,16 +177,14 @@ export function dexCap(item: Entry): number | null | undefined {
   const t = item.fields.armorType
   return t === 'Light' ? null : t === 'Medium' ? 2 : t === 'Heavy' ? undefined : null
 }
-/** Whether an armor item is a shield (its AC is what it adds). */
 /** Wearing it is wearing armor (or holding a shield): what works only without (Unarmored Movement, Martial Arts,
  * Unarmored Defense's AC) doesn't. Clothing, rings and the rest never are, whatever slot they fill. */
 export const countsAsArmor = (item: Entry | undefined) => item?.fields.kind === 'Armor'
-export const isShield = (item: Entry) => item.fields.kind === 'Armor' && item.fields.armorType === 'Shield'
 /** An armor item's AC in words: "14 + Dex (max 2)", "16", "+2" (a shield); empty without one. */
 export function armorClassText(item: Entry): string {
   const n = item.fields.armorClass
   if (typeof n !== 'number') return ''
-  if (isShield(item)) return `+${n}`
+  if (isShield(item.fields)) return `+${n}`
   const cap = dexCap(item)
   return cap === undefined ? String(n) : `${n} + Dex${cap != null ? ` (max ${cap})` : ''}`
 }

@@ -14,7 +14,7 @@ import TraitSpellTable from '../spells/TraitSpellTable.vue'
 import { wantsSpellTable } from '../../character/traitSpells'
 
 const model = defineModel<Trait[] | undefined>()
-const props = defineProps<{ /** The entry's type: a class's or subclass's features are grouped by level. */ entryType?: string; /** Its class, for "Warlock level". */ className?: string; /** A subclass's levels to expect features at (its class's other subclasses'): shown even while empty. */ expectedLevels?: number[]; /** A subrace's: its main races' traits, one of which a trait may replace. */ parentTraits?: { id: string; name: string }[]; /** The entry's name: a feat's feature starts with it. */ entryName?: string }>()
+const props = defineProps<{ /** The entry's type: a class's or subclass's features are grouped by level. */ entryType?: string; /** Its class, for "Warlock level". */ className?: string; /** A subclass's levels to expect features at (its class's other subclasses'): shown even while empty. */ expectedLevels?: number[]; /** A subrace's: its main races' traits, one of which a trait may replace. */ parentTraits?: { id: string; name: string }[]; /** The entry's name: a feat's feature starts with it. */ entryName?: string; /** The presets the entry is tagged for. */ entryPresets?: string[] }>()
 const forClass = computed(() => props.entryType === 'class' || props.entryType === 'subclass')
 const word = computed(() => (forClass.value || props.entryType === 'feat' ? 'feature' : 'trait'))
 const levelWord = computed(() => (forClass.value && props.className ? `${props.className} level` : forClass.value ? 'Level' : 'Character level'))
@@ -85,7 +85,7 @@ const othersOf = (i: number) => list.value.filter((_, k) => k !== i).map(x => ({
           <TraitSpellTable v-if="forClass && wantsSpellTable(list[i].spells, lv(list[i]))" compact :spells="list[i].spells!" :trait-level="lv(list[i])" :level-word="levelWord" />
         </summary>
         <TraitCard :trait="list[i]" :level-word="levelWord" :short-level-word="shortLevelWord" :word="word" :for-class="forClass" :grouped="grouped"
-          :can-up="canMove(pos, -1)" :can-down="canMove(pos, 1)" :parent-traits="parentTraits" :others="othersOf(i)"
+          :can-up="canMove(pos, -1)" :can-down="canMove(pos, 1)" :parent-traits="parentTraits" :others="othersOf(i)" :entry-presets="entryPresets"
           @update="t => put(i, t)" @up="move(pos, -1)" @down="move(pos, 1)" @copy="duplicate(i)" @remove="remove(i)" />
       </details>
     </template>

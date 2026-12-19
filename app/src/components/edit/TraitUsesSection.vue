@@ -11,9 +11,11 @@ import { usesLabel } from '../../character/species'
 import { inputValue as val } from '../../app/dom'
 import type { Id } from '../../model/types'
 import { get } from '../../data/store'
+import type { RulePreset } from '../../rules/rules'
 
 const props = defineProps<{ uses: Uses; /** The level the feature comes at (the preview starts there). */ traitLevel: number; /** What "level" counts ("Warlock level"). */ levelLabel: string
-  /** The feature's spells, and which of them a use casts without a slot (Faithful Steed's Find Steed). */ spells?: Id[]; freeCast?: Id[] }>()
+  /** The feature's spells, and which of them a use casts without a slot (Faithful Steed's Find Steed). */ spells?: Id[]; freeCast?: Id[]
+  /** The preset the feature is for (its proficiency bonus in the preview). */ rules?: RulePreset }>()
 const emit = defineEmits<{ update: [Uses | undefined]; free: [Id[] | undefined] }>()
 /** The spells a use can cast for free: the feature's own, and any already set that it no longer lists. */
 const castable = computed(() => [...new Set([...(props.spells ?? []), ...(props.freeCast ?? [])])])
@@ -31,7 +33,7 @@ function openPool() { poolOpen.value = true; set({ times: 2 }) }
 const word = computed(() => ((props.uses.times ?? 1) > 1 ? 'points' : 'uses'))
 const summary = computed(() => usesLabel({ id: '', name: '', uses: props.uses }).replace('/', ' per ').replace('level', props.levelLabel.toLowerCase()))
 /** The preview, unless it only repeats the level steps' own line. */
-const preview = computed(() => (!props.uses.steps?.length || props.uses.times || props.uses.plus ? usesPreview(props.uses, props.traitLevel) : ''))
+const preview = computed(() => (!props.uses.steps?.length || props.uses.times || props.uses.plus ? usesPreview(props.uses, props.traitLevel, props.rules) : ''))
 </script>
 
 <template>

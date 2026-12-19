@@ -10,12 +10,14 @@ import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
 import { ABILITY_KEYS, dieSize, mod, type Ability } from '../model/dnd'
 import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from '../spells/slots'
-import { blankSheet, emptyBook, newLineId } from './sheetData'
+import { blankSheet, emptyBook } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
 import { PROFS_TRAIT } from '../model/traits'
 import { byType, entries, get, standIns } from '../data/store'
 import { deitiesFitting } from '../world/deity'
-import { isShield } from '../items/items'
+import { isShield, isTwoHanded } from '../items/gearSlots'
+import { itemFor } from '../items/itemBasics'
+import { putUnpacked } from '../items/packs'
 import { currentCampaign } from '../world/sessions'
 import { activePreset, bonusSources, conLevels, currency, forPreset, presets, rule, ruleNumber, scoreMethods, term, type RulesFor, isAsiFeat } from '../rules/rules'
 import { worths } from '../rules/money'
@@ -388,28 +390,16 @@ export function classKitsOf(cls: string | undefined): Kit[] {
 }
 /** Starting gear as rolled gold (Shadowdark): 2d6 × 5 gp, not the kits. */
 export const rolledGold = (d: Draft) => rule('startingGear', draftRules(d)) === 'gold'
-/** The world's Crawling Kit (an item by that name), whose page lists what's in it. */
+/** The world's Crawling Kit (an item by that name): a pack, its items in its Contents, as an Explorer's Pack's. */
 export const crawlingKit = () => itemNamed('Crawling Kit')
-/** What a kit item holds, from the table on its page (Item and Quantity columns): "Torch | 2" is two torches. */
-export function kitContents(e: Entry | undefined): KitLine[] {
-  const rows = (e?.body ?? '').split('\n').filter(l => l.trim().startsWith('|')).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
-  const head = rows[0]?.map(c => c.toLowerCase()) ?? []
-  const name = head.indexOf('item'), qty = head.indexOf('quantity')
-  if (name < 0) return []
-  return rows.slice(1).filter(r => r[name] && !/^-+$/.test(r[name].replace(/:/g, ''))).map(r => {
-    const n = qty >= 0 ? parseInt(r[qty], 10) : NaN
-    const it = itemNamed(r[name])
-    return { name: it?.name ?? r[name], ...(n > 1 ? { amount: n } : {}), ...(it ? { item: it.id } : {}) }
-  })
-}
 /** A gold piece in copper (the world's currency; 100 as in 5e and Shadowdark). */
 const goldPiece = () => { const c = currency(), i = c.coins.findIndex(x => x.abbr === 'gp'); return i < 0 ? 100 : worths(c)[i] }
 /** The kits taken: the class's chosen option and the background's items or gold; with rolled gold, that gold (less the
- * Crawling Kit, taken from it) and the kit's contents. */
+ * Crawling Kit, taken from it) and the kit, a pack that starting gear unpacks. */
 export function kitsOf(d: Draft): { items: KitLine[]; money: Copper } {
   if (rolledGold(d)) {
     const kit = d.crawlingKit ? crawlingKit() : undefined
-    return { items: kitContents(kit), money: Math.max(0, (d.goldRoll ?? 0) * 5 * goldPiece() - (Number(kit?.fields.value) || 0)) }
+    return { items: kit ? [{ name: kit.name, item: kit.id }] : [], money: Math.max(0, (d.goldRoll ?? 0) * 5 * goldPiece() - (Number(kit?.fields.value) || 0)) }
   }
   const kit = classKitsOf(d.cls)[d.classKit]
   // "Musical Instrument (one you chose)": the instrument or tool the player picked for the class (a Bard's, a Monk's)
@@ -555,17 +545,18 @@ export const mainRace = (id: Id | undefined): Entry | undefined => raceChain(id,
  * one stays in the pack when there's a shield). The rest stays in the pack.
  */
 export function equipStarting(lines: InventoryLine[], who?: RulesFor) {
-  const of = (l: InventoryLine) => get(l.item)
-  const armor = lines.find(l => { const e = of(l); return e?.fields.kind === 'Armor' && !isShield(e) })
-  const shield = lines.find(l => { const e = of(l); return !!e && isShield(e) })
+  // the item as the character's preset has it (an SD longsword isn't Versatile)
+  const of = (l: InventoryLine) => itemFor(get(l.item), who)?.fields
+  const armor = lines.find(l => { const f = of(l); return f?.kind === 'Armor' && !isShield(f) })
+  const shield = lines.find(l => isShield(of(l)))
   if (armor) armor.equipped = true
   if (shield) shield.equipped = true
   // with gear slots, the weapons fill the free hands (a two-handed one takes both), the others stay in the pack
   let hands = slotsOn(who) ? (shield ? 1 : 2) : Infinity
   for (const l of lines) {
-    const e = of(l)
-    if (e?.fields.kind !== 'Weapon') continue
-    const both = (e.fields.properties ?? []).some(p => /two-handed/i.test(p))
+    const f = of(l)
+    if (f?.kind !== 'Weapon') continue
+    const both = isTwoHanded(f)
     if (shield && both) continue
     if ((both ? 2 : 1) > hands) continue
     hands -= both ? 2 : 1
@@ -616,25 +607,10 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
   const kits = kitsOf(d)
   const inventory: InventoryLine[] = []
   const idOf = (l: KitLine) => l.item ?? (l.among ? undefined : itemNamed(l.name)?.id ?? (preview ? standIn(l.name) : undefined))
-  const isBox = (id: Id | undefined) => get(id)?.fields.kind === 'Container'
-  const add = (id: Id, qty: number, inside?: string) => {
-    // a container is a line of its own (its contents point at it); the rest stack where they are
-    const same = !isBox(id) && inventory.find(x => x.item === id && x.inside === inside)
-    if (same) { same.qty += qty; return same }
-    const line: InventoryLine = { id: newLineId(), item: id, qty, ...(inside ? { inside } : {}) }
-    inventory.push(line)
-    return line
-  }
   for (const l of kits.items) {
-    const id = idOf(l), qty = l.amount ?? 1, pack = packOf(l)
-    if (!pack.length) { if (id) add(id, qty); continue }
-    for (let n = 0; n < qty; n++) {
-      const own = isBox(id) ? id : undefined
-      const box = own ? undefined : pack.find(x => isBox(idOf(x)))
-      const boxId = own ?? (box && idOf(box))
-      const into = boxId ? add(boxId, 1).id : undefined
-      for (const x of pack) { const xid = idOf(x); if (x !== box && xid) add(xid, x.amount ?? 1, into) }
-    }
+    const id = idOf(l)
+    const parts = packOf(l).flatMap(x => { const item = idOf(x); return item ? [{ item, ...(x.amount ? { amount: x.amount } : {}) }] : [] })
+    if (id) putUnpacked(inventory, id, l.amount ?? 1, parts)
   }
   equipStarting(inventory, draftRules(d))
   s.inventory = inventory

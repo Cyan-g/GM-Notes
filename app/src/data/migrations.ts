@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 42
+export const DATA_VERSION = 43
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -50,6 +50,7 @@ export function upgrade(d: Database, srd?: SrdLookup): boolean {
   if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
   if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
   if ((d.version ?? 1) < 42) { upgradeTo42(d, srd); d.version = 42; changed = true }
+  if ((d.version ?? 1) < 43) { upgradeTo43(d); d.version = 43; changed = true }
   return changed
 }
 
@@ -368,6 +369,39 @@ function upgradeTo41(d: Database) {
         const into: Inv | undefined = box ? { id: lineId(), item: box.item, qty: 1, ...(l.inside ? { inside: l.inside } : {}) } : undefined
         if (into) out.push(into)
         for (const x of pack) if (x !== box) out.push({ id: lineId(), ...(x.item ? { item: x.item } : { name: x.name ?? '?' }), qty: x.amount ?? 1, ...(into ? { inside: into.id } : l.inside ? { inside: l.inside } : {}) })
+      }
+    }
+    s.inventory = out
+  }
+}
+
+/**
+ * 43: every way of adding an item unpacks a pack (items/packs.ts), so a pack a character got whole since 41 (bought,
+ * given, added on the sheet) is unpacked like 41 did: per pack, the Backpack among its contents takes its place with
+ * the rest inside it (none among them: the rest takes its place). A container that is a pack keeps what's in it. A
+ * content line whose item is gone becomes a line of its name, or is left out without one. Also: a class entry
+ * carried its own name in `fields.class` (only a subclass uses that field, for its class); it goes.
+ */
+function upgradeTo43(d: Database) {
+  for (const e of Object.values(d.entries)) if (e.type === 'class') delete (e.fields as Record<string, unknown>).class
+  type Part = { item?: Id; name?: string; amount?: number }
+  type Inv = { id?: string; item?: Id; name?: string; qty: number; inside?: string }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  const isBox = (id: Id | undefined) => !!id && d.entries[id]?.fields.kind === 'Container'
+  for (const e of Object.values(d.entries)) {
+    const s = (e.fields as Record<string, unknown>).sheet as { inventory?: Inv[] } | undefined
+    if (e.type !== 'pc' || !s || !Array.isArray(s.inventory)) continue
+    const out: Inv[] = []
+    for (const l of s.inventory) {
+      const parts = ((l?.item ? d.entries[l.item]?.fields.contents : undefined) as { items?: Part[] } | undefined)?.items
+        ?.flatMap((x): Part[] => (x.item && d.entries[x.item] ? [{ item: x.item, amount: x.amount }] : x.name ? [{ name: x.name, amount: x.amount }] : []))
+      if (!parts?.length || isBox(l.item)) { out.push(l); continue }
+      for (let n = 0; n < Math.max(1, l.qty || 1); n++) {
+        const box = parts.find(x => isBox(x.item))
+        const into: Inv | undefined = box ? { id: lineId(), item: box.item, qty: 1, ...(l.inside ? { inside: l.inside } : {}) } : undefined
+        if (into) out.push(into)
+        const place = into?.id ?? l.inside
+        for (const x of parts) if (x !== box) out.push({ id: lineId(), ...(x.item ? { item: x.item } : { name: x.name }), qty: x.amount ?? 1, ...(place ? { inside: place } : {}) })
       }
     }
     s.inventory = out

@@ -8,8 +8,8 @@ import type { CharacterSheet, Entry, Id, InventoryLine, Proficiencies, Spellbook
 import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from '../model/schema'
 import { db, get, listOptions, state, touch } from '../data/store'
 import { advOf, gearTotals, scoreWith, sum, type Part } from './effects'
-import { dexCap, isShield, isWearable, isWeaponOrArmor, itemFor, needsAttunement } from '../items/items'
-import { slotsFor } from '../items/gearSlots'
+import { dexCap, isWearable, isWeaponOrArmor, itemFor, needsAttunement } from '../items/items'
+import { isShield, slotsFor } from '../items/gearSlots'
 import { overflowOf } from '../items/gear'
 import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from '../rules/rules'
@@ -319,7 +319,7 @@ export function armorClass(pc: Entry | undefined, s: CharacterSheet): { ac: numb
     const n = e.fields.armorClass
     if (e.fields.kind !== 'Armor') continue
     // a shield is one however its AC is given (a number, or an AC effect like the world's Roundshield)
-    if (isShield(e)) {
+    if (isShield(e.fields)) {
       shield = true
       if (proficientWith(pc, s, e) === false && rule('untrainedShield', s) !== '2014') { shieldOff.add(get(e.id)?.name ?? e.name); parts.push(`${e.name}: no AC without shield training`); continue }
       if (typeof n === 'number') { extra += n; parts.push(`+${n} ${e.name}`) }

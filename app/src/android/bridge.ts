@@ -531,7 +531,7 @@ export function createBridge(): Bridge {
       },
       async entries(dir) {
         const driver = await AndroidWorldDb.open(dbName(dir), await device(), true)
-        try { return Object.values((await driver.load()).data.entries as Record<string, { id: string; type: string; name: string; aliases?: string[] }>).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [] })) } finally { await driver.close() }
+        try { return Object.values((await driver.load()).data.entries as Record<string, { id: string; type: string; name: string; aliases?: string[]; fields?: { presets?: unknown } }>).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [], presets: Array.isArray(e.fields?.presets) ? e.fields.presets as string[] : [] })) } finally { await driver.close() }
       },
       async copyTo(dir, text) {
         await Filesystem.writeFile({ path: `${WORLDS}/${dir}/incoming/${stamp()}.json`, data: await toBase64(new TextEncoder().encode(text)), directory: Directory.Data, recursive: true })

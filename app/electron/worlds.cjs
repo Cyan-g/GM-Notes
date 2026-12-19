@@ -105,10 +105,12 @@ function createWorlds({ config: cfg, writeConfig, openWorld, closeWorld, rootDir
     const w = new WorldDb(otherWorld(dir), { readOnly: true })
     try { return summarizeWorld(w.load().data) } finally { w.close() }
   })
-  /** Another world's entries, just enough to tell what it has (id, type, name, other names). */
+  /** Another world's entries, just enough to tell what it has (id, type, name, other names, rule presets). */
   ipcMain.handle('worlds:entries', (_e, dir) => {
     const w = new WorldDb(otherWorld(dir), { readOnly: true })
-    try { return Object.values(w.load().data.entries).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [] })) } finally { w.close() }
+    try {
+      return Object.values(w.load().data.entries).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [], presets: Array.isArray(e.fields?.presets) ? e.fields.presets : [] }))
+    } finally { w.close() }
   })
   /** Put a copy (an export file's text) into another world; it's imported when that world opens. */
   ipcMain.handle('worlds:copy-to', (_e, dir, text) => {

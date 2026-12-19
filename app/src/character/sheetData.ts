@@ -4,6 +4,7 @@
 import type { CharacterSheet, Entry, Id, InventoryLine, Proficiencies, Spellbook } from '../model/types'
 import { get, state } from '../data/store'
 import { changed } from '../data/edit'
+import { putUnpacked } from '../items/packs'
 
 /** A new inventory line's id (every line has one: positions move, ids don't). */
 export const newLineId = () => Math.random().toString(36).slice(2, 9)
@@ -104,13 +105,10 @@ export function editSheet(pc: Entry, fn: (s: CharacterSheet) => void) {
 }
 
 /**
- * Put n of an item in a sheet's inventory: onto a line of that item that isn't equipped (an equipped one stays as
- * it is), else as a new line. A negative n takes some off that line instead, and never adds one.
+ * Put n of an item in a sheet's inventory, in the pack: onto a plain line of that item (an equipped or named one stays
+ * as it is), else as a new line; a pack comes unpacked (items/packs.ts). A negative n takes some off that line
+ * instead, and never adds one.
  */
-export function stackItem(s: CharacterSheet, id: Id, n: number) {
-  const l = s.inventory.find(x => x.item === id && !x.equipped && !x.inside)
-  if (l) l.qty = (l.qty || 0) + n
-  else if (n > 0) s.inventory.push({ item: id, qty: n })
-}
+export const stackItem = (s: CharacterSheet, id: Id, n: number) => putUnpacked(s.inventory, id, n)
 /** Give a character n of an item (one by default), stacked as stackItem says. */
 export const addToInventory = (pc: Entry, id: Id, n = 1) => editSheet(pc, s => stackItem(s, id, n))

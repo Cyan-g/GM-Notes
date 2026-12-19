@@ -5,7 +5,7 @@
 import { watch } from 'vue'
 import type { Combatant, Companion, Entry, Feature, Id, Statblock, Summoned } from '../model/types'
 import { byType, get, state, touch } from '../data/store'
-import { dexMod, newCombatantId, statsOf } from './encounter'
+import { creatureCombatant, fightNumbers, statsOf } from './encounter'
 import type { RulesFor } from '../rules/rules'
 import { editSheet, sheetOf } from '../character/sheetData'
 import { fightPreset, sortByInitiative, tracker } from './tracker'
@@ -47,12 +47,12 @@ export function summonText(text: string, s: Pick<Summoned, 'level' | 'attack' | 
 export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | 'attack' | 'dc'>, who?: RulesFor): Statblock | undefined {
   const sb = statsOf(e, who)
   if (!sb || !s) return sb
-  const up = sb.spellLevel ? Math.max(0, s.level - sb.spellLevel.base) : 0
+  const n = fightNumbers(e, who, s)
   const feats = (l?: Feature[]) => l?.map(f => ({ ...f, name: summonText(f.name, s), text: summonText(f.text, s) }))
   return {
     ...sb,
-    ac: sb.ac != null ? sb.ac + up * (sb.spellLevel?.ac ?? 0) : sb.ac,
-    hp: sb.hp != null ? sb.hp + up * (sb.spellLevel?.hp ?? 0) : sb.hp,
+    ac: n.ac,
+    hp: n.hp,
     acNote: sb.acNote && summonText(sb.acNote, s),
     traits: feats(sb.traits), actions: feats(sb.actions), bonusActions: feats(sb.bonusActions), reactions: feats(sb.reactions),
   }
@@ -89,9 +89,8 @@ export function summon(pc: Entry, spell: Entry, level: number, picks: SummonPick
   const t = tracker(), me = t.combatants.find(c => c.entry === pc.id && c.isPlayer)
   if (me) {
     for (const c of added) {
-      const sb = summonStats(get(c.creature), c.summon, fightPreset())
-      t.combatants.push({ id: newCombatantId(), name: c.name || get(c.creature)?.name || 'Summon', entry: c.creature, isPlayer: false, side: 'party', init: c.summon!.ownTurn ? null : me.init,
-        initMod: dexMod(sb), hp: sb?.hp, maxHp: sb?.hp, ac: sb?.ac, conditions: [], summon: { ...c.summon!, pc: pc.id, key: c.key } })
+      t.combatants.push(creatureCombatant(c.name || get(c.creature)?.name || 'Summon', c.creature, fightNumbers(get(c.creature), fightPreset(), c.summon),
+        { side: 'party', init: c.summon!.ownTurn ? null : me.init, summon: { ...c.summon!, pc: pc.id, key: c.key } }))
     }
     sortByInitiative()
   }

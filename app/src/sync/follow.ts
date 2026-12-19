@@ -9,6 +9,7 @@ import { srdLookupFor } from '../combat/srd'
 import { finish, stage, tick } from '../app/progress'
 import { desktop } from '../storage/desktop'
 import { clone, dataPaths, repointPath } from '../data/transfer'
+import { admitEntries, leftOutText } from '../data/admit'
 import { changed, freeName } from '../data/edit'
 import { toCarryOut, type Removals } from './partySync'
 import { PUBLISH_FORMAT, Published, decode } from './common'
@@ -68,7 +69,8 @@ export function sharedBy(e: Entry | undefined): { label: string; title: string }
   return undefined
 }
 
-export interface SyncResult { added: number; changed: number; removed: number; title: string }
+/** `leftOut`: what the data check left out of the publish, in words (empty when nothing). */
+export interface SyncResult { added: number; changed: number; removed: number; title: string; leftOut: string }
 
 /** Move the player's own picture or file at `p` to a free name, and point their entries (not `shared`) at it. */
 async function moveOwnFile(p: string, shared: Set<Id>) {
@@ -109,6 +111,10 @@ export async function syncNow(): Promise<SyncResult | null> {
     pub.entries = u.entries
     if (u.lists) pub.options = u.lists
   }
+  // Each entry as the data check lets it in (data/admit.ts, as an imported file's): one too damaged to read is left out
+  // (as it was shared before, if it was), a field this app can't use is dropped; both are said after.
+  const took = admitEntries(pub.entries)
+  pub.entries = took.entries
 
   // Pictures and files that are new or changed come first, each stored as it arrives, before any entry here changes: a
   // live session that ends halfway (or a folder that stops syncing) leaves the entries as they were, and the next check
@@ -142,7 +148,7 @@ export async function syncNow(): Promise<SyncResult | null> {
 
   const old = d.follow ?? { worldId: pub.worldId, title: pub.title, ids: [], relations: [], files: {} } as Follow
   const oldIds = new Set(old.ids)
-  const newIds = new Set(pub.entries.map(e => e.id))
+  const newIds = new Set([...pub.entries.map(e => e.id), ...took.rejected.filter(id => oldIds.has(id) && d.entries[id])])
   const name = (id: Id) => d.entries[id]?.name ?? pub.names[id] ?? id
 
   // The player's own entry with the id of a newly shared one: adopted when it's the same, else moved aside (takeIn.ts).
@@ -169,7 +175,7 @@ export async function syncNow(): Promise<SyncResult | null> {
     const before = d.entries[e.id]
     if (!before) added++
     else if (content(before) !== content(e)) changed++
-    d.entries[e.id] = clone(e)
+    d.entries[e.id] = e
   }
 
   // Connections: the shared ones are replaced; the player's own stay unless they lead to something removed.
@@ -200,7 +206,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   d.follow = { worldId: pub.worldId, title: pub.title, published: pub.published, ids: [...newIds], relations: [...pubRel], files: { ...pub.files }, ...(adopted.size ? { adopted: [...adopted].filter(id => newIds.has(id)) } : {}) }
   touch()
   await save()
-  return { added, changed, removed: gone.size, title: pub.title }
+  return { added, changed, removed: gone.size, title: pub.title, leftOut: leftOutText(took.problems) }
 }
 
 /** Whether two files are the same, byte for byte. */
@@ -232,7 +238,7 @@ export async function checkShared(manual = false) {
     const r = await syncNow()
     syncStatus.error = ''
     syncStatus.checked = new Date().toISOString()
-    if (r && (r.added || r.changed || r.removed || manual)) syncStatus.note = `Updated from ${r.title}: ${r.added} new, ${r.changed} changed, ${r.removed} removed.`
+    if (r && (r.added || r.changed || r.removed || r.leftOut || manual)) syncStatus.note = `Updated from ${r.title}: ${r.added} new, ${r.changed} changed, ${r.removed} removed.${r.leftOut ? ` Left out as damaged: ${r.leftOut}.` : ''}`
     else if (manual) syncStatus.note = 'Already up to date.'
   } catch (e) {
     syncStatus.error = (e as Error).message

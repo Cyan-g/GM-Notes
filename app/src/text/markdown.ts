@@ -6,7 +6,7 @@ import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 import { get, hiddenFromPlayers, playerMode, state } from '../data/store'
 import { hrefEntry } from '../app/router'
-import { SECRET_BLOCK, stripSecrets } from '../model/text'
+import { replaceSecrets, stripSecrets } from '../model/text'
 import { entryByName } from '../entries/lookup'
 import { indentBlocks } from './mdIndent'
 
@@ -123,7 +123,7 @@ function dropEmptyHeadings(lines: string[], keepEnd = false): string[] {
 /** Turn callout boxes ("> [!tip] Title", foldable with + or -) and :::secret blocks into HTML before parsing. */
 function preprocess(src: string, keepEnd = false, allHeadings = false): string {
   // Player mode never shows GM-only text.
-  src = src.replace(SECRET_BLOCK, (_, inner) => playerMode.value ? '' : `<div class="secret"><span class="secret-tag">GM only</span>\n\n${inner}\n\n</div>\n`)
+  src = replaceSecrets(src, inner => playerMode.value ? '' : `<div class="secret"><span class="secret-tag">GM only</span>\n\n${inner}\n\n</div>\n`)
   // "- 24. August 892" is a date, not a list numbered from 24
   const months = state.db?.meta.calendar?.months.map(m => m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) ?? []
   if (months.length) src = src.replace(new RegExp(`^(\\s*(?:[-*+]\\s+)?)(\\d+)\\.(?=[ \\t]+(?:${months.join('|')})\\b)`, 'gm'), '$1$2\\.')

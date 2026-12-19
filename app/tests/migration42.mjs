@@ -24,7 +24,7 @@ const d = world([
   entry('plain', 'npc', {}),
 ])
 assert.equal(upgrade(d, srd), true)
-assert.equal(d.version, 42)
+assert.ok(d.version >= 42)
 const s = id => d.entries[id].fields.stats
 assert.deepEqual(s('abo'), { standard: { ...SRD.aboleth, hp: 160 } })
 assert.equal(d.entries.abo.fields.statblock, undefined)

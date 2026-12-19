@@ -1,7 +1,7 @@
 // Every place an entry points at another entry, in one walk: ref and refs fields, recipe and stock lines, map pins,
 // encounter lines, a stat block's spells, required races, a background's and a class's starting
 // equipment, the classes of a character's class lines and of spell lists and requirements, a character sheet's inventory, spellbook, active and concentrated spells, recipes, tools, companions
-// and renown, an item's spells, a species trait's spells and tools, and [[links]] in the text.
+// and renown, an item's spells, a species trait's spells and tools, and [[links]] in the text and longtext fields.
 // Sharing uses it both to follow what an entry needs and to rewrite the ids when it lands in another world.
 import type { CharacterSheet, ClassBasics, Entry, Id, ItemSpell, Requirements, Statblock, Trait, TraitOption } from './types'
 import { TYPES } from './schema'
@@ -157,13 +157,36 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
     }
   }
   if (text) {
-    e.body = (e.body ?? '').replace(LINK, (all, ref: string, label?: string) => {
+    // the links in the text and in every longtext field (rendered as markdown too): a dropped one keeps its words
+    const relink = (s: string) => s.replace(LINK, (all, ref: string, label?: string) => {
       const n = to(ref.trim())
       if (n == null) return label ? label.replace(/^\\?\|/, '') : word(ref.trim())
       return n === ref.trim() ? all : `[[${n}${label ?? ''}]]`
     })
+    e.body = relink(e.body ?? '')
+    for (const def of TYPES[e.type]?.fields ?? []) if (def.kind === 'longtext' && typeof f[def.key] === 'string') f[def.key] = relink(f[def.key] as string)
   }
   return cut
+}
+
+/**
+ * A text with its [[links]] written by name pointing at the entry's id instead, as the renderer would find it:
+ * [[Aldric the Bold]] becomes [[aldric-the-bold|Aldric the Bold]] (the words as written stay as the label; in a table
+ * row the bar is escaped, \|), [[Aldric the Bold|the old man]] becomes [[aldric-the-bold|the old man]]. A link that is
+ * already an id (`isId`), or whose name finds no entry (`byName`), is left as it is. Every save does this, so what
+ * follows links (linked from, export, rename) only needs ids.
+ */
+export function nameLinksToIds(text: string, isId: (s: string) => boolean, byName: (name: string) => Id | undefined): string {
+  if (!text.includes('[[')) return text
+  return text.replace(LINK, (all, ref: string, label: string | undefined, at: number) => {
+    const name = ref.trim()
+    if (!name || isId(name)) return all
+    const id = byName(name)
+    if (!id) return all
+    if (label) return `[[${id}${label}]]`
+    const inTable = /^\s*\|/.test(text.slice(text.lastIndexOf('\n', at) + 1, at))
+    return `[[${id}${inTable ? '\\|' : '|'}${name}]]`
+  })
 }
 
 function mapSheet(s: CharacterSheet, to: RefMap, word: (id: Id) => string) {
@@ -213,7 +236,7 @@ function equipmentLine<L extends { item?: Id; name?: string }>(l: L, to: RefMap,
   return { ...rest, name: rest.name ?? word(item) } as L
 }
 
-/** The entries an entry points at (with or without the links in its text). */
+/** The entries an entry points at (with or without the [[links]] in its text and longtext fields). */
 export function refsOf(e: Entry, text = true): Id[] {
   const out = new Set<Id>()
   mapRefs(JSON.parse(JSON.stringify(e)), id => { out.add(id); return id }, undefined, text)

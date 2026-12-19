@@ -25,7 +25,17 @@ defineExpose({ el })
 /** What's in the box now: the value, or what's typed since (a box that saves on change gets its value back only then,
  *  and the copy behind must show the letters as they're typed). */
 const text = ref(props.value ?? '')
-watch(() => props.value, v => { text.value = v ?? ''; if (props.grow) nextTick(() => { if (el.value) growTo(el.value) }) }) // (another text in the same box: a list moved)
+/** A text changed from outside while it's being written (saving turns a [[Name]] link into [[id|Name]]): only the
+ *  letters that differ are replaced, so the caret stays where it was instead of jumping to the end. */
+function keepCaret(next: string) {
+  const t = el.value, was = t?.value ?? ''
+  if (!t || document.activeElement !== t || was === next) return
+  let a = 0, z = 0
+  while (a < was.length && a < next.length && was[a] === next[a]) a++
+  while (z < was.length - a && z < next.length - a && was[was.length - 1 - z] === next[next.length - 1 - z]) z++
+  t.setRangeText(next.slice(a, next.length - z), a, was.length - z, 'preserve')
+}
+watch(() => props.value, v => { keepCaret(v ?? ''); text.value = v ?? ''; if (props.grow) nextTick(() => { if (el.value) growTo(el.value) }) }) // (another text in the same box: a list moved)
 const html = computed(() => highlightHtml(text.value))
 const COPY = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'] as const

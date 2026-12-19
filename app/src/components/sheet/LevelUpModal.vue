@@ -24,9 +24,9 @@ import { classSlotsAt } from '../../spells/slots'
 import MarkdownView from '../entry/MarkdownView.vue'
 import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../../character/sheetData'
-import { SKILLS, mod, ABILITY_KEYS, ORD, profBonus } from '../../model/dnd'
+import { SKILLS, mod, ABILITY_KEYS, ORD } from '../../model/dnd'
 import { itemNamed } from '../../entries/lookup'
-import { featsAllowed, forPreset, levelCap, rule, term } from '../../rules/rules'
+import { featsAllowed, forPreset, levelCap, profFor, rule, term } from '../../rules/rules'
 import { gearTotals, scoreWith, sum } from '../../character/effects'
 import { choiceOpen, featBonusFor, speciesTraits, isToolKind } from '../../character/species'
 import { traitsOf } from '../../model/traits'
@@ -147,7 +147,7 @@ watch(cls, () => { mcSkills.value = []; mcInstrument.value = ''; allowAnyway.val
 const mcFrame = computed(() => {
   const from = rulesOf(cls.value)?.skills.from ?? []
   const f = pickFrame({
-    candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profBonus(newLevel.value),
+    candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profFor(newLevel.value, props.pc),
     levelOf: n => skillLevel(props.pc, props.s, n),
     toggle: n => { mcSkills.value = mcSkills.value.includes(n) ? mcSkills.value.filter(x => x !== n) : [...mcSkills.value, n] },
   })
@@ -308,7 +308,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
         <div v-if="mc?.skills" class="lu-pick">
           <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
-          <SkillGrid compact no-saves :pc="pc" :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
+          <SkillGrid compact no-saves :pc="pc" :s="s" :prof="profFor(newLevel, pc)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
         </div>
         <div v-if="mc?.instruments" class="lu-pick">
           <span class="small">Musical instrument:</span>
@@ -361,7 +361,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         </optgroup>
       </Dropdown>
       <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
-      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :pc="pc" :s="s" :prof="profBonus(total)" :level="total"
+      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :pc="pc" :s="s" :prof="profFor(total, pc)" :level="total"
                       :hp="maxHpOf(pc, s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
     </section>
 

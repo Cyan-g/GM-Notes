@@ -1,5 +1,5 @@
 // Encounter maths: XP by challenge rating, and turning encounter lines into tracker combatants.
-import type { Combatant, EncounterLine, Entry, Statblock } from '../model/types'
+import type { Combatant, EncounterLine, Entry, Id, Statblock, Summoned } from '../model/types'
 import { presetFor, type RulesFor } from '../rules/rules'
 import { get, listOptions } from '../data/store'
 import { trackerStats } from '../character/sheet'
@@ -37,11 +37,21 @@ export function moraleImmune(e: Entry | undefined, who?: RulesFor): boolean {
   const b = statsOf(e, who)
   return !!b && (!!b.noMorale || (b.traits ?? []).some(t => /immune to morale/i.test(`${t.name} ${t.text}`)))
 }
-/** What a fight needs of a creature under a preset: its block's numbers there. */
-export function fightNumbers(e: Entry | undefined, who?: RulesFor): { hp?: number; ac?: number; initMod: number; cr?: string } {
+export interface FightNumbers { hp?: number; ac?: number; initMod: number; cr?: string }
+/** What a fight needs of a creature under a preset: its block's numbers there; a summon's AC and HP at the level it was
+ * cast (its block's `spellLevel`: so much more per level above the spell's own). The one place these are worked out. */
+export function fightNumbers(e: Entry | undefined, who?: RulesFor, summon?: Pick<Summoned, 'level'>): FightNumbers {
   const sb = statsOf(e, who)
-  return { hp: sb?.hp, ac: sb?.ac, initMod: dexMod(sb), cr: sb?.cr }
+  const up = summon && sb?.spellLevel ? Math.max(0, summon.level - sb.spellLevel.base) : 0
+  const plus = (n: number | undefined, per = 0) => (n != null ? n + up * per : n)
+  return { hp: plus(sb?.hp, sb?.spellLevel?.hp), ac: plus(sb?.ac, sb?.spellLevel?.ac), initMod: dexMod(sb), cr: sb?.cr }
 }
+let seq = 0
+export const newCombatantId = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`
+
+/** A creature joining a fight with its numbers (fightNumbers), at full HP, not yet rolled. */
+export const creatureCombatant = (name: string, entry: Id | undefined, n: FightNumbers, more: Partial<Combatant> = {}): Combatant =>
+  ({ id: newCombatantId(), name, entry, isPlayer: false, init: null, initMod: n.initMod, hp: n.hp, maxHp: n.hp, ac: n.ac, conditions: [], ...more })
 
 /** The creature a line typed by name stands for: the world's creature with exactly that name (a "Mummy" line). */
 export const creatureByName = (l: EncounterLine) => (!l.creature && l.name ? entryNamed('creature', l.name) : undefined)
@@ -61,19 +71,13 @@ export function lineInfo(l: EncounterLine, who?: RulesFor) {
   }
 }
 
-let seq = 0
-export const newCombatantId = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`
-
 /** One combatant per creature: "Mummy 1", "Mummy 2", … */
 export function combatantsFrom(lines: EncounterLine[], who?: RulesFor): Combatant[] {
   const out: Combatant[] = []
   for (const l of lines) {
     const info = lineInfo(l, who)
     for (let i = 1; i <= Math.max(1, l.count); i++) {
-      out.push({
-        id: newCombatantId(), name: l.count > 1 ? `${info.name} ${i}` : info.name, entry: info.entry?.id,
-        isPlayer: false, init: null, initMod: info.initMod, hp: info.hp, maxHp: info.hp, ac: info.ac, conditions: [],
-      })
+      out.push(creatureCombatant(l.count > 1 ? `${info.name} ${i}` : info.name, info.entry?.id, info))
     }
   }
   return out

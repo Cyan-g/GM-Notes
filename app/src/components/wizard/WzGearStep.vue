@@ -6,7 +6,7 @@
 import { formatMoney } from '../../rules/rules'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, onMounted } from 'vue'
-import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitContents, kitLineSource, loadSrdGear, packOf, rolledGold, srdGearReady, wizard } from '../../character/wizard'
+import { backgroundGold, backgroundKit, classKitsOf, crawlingKit, draftSheet, kitLineSource, loadSrdGear, packOf, rolledGold, srdGearReady, wizard } from '../../character/wizard'
 import type { KitLine } from '../../character/classRules'
 import { loadOf } from '../../character/effects'
 import { itemNamed } from '../../entries/lookup'
@@ -41,7 +41,7 @@ function setPick(i: number, id: string) { wizard.d.kitPicks = { ...(wizard.d.kit
 // ---- rolled gold ----
 const gold = computed(() => rolledGold(d.value))
 const kit = computed(() => crawlingKit())
-const kitItems = computed(() => kitContents(kit.value).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`).join(', '))
+const kitItems = computed(() => (kit.value ? packOf({ name: kit.value.name, item: kit.value.id }) : []).map(l => `${l.amount ? l.amount + ' × ' : ''}${l.name}`).join(', '))
 const setGold = (v: string) => { const n = parseInt(v, 10); wizard.d.goldRoll = Number.isFinite(n) ? n : undefined }
 /** The gear slots the starting gear takes, against the character's (Shadowdark: STR, at least 10). */
 const slots = computed(() => (gold.value ? loadOf(undefined, draftSheet(d.value, true)) : undefined))
@@ -55,7 +55,7 @@ const slots = computed(() => (gold.value ? loadOf(undefined, draftSheet(d.value,
     <label class="wz-gold small" :class="{ 'wz-todo': d.goldRoll == null }">2d6 rolled: <input type="number" min="2" max="12" :value="d.goldRoll ?? ''" placeholder="2–12" @change="setGold(val($event))" /> × 5 = <b>{{ (d.goldRoll ?? 0) * 5 }} gp</b></label>
     <p v-if="d.goldRoll != null && (d.goldRoll < 2 || d.goldRoll > 12)" class="small warn-text">2d6 makes 2 to 12.</p>
     <label v-if="kit" class="wz-kit"><input type="checkbox" :checked="!!d.crawlingKit" @change="wizard.d.crawlingKit = ($event.target as HTMLInputElement).checked || undefined" />
-      <span><b><EntryLink :id="kit.id" /></b> for {{ formatMoney(Number(kit.fields.value) || 0) }} of the gold: {{ kitItems || 'what its page lists' }}</span></label>
+      <span><b><EntryLink :id="kit.id" /></b> for {{ formatMoney(Number(kit.fields.value) || 0) }} of the gold: {{ kitItems || 'nothing in its Contents yet' }}</span></label>
     <p v-if="slots" class="small">Gear slots: <b :class="{ 'warn-text': slots.state === 'over' }">{{ slots.carried }} of {{ slots.capacity }}</b> <span class="muted">(STR, at least 10; coins past the first 100 take a slot per 100)</span></p>
   </template>
   <template v-else-if="kits.length">

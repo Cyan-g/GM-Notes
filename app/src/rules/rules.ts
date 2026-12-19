@@ -561,6 +561,9 @@ export function fitsPreset(e: Entry | undefined, who?: RulesFor): boolean {
   const tags = e?.fields.presets
   return !Array.isArray(tags) || !tags.length || tags.includes(presetFor(who).id)
 }
+/** The preset a rules entry or feature is tagged for: its first tag the world has (none: undefined, the default). */
+export const taggedPreset = (tags: string[] | undefined): RulePreset | undefined =>
+  tags?.map(id => presets.value.find(p => p.id === id)).find((p): p is RulePreset => !!p)
 /** Whether a trait (or feature) counts for a character's preset: tagged with it, or with none (every preset). */
 export function traitFits(t: { presets?: string[] } | undefined, who?: RulesFor): boolean {
   const tags = t?.presets

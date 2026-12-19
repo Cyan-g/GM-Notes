@@ -12,9 +12,11 @@ import { DATA_VERSION } from '../data/migrations'
 import { applyPlan, planMerge, type Conflict, type Line, type SyncBatch } from './merge'
 import { WAIT_MS, keepsEverything, keptLight, lightState, mapPictures, setKeepEverything } from './lightCopy'
 import { dataPaths } from '../data/transfer'
+import { admitEntry } from '../data/admit'
+import type { Problem } from '../data/validate'
 import { noteJoinForLock } from '../data/lock'
 
-export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }
+export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; leftOut: Problem[]; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }
 
 /** What the window shows about syncing: the devices, and what the last syncs brought (for a notice). */
 export const devices = reactive({
@@ -23,6 +25,8 @@ export const devices = reactive({
   keepAll: false,
   /** Changed on both devices since they last talked, newest last (cleared when the notice is closed). */
   conflicts: [] as (Conflict & { device: string })[],
+  /** What the data check left out of another device's changes (merge.ts), newest last (cleared with the notice). */
+  leftOut: [] as (Problem & { device: string })[],
   /** The last sync's error, if any. */
   error: '',
   /** Devices whose world is at another data version, by ID: 'here' when this device needs the update, 'there' when they do. */
@@ -55,7 +59,7 @@ async function mergeBatchNow(batch: SyncBatch, since = '', from = ''): Promise<M
   if (state.dirty && !await save()) throw new Error(state.error || 'This world couldn\'t save its own changes first.')
   const keys = [...new Set(batch.items.map(x => `${x.kind}:${x.key}`))]
   const local: Record<string, Line> = await desktop.sync.lines(keys)
-  const plan = planMerge(db(), batch, local, since)
+  const plan = planMerge(db(), batch, local, since, admitEntry)
   const changed = applyPlan(db(), plan)
   if (changed) {
     for (const id of plan.keep) keepVersion.add(id)
@@ -65,7 +69,7 @@ async function mergeBatchNow(batch: SyncBatch, since = '', from = ''): Promise<M
     // not saved: not marked as received either (pullFrom stops before `pulled`), so it's pulled again next time
     if (!await save()) throw new Error(state.error || state.readOnly || 'The changes from the other device couldn\'t be saved.')
   }
-  return { changed, conflicts: plan.conflicts, skipped: plan.skipped, files: plan.files, origin: plan.origin }
+  return { changed, conflicts: plan.conflicts, skipped: plan.skipped, leftOut: plan.leftOut, files: plan.files, origin: plan.origin }
 }
 
 // ---- pulling from a device: one at a time, again if it changed while pulling ----
@@ -148,6 +152,7 @@ async function pullFrom(id: string) {
     const r = await mergeBatch(batch, since, id)
     const name = devices.status?.devices.find(d => d.id === id)?.name ?? 'another device'
     devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
+    devices.leftOut.push(...r.leftOut.map(p => ({ ...p, device: name })))
     // the first sync after pairing names every picture of the world: the ones here already (a copy paired again) stay
     let need = r.files.need
     if (first && need.length) {
@@ -241,6 +246,7 @@ export function startDeviceSync() {
         const r = await mergeBatch(m.batch, since, m.id)
         const name = devices.status?.devices.find(d => d.id === m.id)?.name ?? 'another device'
         devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
+        devices.leftOut.push(...r.leftOut.map(p => ({ ...p, device: name })))
         await desktop!.devices.pushDone(m.reqId, { files: r.files.need.map(p => ({ p, origin: r.origin[`file:${p}`] })) })
       } catch (e) { await desktop!.devices.pushDone(m.reqId, { error: (e as Error).message }) }
     })

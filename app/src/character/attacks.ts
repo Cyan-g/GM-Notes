@@ -5,7 +5,8 @@ import { MASTERY_OF } from '../model/schema'
 import { optionsIn } from '../model/lists'
 import { state } from '../data/store'
 import { breakdown, gearTotals, scoreWith, sum, type Part } from './effects'
-import { countsAsArmor, isShield, isRangedWeapon } from '../items/items'
+import { countsAsArmor, isRangedWeapon } from '../items/items'
+import { isShield } from '../items/gearSlots'
 import { slotsOn } from '../items/gear'
 import { rule } from '../rules/rules'
 import { speciesSize, speciesTraits } from './species'
@@ -48,7 +49,7 @@ export function attacks(pc: Entry | undefined, s: CharacterSheet, prof: number):
     || (when === 'heavy' && !!e && propsOf(e).includes('heavy'))
     || (when === 'oneHanded' && !!e && meleeOneHand(e) && weapons.length === 1)
   const nick = weapons.some(x => mastered.has(String(x.fields.baseWeapon)) && masteryOf(x) === 'Nick')
-  const shieldOn = equipped(s).some(isShield)
+  const shieldOn = equipped(s).some(e => isShield(e.fields))
   // Martial Arts: Monk weapons (Simple melee, Martial melee with Light) use STR or DEX and the Martial Arts die when
   // it's bigger, while no armor or shield is worn and every weapon held is one
   const isMonkWeapon = (e: Entry) => {
@@ -123,7 +124,7 @@ export function attacks(pc: Entry | undefined, s: CharacterSheet, prof: number):
   const u = t.unarmed, um = u?.dex ? Math.max(str, dex) : str
   const uHit = t.attackAll.filter(p => !p.weapons && fits(p.when, false, !!u?.dex)), uDmg = t.damageAll.filter(p => !p.weapons && fits(p.when, false, !!u?.dex))
   // a bigger die with no weapon or shield in hand (Unarmed Fighting)
-  const empty = !weapons.length && !equipped(s).some(isShield)
+  const empty = !weapons.length && !equipped(s).some(e => isShield(e.fields))
   const uDice = empty && u?.emptyDice ? u.emptyDice : u?.dice && /d/.test(u.dice) ? u.dice : undefined
   const uFlat = (uDice ? 0 : Number(u?.dice) || 1) + um + sum(uDmg)
   out.push({

@@ -145,7 +145,7 @@ const SOURCE = '*Source: System Reference Document 5.2.1 (CC BY 4.0).*'
 const classes: Entry[] = [
   ...CLS.classes.map(c => ({
     id: slug(c.name), type: 'class', name: c.name, aliases: [], tags: [], visibility: 'known', body: SOURCE,
-    fields: { class: c.name, speciesTraits: featuresWithIds(c.features) }, created: stamp, updated: stamp,
+    fields: { speciesTraits: featuresWithIds(c.features) }, created: stamp, updated: stamp,
   } as Entry)),
   ...CLS.subclasses.map(c => {
     // the SRD's italic first line ("Make a Deal with the Lower Planes") is the subclass's tagline

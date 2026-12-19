@@ -21,6 +21,7 @@ import { coinCount, coinsWorth } from '../../rules/money'
 import MoneyInput from '../edit/MoneyInput.vue'
 import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../../items/gear'
 import { layoutSlots, type SlotPiece } from '../../items/inventorySlots'
+import { isShield } from '../../items/gearSlots'
 import { gearTotals, loadOf } from '../../character/effects'
 import { dragged, draggedIndex, draggedLine, endDrag, startDrag } from '../../items/drag'
 import { editSheet } from '../../character/sheetData'
@@ -90,7 +91,7 @@ const nameOf = (x: Line) => x.l.label || x.e?.name || x.l.name || 'Unnamed'
 /** What an equipped or attuned line is doing: held, worn or attuned. */
 function markOf(x: Line): string {
   const f = x.e?.fields
-  if (x.l.equipped) return f?.kind === 'Weapon' || f?.kind === 'Spellcasting focus' || f?.armorType === 'Shield' || f?.slot === 'Shield' ? 'in hand' : 'worn'
+  if (x.l.equipped) return f?.kind === 'Weapon' || f?.kind === 'Spellcasting focus' || isShield(f) ? 'in hand' : 'worn'
   return x.l.attuned ? 'attuned' : ''
 }
 const tipOf = (x: Line) => (x.piece >= 1 ? `${nameOf(x)}: ${x.piece} slot${x.piece === 1 ? '' : 's'} each${x.l.qty > 1 ? ` (${x.l.qty} carried)` : ''}` : `${nameOf(x)} ×${x.l.qty}: ${x.size} slot${x.size === 1 ? '' : 's'}`) + (markOf(x) ? `, ${markOf(x)}` : '')

@@ -9,7 +9,7 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Combatant, Id, Statblock } from '../model/types'
 import { byType, get, playerMode, touch } from '../data/store'
-import { newCombatantId } from '../combat/encounter'
+import { creatureCombatant } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
 import { rule } from '../rules/rules'
@@ -48,7 +48,7 @@ const addEntry = (id: Id) => addEntryToTracker(id)
 /** An enemy by name only (no entry): typed in the enemy picker. */
 function addFree(name: string) {
   const n = name.trim()
-  if (n) addCombatant({ id: newCombatantId(), name: n, isPlayer: false, init: null, initMod: 0, conditions: [] })
+  if (n) addCombatant(creatureCombatant(n, undefined, { initMod: 0 }))
 }
 function addAlly(id: Id) {
   addEntry(id)

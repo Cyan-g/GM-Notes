@@ -117,6 +117,11 @@ Feature-level ones: `items/ItemRow`, `items/RecipeTable`, `spells/SpellLink`, `s
   the UDP broadcast. `src/android/liveClient.ts` joins a GM's live session (the world, the board, trades, sending
   characters); `src/android/devicesClient.ts` pairs with a computer and syncs both ways, pushing through
   `POST /changes` and `POST /file` in `electron/devices.cjs`. A phone never hosts a session or shows a pairing code.
+- Work in progress keeps going when the app leaves the screen: wrap a long job in `startWork` / `keepWorking` from
+  `src/app/backgroundWork.ts` (jobs under `withProgress` already are). On the phone that starts `WorkService.java`, a
+  foreground service with a notification that keeps the app and its WebView from being frozen until the last piece of
+  work ends; nothing new is started from the background (Android refuses it). The desktop window isn't throttled when
+  hidden (`backgroundThrottling: false` in `main.cjs`).
 - Not on Android: printing, folders and Explorer, the shared Drive folder, hosting, exporting or restoring a world.
   Deleting a world from the Worlds list deletes it for good; the list says so.
 

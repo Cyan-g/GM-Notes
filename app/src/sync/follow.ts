@@ -7,6 +7,7 @@ import { backupNow, db, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from '../data/migrations'
 import { srdLookupFor } from '../combat/srd'
 import { finish, stage, tick } from '../app/progress'
+import { startWork, type Work } from '../app/backgroundWork'
 import { desktop } from '../storage/desktop'
 import { clone, dataPaths, repointPath } from '../data/transfer'
 import { admitEntries, leftOutText } from '../data/admit'
@@ -91,6 +92,11 @@ const BACKUP_EVERY = 60 * 60 * 1000
  * A backup is made before anything changes.
  */
 export async function syncNow(): Promise<SyncResult | null> {
+  // a new publish being taken in finishes even if the app leaves the screen (app/backgroundWork.ts)
+  let work: Work | undefined
+  try { return await takeShared(title => (work = startWork(`Updating from ${title}`))) } finally { work?.end() }
+}
+async function takeShared(begin: (title: string) => Work): Promise<SyncResult | null> {
   if (!desktop || !state.db || state.readOnly) return null
   const raw = decode(await desktop.read('shared', 'world.json'))
   if (!raw) throw new Error("The shared world isn't in the shared folder (yet). Is the folder synced to this computer?")
@@ -100,6 +106,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (d.follow && pub.worldId !== d.follow.worldId) throw new Error(`The shared folder holds “${pub.title}”, not the world this one follows.`)
   if (pub.dataVersion > DATA_VERSION) throw new Error(`“${pub.title}” was published by a newer GM Notes (data version ${pub.dataVersion}). Update GM Notes to get it.`)
   if (d.follow?.published === pub.published) return null
+  const work = begin(pub.title)
 
   // the party: this player's own characters stay theirs (the others' are NPCs here); and those the GM took out of a
   // campaign come out of it
@@ -137,11 +144,12 @@ export async function syncNow(): Promise<SyncResult | null> {
       const b = await desktop.read('shared', `files/${file}`)
       if (b && present.has(p) && !(p in hadFiles)) {
         const mine = await state.storage!.readBlob(p)
-        if (mine && sameBytes(new Uint8Array(await mine.arrayBuffer()), b)) { if (toFetch.length > 3) await tick(++n); continue }
+        if (mine && sameBytes(new Uint8Array(await mine.arrayBuffer()), b)) { work.progress(++n, toFetch.length); if (toFetch.length > 3) await tick(n); continue }
         await moveOwnFile(p, sharedIds)
       }
       if (b) await state.storage!.writeBlob(p, new Blob([b as BlobPart]))
-      if (toFetch.length > 3) await tick(++n)
+      work.progress(++n, toFetch.length)
+      if (toFetch.length > 3) await tick(n)
     }
   } finally { if (toFetch.length > 3) finish() }
   if (state.worldId) carryOutRemovals(pub.removals?.[state.worldId])

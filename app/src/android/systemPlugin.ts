@@ -9,5 +9,8 @@ export const system = registerPlugin<{
   downloadUpdate(o: { url: string; size: number }): Promise<void>
   installUpdate(): Promise<{ asked: boolean }>
   canInstall(): Promise<{ value: boolean }>
+  /** Work is running (android/backgroundWork.ts): the app keeps going off screen, with a notification saying so. */
+  keepWorking(o: { text: string; done: number; total: number }): Promise<void>
+  doneWorking(): Promise<void>
   addListener(event: 'updateProgress', cb: (e: { percent: number }) => void): Promise<PluginListenerHandle>
 }>('System')

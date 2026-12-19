@@ -7,6 +7,7 @@ import type { SyncBatch } from '../devicesync/merge'
 import { Lan, lanRequest } from './lan'
 import { b64, codeKey, seal, unb64, unseal, unsealJson } from './devicesCrypto'
 import { peerKey } from '../../shared/pairs'
+import { startWork, type Work } from '../app/backgroundWork'
 
 const PORT = 47110
 const HELLO = 'gm-notes-devices'
@@ -201,14 +202,20 @@ export function createDevicesClient(hooks: Hooks) {
     if (fresh.length) { const now = new Date().toISOString(); for (const p of fresh) p.waitingSince = now; void hooks.savePairs(); tell() }
     pushSoon()
   }
+  /** Changes made here are waiting to go: that counts as work going on (app/backgroundWork.ts), so leaving the app
+   * right after an edit still sends it; ended when a round of sending is over. */
+  let sending: Work | undefined
+  const waiting = () => !!worldId && Object.values(hooks.pairs()[worldId]?.peers ?? {}).some(p => p.waitingSince)
   function pushSoon(ms = 3000) {
     if (!worldId || !Object.keys(hooks.pairs()[worldId]?.peers ?? {}).length) return
+    if (waiting() && !sending && !offline) sending = startWork("Sending this phone's changes")
     clearTimeout(pushTimer)
     pushTimer = setTimeout(() => void pushNow(), ms)
   }
   async function pushNow() {
     if (pushing) { again = true; return }
     pushing = true
+    if (waiting() && !sending && !offline) sending = startWork("Sending this phone's changes")
     try {
       do {
         again = false
@@ -225,7 +232,7 @@ export function createDevicesClient(hooks: Hooks) {
           try { await pushTo(w, key, id, saved, target); failedWith(id, null) } catch (e) { failedWith(id, `Sending this phone's changes failed: ${(e as Error).message}`) }
         }
       } while (again)
-    } finally { pushing = false }
+    } finally { pushing = false; sending?.end(); sending = undefined }
   }
   async function pushTo(w: NonNullable<Awaited<ReturnType<Hooks['world']>>>, key: Uint8Array, id: string, saved: Peer, target: Target) {
     for (let round = 0; round < 50; round++) {

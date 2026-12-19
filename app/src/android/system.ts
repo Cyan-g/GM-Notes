@@ -3,6 +3,7 @@
 // cutout, which the page's content keeps clear of (--cut-l, --cut-r: touch.css).
 import { App } from '@capacitor/app'
 import { system } from './systemPlugin'
+import { keepWorkGoing } from './backgroundWork'
 import { watch } from 'vue'
 import { save, state } from '../data/store'
 import { sysScale } from '../app/shell'
@@ -40,6 +41,7 @@ async function readFontScale() {
 }
 
 export function startAndroid() {
+  keepWorkGoing()
   void readFontScale()
   void readCutout()
   watch(sysScale, applyTheme)

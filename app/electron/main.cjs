@@ -495,7 +495,9 @@ function createWindow() {
     width: 1440, height: 920, minWidth: 720, minHeight: 500,
     title: 'GM Notes',
     backgroundColor: '#17120e',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    // backgroundThrottling off: a sync or a download the page has going keeps its pace while the window is minimized or
+    // behind another (Chromium would slow the page's timers to once a second, then once a minute)
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
   })
   // Links to web pages open in the normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' } })

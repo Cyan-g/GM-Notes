@@ -6,6 +6,7 @@
 // other not) take nothing from each other until both run the same version: the changes wait on each side.
 import { reactive } from 'vue'
 import { askOrNot } from '../app/ask'
+import { keepWorking, startWork, type Work } from '../app/backgroundWork'
 import { desktop, type DeviceStatus, type Paused } from '../storage/desktop'
 import { db, keepVersion, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION } from '../data/migrations'
@@ -144,13 +145,19 @@ async function fetchMissed(id: string) {
 /** Everything a device changed since this one last got its changes, batch by batch (pictures that didn't come last time
  * first; after pairing, what the first copy missed). */
 async function pullFrom(id: string) {
+  // once changes or pictures come, the rest of the round finishes even if the app leaves the screen meanwhile
+  let work: Work | undefined
+  try { await pullRounds(id, name => (work ??= startWork(`Syncing with ${name}`))) } finally { work?.end() }
+}
+async function pullRounds(id: string, busy: (name: string) => Work) {
   await retryFiles(id)
   await fetchMissed(id)
   for (let round = 0; round < 50; round++) {
     if (!state.db || state.readOnly) return
     const { batch, since, first } = await desktop!.devices.pull(id)
-    const r = await mergeBatch(batch, since, id)
     const name = devices.status?.devices.find(d => d.id === id)?.name ?? 'another device'
+    const work = batch.items.length || batch.more ? busy(name) : undefined
+    const r = await mergeBatch(batch, since, id)
     devices.conflicts.push(...r.conflicts.map(c => ({ ...c, device: name })))
     devices.leftOut.push(...r.leftOut.map(p => ({ ...p, device: name })))
     // the first sync after pairing names every picture of the world: the ones here already (a copy paired again) stay
@@ -159,7 +166,10 @@ async function pullFrom(id: string) {
       const here = await desktop!.stats('data', need), previews = new Set(await desktop!.devices.lightFiles?.() ?? [])
       need = need.filter((p, i) => !here[i] && !previews.has(p))
     }
-    for (const p of need) {
+    const pics = need.length ? work ?? busy(name) : undefined
+    for (let i = 0; i < need.length; i++) {
+      const p = need[i]
+      pics?.progress(i, need.length, `Syncing with ${name}: pictures`)
       try { await desktop!.devices.file(id, p, r.origin[`file:${p}`], light(p)) } catch { laterFiles(id, p, r.origin[`file:${p}`]) }
     }
     await desktop!.devices.pulled(id, batch.upTo, batch.log)
@@ -180,7 +190,10 @@ export async function setKeepAll(on: boolean, progress: (done: number, total: nu
   if (on) {
     const list = await desktop.devices.lightFiles()
     let failed = 0
-    for (let i = 0; i < list.length; i++) { progress(i, list.length); if (!await desktop.devices.fetchMissing!(list[i]).catch(() => false)) failed++ }
+    // finishes even if the app leaves the screen meanwhile (app/backgroundWork.ts)
+    await keepWorking('Copying whole pictures to this phone', async w => {
+      for (let i = 0; i < list.length; i++) { progress(i, list.length); w.progress(i, list.length); if (!await desktop!.devices.fetchMissing!(list[i]).catch(() => false)) failed++ }
+    })
     return failed
   }
   return freeUpSpace(progress)

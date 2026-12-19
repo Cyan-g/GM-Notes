@@ -15,6 +15,7 @@ import { grow as growTo } from '../../directives/grow'
 import { android } from '../../app/shell'
 import type { MenuNode } from '../../app/menu'
 import { onTabKey, openWriteMenu } from './writeMenu'
+import { linkHold } from '../../data/edit'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ value: string; grow?: boolean; tables?: boolean; more?: () => MenuNode[] }>()
@@ -78,6 +79,17 @@ function onMenu(ev: MouseEvent) {
   if (android || !el.value || el.value.readOnly || el.value.disabled) return
   openWriteMenu(ev, el.value, { tables: props.tables, more: props.more })
 }
+/** Leaving the box: a link left as typed while the caret was in it (data/edit.ts linkHold) is saved once more, now
+ * that it's finished, so it points at its entry's id. */
+function onBlur() {
+  caret.value = -1
+  const t = el.value
+  if (!t || linkHold.box !== t) return
+  linkHold.box = null
+  if (document.activeElement === t) return
+  t.dispatchEvent(new Event('input', { bubbles: true }))
+  t.dispatchEvent(new Event('change', { bubbles: true }))
+}
 function onInput(ev: Event) {
   text.value = (ev.target as HTMLTextAreaElement).value
   if (props.grow) growTo(ev.target as HTMLTextAreaElement)
@@ -88,7 +100,7 @@ function onInput(ev: Event) {
 <template>
   <div class="lt-wrap">
     <div ref="back" class="lt-back" aria-hidden="true" v-html="html" />
-    <textarea ref="el" v-bind="$attrs" class="lt-ta" :value="text" @scroll="sync" @input="onInput" @keyup="track" @click="track" @select="track" @focus="track" @blur="caret = -1"
+    <textarea ref="el" v-bind="$attrs" class="lt-ta" :value="text" @scroll="sync" @input="onInput" @keyup="track" @click="track" @select="track" @focus="track" @blur="onBlur"
       @keydown="onKey" @contextmenu="onMenu" />
     <span v-if="hint" class="lt-hint" :class="{ missing: at?.entry && !at.e }">{{ hint }}</span>
   </div>

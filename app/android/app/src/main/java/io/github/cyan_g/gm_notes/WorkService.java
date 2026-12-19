@@ -34,22 +34,38 @@ public class WorkService extends Service {
     /** The running service (none: not running); its notification is updated in place, since starting a foreground
      * service again isn't allowed once the app is in the background. */
     private static volatile WorkService running;
+    /** Starts asked for that haven't reached onStartCommand yet, and whether the work ended meanwhile. A service Android
+     * was told to start in the foreground must get there before it stops (else Android ends the app), so it then stops
+     * itself after the last of those starts. */
+    private static int pending;
+    private static boolean stopWanted;
+    /** When the CPU was last held (the hold is renewed while the work runs). */
+    private long heldAt;
 
     /** Starts the service, or updates its notification: `text` what's running, `done` of `total` (total 0: no count). */
-    static void show(Context c, String text, int done, int total) {
+    static synchronized void show(Context c, String text, int done, int total) {
+        stopWanted = false;
         WorkService s = running;
         if (s != null) { s.update(text, done, total); return; }
         Intent i = new Intent(c, WorkService.class).putExtra(TEXT, text).putExtra(DONE, done).putExtra(TOTAL, total);
         try {
+            pending++;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) c.startForegroundService(i); else c.startService(i);
-        } catch (Exception e) { /* not allowed now (the app is already in the background): the work goes on as before */ }
+        } catch (Exception e) { pending--; /* not allowed now (the app is already in the background): the work goes on as before */ }
     }
 
-    static void stop(Context c) { running = null; c.stopService(new Intent(c, WorkService.class)); }
+    static synchronized void stop(Context c) {
+        stopWanted = true;
+        if (pending > 0) return;
+        running = null;
+        c.stopService(new Intent(c, WorkService.class));
+    }
 
     private void update(String text, int done, int total) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         try { nm.notify(ID, notification(text == null || text.isEmpty() ? "Working…" : text, done, total)); } catch (Exception e) { /* no permission: hidden */ }
+        // a long job (a big world's pictures): the CPU stays held past the first half hour
+        if (System.currentTimeMillis() - heldAt > 5 * 60 * 1000L) hold();
     }
 
     @Override
@@ -57,11 +73,18 @@ public class WorkService extends Service {
         String text = intent == null ? null : intent.getStringExtra(TEXT);
         int done = intent == null ? 0 : intent.getIntExtra(DONE, 0), total = intent == null ? 0 : intent.getIntExtra(TOTAL, 0);
         Notification n = notification(text == null || text.isEmpty() ? "Working…" : text, done, total);
+        boolean started;
         try {
             ServiceCompat.startForeground(this, ID, n, Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC : 0);
-        } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
-        running = this;
-        hold();
+            started = true;
+        } catch (Exception e) { started = false; }
+        synchronized (WorkService.class) {
+            if (pending > 0) pending--;
+            if (started && !stopWanted) { running = this; hold(); return START_NOT_STICKY; }
+            // couldn't, or the work ended before the service got here: stopped once no other start is on its way
+            if (pending == 0) { running = null; stopSelf(); }
+            else if (started) running = this;
+        }
         // killed with the app: not restarted on its own (the page starts it again when there's work)
         return START_NOT_STICKY;
     }
@@ -90,8 +113,9 @@ public class WorkService extends Service {
         return b.build();
     }
 
-    /** The CPU and the Wi-Fi stay awake while the work runs (with the screen off they'd sleep in a while); 30 minutes at
-     * most, the service ends sooner when the work is done. */
+    /** The CPU and the Wi-Fi stay awake while the work runs (with the screen off they'd sleep in a while); the CPU for
+     * 30 minutes at a time, renewed by the notification's updates while the work goes on (a hold that outlives a lost
+     * service ends by itself), released when the service ends. */
     private void hold() {
         if (cpu == null) {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -99,6 +123,7 @@ public class WorkService extends Service {
             cpu.setReferenceCounted(false);
         }
         cpu.acquire(30 * 60 * 1000L);
+        heldAt = System.currentTimeMillis();
         if (wifi == null) {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             if (wm != null) {

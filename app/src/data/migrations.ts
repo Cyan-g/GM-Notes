@@ -486,7 +486,7 @@ function upgradeTo44Classes(d: Database) {
  * 44, items and fields. (1) What an item is used as is its Used as field, no longer read from its name: an item the
  * name rules of before matched gets it once, unless it has one: a component pouch; rations; a torch, lantern or candle
  * as a light (burning the hour the light timers gave each); ammunition with its kind, from what a weapon looked for in
- * the names (bolts, arrows, bullets or sling stones, needles), kept to words of their own and to items that can be
+ * the names (bolts, arrows, bullets or sling stones, needles) before any "of" (not a Wand of Lightning Bolts), kept to words of their own and to items that can be
  * ammunition (not armor, a ring, a scroll…, nor a weapon that shoots). (2) Empty is one rule (model/schema.ts isEmpty):
  * a stored field empty by it goes (null, '', NaN, [], an object of empty values); `false` stays. An item's presetStats
  * is left as it is: an empty properties list in it means "none under this preset".
@@ -497,7 +497,9 @@ function upgradeTo44Items(d: Database) {
   const empty = (v: unknown): boolean => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v))
     || (Array.isArray(v) ? !v.length : typeof v === 'object' && Object.values(v as object).every(empty))
   const NOT_AMMO = ['Armor', 'Ring', 'Accessory', 'Clothing', 'Container', 'Tool', 'Instrument', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Spellcasting focus', 'Flask']
-  const ammoKind = (name: string, f: Record<string, unknown>): string | undefined => {
+  const ammoKind = (full: string, f: Record<string, unknown>): string | undefined => {
+    // what the item is, before any "of": a Wand of Lightning Bolts is a wand, an Arrow of Slaying an arrow
+    const name = full.split(/\s+of\s+/i)[0]
     if (NOT_AMMO.includes(String(f.kind ?? '')) || (Array.isArray(f.properties) && f.properties.some(p => /ammunition/i.test(String(p))))) return undefined
     if (/\bbolts?\b/i.test(name)) return 'Bolts'
     if (/\barrows?\b/i.test(name)) return 'Arrows'

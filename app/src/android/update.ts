@@ -41,9 +41,9 @@ export async function downloadUpdate() {
   const f = found
   if (!f) return false
   tell({ state: 'downloading', version: f.version, percent: 0 })
+  const progress = await system.addListener('updateProgress', e => { tell({ state: 'downloading', version: f.version, percent: e.percent }); work.progress(e.percent, 100) })
   // finishes even if the app leaves the screen meanwhile (app/backgroundWork.ts)
   const work = startWork(`Downloading GM Notes ${f.version}`)
-  const progress = await system.addListener('updateProgress', e => { tell({ state: 'downloading', version: f.version, percent: e.percent }); work.progress(e.percent, 100) })
   try {
     await system.downloadUpdate({ url: f.url, size: f.size })
     tell({ state: 'ready', version: f.version })

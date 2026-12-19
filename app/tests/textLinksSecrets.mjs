@@ -31,6 +31,8 @@ assert.equal(fix('[[aldric|the old man]]'), '[[aldric-the-bold|the old man]]')
 assert.equal(fix('[[thorn]] [[thorn|T]] [[thorn\\|T]] [[Nobody]]'), '[[thorn]] [[thorn|T]] [[thorn\\|T]] [[Nobody]]')
 assert.equal(fix('| who | [[Aldric]] |'), '| who | [[aldric-the-bold\\|Aldric]] |')
 assert.equal(fix('| who | [[Aldric\\|him]] |'), '| who | [[aldric-the-bold\\|him]] |')
+// the link being typed (the caret in it) is left as written until the box is left
+assert.equal(nameLinksToIds('[[Aldric]] and [[Aldric the Bold]]', id => ids.has(id), byName, l => l === '[[Aldric]]'), '[[Aldric]] and [[aldric-the-bold|Aldric the Bold]]')
 
 // links in longtext fields: seen by refsOf, renamed and dropped by mapRefs like the body's
 const npc = { id: 'mara', type: 'npc', name: 'Mara', aliases: [], tags: [], body: 'See [[thorn]].', fields: { bonds: 'Owes [[aldric-the-bold|Aldric]]; table [[thorn\\|T]]', secret: 'Spy for [[gone]]' } }

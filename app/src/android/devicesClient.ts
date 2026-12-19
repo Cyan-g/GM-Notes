@@ -358,6 +358,8 @@ export function createDevicesClient(hooks: Hooks) {
     for (const t of timers) clearInterval(t)
     timers = []
     clearTimeout(pushTimer)
+    // a push that was waiting won't run now: its work is over
+    if (!pushing) { sending?.end(); sending = undefined }
     for (const v of live.values()) if (v.streamId) void Lan.closeStream({ id: v.streamId }).catch(() => undefined)
     live.clear()
     misses.clear(); paused.clear(); offline = false

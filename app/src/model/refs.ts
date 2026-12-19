@@ -174,13 +174,13 @@ export function mapRefs(e: Entry, to: RefMap, word: (id: Id) => string = id => i
  * [[Aldric the Bold]] becomes [[aldric-the-bold|Aldric the Bold]] (the words as written stay as the label; in a table
  * row the bar is escaped, \|), [[Aldric the Bold|the old man]] becomes [[aldric-the-bold|the old man]]. A link that is
  * already an id (`isId`), or whose name finds no entry (`byName`), is left as it is. Every save does this, so what
- * follows links (linked from, export, rename) only needs ids.
+ * follows links (linked from, export, rename) only needs ids. `keep`: a link left as written (the one being typed).
  */
-export function nameLinksToIds(text: string, isId: (s: string) => boolean, byName: (name: string) => Id | undefined): string {
+export function nameLinksToIds(text: string, isId: (s: string) => boolean, byName: (name: string) => Id | undefined, keep?: (link: string) => boolean): string {
   if (!text.includes('[[')) return text
   return text.replace(LINK, (all, ref: string, label: string | undefined, at: number) => {
     const name = ref.trim()
-    if (!name || isId(name)) return all
+    if (!name || isId(name) || keep?.(all)) return all
     const id = byName(name)
     if (!id) return all
     if (label) return `[[${id}${label}]]`

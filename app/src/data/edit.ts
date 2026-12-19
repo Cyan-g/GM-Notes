@@ -4,7 +4,7 @@ import { db, get, playerMode, state, touch } from './store'
 import { slug } from '../model/text'
 import { android } from '../app/shell'
 import { byKey, isEmpty, TYPES } from '../model/schema'
-import { nameLinksToIds } from '../model/refs'
+import { LINK, nameLinksToIds } from '../model/refs'
 import { entryByName } from '../entries/lookup'
 
 export function newId(name: string): Id {
@@ -23,8 +23,21 @@ export function changed(e: Entry) {
 
 /** [[links]] written by name in an entry's text and longtext fields made to point at the id (model/refs.ts), the way
  * the page finds them, so linked from, export and renames see them too. */
+/** The box a [[link]] was left as typed in, because the caret is inside it: a name typed letter by letter isn't caught
+ * by a shorter one on the way ("Bob" while typing "Bobby"). LinkTextarea saves once more when that box is left. */
+export const linkHold = { box: null as HTMLTextAreaElement | null }
+/** The [[link]] the caret is inside, in the text box being written in. */
+function linkAtCaret(): { link: string; box: HTMLTextAreaElement } | undefined {
+  const box = typeof document === 'undefined' ? null : document.activeElement
+  if (!(box instanceof HTMLTextAreaElement)) return undefined
+  const c = box.selectionStart
+  for (const m of box.value.matchAll(LINK)) if (m.index + 2 <= c && c <= m.index + m[0].length - 2) return { link: m[0], box }
+  return undefined
+}
 function linkByIds(e: Entry) {
-  const fix = (s: string) => nameLinksToIds(s, id => !!get(id), name => entryByName(name)?.id)
+  const held = linkAtCaret()
+  const keep = held && ((l: string) => { if (l !== held.link) return false; linkHold.box = held.box; return true })
+  const fix = (s: string) => nameLinksToIds(s, id => !!get(id), name => entryByName(name)?.id, keep)
   const body = fix(e.body ?? '')
   if (body !== e.body) e.body = body
   const f = byKey(e.fields)

@@ -25,6 +25,7 @@ const d = {
     bow: item('bow', 'Longbow', { kind: 'Weapon', properties: ['Ammunition', 'Heavy', 'Two-Handed'] }),
     scroll: item('scroll', 'Scroll of Lightning Bolt', { kind: 'Scroll' }),
     ioun: item('ioun', 'Ioun Stone', { kind: 'Other' }),
+    wand: item('wand', 'Wand of Lightning Bolts', { kind: 'Other', magical: true }),
     // a Used as of its own stays
     own: item('own', 'Torch of the Dead', { kind: 'Other', usedAs: 'Ammunition', ammoKind: 'Needles' }),
     // empty fields
@@ -38,6 +39,7 @@ assert.ok(d.version >= 44)
 const f = id => d.entries[id].fields
 assert.equal(f('rations').usedAs, 'Rations')
 assert.equal(f('iron').usedAs, 'Rations')
+assert.equal(f('wand').usedAs, undefined, 'a wand of bolts is no ammunition')
 for (const [id, kind] of [['arrows', 'Arrows'], ['slaying', 'Arrows'], ['bolts', 'Bolts'], ['stones', 'Bullets'], ['needles', 'Needles']]) {
   assert.equal(f(id).usedAs, 'Ammunition', id)
   assert.equal(f(id).ammoKind, kind, id)

@@ -16,10 +16,9 @@ import { CHOICE_KINDS, choiceSummary, newChoice } from '../../character/traitEdi
 import { newTraitId } from '../../character/species'
 import { inputValue as val } from '../../app/dom'
 
-const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string; /** What it's on, for the questions asked ("Eldritch Invocations"). */ name: string }>()
-const emit = defineEmits<{ update: [TraitChoice | undefined] }>()
+const props = defineProps<{ choice: TraitChoice; traitLevel: number; /** "Warlock level" for a class's options. */ levelWord: string; /** For an option's own level prerequisite. */ optionLevelWord: string}>()
+const emit = defineEmits<{ update: [TraitChoice | undefined]; remove: [] }>()
 const set = (p: Partial<TraitChoice>) => emit('update', { ...props.choice, ...p })
-async function remove() { if (await ask({ title: `Take the player’s choice off “${props.name || 'this'}”?`, yes: 'Take it off', danger: true })) emit('update', undefined) }
 
 // ---- options ----
 const options = computed(() => props.choice.options ?? [])
@@ -51,7 +50,7 @@ const siblings = computed(() => options.value.map(x => ({ id: x.id, name: x.name
 </script>
 
 <template>
-  <TraitSection title="Player’s choice" :summary="choiceSummary(choice)" @remove="remove">
+  <TraitSection title="Player’s choice" :summary="choiceSummary(choice)" @remove="emit('remove')">
     <div class="trait-row">
       <Dropdown :value="choice.kind" aria-label="What the player picks" @change="emit('update', newChoice(val($event) as TraitChoice['kind']))">
         <option v-for="c in CHOICE_KINDS" :key="c.id" :value="c.id">{{ c.label }}</option>

@@ -13,7 +13,6 @@ import { noteUndo, restoreSheet, snapSheet } from '../../app/undoNote'
 import EntryLink from '../entry/EntryLink.vue'
 import EntryPicker from '../edit/EntryPicker.vue'
 import StatblockView from '../combat/Statblock.vue'
-import { blockStyle } from '../../combat/statStyle'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
 const ro = useReadOnly()
@@ -57,7 +56,7 @@ function back() { if (!ro.value) editSheet(props.pc, x => returnToForm(x)) }
         <li>You got <b>{{ lvl }}</b> temporary HP when you shifted.</li>
         <li>You can't cast spells (Beast Spells at Druid level 18), but shifting doesn't end concentration.</li>
       </ul>
-      <StatblockView v-if="formStats" :sb="formStats" :name="form.name" :block-style="blockStyle(pc)" class="ws-stats" />
+      <StatblockView v-if="formStats" :sb="formStats" :name="form.name" :who="pc" class="ws-stats" />
       <p v-else class="muted small">{{ form.name }} has no stats yet.</p>
     </div>
 

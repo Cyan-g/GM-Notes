@@ -13,7 +13,7 @@ import SegButtons from '../ui/SegButtons.vue'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, reactive, watchEffect } from 'vue'
 import type { Entry, Regain } from '../../model/types'
-import { TYPES, MASTERY_OF, byKey, type FieldDef } from '../../model/schema'
+import { TYPES, MASTERY_OF, byKey, isEmpty, type FieldDef } from '../../model/schema'
 import { changed, setField, toggleField } from '../../data/edit'
 import { itemSubtypes, listOptions } from '../../data/store'
 import { parseRegain, worksWhileOf } from '../../items/items'
@@ -31,7 +31,7 @@ const props = defineProps<{ entry: Entry }>()
 const f = computed(() => byKey(props.entry.fields))
 const shown = (d: FieldDef) => !d.when || d.when.is.includes(String(f.value[d.when.field] ?? ''))
 
-// ---- the rule preset shown (the Rules dropdown in the header, composables/itemPresetView) ----
+// ---- the rule preset shown (the preset chips on top, composables/itemPresetView) ----
 const view = computed(() => viewOf(props.entry))
 /** Editing that preset's own values (not the item's): its inputs write there, the item's show as hints. */
 const own = computed(() => editsBlock(props.entry, view.value))
@@ -55,7 +55,7 @@ const FIRST_LINE = ['kind', 'subtype', 'value', 'weight']
 function baseHint(key: string): string {
   if (!own.value || !isOwnKey(key) || t.value[key] != null) return ''
   const d = TYPES.item.fields.find(x => x.key === key), v = f.value[key]
-  if (v == null || v === '' || (Array.isArray(v) && !v.length)) return ''
+  if (isEmpty(v)) return ''
   const shownV = d?.kind === 'money' ? formatMoney(v) : d?.kind === 'weight' ? `${v} lb` : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? 'yes' : String(v)
   return `as the item: ${shownV}`
 }
@@ -83,7 +83,7 @@ const GIVE_KEYS = GIVES.flatMap(x => x.keys)
 const NEED_KEYS = ['requirements', 'attunement']
 const give = (id: string) => GIVES.find(x => x.id === id)!
 const partFields = (id: string) => fields.value.filter(d => give(id).keys.includes(d.key))
-const has = (id: string) => partFields(id).some(d => { const v = f.value[d.key]; return v != null && v !== '' && !(Array.isArray(v) && !v.length) })
+const has = (id: string) => partFields(id).some(d => !isEmpty(f.value[d.key]))
 const { shown: shownIds, addable, open, close } = useParts(() => GIVES.filter(x => partFields(x.id).length).map(x => x.id), has, {
   confirmClose: id => `Remove this item's ${give(id).label.toLowerCase()}?`,
   onClose: id => {
@@ -97,7 +97,7 @@ const addableParts = computed(() => addable.value.filter(id => !(id === 'focus' 
 const isGear = computed(() => !!fieldOf('effects'))
 
 // ---- the basics and the kind's own stats ----
-// (presetStats: edited through the Rules dropdown in the header, composables/itemPresetView)
+// (presetStats: edited through the preset chips on top, composables/itemPresetView)
 const SPECIAL = ['worksWhile', 'regain', 'recharge', 'charges', 'damage', 'range', 'mastery', 'armorClass', 'stealthDis', 'rarity', 'presetStats', 'focus', 'slots', 'perSlot']
 const basics = computed(() => fields.value.filter(d => !d.group && !GIVE_KEYS.includes(d.key) && !NEED_KEYS.includes(d.key) && !SPECIAL.includes(d.key)))
 const groups = computed(() => {

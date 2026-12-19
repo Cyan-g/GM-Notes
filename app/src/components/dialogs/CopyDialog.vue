@@ -14,6 +14,7 @@ import { copyPlan, copyTo, missingIn } from '../../data/copyToWorld'
 import { hasIn, type TheirEntry } from '../../data/entryMatch'
 import TypeIcon from '../ui/TypeIcon.vue'
 import EntryLink from '../entry/EntryLink.vue'
+import OptionCards, { type CardOption } from '../ui/OptionCards.vue'
 
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ id: Id }>()
@@ -23,6 +24,10 @@ const target = ref<KnownWorld | null>(null)
 const theirs = ref<TheirEntry[] | null>(null)
 const withMissing = ref(true)
 const busy = ref(''), error = ref('')
+const MISSING_OPTIONS: CardOption<boolean>[] = [
+  { value: true, title: 'Copy them too' },
+  { value: false, title: 'Copy anyway, without them', text: 'Its fields that point at them stay empty; its text keeps their names as plain words.' },
+]
 
 watch(open, async v => {
   if (!v) return
@@ -56,9 +61,8 @@ async function go() {
     <p class="muted small">With everything it uses, GM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
     <p v-if="!worlds.loaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
     <p v-else-if="!others.length" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
-    <div v-else class="copy-worlds">
-      <label v-for="w in others" :key="w.dir" class="check"><input type="radio" name="copy-world" :checked="target?.dir === w.dir" @change="pick(w)" /> {{ w.title }}</label>
-    </div>
+    <OptionCards v-else :options="others.map(w => ({ value: w.dir, title: w.title }))" :model-value="target?.dir" :cols="1" label="The world to copy to"
+                 @update:model-value="dir => dir !== target?.dir && pick(others.find(w => w.dir === dir)!)" />
     <template v-if="target && theirs">
       <p v-if="there" class="small">{{ target.title }} has {{ e.name }} already: the copy updates it, and the preview lets you keep its version instead.</p>
       <template v-if="missing.length">
@@ -67,8 +71,7 @@ async function go() {
           <summary><TypeIcon :type="g.t.type" /> {{ g.list.length }} {{ g.list.length === 1 ? g.t.label : g.t.plural }}</summary>
           <p class="transfer-list"><span v-for="x in g.list.slice(0, 100)" :key="x.id"><EntryLink :id="x.id" /></span><span v-if="g.list.length > 100" class="muted">… and {{ g.list.length - 100 }} more</span></p>
         </details>
-        <label class="check"><input v-model="withMissing" type="radio" :value="true" name="copy-missing" /> Copy them too</label>
-        <label class="check"><input v-model="withMissing" type="radio" :value="false" name="copy-missing" /> Copy anyway, without them <span class="muted small">(its fields that point at them stay empty; its text keeps their names as plain words)</span></label>
+        <OptionCards v-model="withMissing" :options="MISSING_OPTIONS" :cols="1" label="What it uses that's missing there" />
       </template>
       <p v-else class="small">{{ target.title }} has everything {{ e.name }} uses.</p>
       <p class="muted small">{{ count }} {{ count === 1 ? 'entry goes' : 'entries go' }} to {{ target.title }}.</p>

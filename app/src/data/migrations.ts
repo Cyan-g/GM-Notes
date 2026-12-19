@@ -10,7 +10,7 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 43
+export const DATA_VERSION = 44
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
@@ -51,6 +51,7 @@ export function upgrade(d: Database, srd?: SrdLookup): boolean {
   if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
   if ((d.version ?? 1) < 42) { upgradeTo42(d, srd); d.version = 42; changed = true }
   if ((d.version ?? 1) < 43) { upgradeTo43(d); d.version = 43; changed = true }
+  if ((d.version ?? 1) < 44) { upgradeTo44(d); d.version = 44; changed = true }
   return changed
 }
 
@@ -374,6 +375,150 @@ function upgradeTo41(d: Database) {
     s.inventory = out
   }
 }
+
+/** 44: one mechanism per job (review/2026-12-19 duplicate paths.md, tier B), in parts. */
+function upgradeTo44(d: Database) {
+  upgradeTo44Creatures(d)
+  upgradeTo44Classes(d)
+  upgradeTo44Items(d)
+}
+
+// ---
+
+/** The standard conditions' ids at data version 44 (what a preset without its own list plays by). */
+const STANDARD_CONDITIONS_44 = ['Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating']
+
+/**
+ * 44, creatures and NPCs: one stored form for each thing in their stat blocks (fields.stats, by preset id).
+ * - Morale immunity is the `noMorale` switch alone: a block with a trait saying "immune to morale" gets it on, and a
+ *   trait that says nothing more ("Immune to morale checks") goes, as the block prints the switch as that trait.
+ * - Condition immunities are condition ids: the text is split on commas, semicolons and "and", and each word matched
+ *   (by name or id, any case) against the block's preset's conditions (its `conditions` value), else the standard
+ *   ones; a word that names none is kept as typed, so nothing is lost.
+ * - The creature type is the type list's option id (matched by id or label, any case), its tags in brackets after it
+ *   as typed ("humanoid (goblinoid)" → "Humanoid (goblinoid)"); a type the list doesn't have keeps its words.
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Creatures(d: Database) {
+  const MORALE = /immune to morale/i
+  const presets = d.meta.rules?.presets ?? []
+  /** A preset's conditions as [id, name] pairs (its own list, else the standard one). */
+  const conditionsOf = (presetId: string): [string, string][] => {
+    const raw = presets.find(p => p.id === presetId)?.values?.conditions
+    if (raw) {
+      try {
+        const l = JSON.parse(raw) as unknown
+        if (Array.isArray(l)) {
+          const out = l.filter(x => x && typeof x.id === 'string' && x.id.trim()).map(x => [x.id.trim(), typeof x.name === 'string' && x.name.trim() ? x.name.trim() : x.id.trim()] as [string, string])
+          if (out.length) return out
+        }
+      } catch { /* unreadable: the standard ones */ }
+    }
+    return STANDARD_CONDITIONS_44.map(id => [id, id])
+  }
+  const types = optionsIn(d.meta, 'creature.creatureType')
+  const typeOf = (raw: string): string | undefined => {
+    const m = raw.match(/^\s*([^(]*?)\s*(?:\((.*)\))?\s*$/)
+    const base = (m?.[1] ?? raw).trim(), tags = (m?.[2] ?? '').trim()
+    const id = types.find(o => o.id.toLowerCase() === base.toLowerCase() || o.label.toLowerCase() === base.toLowerCase())?.id ?? base
+    return id ? (tags ? `${id} (${tags})` : id) : undefined
+  }
+  for (const e of Object.values(d.entries)) {
+    const stats = (e.fields as Record<string, unknown>).stats
+    if (!stats || typeof stats !== 'object') continue
+    for (const [presetId, b] of Object.entries(stats as Record<string, Statblock>)) {
+      if (!b || typeof b !== 'object') continue
+      // morale: the switch
+      const traits = Array.isArray(b.traits) ? b.traits : []
+      if (traits.some(t => MORALE.test(`${t?.name ?? ''} ${t?.text ?? ''}`))) {
+        b.noMorale = true
+        const rest = traits.filter(t => !/^\s*immune to morale( checks)?\.?\s*$/i.test(`${t?.name ?? ''} ${t?.text ?? ''}`.trim()))
+        if (rest.length) b.traits = rest; else delete b.traits
+      }
+      // condition immunities: ids
+      const ci = b.conditionImmunities as unknown
+      if (typeof ci === 'string') {
+        const conds = conditionsOf(presetId)
+        const words = ci.split(/\s*(?:[,;]|\band\b)\s*/i).map(w => w.trim()).filter(Boolean)
+        const ids = [...new Set(words.map(w => conds.find(([id, name]) => id.toLowerCase() === w.toLowerCase() || name.toLowerCase() === w.toLowerCase())?.[0] ?? w))]
+        if (ids.length) b.conditionImmunities = ids; else delete b.conditionImmunities
+      }
+      // the type: the list's option id
+      if (typeof b.creatureType === 'string') {
+        const t = typeOf(b.creatureType)
+        if (t) b.creatureType = t; else delete b.creatureType
+      }
+    }
+  }
+}
+
+// ---
+
+/**
+ * 44, classes, subclasses and feats: a subclass that brings spellcasting to a class without it was known by its name
+ * (an Eldritch Knight or Arcane Trickster of the SRD's Fighter or Rogue); it says so in its basics now, as a class does:
+ * a third caster with INT. A feat's armor or shield training ("Heavy Armor Training") was read from its written
+ * prerequisite; it is in its checked requirements now (`armor`: Light, Medium, Heavy, Shield), the text kept as
+ * written. (Class basics need nothing: `toolChoice` is new there.)
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Classes(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'subclass') {
+      const cls = d.entries[String(f.class ?? '')]
+      const srd = cls?.type === 'class' ? cls.fields.srd : undefined
+      const b = f.basics as { caster?: string } | undefined
+      if ((srd === 'Fighter' || srd === 'Rogue') && /eldritch knight|arcane trickster/i.test(e.name) && !b?.caster) f.basics = { ...(b ?? {}), caster: 'third', casting: 'int' }
+    } else if (e.type === 'feat') {
+      const need = [...String(f.prerequisite ?? '').matchAll(/\b(Light|Medium|Heavy) Armor Training|\bShield Training/gi)]
+        .map(m => (m[1] ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Shield'))
+      if (!need.length) continue
+      const r = (f.requirements ?? {}) as { armor?: string[] }
+      f.requirements = { ...r, armor: [...new Set([...(r.armor ?? []), ...need])] }
+    }
+  }
+}
+
+// ---
+
+/**
+ * 44, items and fields. (1) What an item is used as is its Used as field, no longer read from its name: an item the
+ * name rules of before matched gets it once, unless it has one: a component pouch; rations; a torch, lantern or candle
+ * as a light (burning the hour the light timers gave each); ammunition with its kind, from what a weapon looked for in
+ * the names (bolts, arrows, bullets or sling stones, needles), kept to words of their own and to items that can be
+ * ammunition (not armor, a ring, a scroll…, nor a weapon that shoots). (2) Empty is one rule (model/schema.ts isEmpty):
+ * a stored field empty by it goes (null, '', NaN, [], an object of empty values); `false` stays. An item's presetStats
+ * is left as it is: an empty properties list in it means "none under this preset".
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Items(d: Database) {
+  // isEmpty as of 44 (a frozen copy)
+  const empty = (v: unknown): boolean => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v))
+    || (Array.isArray(v) ? !v.length : typeof v === 'object' && Object.values(v as object).every(empty))
+  const NOT_AMMO = ['Armor', 'Ring', 'Accessory', 'Clothing', 'Container', 'Tool', 'Instrument', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Spellcasting focus', 'Flask']
+  const ammoKind = (name: string, f: Record<string, unknown>): string | undefined => {
+    if (NOT_AMMO.includes(String(f.kind ?? '')) || (Array.isArray(f.properties) && f.properties.some(p => /ammunition/i.test(String(p))))) return undefined
+    if (/\bbolts?\b/i.test(name)) return 'Bolts'
+    if (/\barrows?\b/i.test(name)) return 'Arrows'
+    if (/\bbullets?\b/i.test(name) || (/\bstones?\b/i.test(name) && (/sling/i.test(name) || /ammunition/i.test(String(f.subtype ?? ''))))) return 'Bullets'
+    if (/\bneedles?\b/i.test(name)) return 'Needles'
+    return undefined
+  }
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'item' && f.usedAs == null) {
+      const name = String(e.name ?? ''), kind = ammoKind(name, f)
+      if (/component pouch/i.test(name)) f.usedAs = 'Component pouch'
+      else if (/\bration/i.test(name)) f.usedAs = 'Rations'
+      else if (/torch|lantern|candle/i.test(name)) f.usedAs = 'Light'
+      else if (kind) { f.usedAs = 'Ammunition'; f.ammoKind = kind }
+    }
+    for (const [k, v] of Object.entries(f)) if (k !== 'presetStats' && empty(v)) delete f[k]
+  }
+}
+
+// ---
 
 /**
  * 43: every way of adding an item unpacks a pack (items/packs.ts), so a pack a character got whole since 41 (bought,
@@ -833,11 +978,12 @@ function upgradeTo22(d: Database) {
   }
   if (Object.keys(lists).length) d.meta.lists = lists
 }
-/** An id for a new entry made from a name: its slug, with a number if taken. */
+/** An id for a new entry made from a name: its slug, with a number if taken. The app's slug (model/text.ts, as
+ * data/edit.ts newId): "Mariner's" is "mariners" (until data version 44 this made its own, "mariner-s"). */
 function uniqueId(d: Database, name: string) {
-  const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entry'
-  let id = slug
-  for (let n = 2; d.entries[id]; n++) id = `${slug}-${n}`
+  const base = slug(name)
+  let id = base
+  for (let n = 2; d.entries[id]; n++) id = `${base}-${n}`
   return id
 }
 

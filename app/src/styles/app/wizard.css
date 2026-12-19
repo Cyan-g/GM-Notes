@@ -383,7 +383,7 @@ html.wz-own-bar .topbar { display: none; }
 .wz-ppage { padding: .2rem 0 1rem; }
 .wz-ppage .step-track.list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 560px) { .wz-ppage .step-track.list { grid-template-columns: minmax(0, 1fr); } }
-.wz-parea .rs-options { grid-template-columns: minmax(0, 1fr); }
+.wz-parea .option-cards { grid-template-columns: minmax(0, 1fr); }
 /* the bars at the bottom of the screen outside the creator's row: a list row's Take in a dialog, a spell's Take */
 :is(.wz-take-bar, .wz-sp-page .wz-spell-pick) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0;
   padding: .45rem calc(.8rem + var(--cut-r)) .45rem calc(.8rem + var(--cut-l)); background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgb(0 0 0 / .25); }

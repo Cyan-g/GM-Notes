@@ -2,13 +2,13 @@
 // background, ability scores (standard array, point buy or typed, plus the species', the background's or a custom
 // bonus), proficiencies, feats, hit points, equipment, spells, looks and story. Class rules come from classRules.ts
 // for the SRD classes; any other class is filled in by hand. Nothing is stored until the draft is made.
-import { reactive, shallowRef } from 'vue'
+import { reactive } from 'vue'
 import type {
   Abilities, AbilityBonus, CharacterSheet, ClassLine, Copper, Entry, Equipment, Feature, Id, InventoryLine, SpeciesState, Spellbook,
 } from '../model/types'
 import { bonusApplied, bonusOpen, type BonusChoice } from './abilityBonus'
 import { ABILITY_KEYS, dieSize, mod, type Ability } from '../model/dnd'
-import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hitDieOf, rulesOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
+import { EPIC_BOON_LEVEL, basicsOf, classEntry, classLabel, hasBasics, hitDieOf, subclassLevelOf, type Kit, type KitLine, castsByCheck, knownTiersAt, maxTierAt } from './classRules'
 import { ruleSlots } from '../spells/slots'
 import { blankSheet, emptyBook } from './sheetData'
 import { choiceOpen, classSpellList, featGivesSave, isClassOrigin, isPlayable, raceChain, speciesEffects, speciesGrants, speciesSpells, speciesTraits, type HaveNow } from './species'
@@ -25,8 +25,7 @@ import { slotsOn } from '../items/gear'
 import { dieAverage, dieCounted, hpFirstMode, hpMode, type HpMode } from './hitPoints'
 import { addRelation, changed, createEntry } from '../data/edit'
 import { itemNamed } from '../entries/lookup'
-import { norm } from '../model/text'
-import { upgradeEntries } from '../data/migrations'
+import { itemForKitLine, loadSrdGear, srdItemById, srdItemNamed, worldItemForKitLine } from '../items/kitItems'
 
 export type ScoreMethod = 'array' | 'pointbuy' | 'typed'
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
@@ -132,7 +131,13 @@ export function makeBlankCharacter(name: string): Entry {
 
 // ---------- the parts ----------
 
-export const rules = (d: Draft) => rulesOf(d.cls)
+/** The class's basics (classRules.ts basicsOf), with the lists a character is built from always there (empty when the
+ * class sets none); undefined for a class without basics, whose saves, proficiencies and skills are picked by hand. */
+export function rules(d: Draft) {
+  if (!d.cls || !hasBasics(d.cls)) return undefined
+  const b = basicsOf(d.cls)
+  return { ...b, saves: b.saves ?? [], skills: b.skills ?? { count: 2, from: [] }, armor: b.armor ?? [], weapons: b.weapons ?? [], tools: b.tools ?? [] }
+}
 export const dieOfDraft = (d: Draft) => d.die || (d.cls ? hitDieOf(d.cls) : 'd8')
 
 /** Tools the class gives that the species or background gives too (Rogue and Criminal: Thieves' Tools), with where
@@ -294,22 +299,7 @@ export const casts = (d: Draft) => {
 
 // ---------- equipment ----------
 
-// The SRD's weapons, armor and gear (the seed's items), for kit lines the world has no item for: a world started from
-// an older seed, or a player's world that only has what the GM shares. Loaded once, when the wizard needs them.
-const srdGear = shallowRef<Map<string, Entry> | null>(null)
-let gearLoading: Promise<void> | null = null
-export function loadSrdGear(): Promise<void> {
-  gearLoading ??= import('../seed/world.json').then(m => {
-    const seed = m.default as unknown as { dataVersion: number; entries: Entry[] }
-    const items = upgradeEntries(seed.entries.filter(e => e.type === 'item').map(e => JSON.parse(JSON.stringify(e)) as Entry), seed.dataVersion).entries
-    srdGear.value = new Map(items.map(e => [norm(e.name), e]))
-  })
-  return gearLoading
-}
-/** Whether the SRD's gear has loaded (the gear step says so while it loads). */
-export const srdGearReady = () => srdGear.value != null
-/** The SRD item a kit line names ("Arrows" finds "Arrow"), if the app has one. */
-export const srdItemNamed = (name: string) => srdGear.value?.get(norm(name)) ?? srdGear.value?.get(norm(name).replace(/s$/, ''))
+// Kit lines the world has no item for are found in the SRD's gear (items/kitItems.ts), loaded when the wizard needs it.
 /** A kit line for a pick the player makes ("Musical Instrument (one you chose)"), when the pick wasn't made. */
 export const UNCHOSEN = /one you chose|of your choice|chosen above|picked on the Proficiencies step/i
 /**
@@ -319,7 +309,7 @@ export const UNCHOSEN = /one you chose|of your choice|chosen above|picked on the
 export function kitLineSource(l: KitLine): 'world' | 'srd' | 'new' | 'none' {
   if (l.item) return 'world'
   if (l.among?.length || UNCHOSEN.test(l.name)) return 'none'
-  if (itemNamed(l.name)) return 'world'
+  if (worldItemForKitLine(l.name)) return 'world'
   return srdItemNamed(l.name) ? 'srd' : 'new'
 }
 /** The SRD item a kit line names as a stand-in (not stored), for a preview; its id. */
@@ -338,23 +328,17 @@ export function packOf(l: KitLine): KitLine[] {
   const e = (l.item ? get(l.item) : undefined) ?? itemNamed(l.name) ?? srdItemNamed(l.name)
   const lines = (e?.fields.contents as Equipment | undefined)?.items ?? []
   return lines.flatMap(x => {
-    const name = get(x.item)?.name ?? [...(srdGear.value?.values() ?? [])].find(s => s.id === x.item)?.name ?? x.name
+    const name = get(x.item)?.name ?? srdItemById(x.item)?.name ?? x.name
     if (!name) return []
     const id = itemNamed(name)?.id
     return [{ name, ...((x.amount ?? 1) > 1 ? { amount: x.amount } : {}), ...(id ? { item: id } : {}) }]
   })
 }
-/** Kit lines the world has no item for get one: the SRD's, else a plain item with the line's name; a pack's too. */
+/** Kit lines the world has no item for get one (items/kitItems.ts: the SRD's, else a plain one); a pack's too. */
 function addKitItems(d: Draft) {
   for (const l of kitsOf(d).items.flatMap(l => [l, ...packOf(l)])) {
     const from = kitLineSource(l)
-    if (from === 'world' || from === 'none') continue
-    const srd = from === 'srd' ? srdItemNamed(l.name)! : undefined
-    const e = createEntry('item', srd?.name ?? l.name, srd ? JSON.parse(JSON.stringify(srd.fields)) : { kind: 'Adventuring Gear' })
-    // plain starting gear: known to players
-    e.visibility = 'known'
-    if (srd?.body) e.body = srd.body
-    changed(e)
+    if (from === 'srd' || from === 'new') itemForKitLine(l.name)
   }
 }
 
@@ -383,7 +367,7 @@ export function classKitsOf(cls: string | undefined): Kit[] {
   return (basicsOf(cls).equipment ?? []).map(k => ({
     money: k.money ?? 0,
     items: (k.items ?? []).map(l => {
-      const id = l.item && get(l.item) ? l.item : l.name ? itemNamed(l.name)?.id : undefined
+      const id = l.item && get(l.item) ? l.item : l.name ? worldItemForKitLine(l.name)?.id : undefined
       return { name: (id ? get(id)?.name : l.name) ?? l.name ?? '?', ...(l.amount ? { amount: l.amount } : {}), ...(id ? { item: id } : {}) }
     }),
   }))
@@ -606,7 +590,7 @@ export function draftSheet(d: Draft, preview = false): CharacterSheet {
   // unpacked: its container (the pack itself, if it's one, else the Backpack among its contents) holds the rest.
   const kits = kitsOf(d)
   const inventory: InventoryLine[] = []
-  const idOf = (l: KitLine) => l.item ?? (l.among ? undefined : itemNamed(l.name)?.id ?? (preview ? standIn(l.name) : undefined))
+  const idOf = (l: KitLine) => l.item ?? (l.among ? undefined : worldItemForKitLine(l.name)?.id ?? (preview ? standIn(l.name) : undefined))
   for (const l of kits.items) {
     const id = idOf(l)
     const parts = packOf(l).flatMap(x => { const item = idOf(x); return item ? [{ item, ...(x.amount ? { amount: x.amount } : {}) }] : [] })

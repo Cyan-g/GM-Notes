@@ -27,7 +27,7 @@ const d = {
   },
 }
 assert.equal(upgrade(d), true)
-assert.equal(d.version, 43)
+assert.ok(d.version >= 43)
 const inv = d.entries.a.fields.sheet.inventory
 assert.equal(inv.some(l => l.item === 'pack' || l.item === 'kit'), false, 'no pack is left whole')
 // two packs: two Backpacks where the pack was, each with its own contents (a gone item is left out)

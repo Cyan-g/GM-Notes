@@ -3,7 +3,7 @@ import type { Entry, EntryType, Id, Relation, RelationKind } from '../model/type
 import { db, get, playerMode, state, touch } from './store'
 import { slug } from '../model/text'
 import { android } from '../app/shell'
-import { byKey, TYPES } from '../model/schema'
+import { byKey, isEmpty, TYPES } from '../model/schema'
 import { nameLinksToIds } from '../model/refs'
 import { entryByName } from '../entries/lookup'
 
@@ -36,12 +36,14 @@ function linkByIds(e: Entry) {
   }
 }
 
-/** A value that counts as not filled in: undefined, null, '', an empty list, false or NaN. Fields never store one. */
-export const isEmpty = (v: unknown) => v == null || v === '' || v === false || (typeof v === 'number' && Number.isNaN(v)) || (Array.isArray(v) && !v.length)
-/** Set a field of an entry, or remove it when the value is empty (isEmpty), and mark the entry as changed. */
+/**
+ * Set a field of an entry, or remove it when the value is empty (model/schema.ts isEmpty), and mark the entry as
+ * changed. `false` is removed too: a yes/no field stores nothing for off (toggleField), so "off" and "never set" are
+ * one state everywhere that reads it (`!!f.magical`).
+ */
 export function setField(e: Entry, key: string, v: unknown) {
   const f = byKey(e.fields)
-  if (isEmpty(v)) delete f[key]
+  if (isEmpty(v) || v === false) delete f[key]
   else f[key] = v
   changed(e)
 }

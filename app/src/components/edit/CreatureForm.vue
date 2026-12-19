@@ -10,10 +10,11 @@ import LinkTextarea from './LinkTextarea.vue'
 import Dropdown from '../ui/Dropdown.vue'
 import { computed, ref } from 'vue'
 import { useParts } from '../../composables/useParts'
-import { fieldOptions, listOptions, optionLabel } from '../../data/store'
+import { fieldOptions, listOptions } from '../../data/store'
+import { presets } from '../../rules/rules'
+import { creatureTypeOptions, typeIdOf, typeLine, typeParts } from '../../combat/creatureType'
 import type { Abilities, Entry, Feature, Statblock } from '../../model/types'
-import { TYPES } from '../../model/schema'
-import { isEmpty } from '../../data/edit'
+import { TYPES, isEmpty } from '../../model/schema'
 import { statBlocks, xpFor } from '../../combat/encounter'
 import { putBlock } from '../../combat/blockEdit'
 import TokenField from './TokenField.vue'
@@ -28,6 +29,8 @@ import { inputValue as val, numberOrNone, inputNumberOrNone, bonusOrNone } from 
 
 const props = defineProps<{ entry: Entry; presetId: string }>()
 const sb = computed<Statblock>(() => statBlocks(props.entry)[props.presetId] ?? {})
+/** The block's preset: whose conditions it names. */
+const rules = computed(() => presets.value.find(p => p.id === props.presetId))
 
 /** A spell summon's level numbers: without the spell's level there is nothing to count from. */
 function setLevel(k: 'base' | 'ac' | 'hp', v: number | undefined) {
@@ -47,19 +50,11 @@ function set<K extends keyof Statblock>(key: K, v: Statblock[K] | undefined) {
 /** The world's sizes (the Lists page); a statblock keeps the word. */
 const SIZES = computed(() => listOptions('size').map(o => o.label))
 const sizeIs = (s: string) => (sb.value.size ?? '').toLowerCase() === s.toLowerCase()
-const TYPE_OPTIONS = computed(() => listOptions('creature.creatureType'))
-const typeParts = computed(() => {
-  const m = (sb.value.creatureType ?? '').match(/^\s*([^(]*?)\s*(?:\((.*)\))?\s*$/)
-  return { base: m?.[1] ?? '', tags: m?.[2] ?? '' }
-})
-const typeValue = computed(() => {
-  const t = typeParts.value.base
-  return TYPE_OPTIONS.value.find(o => o.id.toLowerCase() === t.toLowerCase() || o.label.toLowerCase() === t.toLowerCase())?.id ?? t
-})
-function setType(base: string, tags: string) {
-  const line = [optionLabel('creature.creatureType', base).toLowerCase(), tags.trim() ? `(${tags.trim()})` : ''].filter(Boolean).join(' ')
-  set('creatureType', line || undefined)
-}
+/** The type list's option and the tags typed after it (combat/creatureType.ts stores and reads them). */
+const TYPE_OPTIONS = computed(() => creatureTypeOptions())
+const typeValue = computed(() => typeIdOf(sb.value.creatureType))
+const typeTags = computed(() => typeParts(sb.value.creatureType).tags)
+const setType = (base: string, tags: string) => set('creatureType', typeLine(base, tags))
 const CREATURE_ALIGNMENTS = [...ALIGNMENTS, 'any alignment']
 
 // ---- challenge ----
@@ -204,6 +199,18 @@ const lineOn = (k: LineKey) => lines.shown.value.includes(k)
 const DAMAGE = computed(() => fieldOptions(TYPES.item.fields.find(x => x.key === 'damageType')).map(o => o.label))
 const LANGS = computed(() => [...listOptions('language').map(o => o.label), 'telepathy 60 ft.', "understands Common but can't speak"])
 const NONMAGICAL = 'bludgeoning, piercing, and slashing from nonmagical attacks'
+/** The lines edited as chips. Condition immunities are stored as condition ids and edited by name, under the block's
+ * preset (a word that names none stays as typed). */
+type TokenKey = 'vulnerabilities' | 'resistances' | 'immunities' | 'conditionImmunities'
+const TOKEN_LINES = computed<[TokenKey, string, string[]][]>(() => [
+  ['vulnerabilities', 'Damage Vulnerabilities', DAMAGE.value], ['resistances', 'Damage Resistances', [...DAMAGE.value, NONMAGICAL]],
+  ['immunities', 'Damage Immunities', [...DAMAGE.value, NONMAGICAL]], ['conditionImmunities', 'Condition Immunities', resistableConditionIds(rules.value).map(x => conditionName(x, rules.value))],
+])
+const tokenText = (k: TokenKey) => (k === 'conditionImmunities' ? (sb.value.conditionImmunities ?? []).map(x => conditionName(x, rules.value)).join(', ') || undefined : sb.value[k])
+function setTokens(k: TokenKey, v: string | undefined) {
+  if (k === 'conditionImmunities') set(k, v ? conditionIdsFromText(v, rules.value) : undefined)
+  else set(k, v)
+}
 
 // ---- features: traits, actions, … a section each, as the block prints them (Spellcasting after the actions) ----
 type FeatKey = 'traits' | 'actions' | 'bonusActions' | 'reactions' | 'legendary' | 'lair'
@@ -246,7 +253,7 @@ const DMG_TYPES = DAMAGE
 const ATTACK_KINDS = [{ value: 'melee' as const, label: 'Melee' }, { value: 'ranged' as const, label: 'Ranged' }, { value: 'both' as const, label: 'Melee or ranged' }]
 
 // ---- what imported text left behind ----
-const problems = computed(() => statProblems(sb.value))
+const problems = computed(() => statProblems(sb.value, rules.value))
 function fixProblem(apply: (x: Statblock) => Statblock) {
   putBlock(props.entry, props.presetId, apply({ ...sb.value }))
 }
@@ -261,7 +268,7 @@ function setSc(p: Partial<NonNullable<Statblock['spellcasting']>> | null) {
 function setList(i: number, p: Partial<{ label: string; spells: string[] }>) { setSc({ lists: sc.value!.lists.map((l, k) => (k === i ? { ...l, ...p } : l)) }) }
 const addList = () => setSc({ lists: [...(sc.value?.lists ?? []), { label: '1/Day Each', spells: [] }] })
 const removeList = (i: number) => setSc({ lists: sc.value!.lists.filter((_, k) => k !== i) })
-import { conditionIds, conditionName } from '../../rules/conditionList'
+import { conditionIdsFromText, conditionName, resistableConditionIds } from '../../rules/conditionList'
 </script>
 
 <template>
@@ -280,12 +287,12 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
           <option v-for="s in SIZES" :key="s" :value="s">{{ s }}</option>
           <option v-if="sb.size && !SIZES.some(sizeIs)" :value="sb.size">{{ sb.size }}</option>
         </Dropdown>
-        <Dropdown compact class="ip-dd" :value="typeValue" aria-label="Type" @change="setType(val($event), typeParts.tags)">
+        <Dropdown compact class="ip-dd" :value="typeValue" aria-label="Type" @change="setType(val($event), typeTags)">
           <option value="">type…</option>
           <option v-for="o in TYPE_OPTIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
           <option v-if="typeValue && !TYPE_OPTIONS.some(o => o.id === typeValue)" :value="typeValue">{{ typeValue }}</option>
         </Dropdown>
-        (<input class="ip-in" :value="typeParts.tags" placeholder="tags" aria-label="Type tags, in brackets" @change="setType(typeValue, val($event))" />),
+        (<input class="ip-in" :value="typeTags" placeholder="tags" aria-label="Type tags, in brackets" @change="setType(typeValue, val($event))" />),
         <SuggestInput class="ip-in" :value="sb.alignment ?? ''" :options="CREATURE_ALIGNMENTS" placeholder="alignment" aria-label="Alignment" @change="set('alignment', val($event).trim() || undefined)" />
       </div>
       <hr />
@@ -321,9 +328,9 @@ import { conditionIds, conditionName } from '../../rules/conditionList'
         <template v-for="(s, i) in skillsOn" :key="s">{{ i ? ', ' : '' }}<span class="ip-part" :title="`${s} (${SKILLS[s].toUpperCase()})`">{{ s }} <input inputmode="numeric" class="ip-in ip-num" :value="bonusText(skillOn(s)!.n)" :placeholder="signedText(skillSuggest(s))" :aria-label="`${s} bonus`" @change="setSkillBonus(s, $event)" /><button type="button" class="ip-x" :title="`Remove ${s}`" @click="toggleSkill(s)"><Ico n="close" /></button></span></template>{{ skillsOn.length ? ', ' : '' }}
         <SuggestInput class="ip-in" :options="Object.keys(SKILLS).filter(s => !skillOn(s))" placeholder="skill…" aria-label="Add a skill" @change="addSkill" />
         <button type="button" class="ip-x ip-line-x" title="Remove the skills" @click="lines.close('skills')"><Ico n="close" /></button></div>
-      <template v-for="[k, label, opts] in ([['vulnerabilities', 'Damage Vulnerabilities', DAMAGE], ['resistances', 'Damage Resistances', [...DAMAGE, NONMAGICAL]], ['immunities', 'Damage Immunities', [...DAMAGE, NONMAGICAL]], ['conditionImmunities', 'Condition Immunities', conditionIds.map(x => conditionName(x))]] as const)" :key="k">
+      <template v-for="[k, label, opts] in TOKEN_LINES" :key="k">
         <div v-if="lineOn(k)" class="sb-line ip-token-line"><b>{{ label }}</b>
-          <TokenField class="ip-tokens" :model-value="sb[k]" :suggestions="[...opts]" placeholder="add…" @update:model-value="v => set(k, v)" />
+          <TokenField class="ip-tokens" :model-value="tokenText(k)" :suggestions="opts" placeholder="add…" @update:model-value="v => setTokens(k, v)" />
           <button type="button" class="ip-x ip-line-x" :title="`Remove the ${label.toLowerCase()}`" @click="lines.close(k)"><Ico n="close" /></button></div>
       </template>
       <div v-if="lineOn('senses')" class="sb-line"><b>Senses</b>{{ ' ' }}

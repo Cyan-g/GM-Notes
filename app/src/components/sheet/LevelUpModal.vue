@@ -16,7 +16,7 @@ import { computed, ref, watch } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../../model/types'
 import { classesOf, totalLevel } from '../../model/classes'
-import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../../character/classRules'
+import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../../character/classRules'
 import { bonusApplied, bonusOpen, type BonusChoice } from '../../character/abilityBonus'
 import { byType, entries, get } from '../../data/store'
 import { castingAbility, maxHpOf, skillLevel, spellStats } from '../../character/sheet'
@@ -101,7 +101,7 @@ const choiceLines = computed(() => new Map(features.value.map(f => [f.t, choiceL
 const choiceLine = (t: Trait) => choiceLines.value.get(t) ?? ''
 
 // ---- feat ----
-const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 16, 19])
+const featLevels = computed(() => (cls.value ? basicsOf(cls.value).featLevels : undefined) ?? [4, 8, 12, 16, 19])
 const featDue = computed(() => rule('feats', props.pc) !== 'none' && featLevels.value.includes(newLevel.value))
 const boon = computed(() => newLevel.value === EPIC_BOON_LEVEL)
 /** Why a feat can't be taken now (feats.ts): the level it needs, the feats it needs, already taken, the scores. */
@@ -145,7 +145,7 @@ const mcInstrument = ref('')
 watch(cls, () => { mcSkills.value = []; mcInstrument.value = ''; allowAnyway.value = false; choice.value = { picks: [] } })
 /** The new class's skills on the skill grid: only its list, its count; the picks show as they'll be. */
 const mcFrame = computed(() => {
-  const from = rulesOf(cls.value)?.skills.from ?? []
+  const from = (cls.value ? basicsOf(cls.value).skills?.from : undefined) ?? []
   const f = pickFrame({
     candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profFor(newLevel.value, props.pc),
     levelOf: n => skillLevel(props.pc, props.s, n),
@@ -165,7 +165,7 @@ const tierGains = computed(() => {
   return now.map((n, i) => ({ tier: i + 1, was: was[i] ?? 0, now: n })).filter(x => x.now !== x.was)
 })
 const spells = computed(() => {
-  const r = rulesOf(cls.value)
+  const r = cls.value ? basicsOf(cls.value) : undefined
   if (castsByCheck(cls.value) || (!r?.cantrips && !r?.prepared)) return undefined
   const was = (l?: number[]) => (newLevel.value > 1 ? l?.[newLevel.value - 2] ?? 0 : 0), now = (l?: number[]) => l?.[newLevel.value - 1] ?? 0
   // more cantrips from features (Thaumaturge, Magician): the numbers match the Spellbook's

@@ -4,8 +4,7 @@
 // spellbook (slots[i].own) wins over the worked-out one.
 import type { Entry, Spellbook } from '../model/types'
 import { classesOf } from '../model/classes'
-import { get } from '../data/store'
-import { casterOf, srdOf } from '../character/classRules'
+import { lineCasting } from '../character/classRules'
 import { rule, type RulesFor } from '../rules/rules'
 
 /** A half caster's levels toward the slot table: 2024 from level 1, halved and rounded up; 2014 (the Ruleset) from
@@ -19,8 +18,6 @@ const TABLE: number[][] = [
   [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1],
   [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ]
-/** Fighter and rogue subclasses that cast as a third caster (with Intelligence: sheet.ts castingAbility). */
-export const THIRD = /eldritch knight|arcane trickster/i
 
 export interface RuleSlots {
   /** Slots of 1st…9th level (9 numbers). */
@@ -37,13 +34,12 @@ export function ruleSlots(pc: Entry): RuleSlots | undefined {
   if (!lines.length) return undefined
   const kinds = lines.map(l => {
     const n = Number(l.level) || 0
-    const sub = l.subclass ? get(l.subclass)?.name ?? l.subclass : ''
-    // how the class casts: its basics (the SRD's, or what its class entry sets)
-    const c = casterOf(l.class)
+    // how the class casts: its basics (the SRD's, or what its class entry sets), else its subclass's (Eldritch Knight)
+    const c = lineCasting(l).caster
     if (c === 'full') return { kind: 'full' as const, n }
     if (c === 'artificer') return { kind: 'artificer' as const, n }
     if (c === 'half') return { kind: 'half' as const, n }
-    if (c === 'third' || (['Fighter', 'Rogue'].includes(srdOf(l.class) ?? '') && THIRD.test(sub))) return { kind: 'third' as const, n }
+    if (c === 'third') return { kind: 'third' as const, n }
     if (c === 'pact') return { kind: 'warlock' as const, n }
     return { kind: 'none' as const, n }
   })

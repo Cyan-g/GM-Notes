@@ -4,6 +4,7 @@
 import { playerMode } from '../../data/store'
 import LinkTextarea from './LinkTextarea.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import SegButtons from '../ui/SegButtons.vue'
 import TypeIcon from '../ui/TypeIcon.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
@@ -53,6 +54,7 @@ function insertTable() {
 }
 // Write to start with (an empty preview half beside a new text said nothing); Split and Preview are a click away
 const mode = ref<'write' | 'split' | 'preview'>('write')
+const MODES = [{ value: 'write' as const, label: 'Write' }, { value: 'split' as const, label: 'Split' }, { value: 'preview' as const, label: 'Preview' }]
 const busy = ref('')
 
 function fit() {
@@ -202,11 +204,7 @@ async function onPick(ev: Event) {
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />
       <span class="muted small" role="status"><span v-if="busy" class="spinner" aria-hidden="true" />{{ busy }}</span>
-      <span class="be-modes">
-        <button type="button" :class="{ on: mode === 'write' }" @click="mode = 'write'">Write</button>
-        <button type="button" :class="{ on: mode === 'split' }" @click="mode = 'split'">Split</button>
-        <button type="button" :class="{ on: mode === 'preview' }" @click="mode = 'preview'">Preview</button>
-      </span>
+      <SegButtons v-model="mode" class="be-modes" label="Write or preview" :options="MODES" />
     </div>
     <div class="be-panes">
       <div v-show="mode !== 'preview'" ref="writePane" class="be-write" :class="{ 'with-tables': hasTable }">

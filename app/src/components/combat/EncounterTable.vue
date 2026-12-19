@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// The creatures of an encounter with their numbers and total XP.
+// The creatures of an encounter with their numbers and total XP, under the preset it's fought under (encounterPreset).
 import { computed } from 'vue'
-import type { EncounterLine } from '../../model/types'
-import { lineInfo } from '../../combat/encounter'
+import type { EncounterLine, Entry } from '../../model/types'
+import { encounterPreset, lineInfo } from '../../combat/encounter'
 import EntryLink from '../entry/EntryLink.vue'
 
-const props = defineProps<{ lines: EncounterLine[] }>()
-const rows = computed(() => props.lines.map(l => ({ l, ...lineInfo(l) })))
+const props = defineProps<{ lines: EncounterLine[]; encounter: Entry }>()
+const rules = computed(() => encounterPreset(props.encounter))
+const rows = computed(() => props.lines.map(l => ({ l, ...lineInfo(l, rules.value) })))
 const total = computed(() => rows.value.reduce((s, r) => s + (r.xp ?? 0) * r.l.count, 0))
 const unknownXp = computed(() => rows.value.some(r => r.xp == null))
 const count = computed(() => props.lines.reduce((s, l) => s + l.count, 0))

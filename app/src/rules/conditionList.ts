@@ -148,13 +148,21 @@ export const conditionStyle = (id: string, who?: RulesFor) => { const d = byId(w
 export const isIncapacitating = (id: string, who?: RulesFor) => !!byId(who).get(id)?.incapacitating
 /** Whether a long rest ends it. */
 export const endsOnLongRest = (id: string, who?: RulesFor) => !!byId(who).get(id)?.longRest
-/** The conditions a spell can cause, an effect makes immune to, a creature resists (ids, the default preset's). */
-export const conditionIds = computed(() => [...byId().values()].filter(c => c.id !== TRACKER_ONLY).map(c => c.id))
+/** The conditions a spell can cause, an effect makes immune to, a creature resists (ids; the default preset's, or
+ * `who`'s: a stat block's own preset). */
+export const resistableConditionIds = (who?: RulesFor) => [...byId(who).values()].filter(c => c.id !== TRACKER_ONLY).map(c => c.id)
+export const conditionIds = computed(() => resistableConditionIds())
 /** What a character or combatant can have (ids; a character: its preset's). */
 export const trackerConditionIds = computed(() => [...byId().values()].map(c => c.id))
 export const conditionIdsFor = (who?: RulesFor) => [...byId(who).values()].map(c => c.id).filter(id => id !== 'Exhaustion' || rule('exhaustion', who) !== 'off')
-/** The condition a typed word names (by name or id, any case), for typed and imported text. */
-export function conditionNamed(word: string): ConditionDef | undefined {
+/** The condition a typed word names (by name or id, any case; in `who`'s preset), for typed and imported text. */
+export function conditionNamed(word: string, who?: RulesFor): ConditionDef | undefined {
   const w = word.trim().toLowerCase()
-  return [...byId().values()].find(c => c.name.toLowerCase() === w || c.id.toLowerCase() === w)
+  return [...byId(who).values()].find(c => c.name.toLowerCase() === w || c.id.toLowerCase() === w)
+}
+/** The condition ids a list of names stands for ("Charmed, Frightened and Poisoned"; typed, imported, the SRD's); a
+ * word that names no condition stays as it is, so nothing is lost (a stat block's check offers a fix). */
+export function conditionIdsFromText(text: string, who?: RulesFor): string[] {
+  const words = text.split(/\s*(?:[,;]|\band\b)\s*/i).map(w => w.trim()).filter(Boolean)
+  return [...new Set(words.map(w => conditionNamed(w, who)?.id ?? w))]
 }

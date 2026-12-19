@@ -7,7 +7,7 @@ import type {
 
 export type FieldKind =
   | 'text' | 'longtext' | 'number' | 'bool' | 'select' | 'list' | 'money' | 'weight'
-  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'stats' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats' | 'shortStats'
+  | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'stats' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats'
   // A picture in the data folder (its path), copied along when the entry is exported or published.
   | 'image'
 
@@ -51,6 +51,12 @@ export const SRD_CLASSES = ['Artificer', 'Barbarian', 'Bard', 'Cleric', 'Druid',
 
 export const PLACE_KINDS = ['Shop', 'Tavern', 'Temple', 'Dungeon', 'Landmark', 'Plane']
 export const ITEM_KINDS = ['Weapon', 'Armor', 'Tool', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Ring', 'Accessory', 'Clothing', 'Instrument', 'Adventuring Gear', 'Container', 'Spellcasting focus', 'Flask', 'Other']
+/** What an item can be used as, where the app counts it (an item's Used as field, items.ts). */
+export const USED_AS = ['Rations', 'Ammunition', 'Light', 'Component pouch'] as const
+/** The kinds of ammunition, each what some weapons shoot (items.ts ammoFor: a bow arrows, a crossbow bolts). */
+export const AMMO_KINDS = ['Arrows', 'Bolts', 'Bullets', 'Needles'] as const
+/** How long a light burns when its item doesn't say (a torch, a lantern's oil, a candle: an hour). */
+export const LIGHT_MINUTES = 60
 
 // What a character can be proficient with. An item says which of these it is (a weapon's category and base
 // weapon, an armor's type; a Tool item is the tool), and the sheet's proficiencies pick from the same lists.
@@ -265,6 +271,12 @@ export const SCHEMA = [
       // too (a quarterstaff that's an arcane focus, a shield with an emblem, an amulet). One or several (a quarterstaff:
       // arcane and druidic); a single one from before is read the same (items.ts focusesOf). In "what it gives" (ItemForm).
       { key: 'focus', label: 'Spellcasting focus', kind: 'list', options: ['Arcane focus', 'Druidic focus', 'Holy symbol'], fixed: ['Arcane focus', 'Druidic focus', 'Holy symbol'], when: { field: 'kind', is: FOCUS_KINDS } },
+      // What it's used as, where the app counts it (items.ts): Rations (eaten on a long rest, the Ruleset's "Rations on
+      // a long rest"), Ammunition of a kind (what a weapon shoots), a Light that burns so many minutes (the Combat page's
+      // light timers; empty: an hour), a Component pouch (stands in for materials without a cost, like a focus).
+      { key: 'usedAs', label: 'Used as', kind: 'select', options: USED_AS, fixed: USED_AS },
+      { key: 'ammoKind', label: 'Ammunition', kind: 'select', options: AMMO_KINDS, fixed: AMMO_KINDS, when: { field: 'usedAs', is: ['Ammunition'] } },
+      { key: 'burnMinutes', label: 'Burns (minutes)', kind: 'number', placeholder: String(LIGHT_MINUTES), when: { field: 'usedAs', is: ['Light'] } },
       { key: 'rarity', label: 'Rarity', kind: 'select', options: ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary', 'Artifact'] },
       { key: 'magical', label: 'Magical', kind: 'bool' },
       { key: 'attunement', label: 'Requires attunement', kind: 'bool' },
@@ -405,6 +417,8 @@ export const SCHEMA = [
       { key: 'class', label: 'Class', kind: 'ref', to: ['class'] },
       // A line under its name (the SRD's "Make a Deal with the Lower Planes"); the wizard shows it with the subclass.
       { key: 'tagline', label: 'Tagline', kind: 'text' },
+      // Spellcasting it brings to a class without (an Eldritch Knight: a third caster with INT), as a class's basics.
+      { key: 'basics', label: 'Spellcasting', kind: 'classBasics' },
       // Its features, by the character's level in the class.
       { key: 'speciesTraits', label: 'Features', kind: 'speciesTraits' },
     ],
@@ -499,6 +513,13 @@ export type FieldKey = Defs['key']
 export type EntryFields = { [K in FieldKey]?: KindValue[Extract<Defs, { key: K }>['kind']] }
 /** The fields looked up by a key only known while running (a column, a form field): untyped on purpose. */
 export const byKey = (fields: EntryFields) => fields as Record<string, unknown>
+/**
+ * A value that counts as not filled in, the one rule every form, page and table uses: undefined, null, '', NaN, an
+ * empty list, and an object whose values are all empty ({}, { walk: undefined }). `false` is a value (a switch set to
+ * off); a yes/no field still stores none for off (data/edit.ts setField).
+ */
+export const isEmpty = (v: unknown): boolean => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v))
+  || (Array.isArray(v) ? !v.length : typeof v === 'object' && Object.values(v as object).every(isEmpty))
 /** The fields of one type only. */
 export type FieldsOf<T extends EntryType> = {
   [F in Extract<(typeof SCHEMA)[number], { type: T }>['fields'][number] as F['key']]?: KindValue[F['kind']]
@@ -564,9 +585,8 @@ export const TYPE_PURPOSE: Partial<Record<EntryType, string>> = {
 export function staleItemFields(fields: EntryFields): { key: string; label: string }[] {
   const f = byKey(fields), kind = String(f.kind ?? '')
   if (!ITEM_KINDS.includes(kind)) return []
-  const filled = (v: unknown) => v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length)
   const unused = (d: FieldDef) => (!!d.when && d.when.field === 'kind' && !d.when.is.includes(kind)) || (d.key === 'focus' && kind === 'Armor' && f.armorType !== 'Shield')
-  const out = TYPES.item.fields.filter(d => unused(d) && filled(f[d.key])).map(d => ({ key: d.key, label: d.label }))
+  const out = TYPES.item.fields.filter(d => unused(d) && !isEmpty(f[d.key])).map(d => ({ key: d.key, label: d.label }))
   const blocks = (f.presetStats ?? {}) as Record<string, Record<string, unknown>>
   for (const b of Object.values(blocks)) for (const k of Object.keys(b ?? {})) {
     const d = TYPES.item.fields.find(x => x.key === k)

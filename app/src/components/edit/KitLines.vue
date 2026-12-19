@@ -1,15 +1,14 @@
 <script setup lang="ts">
 // One starting-equipment list, the same for a class's options and a background: a row per thing with its amount.
-// A row is the world's item (picked); a name the world has no item for (with "＋ Create" for a plain one, or a pick of
-// another, or "link to …" when the world has one of that name); or, where `among` is on, "one of these items" the
-// player picks in the creator (a gaming set of their choice).
+// A row is the world's item (picked); a name the world has no item for (with "＋ Create" for the SRD's or a plain
+// one, or a pick of another, or "link to …" when the world has one of that name); or, where `among` is on, "one of
+// these items" the player picks in the creator (a gaming set of their choice).
 import type { EquipmentLine } from '../../model/types'
-import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from '../../model/schema'
-import { createEntry, changed } from '../../data/edit'
 import { get } from '../../data/store'
-import { itemNamed } from '../../entries/lookup'
 import { UNCHOSEN } from '../../character/wizard'
+import { itemForKitLine, loadSrdGear, worldItemForKitLine } from '../../items/kitItems'
 import EntryPicker from './EntryPicker.vue'
+import { inputNumberOr } from '../../app/dom'
 
 const props = defineProps<{ lines: EquipmentLine[]; among?: boolean }>()
 const emit = defineEmits<{ change: [EquipmentLine[]] }>()
@@ -28,27 +27,20 @@ const addAmong = () => put(l => { l.push({ name: 'One of', among: [] }) })
 const addToAmong = (i: number, id: string) => put(l => { l[i].among = [...new Set([...(l[i].among ?? []), id])] })
 const dropFromAmong = (i: number, id: string) => put(l => { l[i].among = (l[i].among ?? []).filter(x => x !== id) })
 /** The world's item a name stands for ("Arrows" → Arrow), if there is one. */
-const match = (name?: string) => (name ? itemNamed(name) : undefined)
+const match = (name?: string) => (name ? worldItemForKitLine(name) : undefined)
 /** A line the creator fills from a pick the player made ("Gaming Set (the one chosen above)"): no item to link. */
 const picked = (name?: string) => !!name && UNCHOSEN.test(name)
-/** A plain item for a name the world lacks: a weapon or armor where the name says so, else adventuring gear (known to players). */
-function create(i: number, name: string) {
-  const base = name.replace(/\s*\(.*\)$/, '').trim()
-  const weapon = [...SIMPLE_WEAPONS, ...MARTIAL_WEAPONS].find(w => w.toLowerCase() === base.toLowerCase().replace(/s$/, ''))
-  const fields: Record<string, unknown> = weapon
-    ? { kind: 'Weapon', baseWeapon: weapon, weaponCategory: SIMPLE_WEAPONS.includes(weapon) ? 'Simple' : 'Martial' }
-    : /\barmor\b|\bmail\b|\bshield\b/i.test(base) ? { kind: 'Armor', ...(/shield/i.test(base) ? { armorType: 'Shield' } : {}) } : { kind: 'Adventuring Gear' }
-  const e = createEntry('item', base, fields)
-  e.visibility = 'known'
-  changed(e)
-  setLine(i, { item: e.id })
+/** An item for a name the world lacks, as the creator makes one (items/kitItems.ts: the SRD's, else a plain one). */
+async function create(i: number, name: string) {
+  await loadSrdGear()
+  setLine(i, { item: itemForKitLine(name).id })
 }
 </script>
 
 <template>
   <div class="kit-lines">
     <div v-for="(l, i) in lines" :key="i" class="kl-line" :class="{ missing: !l.item && !l.among && !match(l.name) && !picked(l.name) }">
-      <input type="number" min="1" class="cb-num" :value="l.amount ?? 1" aria-label="Amount" title="How many" @change="setLine(i, { amount: Number(($event.target as HTMLInputElement).value) || 1 })" />
+      <input type="number" min="1" class="cb-num" :value="l.amount ?? 1" aria-label="Amount" title="How many" @change="setLine(i, { amount: inputNumberOr($event, 1, { min: 1, whole: true }) })" />
       <!-- the world's item -->
       <EntryPicker v-if="l.item && get(l.item)" :model-value="l.item" :types="['item']" no-clear @update:model-value="v => v && setLine(i, { item: v })" />
       <!-- one of several, the player's pick -->
@@ -64,7 +56,7 @@ function create(i: number, name: string) {
         <span v-else-if="picked(l.name)" class="muted small" title="The creator puts the player's pick here">the player's pick</span>
         <template v-else>
           <span class="warn-text small">not in your world</span>
-          <button type="button" class="chip-btn small" :title="`Make a plain item called ${l.name}, known to players`" @click="create(i, l.name ?? 'Item')"><Ico n="plus" /> Create</button>
+          <button type="button" class="chip-btn small" :title="`Make an item for ${l.name}: the SRD's, else a plain one; known to players`" @click="create(i, l.name ?? 'Item')"><Ico n="plus" /> Create</button>
           <EntryPicker :model-value="null" :types="['item']" no-create placeholder="or pick one…" @update:model-value="v => v && setLine(i, { item: v })" />
         </template>
       </template>

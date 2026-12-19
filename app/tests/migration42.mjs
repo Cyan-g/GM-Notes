@@ -26,10 +26,12 @@ const d = world([
 assert.equal(upgrade(d, srd), true)
 assert.ok(d.version >= 42)
 const s = id => d.entries[id].fields.stats
-assert.deepEqual(s('abo'), { standard: { ...SRD.aboleth, hp: 160 } })
+// (44 then writes a type as the type list's option: "aberration" → "Aberration")
+const ABO = { ...SRD.aboleth, creatureType: 'Aberration' }
+assert.deepEqual(s('abo'), { standard: { ...ABO, hp: 160 } })
 assert.equal(d.entries.abo.fields.statblock, undefined)
 assert.equal(d.entries.abo.fields.creatureType, undefined)
-assert.deepEqual(s('npc').standard, { ...SRD.aboleth, hp: 160, name: 'x', ac: 12 }, 'based on a creature: its stats written in, own on top')
+assert.deepEqual(s('npc').standard, { ...ABO, hp: 160, name: 'x', ac: 12 }, 'based on a creature: its stats written in, own on top')
 assert.deepEqual(s('arch'), { [SD]: {
   level: 12, ac: 18, hp: 54, mods: { str: 4 }, noMorale: true, description: 'Winged.', speed: 'double near (fly)', creatureType: 'Celestial',
   actions: [{ name: '3 flaming sword', text: '+8 (2d10)' }, { name: '1 shout', text: '+6 (1d4), or 1 smite +5 (1d6)' }],
@@ -37,7 +39,7 @@ assert.deepEqual(s('arch'), { [SD]: {
 assert.deepEqual(Object.keys(s('both')).sort(), [SD, 'standard'])
 assert.deepEqual(s('both')[SD], { ac: 16, actions: [{ name: 'tentacle', text: '' }] })
 assert.equal(s('both').standard.cr, '10')
-assert.deepEqual(s('typed'), { standard: { creatureType: 'beast' } }, 'a type alone is kept')
+assert.deepEqual(s('typed'), { standard: { creatureType: 'Beast' } }, 'a type alone is kept')
 assert.match(s('lost').standard.description, /Nothing Here/)
 assert.equal(s('plain'), undefined)
 

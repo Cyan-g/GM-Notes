@@ -3,9 +3,10 @@
 // step's head on a computer (CharacterWizard); on the Class step, above the classes, on a phone (WzClassStep).
 import { draftRules, wizard } from '../../character/wizard'
 import { levelCap } from '../../rules/rules'
+import { inputNumberOr } from '../../app/dom'
 
 function set(ev: Event) {
-  wizard.d.level = Math.min(levelCap(draftRules()), Math.max(1, Number((ev.target as HTMLInputElement).value) || 1))
+  wizard.d.level = inputNumberOr(ev, 1, { min: 1, max: levelCap(draftRules()), whole: true })
 }
 </script>
 

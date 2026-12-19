@@ -2,7 +2,8 @@
 // "Structure" section (before another table there), and granted feats right under a "Feats" heading. What has no
 // heading to go under is shown after the text instead. A ticked checklist box changes only its own part.
 import type { Entry } from '../model/types'
-import { changed, isEmpty } from '../data/edit'
+import { changed } from '../data/edit'
+import { isEmpty } from '../model/schema'
 
 export type BodyInsert = 'ranks' | 'feats'
 /** A part of the text (its lines from `from` to `to`), or the place where data goes in. */

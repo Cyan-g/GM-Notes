@@ -7,7 +7,7 @@ import { android } from '../../app/shell'
 // right there (entryFacts.ts).
 import ToggleChip from '../ui/ToggleChip.vue'
 import { ask } from '../../app/ask'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
 import { playerMode, state } from '../../data/store'
 import { printable } from '../../entries/cards'
@@ -16,7 +16,9 @@ import { removePlayerCharacter, removedFrom } from '../../sync/playerCharacters'
 import { currentPc, levelOf, setCurrent, xpForNext } from '../../character/sheet'
 import { currentCampaign, setCurrentCampaign } from '../../world/sessions'
 import { levelCap, oneRest, presetFor, presetNames, presets, restLengths } from '../../rules/rules'
-import { go, hrefEntry, route } from '../../app/router'
+import { go, hrefEntry } from '../../app/router'
+import type { MenuNode } from '../../app/menu'
+import { menuOpen, toggleMenuAt } from '../../app/contextMenu'
 import { printCards, ui } from '../../app/ui'
 import { changed, createEntry, isFavourite, toggleFavourite } from '../../data/edit'
 import { canExport } from '../../data/transfer'
@@ -60,14 +62,13 @@ const status = computed(() => (props.e.type === 'npc' ? statusText(props.e) : ''
 const lead = computed(() => (!['place', 'item', 'spell', 'feat'].includes(props.e.type) ? describe(props.e, { parent: false }) : ''))
 const facts = computed(() => factsOf(props.e))
 
-// ---- the Edit button's menu ----
-const menu = ref(false)
-const menuEl = ref<HTMLElement | null>(null)
+// ---- the Edit button's menu (a MenuPanel, contextMenu.ts) ----
+const menuKey = computed(() => `head:${props.e.id}`)
+const menu = computed(() => menuOpen(menuKey.value))
 /** A character of one's own can level up (not a shared one, not past 20, not in a read-only world). */
 const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap(props.e))
 /** Enough XP for the next level (XP rule): the menu says so, and the button shows a dot. */
 const ready = computed(() => { const need = canLevel.value ? xpForNext(props.e) : undefined; return need != null && (props.e.fields.sheet?.xp ?? 0) >= need })
-function pick(job: () => void) { menu.value = false; job() }
 /** An item or spell to make a variant of (a +2 version, a cursed one): a copy, opened in its editor. */
 const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value)
 function variant() {
@@ -80,18 +81,32 @@ function variant() {
 /** A character of one's own can rest (as it can level up, at any level). */
 const canRest = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly)
 /** A rest happens on the character's sheet (its Overview), which shows what came back. */
-function rest(kind: 'short' | 'long') { pick(() => { go(hrefEntry(props.e.id)); ui.rest = { id: props.e.id, kind } }) }
+function rest(kind: 'short' | 'long') { go(hrefEntry(props.e.id)); ui.rest = { id: props.e.id, kind } }
 /** Level up opens on the character's sheet: on its Overview, where the sheet is. */
-function levelUp() { pick(() => { go(hrefEntry(props.e.id)); ui.levelUp = props.e.id }) }
-const outside = (ev: PointerEvent) => { if (!menuEl.value?.contains(ev.target as Node)) menu.value = false }
-const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.stopPropagation(); menu.value = false } }
-watch(menu, on => {
-  if (on) { document.addEventListener('pointerdown', outside, true); window.addEventListener('keydown', onKey, true) }
-  else { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', onKey, true) }
-})
-onBeforeUnmount(() => { menu.value = false })
-// another page or tab: the menu closes
-watch(() => route.current, () => { menu.value = false })
+function levelUp() { go(hrefEntry(props.e.id)); ui.levelUp = props.e.id }
+const SEP: MenuNode = { label: '', separator: true }
+/** The menu's rows: level up and rests, what the open tab adds, history, export, copies, and Remove. */
+function menuItems(): MenuNode[] {
+  const e = props.e
+  return [
+    ...(canLevel.value ? [{ label: 'Level up', uiIcon: 'upgrade', hint: ready.value ? 'ready' : undefined, note: 'Class, hit points, new features, feat and spells', action: levelUp } as MenuNode] : []),
+    ...(canRest.value ? [
+      ...(oneRest(e)
+        ? [{ label: 'Rest', uiIcon: 'longRest', note: `A rest (${restLengths(e).long}): full HP and everything that recharges on a rest back`, action: () => rest('long') } as MenuNode]
+        : [{ label: 'Short rest', uiIcon: 'shortRest', note: `A short rest (${restLengths(e).short}): what recharges on a short rest comes back; then spend Hit Dice`, action: () => rest('short') } as MenuNode,
+           { label: 'Long rest', uiIcon: 'longRest', note: `A long rest (${restLengths(e).long}): HP, spell slots, Hit Dice and what recharges on a long rest`, action: () => rest('long') } as MenuNode]),
+      SEP,
+    ] : []),
+    // what the open tab adds (the spellbook: Class spells…, Spells as cards…, New spell)
+    ...(ui.pageActions.length ? [...ui.pageActions.map(x => ({ label: x.label, uiIcon: x.icon, note: x.title, disabled: x.disabled, action: x.run } as MenuNode)), SEP] : []),
+    { label: 'History', uiIcon: 'history', note: 'Earlier versions of this entry', action: () => { showHistory.value = true } },
+    ...(canExport(e) ? [{ label: 'Export…', uiIcon: 'exportFile', note: 'Save as a file to share (someone else can import it)', action: () => { exporting.value = true } } as MenuNode] : []),
+    ...(desktop && canExport(e) ? [{ label: 'Copy to…', uiIcon: 'share', note: 'Copy it, with what it uses, to another of your worlds', action: () => { copying.value = true } } as MenuNode] : []),
+    ...(canVariant.value ? [{ label: `Copy as new ${e.type}`, uiIcon: 'scrolls', note: e.type === 'item' ? 'A new item with the same fields, effects, spells and features: a +2 version, a cursed one' : 'A new spell with the same stats, rolls and text, to make a variant of it', action: variant } as MenuNode] : []),
+    // a player's character the GM has: taken out of this world (it comes back while its player shares it)
+    ...(player.value && e.type === 'pc' ? [SEP, { label: 'Remove from this world…', actionIcon: 'close', tone: 'danger', note: 'Remove this character from your world', action: () => void removeIt() } as MenuNode] : []),
+  ]
+}
 </script>
 
 <template>
@@ -105,35 +120,10 @@ watch(() => route.current, () => { menu.value = false })
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <InTopBar tools><span class="head-tools">
-      <div ref="menuEl" class="split-btn">
+      <div class="split-btn">
         <a v-if="!shared" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
         <button type="button" class="split-more" :class="{ alone: shared, ready }" aria-haspopup="menu" :aria-expanded="menu"
-                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="menu = !menu">{{ shared ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
-        <div v-if="menu" class="menu-panel head-menu" role="menu">
-          <button v-if="canLevel" type="button" class="menu-row" role="menuitem" title="Class, hit points, new features, feat and spells" @click="levelUp"><AppIcon ui="upgrade" /><span class="menu-label">Level up</span><span v-if="ready" class="menu-hint">ready</span></button>
-          <template v-if="canRest">
-            <button v-if="oneRest(e)" type="button" class="menu-row" role="menuitem" :title="`A rest (${restLengths(e).long}): full HP and everything that recharges on a rest back`" @click="rest('long')"><AppIcon ui="longRest" /><span class="menu-label">Rest</span></button>
-            <template v-else>
-              <button type="button" class="menu-row" role="menuitem" :title="`A short rest (${restLengths(e).short}): what recharges on a short rest comes back; then spend Hit Dice`" @click="rest('short')"><AppIcon ui="shortRest" /><span class="menu-label">Short rest</span></button>
-              <button type="button" class="menu-row" role="menuitem" :title="`A long rest (${restLengths(e).long}): HP, spell slots, Hit Dice and what recharges on a long rest`" @click="rest('long')"><AppIcon ui="longRest" /><span class="menu-label">Long rest</span></button>
-            </template>
-            <hr />
-          </template>
-          <!-- what the open tab adds (the spellbook: Class spells…, Spells as cards…, New spell) -->
-          <template v-if="ui.pageActions.length">
-            <button v-for="x in ui.pageActions" :key="x.label" type="button" class="menu-row" role="menuitem" :title="x.title" :disabled="x.disabled" @click="pick(x.run)"><AppIcon v-if="x.icon" :ui="x.icon" /><span class="menu-label">{{ x.label }}</span></button>
-            <hr />
-          </template>
-          <button type="button" class="menu-row" role="menuitem" title="Earlier versions of this entry" @click="pick(() => showHistory = true)"><AppIcon ui="history" /><span class="menu-label">History</span></button>
-          <button v-if="canExport(e)" type="button" class="menu-row" role="menuitem" title="Save as a file to share (someone else can import it)" @click="pick(() => exporting = true)"><AppIcon ui="exportFile" /><span class="menu-label">Export…</span></button>
-          <button v-if="desktop && canExport(e)" type="button" class="menu-row" role="menuitem" title="Copy it, with what it uses, to another of your worlds" @click="pick(() => copying = true)"><AppIcon ui="share" /><span class="menu-label">Copy to…</span></button>
-          <button v-if="canVariant" type="button" class="menu-row" role="menuitem" :title="e.type === 'item' ? 'A new item with the same fields, effects, spells and features: a +2 version, a cursed one' : 'A new spell with the same stats, rolls and text, to make a variant of it'" @click="pick(variant)"><AppIcon ui="scrolls" /><span class="menu-label">Copy as new {{ e.type }}</span></button>
-          <!-- a player's character the GM has: taken out of this world (it comes back while its player shares it) -->
-          <template v-if="player && e.type === 'pc'">
-            <hr />
-            <button type="button" class="menu-row danger" role="menuitem" title="Remove this character from your world" @click="pick(removeIt)"><Ico n="close" /><span class="menu-label">Remove from this world…</span></button>
-          </template>
-        </div>
+                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
       </div>
       </span></InTopBar>
       <span v-for="c in removed" :key="c" class="badge" title="You took it out of this campaign. Its player's app takes it out too; they can link it again, and then it comes back">removed from {{ state.db?.entries[c]?.name ?? 'a campaign' }}</span>

@@ -5,6 +5,7 @@
 import type { Abilities, Statblock } from '../model/types'
 import { rule, type RulesFor } from '../rules/rules'
 import { ABILITY_KEYS, mod } from '../model/dnd'
+import { isEmpty } from '../model/schema'
 
 /** 5e: everything; short: Shadowdark's (AC, HP, speed, modifiers, alignment, level, traits, attacks, morale). */
 export type BlockStyle = '5e' | 'short'
@@ -17,10 +18,9 @@ const SHORT_ONLY: (keyof Statblock)[] = ['level', 'noMorale']
 /** Whether a style has a field. */
 export const styleHas = (style: BlockStyle, k: keyof Statblock) => (style === 'short' ? SHORT_FIELDS.includes(k) : !SHORT_ONLY.includes(k))
 
-const filled = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length)
 /** A block with only what its style has, and nothing empty. */
 export function inStyle(sb: Statblock, style: BlockStyle): Statblock {
-  return Object.fromEntries(Object.entries(sb).filter(([k, v]) => styleHas(style, k as keyof Statblock) && filled(v))) as Statblock
+  return Object.fromEntries(Object.entries(sb).filter(([k, v]) => styleHas(style, k as keyof Statblock) && !isEmpty(v))) as Statblock
 }
 
 /** A copy of another preset's block for a preset of this style: what the style has, a Shadowdark block's modifiers

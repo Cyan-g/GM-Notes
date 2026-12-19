@@ -19,7 +19,7 @@ import ConditionIcon from '../ui/ConditionIcon.vue'
 import SuggestInput from '../ui/SuggestInput.vue'
 import ChipPicker from '../ui/ChipPicker.vue'
 import ProfChips from '../sheet/ProfChips.vue'
-import { inputValue as val, inputNumber } from '../../app/dom'
+import { inputValue as val, inputNumberOr } from '../../app/dom'
 import FieldInput from './FieldInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
@@ -43,7 +43,7 @@ const ABILITIES = computed(() => opts('savingThrow'))
 /** A Summoning spell's creatures (summons.ts), and how many come: the schema's Summoning fields. */
 const summoning = computed(() => f.value.spellType === 'Summoning' || !!(f.value.summons as unknown[] | undefined)?.length)
 const summonsDef = TYPES.spell.fields.find(x => x.key === 'summons')!
-const count = (key: 'summonCount' | 'summonCountUp', ev: Event) => { const n = Math.round(Number(val(ev))); set(key, val(ev).trim() === '' || !(n > 0) ? undefined : n) }
+const count = (key: 'summonCount' | 'summonCountUp', ev: Event) => { const n = inputNumberOr(ev, 0, { whole: true }); set(key, n > 0 ? n : undefined) }
 const CLASSES = classOptions
 /** The usual wordings, one click away. */
 const QUICK = {
@@ -86,7 +86,6 @@ function setArea(p: Partial<SpellArea> | null) {
   if (a.shape !== 'cylinder') delete a.height
   set('area', a)
 }
-const num = (ev: Event) => inputNumber(ev) || undefined
 
 // ---- conditions: the ones it causes, more from the menu ----
 const missing = computed(() => conditionIds.value.filter(c => !(f.value.conditions ?? []).includes(c)))
@@ -141,9 +140,9 @@ function addCondition(ev: Event) {
               <option v-for="s in SHAPES" :key="s.id" :value="s.id">{{ s.label }}</option>
             </Dropdown>
             <template v-if="area">
-              <label class="small">{{ SHAPES.find(s => s.id === area!.shape)?.size }} <input type="number" min="5" step="5" class="effect-value" :value="area.size" @change="setArea({ size: num($event) ?? 5 })" /> ft</label>
-              <label v-if="area.shape === 'line'" class="small">wide <input type="number" min="5" step="5" class="effect-value" :value="area.width ?? 5" @change="setArea({ width: num($event) })" /> ft</label>
-              <label v-if="area.shape === 'cylinder'" class="small">high <input type="number" min="5" step="5" class="effect-value" :value="area.height ?? area.size" @change="setArea({ height: num($event) })" /> ft</label>
+              <label class="small">{{ SHAPES.find(s => s.id === area!.shape)?.size }} <input type="number" min="5" step="5" class="effect-value" :value="area.size" @change="setArea({ size: inputNumberOr($event, 5, { min: 1 }) })" /> ft</label>
+              <label v-if="area.shape === 'line'" class="small">wide <input type="number" min="5" step="5" class="effect-value" :value="area.width ?? 5" @change="setArea({ width: inputNumberOr($event, undefined, { min: 1 }) })" /> ft</label>
+              <label v-if="area.shape === 'cylinder'" class="small">high <input type="number" min="5" step="5" class="effect-value" :value="area.height ?? area.size" @change="setArea({ height: inputNumberOr($event, undefined, { min: 1 }) })" /> ft</label>
             </template>
           </div>
           <small v-if="area" class="muted">{{ areaText(area) }}</small>

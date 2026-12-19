@@ -10,7 +10,7 @@ import { TYPES } from '../../model/schema'
 import { fieldOptions } from '../../data/store'
 import { growthText, rollText } from '../../spells/spells'
 import { ORD } from '../../model/dnd'
-import { inputValue as val } from '../../app/dom'
+import { inputNumberOr, inputValue as val } from '../../app/dom'
 
 const model = defineModel<SpellRoll[] | undefined>()
 const props = defineProps<{ cantrip?: boolean; /** The spell (for its level, in the growth and preview). */ spell: Entry }>()
@@ -67,9 +67,9 @@ const preview = (r: SpellRoll) => [rollText(props.spell, r), growthText(props.sp
           </Dropdown>
           <label v-if="!r.beams">+ <input class="effect-value roll-dice" :value="r.slot ?? ''" placeholder="1d6" @change="put(i, { slot: val($event).trim() || undefined })" /> per slot level above {{ ORD[lvl] || 'its level' }}</label>
           <template v-else>
-            <label title="How many at the spell's own level"><input class="effect-value roll-count" type="number" min="1" :value="r.count ?? 1" @change="put(i, { count: Math.max(1, Number(val($event)) || 1) })" /></label>
+            <label title="How many at the spell's own level"><input class="effect-value roll-count" type="number" min="1" :value="r.count ?? 1" @change="put(i, { count: inputNumberOr($event, 1, { min: 1, whole: true }) })" /></label>
             <label title="What one is called: dart, ray, arrow">called <input class="effect-value" :value="r.beams" placeholder="dart" @change="put(i, { beams: val($event).trim() || 'dart' })" /></label>
-            <label>+ <input class="effect-value roll-count" type="number" min="1" :value="r.perSlot ?? 1" @change="put(i, { perSlot: Math.max(1, Number(val($event)) || 1) })" /> per slot level above {{ ORD[lvl] || 'its level' }}</label>
+            <label>+ <input class="effect-value roll-count" type="number" min="1" :value="r.perSlot ?? 1" @change="put(i, { perSlot: inputNumberOr($event, 1, { min: 1, whole: true }) })" /> per slot level above {{ ORD[lvl] || 'its level' }}</label>
           </template>
         </template>
         <input class="effect-text" :value="r.note ?? ''" placeholder="note, e.g. half on a save" aria-label="Note" @change="put(i, { note: val($event).trim() || undefined })" />

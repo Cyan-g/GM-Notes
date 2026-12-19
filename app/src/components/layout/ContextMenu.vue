@@ -1,13 +1,23 @@
 <script setup lang="ts">
-// The right-click menu (contextMenu.ts), drawn as the menu bar's panels are. Closes on a click elsewhere, Esc,
-// scrolling, a resize or another page.
+// The pop-up menu (contextMenu.ts): a right-click menu or a button's menu, drawn as the menu bar's panels are. Closes on
+// a click elsewhere, Esc (back to the button it came from), scrolling, a resize or another page.
 import MenuPanel from '../ui/MenuPanel.vue'
 import { onMounted, onUnmounted, watch } from 'vue'
-import { closeContextMenu, contextMenu } from '../../app/contextMenu'
+import { closeContextMenu, contextMenu, menuOpener } from '../../app/contextMenu'
 import { route } from '../../app/router'
 
-function outside(ev: PointerEvent) { if (!(ev.target as Element).closest?.('.menu-panel.ctx')) closeContextMenu() }
-function onKey(ev: KeyboardEvent) { if (ev.key === 'Escape' && contextMenu.items) { ev.stopPropagation(); closeContextMenu() } }
+function outside(ev: PointerEvent) {
+  const t = ev.target as Element
+  // a press on the menu's own button: its click closes it
+  if (!t.closest?.('.menu-panel.ctx') && !menuOpener()?.contains(t)) closeContextMenu()
+}
+function onKey(ev: KeyboardEvent) {
+  if (ev.key !== 'Escape' || !contextMenu.items) return
+  ev.stopPropagation()
+  const back = menuOpener()
+  closeContextMenu()
+  back?.focus()
+}
 onMounted(() => {
   document.addEventListener('pointerdown', outside, true); window.addEventListener('keydown', onKey, true)
   window.addEventListener('scroll', closeContextMenu, true); window.addEventListener('resize', closeContextMenu); window.addEventListener('blur', closeContextMenu)

@@ -11,6 +11,7 @@ import { android } from '../../app/shell'
 import { targetsOf, type QrLink } from '../../app/qrLink'
 import { unreachable } from '../../devicesync/useDeviceJoin'
 import ScanButton from '../ui/ScanButton.vue'
+import OptionCards from '../ui/OptionCards.vue'
 
 const props = defineProps<{ /** Only this GM world (connecting a world that already follows it). */ worldId?: string }>()
 const emit = defineEmits<{ chosen: [s: FoundSession, device: LiveKey]; cancel: [] }>()
@@ -25,6 +26,9 @@ async function search() {
   try {
     const all = await desktop!.live.discover()
     found.value = props.worldId ? all.filter(s => s.worldId === props.worldId) : all
+    // the one picked stays picked when it's found again (as the new search's own object, so its card is lit)
+    const was = picked.value
+    if (was) picked.value = found.value.find(s => s.host === was.host && s.port === was.port) ?? was
     if (found.value.length === 1 && !picked.value) picked.value = found.value[0]
   } finally { searching.value = false }
 }
@@ -60,11 +64,7 @@ async function scanned(l: QrLink) {
     <ScanButton v-if="android" kind="join" @found="scanned" />
     <p v-if="searching" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for sessions on this network…</p>
     <template v-else-if="found">
-      <ul v-if="found.length" class="live-found">
-        <li v-for="s in found" :key="s.worldId + s.host">
-          <label><input v-model="picked" type="radio" :value="s" name="live-session" /> <b>{{ s.title || 'A GM Notes world' }}</b> <span class="muted small">at {{ s.host }}</span></label>
-        </li>
-      </ul>
+      <OptionCards v-if="found.length" v-model="picked" :options="found.map(s => ({ value: s, title: s.title || 'A GM Notes world', text: `at ${s.host}` }))" :cols="1" label="The session" />
       <p v-else class="muted small">No session found{{ worldId ? ' for this world' : '' }}. Is your GM hosting (the Share button in their top bar), and are you on the same network?</p>
     </template>
     <p v-if="!picked" class="small"><label>Or the address your GM sees: <input v-model="address" class="live-address" placeholder="192.168.1.20" /></label></p>

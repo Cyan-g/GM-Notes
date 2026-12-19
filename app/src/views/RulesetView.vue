@@ -11,6 +11,7 @@ import { ask, tell } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import FilterBar from '../components/ui/FilterBar.vue'
+import OptionCards from '../components/ui/OptionCards.vue'
 import CurrencyInput from '../components/edit/CurrencyInput.vue'
 import ConditionsEditor from '../components/edit/ConditionsEditor.vue'
 import { conditionDefs, conditionsChanged } from '../rules/conditionList'
@@ -160,12 +161,8 @@ onMounted(() => {
         <label v-else-if="r.number" class="rs-number"><input type="number" :min="r.number.min" :max="r.number.max" :value="rule(r.id, p)" :disabled="ro" :aria-label="r.label"
           @change="setNumber(r, ($event.target as HTMLInputElement).value)" />
           <span class="muted small">{{ r.number.unit }} · standard {{ r.default }}</span></label>
-        <div v-else class="rs-options" role="radiogroup" :aria-label="r.label">
-          <label v-for="o in r.options" :key="o.id" class="rs-option" :class="{ on: rule(r.id, p) === o.id }">
-            <input type="radio" :name="r.id" :checked="rule(r.id, p) === o.id" :disabled="ro" @change="setRule(r.id, o.id)" />
-            <span><b>{{ o.label }}</b><span v-if="o.id === r.default" class="muted small"> · standard</span><br /><span v-if="o.text" class="muted small">{{ o.text }}</span></span>
-          </label>
-        </div>
+        <OptionCards v-else :options="r.options.map(o => ({ value: o.id, title: o.label, tag: o.id === r.default ? 'standard' : undefined, text: o.text }))"
+                     :model-value="rule(r.id, p)" :disabled="ro" :label="r.label" @update:model-value="v => v !== rule(r.id, p) && setRule(r.id, v)" />
       </div>
     </section>
     <p v-if="!groups.length && !currencyShown" class="muted">No rule matches “{{ q }}”.</p>

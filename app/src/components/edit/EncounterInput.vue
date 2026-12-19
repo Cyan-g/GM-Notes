@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// Encounter lines: how many of which creature. A creature can be an entry or just a name.
+// Encounter lines: how many of which creature. A creature can be an entry or just a name. Its stat block's numbers are
+// the preset's the encounter is fought under (encounterPreset).
 import { computed } from 'vue'
-import type { EncounterLine } from '../../model/types'
-import { creatureByName, lineInfo } from '../../combat/encounter'
+import type { EncounterLine, Entry } from '../../model/types'
+import { creatureByName, encounterPreset, lineInfo } from '../../combat/encounter'
 import EntryPicker from './EntryPicker.vue'
 import EditTable from '../ui/EditTable.vue'
-import { inputNumberOrNone } from '../../app/dom'
+import { inputNumberOr, inputNumberOrNone } from '../../app/dom'
 
-const props = defineProps<{ modelValue?: EncounterLine[] }>()
+const props = defineProps<{ modelValue?: EncounterLine[]; encounter: Entry }>()
 const emit = defineEmits<{ 'update:modelValue': [EncounterLine[]] }>()
 const lines = computed(() => props.modelValue ?? [])
 
@@ -26,7 +27,8 @@ const addName = (n: string) => n && emit('update:modelValue', [...lines.value, {
 const matching = computed(() => lines.value.map((l, i) => ({ i, e: creatureByName(l) })).filter(x => x.e))
 const linkAll = () => emit('update:modelValue', lines.value.map(l => { const e = creatureByName(l); return e ? { ...l, creature: e.id, name: undefined } : l }).map(l => { const n = { ...l }; if (n.name === undefined) delete n.name; return n }))
 /** A typed HP or AC: it replaces the statblock's (marked, so it isn't mistaken for the statblock's own). */
-const statOf = (l: EncounterLine, k: 'hp' | 'ac') => lineInfo({ ...l, [k]: undefined })[k]
+const rules = computed(() => encounterPreset(props.encounter))
+const statOf = (l: EncounterLine, k: 'hp' | 'ac') => lineInfo({ ...l, [k]: undefined }, rules.value)[k]
 </script>
 
 <template>
@@ -35,7 +37,7 @@ const statOf = (l: EncounterLine, k: 'hp' | 'ac') => lineInfo({ ...l, [k]: undef
   <EditTable :rows="lines" :cols="5" @remove="remove">
     <template #head><th class="num" style="width: 6em">#</th><th>Creature</th><th class="num" title="Leave empty to use the statblock">HP</th><th class="num">AC</th></template>
     <template #row="{ row: l, i }">
-        <td class="num"><input type="number" min="1" class="short" :value="l.count" @change="update(i, { count: Math.max(1, Number(($event.target as HTMLInputElement).value) || 1) })" /></td>
+        <td class="num"><input type="number" min="1" class="short" :value="l.count" @change="update(i, { count: inputNumberOr($event, 1, { min: 1, whole: true }) })" /></td>
         <td>
           <EntryPicker v-if="l.creature" :model-value="l.creature" :types="['creature', 'npc']" no-clear @update:model-value="v => update(i, { creature: v ?? undefined, name: v ? undefined : lineInfo(l).name })" />
           <div v-else class="free-name">

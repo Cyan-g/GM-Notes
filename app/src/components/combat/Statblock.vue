@@ -1,31 +1,35 @@
 <script setup lang="ts">
 // A stat block as printed: name, size and type, AC, HP, speed, the abilities, the lines (saves to challenge), traits and
-// the action sections; only what's filled in shows. `blockStyle`: the style of the preset it's for (statStyle.ts): a
-// Shadowdark block shows only what that style has, its speed as written, its alignment written out, its modifiers in
-// the ability row (also a 5e block's when it has no scores), its level where Challenge would be, "Immune to morale
-// checks" among the traits, and its description at the end.
+// the action sections; only what's filled in shows. `who`: the rules it's read under (a preset, or a character's), whose
+// style it's shown in (statStyle.ts) and whose conditions it names: a Shadowdark block shows only what that style has,
+// its speed as written, its alignment written out, its modifiers in the ability row (also a 5e block's when it has no
+// scores), its level where Challenge would be, "Immune to morale checks" among the traits when it never checks morale,
+// and its description at the end.
 import { computed } from 'vue'
 import type { Feature, Statblock } from '../../model/types'
 import { featureText, legendaryIntro, legendaryResistanceFeature, spellcastingFeature, speedText } from '../../combat/creatures'
-import { inStyle, type BlockStyle } from '../../combat/statStyle'
+import { blockStyle, inStyle } from '../../combat/statStyle'
+import { typeText } from '../../combat/creatureType'
+import { conditionName } from '../../rules/conditionList'
+import type { RulesFor } from '../../rules/rules'
 import MarkdownView from '../entry/MarkdownView.vue'
 import { renderInline } from '../../text/markdown'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import { ABILITY_KEYS, mod, signed } from '../../model/dnd'
 
 /** `noTitle`: on the creature's own page, where the page's title already says its name. */
-const props = defineProps<{ sb: Statblock; name: string; noTitle?: boolean; blockStyle?: BlockStyle }>()
+const props = defineProps<{ sb: Statblock; name: string; noTitle?: boolean; who?: RulesFor }>()
 const modText = (v: number) => signed(mod(v), '-')
-const short = computed(() => props.blockStyle === 'short')
-const MORALE = /immune to morale/i
+const style = computed(() => blockStyle(props.who))
+const short = computed(() => style.value === 'short')
 /** Shadowdark writes alignment as a letter. */
 const ALIGNMENT: Record<string, string> = { L: 'Lawful', N: 'Neutral', C: 'Chaotic' }
 /** What shows: the style's fields; a Shadowdark block's alignment written out and its morale as a trait. */
 const s = computed<Statblock>(() => {
-  const b = inStyle(props.sb, props.blockStyle ?? '5e')
+  const b = inStyle(props.sb, style.value)
   if (!short.value) return b
   const traits = [...(b.traits ?? [])]
-  if (b.noMorale && !traits.some(t => MORALE.test(`${t.name} ${t.text}`))) traits.push({ name: 'Immune to morale checks', text: '' })
+  if (b.noMorale) traits.push({ name: 'Immune to morale checks', text: '' })
   return { ...b, ...(b.alignment ? { alignment: ALIGNMENT[b.alignment.trim().toUpperCase()] ?? b.alignment } : {}), ...(traits.length ? { traits } : {}) }
 })
 /** The modifiers alone, where there are no scores. */
@@ -36,9 +40,9 @@ const lines = computed(() => {
   const b = s.value
   return ([
     ['Saving Throws', b.saves], ['Skills', b.skills], ['Damage Vulnerabilities', b.vulnerabilities], ['Damage Resistances', b.resistances],
-    ['Damage Immunities', b.immunities], ['Condition Immunities', b.conditionImmunities],
+    ['Damage Immunities', b.immunities], ['Condition Immunities', b.conditionImmunities?.length ? b.conditionImmunities : undefined],
     ['Senses', b.senses], ['Languages', b.languages], ['Challenge', b.cr], ['Level', b.level != null ? String(b.level) : undefined],
-  ] as [string, string | undefined][]).filter(([, v]) => v)
+  ] as [string, string | string[] | undefined][]).filter(([, v]) => v)
 })
 // the parts, with what the app writes from the numbers: Legendary Resistance among the traits, Spellcasting after the
 // actions, the legendary actions' opening line; an attack's text from its ability and proficiency
@@ -59,7 +63,7 @@ const blank = computed(() => onlyAbilities.value && s.value.hp == null && s.valu
     <template v-if="!onlyAbilities">
       <h3 v-if="!noTitle" class="entry-name">{{ name }}</h3>
       <div class="sb-sub" v-if="s.size || s.creatureType || s.alignment">
-        {{ [[s.size, s.creatureType].filter(Boolean).join(' '), s.alignment].filter(Boolean).join(', ') }}
+        {{ [[s.size, typeText(s.creatureType)].filter(Boolean).join(' '), s.alignment].filter(Boolean).join(', ') }}
       </div>
       <hr />
     </template>
@@ -81,7 +85,8 @@ const blank = computed(() => onlyAbilities.value && s.value.hp == null && s.valu
     </template>
     <template v-if="lines.length">
       <hr />
-      <div class="sb-line" v-for="[k, v] in lines" :key="k"><b>{{ k }}</b>{{ ' ' }}<template v-if="k === 'Condition Immunities'"><template v-for="(w, i) in v!.split(/\s*[,;]\s*/)" :key="i">{{ i ? ', ' : '' }}<span class="cond-word"><ConditionIcon :name="w" />{{ w }}</span></template></template><template v-else>{{ v }}</template></div>
+      <!-- condition immunities are condition ids: each with its name and picture under these rules -->
+      <div class="sb-line" v-for="[k, v] in lines" :key="k"><b>{{ k }}</b>{{ ' ' }}<template v-if="Array.isArray(v)"><template v-for="(id, i) in v" :key="id">{{ i ? ', ' : '' }}<span class="cond-word"><ConditionIcon :name="id" :who="who" />{{ conditionName(id, who) }}</span></template></template><template v-else>{{ v }}</template></div>
     </template>
     <template v-for="[title, feats, intro] in sections" :key="title">
       <h4 v-if="title">{{ title }}</h4>

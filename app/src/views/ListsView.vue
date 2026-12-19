@@ -4,6 +4,7 @@
 // (🔒) can be renamed but never removed. Item kinds carry their subtypes, which an item's Subtype field offers.
 import InTopBar from '../components/ui/InTopBar.vue'
 import MoveButtons from '../components/ui/MoveButtons.vue'
+import EditTable from '../components/ui/EditTable.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import FilterBar from '../components/ui/FilterBar.vue'
 import ListInput from '../components/edit/ListInput.vue'
@@ -126,43 +127,39 @@ const usedBy = (l: ListDef) => [...l.fields.map(f => `${f.def.label} of ${f.type
         <h3>{{ list.label }}</h3>
         <p class="muted small lists-tools"><span>Used by: {{ usedBy(list) }}.</span><button v-if="!ro" type="button" class="chip-btn" title="Sort the options A–Z" @click="sortAz">Sort A–Z</button></p>
         <p v-if="message" class="error small">{{ message }}</p>
-        <table class="grid lists-table">
-          <thead><tr><th></th><th>Option</th><th>In use</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(o, i) in options" :key="o.id">
-              <td class="lists-move">
-                <MoveButtons :up="i > 0" :down="i < options.length - 1" :disabled="ro" @move="by => move(i, by)" />
-              </td>
-              <td>
-                <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-                <span v-if="fixed(o)" class="lists-lock" :title="`The app relies on this option (${list.why}): it can be renamed but not removed.`"><AppIcon ui="padlock" /></span>
-                <span v-if="o.label !== o.id" class="muted small" title="The option's id, which entries store; it stays the same when it's renamed"> was “{{ o.id }}”</span>
-                <input v-if="describes" class="lists-note" :value="o.note ?? ''" :disabled="ro" placeholder="What it does (optional)" :aria-label="`Description of ${o.label}`" @change="describe(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-                <div v-if="subtyped" class="lists-subtypes" :title="`The subtypes an item of this kind can have. None: its Subtype field is hidden`">
-                  <ListInput v-if="!ro" :model-value="o.subtypes ?? []" placeholder="Add a subtype…" @update:model-value="v => setSubtypes(o, v)" />
-                  <span v-else class="muted">{{ o.subtypes?.join(', ') || 'no subtypes' }}</span>
-                </div>
-              </td>
-              <td>
-                <button v-if="users.get(o.id)?.length" class="link-btn small" @click="shownUsers = shownUsers === o.id ? null : o.id">{{ users.get(o.id)!.length }} {{ users.get(o.id)!.length === 1 ? 'entry' : 'entries' }}</button>
-                <span v-else class="muted small">unused</span>
-                <ul v-if="shownUsers === o.id" class="lists-users">
-                  <li v-for="e in users.get(o.id)!.slice(0, 40)" :key="e.id"><a :href="hrefEntry(e.id)">{{ e.name }}</a></li>
-                  <li v-if="users.get(o.id)!.length > 40" class="muted small">… and {{ users.get(o.id)!.length - 40 }} more</li>
-                </ul>
-              </td>
-              <td>
-                <button class="link-btn x" :disabled="ro || fixed(o) || !!users.get(o.id)?.length"
-                        :title="fixed(o) ? 'The app relies on this option' : users.get(o.id)?.length ? 'In use: change those entries first' : 'Remove this option'"
-                        @click="remove(o)"><Ico n="close" /></button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <form v-if="!ro" class="lists-add" @submit.prevent="add">
-          <input v-model="newLabel" placeholder="New option…" />
-          <button type="submit" :disabled="!newLabel.trim()"><Ico n="plus" /> Add</button>
-        </form>
+        <EditTable class="lists-table" :rows="options" :cols="3" :readonly="ro" :row-key="o => o.id" actions-class="lists-move"
+                   :can-remove="o => !fixed(o) && !users.get(o.id)?.length"
+                   :remove-title="o => fixed(o) ? 'The app relies on this option' : users.get(o.id)?.length ? 'In use: change those entries first' : 'Remove this option'"
+                   @remove="i => remove(options[i])">
+          <template #head><th>Option</th><th>In use</th></template>
+          <template #row="{ row: o }">
+            <td>
+              <input :value="o.label" :disabled="ro" :aria-label="`Name of ${o.label}`" @change="rename(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+              <span v-if="fixed(o)" class="lists-lock" :title="`The app relies on this option (${list.why}): it can be renamed but not removed.`"><AppIcon ui="padlock" /></span>
+              <span v-if="o.label !== o.id" class="muted small" title="The option's id, which entries store; it stays the same when it's renamed"> was “{{ o.id }}”</span>
+              <input v-if="describes" class="lists-note" :value="o.note ?? ''" :disabled="ro" placeholder="What it does (optional)" :aria-label="`Description of ${o.label}`" @change="describe(o, $event)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+              <div v-if="subtyped" class="lists-subtypes" :title="`The subtypes an item of this kind can have. None: its Subtype field is hidden`">
+                <ListInput v-if="!ro" :model-value="o.subtypes ?? []" placeholder="Add a subtype…" @update:model-value="v => setSubtypes(o, v)" />
+                <span v-else class="muted">{{ o.subtypes?.join(', ') || 'no subtypes' }}</span>
+              </div>
+            </td>
+            <td>
+              <button v-if="users.get(o.id)?.length" class="link-btn small" @click="shownUsers = shownUsers === o.id ? null : o.id">{{ users.get(o.id)!.length }} {{ users.get(o.id)!.length === 1 ? 'entry' : 'entries' }}</button>
+              <span v-else class="muted small">unused</span>
+              <ul v-if="shownUsers === o.id" class="lists-users">
+                <li v-for="e in users.get(o.id)!.slice(0, 40)" :key="e.id"><a :href="hrefEntry(e.id)">{{ e.name }}</a></li>
+                <li v-if="users.get(o.id)!.length > 40" class="muted small">… and {{ users.get(o.id)!.length - 40 }} more</li>
+              </ul>
+            </td>
+        </template>
+          <template #actions="{ i }"><MoveButtons :up="i > 0" :down="i < options.length - 1" @move="by => move(i, by)" /></template>
+          <template #add>
+            <form class="lists-add" @submit.prevent="add">
+              <input v-model="newLabel" placeholder="New option…" aria-label="New option" />
+              <button type="submit" class="chip-btn" :disabled="!newLabel.trim()"><Ico n="plus" /> Add</button>
+            </form>
+          </template>
+        </EditTable>
       </section>
     </div>
   </div>

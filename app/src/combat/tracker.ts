@@ -1,14 +1,14 @@
 // The initiative tracker's state is saved with the world, so a fight survives closing the app.
-import type { Combatant, DeathSaveState, Entry, Id, LightSource, Tracker } from '../model/types'
+import type { Combatant, Companion, DeathSaveState, Entry, Id, LightSource, Tracker } from '../model/types'
 import { byType, db, get, touch } from '../data/store'
-import { combatantsFrom, creatureCombatant, fightNumbers, moraleImmune, playerCombatant } from './encounter'
+import { combatantsFrom, creatureCombatant, encounterPreset, fightNumbers, moraleImmune, partyPreset, playerCombatant, encounterTagPreset } from './encounter'
 import { signed } from '../model/dnd'
 import { armorClass, focusCheck, initiative, levelOf, maxHpOf, saveBonus } from '../character/sheet'
 import { concentrationAdv, deathSaveAdv, gearTotals } from '../character/effects'
 import { sheetOf, sheetToEdit } from '../character/sheetData'
 import { changed } from '../data/edit'
 import { fromPlayer, isShared } from '../sync/sync'
-import { activePreset, presetFor, presets, profFor, rule, type RulePreset } from '../rules/rules'
+import { presets, profFor, rule, type RulePreset, type RulesFor } from '../rules/rules'
 import { noteUndo } from '../app/undoNote'
 import { membersOf } from '../world/sessions'
 import { concentrationSaveDc, deathSaveFromDamage, hpChanged, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from '../character/conditions'
@@ -28,6 +28,16 @@ const d20 = () => 1 + Math.floor(Math.random() * 20)
 
 /** The character whose sheet a combatant's numbers come from. */
 const sheetPc = (c: Combatant) => (c.isPlayer && c.entry ? get(c.entry) : undefined)
+/** A character whose summons this device keeps: not one shared by the GM (read-only here), nor a player's own at the
+ * GM's (their device keeps it; the GM may change only its HP, conditions and inventory). */
+export const keepsSummons = (pc: Entry) => !isShared(pc) && !fromPlayer(pc)
+/** The companion a summon in the fight is, on a sheet kept here: its HP are the companion's (the Companions tab), one
+ * value for both, as a character's are their sheet's. */
+function summonCompanion(c: Combatant): { pc: Entry; companion: Companion } | undefined {
+  const pc = c.summon ? get(c.summon.pc) : undefined
+  const companion = pc && keepsSummons(pc) ? sheetOf(pc)?.companions?.find(x => x.key === c.summon!.key) : undefined
+  return pc && companion ? { pc, companion } : undefined
+}
 /** A party member's advantage on Concentration saves (War Caster) and death saves (Durable), and their CON save, from
  * their sheet. */
 export function saveRollNotes(c: Combatant): { conc?: string; death?: string; conSave?: string } {
@@ -47,10 +57,13 @@ export function focusCheckOf(c: Combatant): { dc?: number; bonus?: number } | un
 
 export interface FighterStats {
   hp?: number; maxHp?: number; tempHp?: number; ac?: number; initMod: number
-  /** AC and initiative come from the sheet; HP too once the sheet has a max HP. */
+  /** AC and initiative come from the sheet; HP too once the sheet has a max HP (a summon's: its companion's, with the
+   * maximum of its block in this fight). */
   acFromSheet: boolean; hpFromSheet: boolean
 }
 export function fighterStats(c: Combatant): FighterStats {
+  const comp = summonCompanion(c)
+  if (comp) return { hp: comp.companion.hp ?? c.maxHp, maxHp: c.maxHp, tempHp: comp.companion.tempHp, ac: c.ac, initMod: c.initMod, acFromSheet: false, hpFromSheet: c.maxHp != null }
   const pc = sheetPc(c)
   const s = pc && sheetOf(pc)
   if (!s) return { hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, ac: c.ac, initMod: c.initMod, acFromSheet: false, hpFromSheet: false }
@@ -66,8 +79,8 @@ export function fighterStats(c: Combatant): FighterStats {
 }
 /**
  * Changes HP (and temporary HP). A linked character's go on their sheet, and the sheet's rule for what that does runs
- * (hpChanged: its conditions reach the tracker through setConditions). Anyone else's go on the combatant, by the same
- * rule: dropping to 0 ends concentration and knocks a party member unconscious (dying, on the dying timer); damage while
+ * (hpChanged: its conditions reach the tracker through setConditions). Anyone else's go on the combatant (a summon's on
+ * its companion), by the same rule: dropping to 0 ends concentration and knocks a party member unconscious (dying, on the dying timer); damage while
  * down is a failed death save; back above 0, they wake and their death saves end.
  */
 function setHp(c: Combatant, hp: number | undefined, temp: number | undefined, damaged: boolean) {
@@ -94,8 +107,16 @@ function setHp(c: Combatant, hp: number | undefined, temp: number | undefined, d
     }
     if (wakes) c.conditions = c.conditions.filter(x => x !== 'Unconscious' && x !== 'Dying')
     if (damaged && wasDown && isParty(c) && !dyingTimer(c)) addDeathSave(c, false)
-    c.hp = hp
-    c.tempHp = temp || undefined
+    const comp = summonCompanion(c)
+    if (comp) {
+      // full HP are no number on the companion (the Companions tab's rule)
+      const s = sheetToEdit(comp.pc), x = s.companions?.find(y => y.key === comp.companion.key)
+      if (x) { x.hp = hp === c.maxHp ? undefined : hp; x.tempHp = temp || undefined }
+      changed(comp.pc)
+    } else {
+      c.hp = hp
+      c.tempHp = temp || undefined
+    }
     if ((hp ?? 0) > 0) setDeathSaves(c, undefined)
   }
   touch()
@@ -103,25 +124,24 @@ function setHp(c: Combatant, hp: number | undefined, temp: number | undefined, d
 const isDown = (c: Combatant) => { const s = fighterStats(c); return s.hp != null && s.hp <= 0 && !!s.maxHp }
 
 // ---- the rules a fight goes by ----
-/** The preset a fight goes by: the tracker's pick, else the encounter's, else the one all the party's characters play
- * by, else the world's default. Creatures show and count their stat block for that preset. */
+/** The characters in a fight. */
+const fightPcs = (t: Tracker) => t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
 /** Where the fight's preset comes from: picked, the encounter's, the party's (all on one preset), or the world's default
  * (no pick, and the party plays more than one). */
 export function fightSource(t: Tracker = tracker()): 'pick' | 'encounter' | 'party' | 'default' {
   if (presets.value.some(p => p.id === t.rules)) return 'pick'
-  const enc = get(t.encounter)
-  if (enc?.fields.presets?.some(id => presets.value.some(p => p.id === id))) return 'encounter'
-  const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
-  return new Set(pcs.map(p => presetFor(p).id)).size === 1 ? 'party' : 'default'
+  if (encounterTagPreset(get(t.encounter))) return 'encounter'
+  return partyPreset(fightPcs(t)) ? 'party' : 'default'
 }
+/** The preset a fight goes by: the tracker's pick, else the encounter's as encounterPreset decides it, with the party
+ * being who's in the fight. Creatures show and count their stat block for that preset. */
 export function fightPreset(t: Tracker = tracker()): RulePreset {
-  const pick = presets.value.find(p => p.id === t.rules)
-  if (pick) return pick
-  const enc = get(t.encounter), tag = enc?.fields.presets?.find(id => presets.value.some(p => p.id === id))
-  if (tag) return presets.value.find(p => p.id === tag)!
-  const pcs = t.combatants.filter(c => c.isPlayer).map(c => get(c.entry)).filter((e): e is Entry => e?.type === 'pc')
-  const ids = new Set(pcs.map(p => presetFor(p).id))
-  return ids.size === 1 ? presetFor(pcs[0]) : activePreset.value
+  return presets.value.find(p => p.id === t.rules) ?? encounterPreset(get(t.encounter), fightPcs(t))
+}
+/** Whose rules a combatant's conditions, concentration and dying follow: a character's own preset, else the fight's. */
+export function combatantRules(c: Combatant): RulesFor {
+  const e = get(c.entry)
+  return e?.type === 'pc' ? e : fightPreset()
 }
 /** Pick the fight's preset (none: as it follows by itself). Creatures not hurt yet take that preset's numbers (a short
  * stat block's under Shadowdark); hurt ones keep theirs. */
@@ -130,8 +150,8 @@ export function setFightRules(id: string | undefined) {
   if (id) t.rules = id; else delete t.rules
   const p = fightPreset(t)
   for (const c of t.combatants) {
-    const e = get(c.entry)
-    if (c.isPlayer || !e || (c.hp != null && c.hp !== c.maxHp)) continue
+    const e = get(c.entry), st = fighterStats(c)
+    if (c.isPlayer || !e || (st.hp != null && st.hp !== st.maxHp)) continue
     // a summon's at the level it was cast, as when it joined
     const n = fightNumbers(e, p, c.summon)
     if (n.hp != null) { c.hp = n.hp; c.maxHp = n.hp }
@@ -299,7 +319,7 @@ function endTurn(c: Combatant) {
     // out of time on the dying timer: dead
     // (a stabilized character isn't Dying any more: its leftover rounds just go)
     else if (x === 'Dying') { delete c.rounds[x]; if (c.conditions.includes('Dying')) { c.conditions = [...c.conditions.filter(y => y !== 'Dying'), 'Dead']; noteUndo(`${c.name} ran out of rounds on the dying timer: dead.`) } }
-    else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x); noteUndo(`${c.name}: ${conditionName(x, get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset())} ended (its rounds ran out).`) }
+    else { delete c.rounds[x]; c.conditions = c.conditions.filter(y => y !== x); noteUndo(`${c.name}: ${conditionName(x, combatantRules(c))} ended (its rounds ran out).`) }
   }
   if (!Object.keys(c.rounds).length) delete c.rounds
 }
@@ -352,7 +372,7 @@ export function applyHp(c: Combatant, input: string, healDead = false) {
     // massive damage: said, not done (the GM decides)
     const massive = isParty(c) ? massiveDamage(c.name, s.hp ?? s.maxHp ?? 0, r.damage, s.maxHp) : ''
     if (massive) noteUndo(massive)
-    if (r.concentrationSave && c.conditions.includes('Concentrating')) c.concChecks = [...(c.concChecks ?? []), concentrationSaveDc(n, get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset())]
+    if (r.concentrationSave && c.conditions.includes('Concentrating')) c.concChecks = [...(c.concChecks ?? []), concentrationSaveDc(n, combatantRules(c))]
     // morale (Shadowdark): an enemy at half its HP, or half of its group down
     if (!isParty(c) && rule('morale', fightPreset()) === 'on') moraleAfter(c, s.hp, r.hp ?? 0, s.maxHp)
   }
@@ -367,7 +387,7 @@ export function stabilize(c: Combatant) {
   touch()
 }
 /** Whether a party combatant goes by the dying timer at 0 HP (its character's preset), not death saves. */
-export const dyingTimer = (c: Combatant) => rule('death', get(c.entry)?.type === 'pc' ? get(c.entry) : fightPreset()) === 'timer'
+export const dyingTimer = (c: Combatant) => rule('death', combatantRules(c)) === 'timer'
 /** After damage to an enemy: a morale check when it drops to half its HP, or when half of its group (the same
  * creature) is down; flagged on the card until dismissed. */
 function moraleAfter(c: Combatant, before: number | undefined, after: number, max: number | undefined) {

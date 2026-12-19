@@ -1,7 +1,10 @@
-// Encounter maths: XP by challenge rating, and turning encounter lines into tracker combatants.
+// Encounter maths: XP by challenge rating, the rule preset an encounter is fought under, and turning encounter lines
+// into tracker combatants.
 import type { Combatant, EncounterLine, Entry, Id, Statblock, Summoned } from '../model/types'
-import { presetFor, type RulesFor } from '../rules/rules'
-import { get, listOptions } from '../data/store'
+import { activePreset, presetFor, taggedPreset, type RulePreset, type RulesFor } from '../rules/rules'
+import { membersOf } from '../world/sessions'
+import { typeLabelOf } from './creatureType'
+import { get } from '../data/store'
 import { trackerStats } from '../character/sheet'
 import { sheetOf } from '../character/sheetData'
 import { mod } from '../model/dnd'
@@ -22,21 +25,33 @@ export function statsOf(e?: Entry, who?: RulesFor): Statblock | undefined {
   const b = statBlocks(e)[presetFor(who).id]
   return b && Object.keys(b).length ? b : undefined
 }
-/** A block's type as the world's creature type list has it ("humanoid (goblinoid)" → "Humanoid"). */
-export function creatureTypeOf(e?: Entry, who?: RulesFor): string | undefined {
-  const t = (statsOf(e, who)?.creatureType ?? '').replace(/\s*\(.*\)\s*$/, '').trim()
-  if (!t) return undefined
-  const o = listOptions('creature.creatureType').find(x => x.id.toLowerCase() === t.toLowerCase() || x.label.toLowerCase() === t.toLowerCase())
-  return o?.label ?? t[0].toUpperCase() + t.slice(1)
-}
+/** A block's type as the world's creature type list calls it, without its tags ("Humanoid (goblinoid)" → "Humanoid"). */
+export const creatureTypeOf = (e?: Entry, who?: RulesFor): string | undefined => typeLabelOf(statsOf(e, who)?.creatureType)
 /** A block's Dexterity modifier: the one written (Shadowdark), else the score's. */
 export const dexMod = (sb?: Statblock) => sb?.mods?.dex ?? mod(sb?.abilities?.dex)
 /** A creature that never checks morale under a preset (Shadowdark's undead, constructs: "Immune to morale checks"):
- * its block there says so, by the switch or a trait. */
-export function moraleImmune(e: Entry | undefined, who?: RulesFor): boolean {
-  const b = statsOf(e, who)
-  return !!b && (!!b.noMorale || (b.traits ?? []).some(t => /immune to morale/i.test(`${t.name} ${t.text}`)))
+ * its block there has the switch on. */
+export const moraleImmune = (e: Entry | undefined, who?: RulesFor): boolean => !!statsOf(e, who)?.noMorale
+
+// ---- the rules an encounter is fought under ----
+/** The party an encounter is for: its own, else its campaign's characters. */
+export function encounterParty(enc?: Entry): Entry[] {
+  const own = ((enc?.fields.party as Id[] | undefined) ?? []).map(id => get(id)).filter((p): p is Entry => !!p)
+  const campaign = enc?.fields.campaign as Id | undefined
+  return own.length ? own : campaign ? membersOf(campaign) : []
 }
+/** The preset all these characters play by, if they share one. */
+export function partyPreset(pcs: Entry[]): RulePreset | undefined {
+  const ids = new Set(pcs.map(p => presetFor(p).id))
+  return ids.size === 1 ? presetFor(pcs[0]) : undefined
+}
+/** The preset an encounter's tags pick (the first the world still has). */
+export const encounterTagPreset = (enc?: Entry): RulePreset | undefined => taggedPreset(enc?.fields.presets)
+/** The preset an encounter is fought under, its creatures' blocks and XP read in: its tag, else the one its party (its
+ * own or its campaign's; in a fight, who's in it) plays by, else the world's default. The tracker's fightPreset builds
+ * on it. */
+export const encounterPreset = (enc?: Entry, party: Entry[] = encounterParty(enc)): RulePreset =>
+  encounterTagPreset(enc) ?? partyPreset(party) ?? activePreset.value
 export interface FightNumbers { hp?: number; ac?: number; initMod: number; cr?: string }
 /** What a fight needs of a creature under a preset: its block's numbers there; a summon's AC and HP at the level it was
  * cast (its block's `spellLevel`: so much more per level above the spell's own). The one place these are worked out. */

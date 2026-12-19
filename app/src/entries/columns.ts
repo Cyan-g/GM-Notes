@@ -11,7 +11,7 @@ import { membersOf, sessionNo, sessionsOf } from '../world/sessions'
 import { abilityBonusText } from '../character/abilityBonus'
 import { describeRequirements } from '../character/requirements'
 import { presets } from '../rules/rules'
-import { creatureTypeOf, lineInfo, statsOf } from '../combat/encounter'
+import { creatureTypeOf, encounterPreset, lineInfo, statsOf } from '../combat/encounter'
 import { basicsOf, classTagName } from '../character/classRules'
 import { ABILITY_SHORT } from '../model/dnd'
 import { statusText } from '../world/npc'
@@ -50,9 +50,9 @@ const speedText = (e: Entry) => {
 }
 const concRitual = (e: Entry) => [e.fields.concentration && 'C', e.fields.ritual && 'R'].filter(Boolean).join(' ')
 
-/** An encounter's creatures, all told, and their XP. */
+/** An encounter's creatures, all told, and their XP (under the preset it's fought under). */
 const encCount = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (l.count || 1), 0) : 0)
-const encXp = (e: Entry) => (e.type === 'encounter' ? (e.fields.creatures ?? []).reduce((n, l) => n + (lineInfo(l).xp ?? 0) * (l.count || 1), 0) : 0)
+const encXp = (e: Entry) => { if (e.type !== 'encounter') return 0; const p = encounterPreset(e); return (e.fields.creatures ?? []).reduce((n, l) => n + (lineInfo(l, p).xp ?? 0) * (l.count || 1), 0) }
 const CASTER: Record<string, string> = { full: 'Full', half: 'Half', third: 'Third', pact: 'Pact magic', artificer: 'Half (Artificer)', none: '' }
 const clsOf = (e: Entry) => (e.type === 'class' ? basicsOf(e.id) : undefined)
 

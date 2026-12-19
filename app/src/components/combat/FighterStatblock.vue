@@ -5,7 +5,6 @@ import { computed } from 'vue'
 import type { Combatant } from '../../model/types'
 import { fightPreset } from '../../combat/tracker'
 import { combatantStats } from '../../combat/summons'
-import { blockStyle } from '../../combat/statStyle'
 import StatblockView from './Statblock.vue'
 
 const props = defineProps<{ c: Combatant }>()
@@ -14,6 +13,6 @@ const fight = computed(() => fightPreset())
 </script>
 
 <template>
-  <StatblockView v-if="sb" :sb="sb" :name="c.name" :block-style="blockStyle(fight)" />
+  <StatblockView v-if="sb" :sb="sb" :name="c.name" :who="fight" />
   <p v-else class="muted small">No stats for {{ fight.name }}.</p>
 </template>

@@ -16,6 +16,7 @@ import { changed } from '../../data/edit'
 import { hrefEntry, hrefMap } from '../../app/router'
 import { openFull } from '../../devicesync/openFull'
 import EntryPicker from '../edit/EntryPicker.vue'
+import { inputNumberOr } from '../../app/dom'
 
 const props = withDefaults(defineProps<{ place: Entry; editable?: boolean; tall?: boolean; focusPin?: string; banner?: boolean }>(), { editable: false, tall: false, banner: false })
 
@@ -417,7 +418,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <p class="muted small">Built in (5e): {{ DEFAULT_MODES.map(m => `${m.label.toLowerCase()} ${m.mph} mph`).join(', ') }}. On foot or mounted a travel day is 8 hours; vehicles marked “all day” go around the clock.</p>
         <div v-for="(m, i) in ownModes" :key="m.id" class="row">
           <input :value="m.label" class="travel-name" aria-label="Name" @change="setMode(i, { label: ($event.target as HTMLInputElement).value })" />
-          <input :value="m.mph" type="number" min="0.1" step="any" class="travel-num" aria-label="Miles per hour" @change="setMode(i, { mph: Number(($event.target as HTMLInputElement).value) || 1 })" /> mph
+          <input :value="m.mph" type="number" min="0.1" step="any" class="travel-num" aria-label="Miles per hour" @change="setMode(i, { mph: inputNumberOr($event, 1, { min: 0.1 }) })" /> mph
           <label class="toggle small"><input type="checkbox" :checked="!!m.allDay" @change="setMode(i, { allDay: ($event.target as HTMLInputElement).checked || undefined })" /> all day</label>
           <button class="link-btn x" title="Remove" @click="putModes(ownModes.filter((_, k) => k !== i))"><Ico n="close" /></button>
         </div>

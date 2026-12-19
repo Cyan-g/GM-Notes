@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // One dropdown panel. A row with children opens another panel beside it (hover, or the › button on touch).
-// Panels are position: fixed so a scrolling parent never clips its submenus.
+// Panels are position: fixed so a scrolling parent never clips its submenus; an `inline` one is part of the page (the
+// settings in a phone's ⋯ panel).
 import AppIcon from './AppIcon.vue'
 import TypeIcon from './TypeIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { MenuNode } from '../../app/menu'
 import { short } from '../../app/shell'
 
-const props = defineProps<{ items: MenuNode[]; anchor: DOMRect; level: number }>()
+const props = defineProps<{ items: MenuNode[]; anchor?: DOMRect; level: number; inline?: boolean }>()
 const emit = defineEmits<{ close: []; back: []; enter: [] }>()
 
 const el = ref<HTMLElement | null>(null)
@@ -25,7 +26,8 @@ const children = computed(() => (openIndex.value != null ? props.items[openIndex
 const cut = (side: 'l' | 'r') => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--cut-${side}`)) || 0
 function place() {
   const a = props.anchor
-  const p = el.value!
+  const p = el.value
+  if (!a || !p || props.inline) return
   const w = p.offsetWidth, h = p.offsetHeight
   // narrow: a compact panel under its button (its right edge with the button's, as the ⋯ panel) that scrolls when it's
   // long, a submenu in its parent's place, a context menu at the finger (moved up when it would run off the bottom);
@@ -39,7 +41,8 @@ function place() {
   }
   let left = props.level === 0 ? a.left : a.right - 2
   let top = props.level === 0 ? a.bottom + 2 : a.top - 5
-  if (left + w > innerWidth - 8) left = props.level === 0 ? innerWidth - w - 8 : a.left - w + 2
+  // too wide to the right: a button's menu ends with its button, a menu at a point with the window
+  if (left + w > innerWidth - 8) left = props.level === 0 ? (a.width ? a.right - w : innerWidth - w - 8) : a.left - w + 2
   left = Math.max(8, left)
   top = Math.max(8, Math.min(top, innerHeight - h - 8))
   pos.value = { left, top }
@@ -72,8 +75,8 @@ function toggle(i: number, ev: Event) {
   if (openIndex.value === i) openIndex.value = null
   else openAt(i, row)
 }
-/** This panel's rows (not a submenu's). */
-const rows = () => [...(el.value?.querySelectorAll<HTMLElement>(':scope > .menu-row') ?? [])]
+/** This panel's rows (not a submenu's), but greyed ones. */
+const rows = () => [...(el.value?.querySelectorAll<HTMLElement>(':scope > .menu-row:not(:disabled)') ?? [])]
 /** Keys inside a menu: ↑ ↓ Home End move, → opens a submenu and goes in, ← goes back out of one. */
 function keys(ev: KeyboardEvent) {
   const list = rows(), at = list.indexOf(document.activeElement as HTMLElement)
@@ -109,21 +112,24 @@ function pick(n: MenuNode, i: number, ev: Event) {
 </script>
 
 <template>
-  <div ref="el" class="menu-panel" :class="{ narrow, covered: narrow && openIndex != null }" role="menu"
-       :style="{ left: pos.left + 'px', top: pos.top + 'px', maxHeight: narrow ? `calc(100vh - ${pos.top + 8}px)` : 'calc(100vh - 16px)' }"
+  <div ref="el" class="menu-panel" :class="{ narrow, inline, covered: narrow && openIndex != null }" role="menu"
+       :style="inline ? undefined : { left: pos.left + 'px', top: pos.top + 'px', maxHeight: narrow ? `calc(100vh - ${pos.top + 8}px)` : 'calc(100vh - 16px)' }"
        @mouseenter="hold" @keydown="keys">
     <button v-if="narrow && level > 0" class="menu-row back" @click="emit('back')">‹ Back</button>
     <template v-for="(n, i) in items" :key="i">
       <hr v-if="n.separator" />
-      <component :is="n.href ? 'a' : 'button'" v-else class="menu-row" role="menuitem" :title="n.note"
-                 :href="n.href" :data-i="i" :class="{ open: openIndex === i, sub: !!n.children }"
-                 :aria-haspopup="n.children ? 'menu' : undefined" :aria-expanded="n.children ? openIndex === i : undefined"
+      <p v-else-if="n.caption" class="menu-caption">{{ n.label }}</p>
+      <component :is="n.href ? 'a' : 'button'" v-else class="menu-row" :role="n.checked != null ? 'menuitemcheckbox' : 'menuitem'" :title="n.note"
+                 :href="n.href" :data-i="i" :class="[n.tone, { open: openIndex === i, sub: !!n.children }]" :disabled="n.disabled"
+                 :aria-checked="n.checked" :aria-haspopup="n.children ? 'menu' : undefined" :aria-expanded="n.children ? openIndex === i : undefined"
                  @mouseenter="hover(i, $event)" @click="pick(n, i, $event)">
         <span v-if="n.uiIcon" class="icon"><AppIcon :ui="n.uiIcon" /></span>
+        <span v-else-if="n.actionIcon" class="icon"><Ico :n="n.actionIcon" /></span>
         <span v-else-if="n.typeIcon" class="icon"><TypeIcon :type="n.typeIcon" /></span>
         <span v-else-if="n.icon" class="icon">{{ n.icon }}</span>
         <span class="menu-label">{{ n.label }}</span>
         <span v-if="n.hint" class="menu-hint">{{ n.hint }}</span>
+        <span v-if="n.checked != null" class="menu-switch" :class="{ on: n.checked }" aria-hidden="true" />
         <span v-if="n.children" class="menu-arrow" title="Open submenu" @click.stop.prevent="toggle(i, $event)">›</span>
       </component>
     </template>

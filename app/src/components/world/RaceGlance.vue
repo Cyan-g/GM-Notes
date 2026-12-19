@@ -6,7 +6,7 @@ import { stripSource } from '../../model/text'
 import { computed } from 'vue'
 import type { Entry, Speeds } from '../../model/types'
 import { fieldLabel, playerMode, state } from '../../data/store'
-import { TYPES } from '../../model/schema'
+import { TYPES, isEmpty } from '../../model/schema'
 import { abilityBonusText } from '../../character/abilityBonus'
 import { parentRaces, traitsFor } from '../../character/species'
 import { bonusSources, type RulesFor } from '../../rules/rules'
@@ -25,7 +25,7 @@ const replaced = computed(() => new Set(chain.value.flatMap(x => traitsOf(x).map
 const allTraits = computed(() => chain.value.flatMap(x => traitsOf(x).filter(t => x === props.e || !replaced.value.has(t.id))))
 /** A field from the race, else the nearest main race that has it, with where it came from. */
 function pick<T>(get: (x: Entry) => T | undefined): { v: T; from?: Entry } | undefined {
-  for (const x of chain.value) { const v = get(x); if (v != null && v !== '' && !(Array.isArray(v) && !v.length)) return { v, from: x === props.e ? undefined : x } }
+  for (const x of chain.value) { const v = get(x); if (!isEmpty(v)) return { v: v!, from: x === props.e ? undefined : x } }
   return undefined
 }
 const def = (k: string) => TYPES.race.fields.find(f => f.key === k)

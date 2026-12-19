@@ -207,9 +207,6 @@ html.short .tracker-view .list-head .cal-nav > button { flex: 1; max-width: 16re
   .cs-skill:not(:disabled, [aria-disabled="true"]) { min-height: 32px; }
 }
 
-/* the Cast menu leaves the clipped spell list: a panel at the bottom of the screen (SpellbookView.vue, Teleport) */
-.cast-menu.sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; z-index: 60; min-width: 0; max-height: 60dvh; overflow-y: auto; box-shadow: 0 8px 40px rgb(0 0 0 / .5); }
-.cast-menu.sheet .menu-row { white-space: normal; min-height: 48px; }
 /* header button rows scroll sideways instead of taking three rows */
 html.short .list-head .row-btns { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 html.short .list-head .row-btns > * { flex: none; }

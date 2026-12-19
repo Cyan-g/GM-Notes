@@ -28,6 +28,9 @@
 .list-input input { border: none; flex: 1; min-width: 6em; padding: .2em .3em; outline: none; background: transparent; }
 .list-input:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .list-input .chip { display: inline-flex; align-items: center; }
+/* linked entries in a form (EntryRefChips): link chips, then the box to add one */
+.entry-ref-chips { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; min-width: 0; }
+.entry-ref-chips .picker { width: 16rem; max-width: 100%; }
 
 /* in a narrow card the date wraps (Today onto the next line) instead of spilling over the card's edge */
 .date-input { display: inline-flex; gap: .25rem; flex-wrap: wrap; align-items: center; max-width: 100%; }
@@ -38,16 +41,13 @@
 .date-input select { width: auto !important; }
 
 .edit-table td { vertical-align: middle; }
+.edit-table button.x:disabled { opacity: .3; cursor: default; }
 .edit-table .money { width: 7em; }
 
 .body-editor { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
 .be-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: .4rem; border-bottom: 1px solid var(--line); }
 .be-toolbar button { padding: .25em .6em; font-size: var(--fs-small); }
-.be-modes { margin-left: auto; display: inline-flex; }
-.be-modes button { border-radius: 0; margin-left: -1px; }
-.be-modes button:first-child { border-radius: 8px 0 0 8px; }
-.be-modes button:last-child { border-radius: 0 8px 8px 0; }
-.be-modes button.on { background: var(--chip); font-weight: 600; }
+.be-modes { margin-left: auto; }
 .be-panes { display: grid; grid-template-columns: 1fr; }
 .body-editor.split .be-panes { grid-template-columns: 1fr 1fr; }
 .be-write { position: relative; }
@@ -74,7 +74,6 @@
 .cd-tones .tone-helpful .cd-tone-dot { background: var(--info); }
 .cd-tone-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .cd-color { width: 2.2rem; height: 1.7rem; padding: 0 .1rem; border-radius: var(--r-sm); cursor: pointer; }
-.list-pending { flex: none; padding: 0 .3rem; white-space: nowrap; }
 
 /* Delete in the Edit menu; a creature's CR hint */
 .edit-delete { color: var(--bad); }
@@ -106,10 +105,7 @@
 /* chip toggles (damage types, conditions, skills) */
 .token-field { display: flex; flex-direction: column; gap: .35rem; }
 .token-opts, .token-free { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
-.token-opt { font-size: var(--fs-small); padding: .1em .55em; border-radius: var(--r-pill); color: var(--muted); background: transparent; }
-.token-opt.on { color: var(--panel); background: var(--accent); border-color: var(--accent); }
 .token-free input { flex: 1 1 10rem; min-width: 8rem; padding: .15em .4em; font-size: var(--fs-small); }
-.token-free .chip { display: inline-flex; align-items: center; gap: .2rem; }
 
 /* the aliases field */
 .edit-meta .aliases { max-width: 26rem; }
@@ -121,10 +117,7 @@
 .field-label { margin: 0 0 .3rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .edit-meta .badge.dm-only { font-size: var(--fs-small); padding: 0 .4rem; }
 
-/* ---------- choices and effects (ChoiceListInput, EffectsInput) ---------- */
-.choice-list { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
-.choice-list .chip .link-btn { margin-left: .25rem; }
-.choice-add { width: auto; min-width: 11rem; }
+/* ---------- effects (EffectsInput) ---------- */
 /* a long "Mentioned in" list scrolls inside its card */
 
 /* An item's effects (effects.ts): editor rows, and the sheet's gear marks. */
@@ -184,13 +177,12 @@
 .effects-input > .chip-btn, .effects-input > .picker { align-self: flex-start; }
 .effect-row .effect-text { flex: 1 1 12em; min-width: 14em; width: auto; }
 
-/* An item's requirements in the editor, and the Equip / Attune pair in the inventory. */
-.req-input { display: flex; flex-direction: column; gap: .5rem; }
-.req-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
-.req-label { width: 7.5rem; font-size: var(--fs-small); color: var(--muted); }
+/* A Requirements field's checks (RequirementChecks: a feat's prerequisites, who can use an item), each a PartRow */
+.req-checks { display: grid; gap: .5rem; }
+.rc-value { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0; }
+.rc-value select { width: auto; }
+.rc-value .effect-text { flex: 1 1 14em; }
 .req-score { display: inline-flex; align-items: center; gap: .25rem; }
-.req-row .effect-text { flex: 1 1 14em; }
-.req-row .picker { width: 16rem; }
 
 /* an item's notes are in the sidebar (EditView .side-notes) */
 .side-notes h3 .muted { font: 400 var(--fs-small) var(--sans, inherit); text-transform: none; letter-spacing: 0; font-variant: normal; }
@@ -288,16 +280,13 @@
 /* a feature's spells by level */
 .trait-spells-edit { display: grid; gap: .3rem; flex: 1; min-width: 0; }
 .spell-levels { display: grid; gap: .3rem; }
-.spell-levels-table { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
-.spell-levels-table th { text-align: left; font-size: var(--fs-small); font-weight: 600; color: var(--muted); padding: .15rem .4rem; border-bottom: 2px solid var(--line); }
-.spell-levels-table td { padding: .25rem .4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .spell-levels-table .slt-lv { width: 5rem; }
-.form-grid .spell-levels-table .slt-lv input, .spell-levels-table .slt-lv input { width: 3.6rem; text-align: center; }
+.form-grid .spell-levels-table .slt-lv input, .spell-levels-table .slt-lv input, .spell-levels-table .slt-new > input { width: 3.6rem; text-align: center; }
 .spell-levels-table .slt-spells { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .spell-levels-table .chip .link-btn { padding: 0 0 0 .25rem; }
 .spell-levels-table input[type=search] { width: 12rem; }
-.spell-levels-table .slt-new td { border-bottom: 0; }
-.spell-levels-table .slt-new .slt-lv input { opacity: .75; }
+.spell-levels-table .slt-new { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.spell-levels-table .slt-new > input { opacity: .75; }
 /* a race's speeds, inherited hints, its ability score increase */
 .speeds-input { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; }
 .speeds-input label { display: inline-flex; gap: .25rem; align-items: center; }
@@ -324,12 +313,6 @@
 .fp-switch { display: inline-flex; gap: .4rem; align-items: center; }
 .fp-mode { justify-self: start; }
 .fp-text { display: grid; gap: .2rem; font-size: var(--fs-small); }
-.fp-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem 0; border-top: 1px dashed var(--line); }
-.fp-label { font-size: var(--fs-small); font-weight: 600; }
-.fp-value { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0; }
-.fp-value select { width: auto; }
-.fp-add { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
-@media (max-width: 600px) { .fp-row { grid-template-columns: 1fr auto; } .fp-label { grid-column: 1 / -1; } }
 /* a feat's form: what it is, then what it gives (left) and what it needs (right) */
 .feat-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem 1.5rem; }
 .ff-top { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; }
@@ -358,9 +341,9 @@
 /* "Works while" and its dropdown: the dropdown shrinks with a phone's column (its text cut, not the column) */
 .item-cols .cb-line { flex-wrap: wrap; min-width: 0; }
 .item-cols .cb-line > select.dd { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
-.item-needs .fp-row { grid-template-columns: minmax(0, 1fr) auto; }
-.item-needs .fp-label { grid-column: 1 / -1; }
-.item-needs .fp-value { grid-column: 1; }
+/* the item form's narrow column: a check's label goes above it, as on a phone */
+.item-needs .npc-part { grid-template-columns: minmax(0, 1fr) auto; row-gap: .15rem; }
+.item-needs .npc-part > .sf-label { grid-column: 1 / -1; padding-top: 0; }
 .if-part > h5 .muted { font-family: var(--sans); font-weight: normal; text-transform: none; letter-spacing: 0; }
 
 /* the creature editor: checks, attack helper, spellcasting, legendary counts */
@@ -466,6 +449,8 @@
 .fadd { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; border-top: 1px dashed var(--line); padding-top: .45rem; margin-top: .2rem; }
 .fadd-label { font-size: var(--fs-small); color: var(--muted); margin-right: .2rem; }
 .fadd .chip-btn { font-size: var(--fs-small); }
+/* the parts' own buttons (AddPartsBar) sit in the row among the others */
+.fadd-parts { display: contents; }
 .form-grid .trait-row input.fnum, .trait-row input.fnum { width: 3.4rem; text-align: center; padding-left: .2rem; padding-right: .2rem; }
 .fuses { gap: .4rem; }
 .fpreview { margin: .25rem 0 0; font-size: var(--fs-small); color: var(--muted); }

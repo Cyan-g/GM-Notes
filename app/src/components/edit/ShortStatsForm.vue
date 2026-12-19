@@ -5,7 +5,7 @@
 // inputs where their text is; styles: styles/app/inplace.css.
 import { computed } from 'vue'
 import type { Entry, Feature, Statblock } from '../../model/types'
-import { listOptions } from '../../data/store'
+import { creatureTypeOptions, typeIdOf, typeLine, typeParts } from '../../combat/creatureType'
 import { statBlocks } from '../../combat/encounter'
 import { putBlock } from '../../combat/blockEdit'
 import { ABILITY_KEYS, ABILITY_NAME, ABILITY_UPPER, signed, type Ability } from '../../model/dnd'
@@ -21,7 +21,10 @@ function put(patch: Partial<Statblock>) {
   putBlock(props.e, props.presetId, next)
 }
 const text = (ev: Event) => (ev.target as HTMLInputElement).value.trim() || undefined
-const TYPES = computed(() => listOptions('creature.creatureType'))
+/** The type list's option (combat/creatureType.ts); tags a 5e block wrote after it stay. */
+const TYPES = computed(() => creatureTypeOptions())
+const typeValue = computed(() => typeIdOf(b.value.creatureType))
+const setType = (ev: Event) => put({ creatureType: typeLine((ev.target as HTMLSelectElement).value, typeParts(b.value.creatureType).tags) })
 const setMod = (a: Ability, ev: Event) => {
   const mods = { ...(b.value.mods ?? {}) }
   const el = ev.target as HTMLInputElement, v = bonusOrNone(el.value)
@@ -41,10 +44,10 @@ const dropItem = (k: ListKey, i: number) => { const l = list(k).filter((_, j) =>
 <template>
   <div class="statblock sb-edit">
     <div class="sb-sub">
-      <Dropdown compact class="ip-dd" :value="b.creatureType ?? ''" aria-label="Type" @change="put({ creatureType: text($event) })">
+      <Dropdown compact class="ip-dd" :value="typeValue" aria-label="Type" @change="setType">
         <option value="">type…</option>
-        <option v-for="o in TYPES" :key="o.id" :value="o.label">{{ o.label }}</option>
-        <option v-if="b.creatureType && !TYPES.some(o => o.label === b.creatureType)" :value="b.creatureType">{{ b.creatureType }}</option>
+        <option v-for="o in TYPES" :key="o.id" :value="o.id">{{ o.label }}</option>
+        <option v-if="typeValue && !TYPES.some(o => o.id === typeValue)" :value="typeValue">{{ typeValue }}</option>
       </Dropdown>,
       <input class="ip-in" :value="b.alignment ?? ''" placeholder="L, N or C" aria-label="Alignment" @change="put({ alignment: text($event) })" />
     </div>

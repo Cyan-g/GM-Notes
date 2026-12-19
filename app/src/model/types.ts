@@ -147,6 +147,9 @@ export interface Requirements {
   anyScore?: boolean
   /** Features the character must have, by name (a feat's "Fighting Style feature"). */
   features?: string[]
+  /** Armor training the character must have, each of them (a feat's "Medium Armor Training"): the armor types of their
+   * proficiencies, Light, Medium, Heavy or Shield. */
+  armor?: string[]
   note?: string
 }
 /**
@@ -215,6 +218,8 @@ export interface Speeds { walk?: number; swim?: number; fly?: number; climb?: nu
 /**
  * What a class entry sets about its class ("Class basics" on its Edit page): each one it sets wins over the app's
  * built-in SRD value (classRules.ts); a homebrew class fills them in to work in the wizard, level-up and spell slots.
+ * A subclass entry keeps `caster` and `casting` here too, for a subclass that brings spellcasting to a class without
+ * it (an Eldritch Knight: a third caster with INT).
  */
 export interface ClassBasics {
   hitDie?: string
@@ -234,6 +239,8 @@ export interface ClassBasics {
   armor?: string[]
   weapons?: string[]
   tools?: string[]
+  /** Tools the player picks themselves, so many of a kind (a Bard's 3 musical instruments), besides `tools`. */
+  toolChoice?: { count: number; what: string }
   /** Cantrips known and spells prepared by class level (index 0 is level 1). */
   cantrips?: number[]
   prepared?: number[]
@@ -567,6 +574,7 @@ export interface InventoryLine {
  * system the preset plays. The preset's stat block style (rules.ts blockFields) says which of these it uses. */
 export interface Statblock {
   size?: string
+  /** Its type, as the type list's option id, its tags in brackets after it ("Humanoid (goblinoid)": combat/creatureType.ts). */
   creatureType?: string
   alignment?: string
   ac?: number
@@ -579,7 +587,8 @@ export interface Statblock {
   skills?: string
   resistances?: string
   immunities?: string
-  conditionImmunities?: string
+  /** The conditions it can't have, as condition ids (rules/conditionList.ts), as spells and effects keep them. */
+  conditionImmunities?: string[]
   senses?: string
   languages?: string
   cr?: string

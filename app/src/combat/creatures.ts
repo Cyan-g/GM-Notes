@@ -2,7 +2,8 @@
 // the Spellcasting action from its spell lists, the legendary actions' opening line, the speed line — and the checks
 // that point out what imported text left behind (an unknown condition, saves in the skills, stray periods).
 import type { Feature, StatAttack, Statblock } from '../model/types'
-import { conditionIds, conditionName, conditionNamed } from '../rules/conditionList'
+import { conditionDef, conditionName, resistableConditionIds } from '../rules/conditionList'
+import type { RulesFor } from '../rules/rules'
 import { ABILITY_NAME, crProf, diceAverage, mod, signed, type Ability } from '../model/dnd'
 
 /** A creature's modifier for an ability (10 when its score isn't filled in). */
@@ -58,20 +59,21 @@ export function speedText(speed?: string): string {
 // ---- what imported text left behind ----
 const ABILITY_WORDS: Record<string, Ability> = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha', str: 'str', dex: 'dex', con: 'con', int: 'int', wis: 'wis', cha: 'cha' }
 export interface StatProblem { key: string; text: string; fix: string; apply: (sb: Statblock) => Statblock }
-/** The closest condition to a misspelt one ("Grapple4d" → Grappled), if one is close. */
-function closestCondition(w: string): string | undefined {
+/** The closest condition to a misspelt one ("Grapple4d" → Grappled), if one is close: its id. */
+function closestCondition(w: string, who?: RulesFor): string | undefined {
   const s = w.toLowerCase().replace(/[^a-z]/g, '')
-  return conditionIds.value.map(x => conditionName(x)).find(c => c.toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
+  return resistableConditionIds(who).find(id => conditionName(id, who).toLowerCase().startsWith(s.slice(0, 5)) && s.length >= 5)
 }
-export function statProblems(sb: Statblock): StatProblem[] {
+/** What imported text left behind in a block, read under `who`'s rules (the block's preset), each with a fix. */
+export function statProblems(sb: Statblock, who?: RulesFor): StatProblem[] {
   const out: StatProblem[] = []
-  // condition immunities that aren't conditions
-  for (const w of (sb.conditionImmunities ?? '').split(/\s*[,;]\s*/).filter(Boolean)) {
-    if (conditionNamed(w)) continue
-    const c = closestCondition(w)
+  // condition immunities that aren't conditions (kept as typed when the block was made)
+  for (const w of sb.conditionImmunities ?? []) {
+    if (conditionDef(w, who)) continue
+    const c = closestCondition(w, who)
     out.push({
-      key: 'cond-' + w, text: `“${w}” in the condition immunities isn't a condition.`, fix: c ? `Make it ${c}` : 'Remove it',
-      apply: x => ({ ...x, conditionImmunities: (x.conditionImmunities ?? '').split(/\s*[,;]\s*/).filter(Boolean).map(y => (y === w ? c : y)).filter(Boolean).join(', ') || undefined }),
+      key: 'cond-' + w, text: `“${w}” in the condition immunities isn't a condition.`, fix: c ? `Make it ${conditionName(c, who)}` : 'Remove it',
+      apply: x => { const l = [...new Set((x.conditionImmunities ?? []).map(y => (y === w ? c : y)).filter((y): y is string => !!y))]; return { ...x, conditionImmunities: l.length ? l : undefined } },
     })
   }
   // abilities in the skills text: they're saving throws

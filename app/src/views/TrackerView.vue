@@ -4,7 +4,7 @@ import InTopBar from '../components/ui/InTopBar.vue'
 import ToggleChip from '../components/ui/ToggleChip.vue'
 import { ask } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
-import ConditionIcon from '../components/ui/ConditionIcon.vue'
+import InitConditions from '../components/combat/InitConditions.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Combatant, Id, Statblock } from '../model/types'
@@ -199,7 +199,6 @@ function startFresh() {
   if (currentCampaign.value) { addPlayers(partyOf(currentCampaign.value.id)); partyCampaign.value = currentCampaign.value.id }
 }
 async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: 'The monsters go; player characters stay, keeping the HP on their sheets.', yes: 'Clear it', danger: true })) clearTracker() }
-import { conditionName } from '../rules/conditionList'
 </script>
 
 <template>
@@ -247,7 +246,7 @@ import { conditionName } from '../rules/conditionList'
             <button v-else type="button" class="init-chip done" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''} · already went`" @click="selected = it.c.id">
               <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
-              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
+              <InitConditions :c="it.c" />
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
           </template>
@@ -255,7 +254,7 @@ import { conditionName } from '../rules/conditionList'
         <button v-if="order.centre" type="button" class="init-chip centre" :class="[stripState(order.centre), { now: t.turn >= 0, party: isParty(order.centre), sel: selected === order.centre.id }]"
                 :title="t.turn >= 0 ? `${order.centre.name}'s turn` : `${order.centre.name} goes first`" @click="selected = order.centre!.id">
           <span v-if="order.centre.init != null" class="init-num">{{ order.centre.init }}</span><span class="init-name">{{ order.centre.name }}</span>
-          <span v-if="order.centre.conditions.length" class="init-cond" :title="order.centre.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in order.centre.conditions" :key="x" :name="x" /></span>
+          <InitConditions :c="order.centre" />
           <span v-if="hpPct(order.centre) != null" class="init-hp"><span :style="{ width: hpPct(order.centre) + '%' }" /></span>
         </button>
         <div class="init-side right">
@@ -264,7 +263,7 @@ import { conditionName } from '../rules/conditionList'
             <button v-else type="button" class="init-chip" :class="[stripState(it.c), { party: isParty(it.c), sel: selected === it.c.id }]"
                     :title="`${it.c.name}${it.c.init != null ? ' · initiative ' + it.c.init : ''}`" @click="selected = it.c.id">
               <span v-if="it.c.init != null" class="init-num">{{ it.c.init }}</span><span class="init-name">{{ it.c.name }}</span>
-              <span v-if="it.c.conditions.length" class="init-cond" :title="it.c.conditions.map(x => conditionName(x)).join(', ')"><ConditionIcon v-for="x in it.c.conditions" :key="x" :name="x" /></span>
+              <InitConditions :c="it.c" />
               <span v-if="hpPct(it.c) != null" class="init-hp"><span :style="{ width: hpPct(it.c) + '%' }" /></span>
             </button>
           </template>

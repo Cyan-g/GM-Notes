@@ -194,7 +194,6 @@ html.short .modal.sbk-class-modal .sbk-scroll { flex: 1; min-height: 0; max-heig
 /* a style that cuts a chip's ends (Runecarved's points, Wax's notch) cuts the group's, not each button's */
 .fx[data-fx] .cast-split { clip-path: var(--fx-chip-clip, none); }
 .fx[data-fx] .cast-split > .chip-btn { clip-path: none; }
-.cast-menu { position: absolute; right: 0; top: 100%; z-index: 30; min-width: 16rem; padding: .25rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
 
 /* slot helpers under the slots (SlotHelpers: Font of Magic and the like) */
 .slot-helpers { display: grid; gap: .35rem; margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
@@ -206,7 +205,6 @@ html.short .modal.sbk-class-modal .sbk-scroll { flex: 1; min-height: 0; max-heig
 .arcane-recovery { margin-top: .8rem; }
 .ar-pick { display: inline-flex; align-items: center; gap: .25rem; margin-right: .5rem; }
 .ar-n { min-width: 1.2em; text-align: center; font-weight: 600; }
-.cast-menu .menu-row { display: block; width: 100%; text-align: left; white-space: nowrap; }
 
 /* the spellbook: School and Range under a prepared spell's name; a spell's type (not an attack or save) dimmed */
 .sbk-sub { line-height: 1.25; }

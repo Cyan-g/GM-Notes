@@ -300,8 +300,6 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .split-more[aria-expanded="true"] .split-arrow { color: var(--accent-text); }
 /* enough XP to level up: a dot on the menu button */
 .split-more.ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.head-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 12rem; }
-.head-menu .menu-row { gap: .5rem; }
 
 /* the party at the top of a campaign's page */
 .campaign-party { margin-bottom: 1.2rem; }

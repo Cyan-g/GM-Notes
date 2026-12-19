@@ -6,7 +6,7 @@ import { android } from '../../app/shell'
 import { busy, isBusy } from '../../app/busy'
 import { errorText } from '../../app/errors'
 import { dayText } from '../../app/dates'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { createWorld, open, save, state, type WorldStart } from '../../data/store'
 import { stage, withProgress } from '../../app/progress'
 import { FORMAT as EXPORT_FORMAT, applyImport, readImport } from '../../data/transfer'
@@ -21,6 +21,7 @@ import { PENDING_JOIN, PENDING_NEW_WORLD, worlds } from '../../data/worlds'
 import { returnFromCopy, sayCopyMade } from '../../sync/playerCopy'
 import { takeWorldFile } from '../../data/pendingFile'
 import WorldList from './WorldList.vue'
+import OptionCards, { type CardOption } from '../ui/OptionCards.vue'
 
 const ready = defineModel<boolean>('ready', { default: false })
 const phase = ref<'starting' | 'need-folder' | 'new-world' | 'ready'>('starting')
@@ -38,6 +39,18 @@ const worldMode = ref<'dm' | 'player' | null>(null)
 const worldFile = ref<{ file: File; from: string; exported: string; entries: number; dmText?: boolean } | null>(null)
 const fileInput = ref<HTMLInputElement>()
 function pickWorldFile() { worldStart.value = 'file'; fileInput.value?.click() }
+/** What a new world starts with: the SRD, nothing, or a world's file (a click on it picks the file, again to change it). */
+const startOptions = computed<CardOption<WorldStart | 'file'>[]>(() => [
+  { value: 'srd', title: 'D&D 5e', text: 'The spells, feats and other rules content of the SRD 5.2.1, races, subclasses and tools, every dropdown list, and a standard calendar to make your own.' },
+  { value: 'empty', title: 'Empty world', text: 'No entries, a plain calendar, and in the dropdown lists only the options the app relies on. For your own system or setting.' },
+  { value: 'file', title: 'From a file…', text: worldFile.value
+    ? `${worldFile.value.file.name}: ${worldFile.value.from || 'a world'}, ${worldFile.value.entries} entries${worldFile.value.exported ? `, exported ${dayText(worldFile.value.exported)}` : ''}${worldFile.value.dmText === false ? ', without GM-only text' : ''}. Click to pick another.`
+    : "A world's file, made with Settings → Export the world: its entries, lists, calendar and pictures, nothing else." },
+])
+const MODE_OPTIONS: CardOption<'dm' | 'player'>[] = [
+  { value: 'dm', title: 'The GM', text: 'You run the game: every entry, the secrets, encounters and the combat tracker.' },
+  { value: 'player', title: 'A player', text: 'Your character, your notes, and what your GM shares with you.' },
+]
 async function readWorldFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
@@ -144,37 +157,10 @@ const choose = () => busy('choose-folder', 'Opening the folder', async () => {
         <p>Set up <b>“{{ worldName.trim() || emptyName }}”</b>: what it starts with, and whether you run it or play in it.</p>
         <input v-model="worldName" class="start-name" placeholder="Name, e.g. your campaign or your character's name" aria-label="Name of the new world" @keydown.enter="startWorld" />
         <h4 class="start-sub">Start with</h4>
-        <div class="start-choices" role="radiogroup" aria-label="Start with">
-          <label class="start-choice" :class="{ on: worldStart === 'srd' }">
-            <input v-model="worldStart" type="radio" value="srd" />
-            <b>D&amp;D 5e</b>
-            <span class="muted small">The spells, feats and other rules content of the SRD 5.2.1, races, subclasses and tools, every dropdown list, and a standard calendar to make your own.</span>
-          </label>
-          <label class="start-choice" :class="{ on: worldStart === 'empty' }">
-            <input v-model="worldStart" type="radio" value="empty" />
-            <b>Empty world</b>
-            <span class="muted small">No entries, a plain calendar, and in the dropdown lists only the options the app relies on. For your own system or setting.</span>
-          </label>
-          <button type="button" class="start-choice" :class="{ on: worldStart === 'file' }" role="radio" :aria-checked="worldStart === 'file'" @click="pickWorldFile">
-            <b>From a file…</b>
-            <span v-if="worldFile" class="muted small"><b>{{ worldFile.file.name }}</b>: {{ worldFile.from || 'a world' }}, {{ worldFile.entries }} entries{{ worldFile.exported ? `, exported ${dayText(worldFile.exported)}` : '' }}{{ worldFile.dmText === false ? ', without GM-only text' : '' }}. Click to pick another.</span>
-            <span v-else class="muted small">A world's file, made with Settings → Export the world: its entries, lists, calendar and pictures, nothing else.</span>
-          </button>
-          <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readWorldFile" />
-        </div>
+        <OptionCards :options="startOptions" :model-value="worldStart" :cols="3" label="Start with" @update:model-value="v => v === 'file' ? pickWorldFile() : worldStart = v" />
+        <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="readWorldFile" />
         <h4 class="start-sub">You are</h4>
-        <div class="start-choices two" role="radiogroup" aria-label="You are">
-          <label class="start-choice" :class="{ on: worldMode === 'dm' }">
-            <input v-model="worldMode" type="radio" value="dm" />
-            <b>The GM</b>
-            <span class="muted small">You run the game: every entry, the secrets, encounters and the combat tracker.</span>
-          </label>
-          <label class="start-choice" :class="{ on: worldMode === 'player' }">
-            <input v-model="worldMode" type="radio" value="player" />
-            <b>A player</b>
-            <span class="muted small">Your character, your notes, and what your GM shares with you.</span>
-          </label>
-        </div>
+        <OptionCards v-model="worldMode" :options="MODE_OPTIONS" :cols="2" label="You are" />
         <p class="muted small"><Ico n="settings" /> → GM mode switches it later.</p>
         <button class="primary" :class="{ 'is-busy': isBusy('start-world') }" :disabled="!worldMode || isBusy('start-world')" :title="worldMode ? undefined : 'Pick The GM or A player first'" @click="startWorld">Start “{{ worldName.trim() || emptyName }}”</button>
         <button v-if="desktop && !android && !worlds.locked" class="link-btn small" :class="{ 'is-busy': isBusy('choose-folder') }" :disabled="isBusy('choose-folder')" @click="choose">Use another folder…</button>

@@ -14,7 +14,7 @@ import { signed } from '../../model/dnd'
 import { conditionIdsFor, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import DeathSaves from '../sheet/DeathSaves.vue'
-import { applyHp, healsTheDead, deathSavesOf, dyingTimer, fightPreset, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
+import { applyHp, healsTheDead, deathSavesOf, dyingTimer, combatantRules, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
 import { focusCheckText } from '../../character/sheet'
 import { numberOrNone } from '../../app/dom'
 
@@ -55,8 +55,8 @@ function setNum(key: 'init' | 'ac' | 'maxHp', raw: string) {
 }
 
 // ---- conditions: the ones in effect as chips, more from the menu ----
-/** Whose rules its conditions follow: a character's own preset, else the world's default. */
-const who = computed(() => { const e = get(c.value.entry); return e?.type === 'pc' ? e : fightPreset() })
+/** Whose rules its conditions follow (combatantRules: a character's own preset, else the fight's). */
+const who = computed(() => combatantRules(c.value))
 const missing = computed(() => conditionIdsFor(who.value).filter(x => !c.value.conditions.includes(x)))
 function add(ev: Event) {
   const sel = ev.target as HTMLSelectElement

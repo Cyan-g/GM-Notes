@@ -4,6 +4,7 @@
 import type { CharacterSheet, Entry, Id } from '../model/types'
 import { crNum } from '../model/dnd'
 import { statsOf } from '../combat/encounter'
+import { isCreatureType } from '../combat/creatureType'
 import { byType } from '../data/store'
 import { scaleAt, speciesTraits, spendUse, type ActiveTrait } from './species'
 import { score } from './sheet'
@@ -34,7 +35,7 @@ export function formRules(pc: Entry, a: ActiveTrait): FormRules {
 /** Why a creature can't be a form at this level (or '' when it can), by its stat block under the druid's rules. */
 export function unfit(e: Entry, r: FormRules): string {
   const sb = statsOf(e, r.who), cr = sb?.cr
-  if (!/beast/i.test(sb?.creatureType ?? '')) return 'not a Beast'
+  if (!isCreatureType(sb?.creatureType, 'Beast')) return 'not a Beast'
   if (!cr) return 'no CR'
   if (crNum(cr) > r.cr) return `CR ${cr} is over ${r.crText}`
   if (!r.fly && /\bfly\b/i.test(sb?.speed ?? '')) return 'has a Fly Speed'

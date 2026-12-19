@@ -8,9 +8,8 @@ import { computed, ref } from 'vue'
 import type { Companion, Entry } from '../../model/types'
 import { byType, get } from '../../data/store'
 import { editSheet, sheetOrBlank } from '../../character/sheetData'
-import { summonStats } from '../../combat/summons'
+import { summonPreset, summonStats } from '../../combat/summons'
 import { changeHp } from '../../character/hpChange'
-import { blockStyle } from '../../combat/statStyle'
 import Statblock from '../combat/Statblock.vue'
 import EntryLink from '../entry/EntryLink.vue'
 
@@ -29,8 +28,10 @@ function add(id: string) {
 const at = (l: Companion[], key: string) => l.find(c => c.key === key)
 const remove = (key: string) => edit(l => l.splice(l.findIndex(c => c.key === key), 1))
 const rename = (key: string, v: string) => edit(l => { const c = at(l, key); if (c) c.name = v.trim() || undefined })
+/** The rules its block is read under (summonPreset: the character's). */
+const rules = computed(() => summonPreset(props.pc))
 /** Its stat block: a summon's at the level it was cast. */
-const statsOf = (c: Companion) => summonStats(get(c.creature), c.summon, props.pc)
+const statsOf = (c: Companion) => summonStats(get(c.creature), c.summon, rules.value)
 const maxOf = (c: Companion) => Number(statsOf(c)?.hp ?? 0) || undefined
 const ord = (n: number) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')
 const hpOf = (c: Companion) => c.hp ?? maxOf(c)
@@ -82,7 +83,7 @@ function apply(key: string, sign: number) { const n = Math.abs(Number(amount.val
       </div>
       <!-- a summon: the spell and level it came from, and when it goes -->
       <p v-if="c.summon" class="muted small comp-summon">Summoned with <EntryLink :id="c.summon.spell" />, {{ ord(c.summon.level) }} level<template v-if="!c.summon.kept">: it goes {{ get(c.summon.spell)?.fields.concentration ? 'when the spell ends or it drops to 0 HP' : 'when it drops to 0 HP' }}</template>.</p>
-      <Statblock v-if="statsOf(c)" :sb="statsOf(c)!" :name="c.name || get(c.creature)?.name || ''" :block-style="blockStyle(pc)" />
+      <Statblock v-if="statsOf(c)" :sb="statsOf(c)!" :name="c.name || get(c.creature)?.name || ''" :who="rules" />
       <p v-else class="muted small">This creature has no stats for these rules yet.</p>
     </section>
   </div>

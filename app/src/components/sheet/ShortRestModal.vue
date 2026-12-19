@@ -8,7 +8,7 @@ import { computed, ref } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
 import { inputNumber } from '../../app/dom'
 import type { CharacterSheet, Entry } from '../../model/types'
-import type { RegainRoll } from '../../items/items'
+import { isRations, type RegainRoll } from '../../items/items'
 import { hitDiceOf, maxHpOf, score } from '../../character/sheet'
 import { editSheet } from '../../character/sheetData'
 import { hpChanged } from '../../character/conditions'
@@ -59,14 +59,13 @@ function useIt(a: (typeof features.value)[number]) {
   editSheet(props.pc, x => spendUse(x, props.pc, a, 1, score))
   used.value.push(a.trait.name)
 }
-// ---- a ration (the preset's "Rations on a long rest") ----
+// ---- a ration (the preset's "Rations on a long rest"): the items used as rations ----
 const rations = computed(() => props.kind === 'long' && rule('rations', props.pc) === 'on')
-const RATION = /\bration/i
-const rationLeft = computed(() => props.s.inventory.filter(l => RATION.test(get(l.item)?.name ?? l.name ?? '')).reduce((n, l) => n + (l.qty || 0), 0))
+const rationLeft = computed(() => props.s.inventory.filter(l => isRations(get(l.item))).reduce((n, l) => n + (l.qty || 0), 0))
 const ate = ref(false)
 function eat() {
   editSheet(props.pc, x => {
-    const i = x.inventory.findIndex(l => RATION.test(get(l.item)?.name ?? l.name ?? '') && (l.qty || 0) > 0)
+    const i = x.inventory.findIndex(l => isRations(get(l.item)) && (l.qty || 0) > 0)
     if (i < 0) return
     x.inventory[i].qty -= 1
     if (x.inventory[i].qty <= 0) x.inventory.splice(i, 1)

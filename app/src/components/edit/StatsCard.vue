@@ -11,7 +11,7 @@ import type { Entry, Statblock } from '../../model/types'
 import { statBlocks } from '../../combat/encounter'
 import { dropBlock, putBlock } from '../../combat/blockEdit'
 import { blockLine, blockStyle, copyBlock, type BlockStyle } from '../../combat/statStyle'
-import { loadSrdMonsters, srdMonster, srdMonsterNames, srdMonstersReady } from '../../combat/srd'
+import { loadSrdMonsters, srdBlock, srdMonsterNames, srdMonstersReady } from '../../combat/srd'
 import { get } from '../../data/store'
 import { activePreset, presets } from '../../rules/rules'
 import { inputValue as val } from '../../app/dom'
@@ -42,8 +42,8 @@ watch(() => props.entry.id, () => { open.value = props.creature || has(activePre
 watch(() => row.value && !row.value.has, adding => { if (adding) void loadSrdMonsters() }, { immediate: true })
 function add(r: Row, sb: Statblock) { putBlock(props.entry, r.key, sb) }
 function fromSrd(r: Row, ev: Event) {
-  const m = srdMonster(val(ev).trim())
-  if (m) add(r, copyBlock(m.statblock, r.style))
+  const sb = srdBlock(val(ev).trim(), presets.value.find(p => p.id === r.key))
+  if (sb) add(r, copyBlock(sb, r.style))
 }
 /** Another creature's block: the one for this preset, else its first. */
 function fromEntry(r: Row, id: string) {

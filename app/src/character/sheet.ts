@@ -2,7 +2,6 @@
 // rules: modifiers, proficiency bonus, saves, skills, armor class, attacks and spellcasting; and what's done with it
 // (the current character, the Workbench, equipping and dragging inventory lines, rests).
 import { computed } from 'vue'
-import { THIRD } from '../spells/slots'
 import { classesOf, totalLevel } from '../model/classes'
 import type { CharacterSheet, Entry, Id, InventoryLine, Proficiencies, Spellbook, SpellRoll } from '../model/types'
 import { MARTIAL_WEAPONS, SIMPLE_WEAPONS } from '../model/schema'
@@ -13,7 +12,7 @@ import { isShield, slotsFor } from '../items/gearSlots'
 import { overflowOf } from '../items/gear'
 import { unmet } from './requirements'
 import { conLevels, levelCap, profFor, rule, type RulesFor } from '../rules/rules'
-import { casterOf, castingOf, castsByCheck, hitDicePools, srdOf } from './classRules'
+import { castsByCheck, hitDicePools, lineCasting } from './classRules'
 import { speciesExpertise, speciesGrants, speciesSkills, speciesSpeed, speciesSpeeds, speciesSpells, toolKindOf, type HaveNow } from './species'
 import { blankProfs, emptyBook, onSheetEdit, sheetOf, sheetOrBlank, sheetToEdit } from './sheetData'
 import { SKILLS, mod, signed, type Ability } from '../model/dnd'
@@ -227,8 +226,7 @@ export const passivePerception = (pc: Entry | undefined, s: CharacterSheet, prof
 /** A character at a glance, for the GM's party overview: AC, max HP, the passives, spell save DC, languages. No
  * passives without skills, and no save DC for a caster by checks (Shadowdark). */
 export function partyLine(pc: Entry) {
-  const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc), gt = gearTotals(pc, s)
-  const cast = classesOf(pc).every(l => !castsByCheck(l.class)) ? castingAbility(pc, s) : undefined
+  const s = sheetOrBlank(pc), prof = profFor(levelOf(pc), pc)
   const skills = rule('skills', pc) !== 'none'
   const langs = profsOf(pc, s).languages, names = listOptions('language')
   return {
@@ -237,7 +235,7 @@ export function partyLine(pc: Entry) {
     perception: skills ? passiveOf(pc, s, 'Perception', prof) : undefined,
     insight: skills ? passiveOf(pc, s, 'Insight', prof) : undefined,
     investigation: skills ? passiveOf(pc, s, 'Investigation', prof) : undefined,
-    spellDc: cast ? 8 + prof + mod(scoreWith(s, cast, gt)) + sum(gt.spellDC) : undefined,
+    spellDc: castsByChecks(pc) ? undefined : spellStats(pc)?.dc,
     languages: langs.map(id => names.find(o => o.id === id)?.label ?? id),
   }
 }
@@ -248,25 +246,30 @@ export function castingAbility(pc: Entry, s: CharacterSheet): Ability | undefine
   // The highest level class that casts.
   const lines = [...classesOf(pc)].sort((a, b) => (Number(b.level) || 0) - (Number(a.level) || 0))
   for (const l of lines) {
-    const a = castingOf(l.class)
+    // the class's, or its subclass's for a class that casts through it (Eldritch Knight, Arcane Trickster: INT)
+    const a = lineCasting(l).casting
     if (a) return a
-    // a Fighter or Rogue who casts through their subclass (Eldritch Knight, Arcane Trickster): Wizard spells, with INT
-    if (['Fighter', 'Rogue'].includes(srdOf(l.class) ?? '') && THIRD.test(get(l.subclass)?.name ?? '')) return 'int'
   }
   return undefined
 }
 
-/** A caster's spell attack and save DC, from their sheet: with their class's casting ability, or `ability` (a trait's
- * spell); undefined without a casting ability. */
-export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: number; ability: Ability } | undefined {
-  // Only once the scores are filled in; until then the spellbook's typed numbers count.
-  if (!(pc.fields.sheet)?.abilities) return undefined
-  const s = sheetOf(pc)!
+/** Every class of a character that casts does so by checks (Shadowdark): a spellcasting check instead of a save DC
+ * and spell attack. A multiclass with one class casting the usual way keeps its save DC. */
+export function castsByChecks(pc: Entry): boolean {
+  const casters = classesOf(pc).filter(l => lineCasting(l).caster !== 'none')
+  return casters.length > 0 && casters.every(l => castsByCheck(l.class))
+}
+
+/** A caster's spell attack (by checks: the spellcasting check's bonus) and save DC, with their casting ability's
+ * modifier: with the ability their class casts with, or `ability` (a trait's spell); undefined without one. Scores
+ * not filled in count as 10, as everywhere on the sheet. The one place these are worked out. */
+export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: number; ability: Ability; mod: number } | undefined {
+  const s = sheetOrBlank(pc)
   const a = ability ?? castingAbility(pc, s)
   if (!a) return undefined
   const t = gearTotals(pc, s)
   const p = profFor(levelOf(pc), pc), m = mod(scoreWith(s, a, t))
-  return { attack: p + m + sum(t.spellAttack), dc: 8 + p + m + sum(t.spellDC), ability: a }
+  return { attack: p + m + sum(t.spellAttack), dc: 8 + p + m + sum(t.spellDC), ability: a, mod: m }
 }
 
 /**
@@ -275,8 +278,7 @@ export function spellStats(pc: Entry, ability?: Ability): { attack: number; dc: 
  * Undefined for any other caster: a Constitution save then.
  */
 export function focusCheck(pc: Entry): { dc?: number; bonus?: number } | undefined {
-  const casters = classesOf(pc).filter(l => casterOf(l.class) !== 'none')
-  if (!casters.length || !casters.every(l => castsByCheck(l.class))) return undefined
+  if (!castsByChecks(pc)) return undefined
   const spell = get(sheetOf(pc)?.concentrating)
   const tier = spell?.type === 'spell' ? (spell.fields.level === 'Cantrip' ? 0 : Number(spell.fields.level) || undefined) : undefined
   return { dc: tier != null ? 10 + tier : undefined, bonus: spellStats(pc)?.attack }

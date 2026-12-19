@@ -11,3 +11,11 @@ export const numberOrNone = (raw: string) => { const t = raw.trim().replace(/^[\
 export const bonusOrNone = (raw: string) => (raw.trim() === '' ? null : numberOrNone(raw))
 /** The number typed in the input an event came from: undefined when it's empty. */
 export const inputNumberOrNone = (ev: Event) => numberOrNone(inputValue(ev))
+/** The number typed in the input an event came from, or `fallback` when it's empty or not a number. A typed 0 stays 0;
+ * `min` and `max` keep it within bounds, `whole` rounds it. */
+export function inputNumberOr<T>(ev: Event, fallback: T, o: { min?: number; max?: number; whole?: boolean } = {}): number | T {
+  const n = inputNumberOrNone(ev)
+  if (n === undefined) return fallback
+  const v = o.whole ? Math.round(n) : n
+  return Math.min(o.max ?? Infinity, Math.max(o.min ?? -Infinity, v))
+}

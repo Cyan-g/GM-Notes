@@ -6,7 +6,6 @@ import { computed, ref, watch } from 'vue'
 import type { Entry } from '../../model/types'
 import { activePreset, presets } from '../../rules/rules'
 import { statBlocks } from '../../combat/encounter'
-import { blockStyle } from '../../combat/statStyle'
 import { hrefEntry } from '../../app/router'
 import { playerMode, state } from '../../data/store'
 import StatblockView from './Statblock.vue'
@@ -27,7 +26,7 @@ const options = computed(() => (withBlocks.value.some(p => p.id !== shown.value.
 <template>
   <div v-if="withBlocks.length" class="preset-stats" :class="{ wide }">
     <SegButtons v-if="options.length" class="ps-switch" :options="options" :model-value="sb ? shown.id : undefined" label="Stats for" @update:model-value="v => (picked = v)" />
-    <StatblockView v-if="sb" :sb="sb" :name="e.name" :no-title="noTitle" :block-style="blockStyle(shown)" :class="{ wide }" />
+    <StatblockView v-if="sb" :sb="sb" :name="e.name" :no-title="noTitle" :who="shown" :class="{ wide }" />
     <p v-else class="muted small">No stats for {{ shown.name }}.</p>
   </div>
   <p v-else-if="e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to add a stat block</template>.</p>

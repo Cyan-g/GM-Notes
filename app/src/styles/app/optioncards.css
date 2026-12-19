@@ -1,0 +1,19 @@
+/* ---------- option cards (OptionCards.vue): a pick of one among a few, each a card with its title and a line ---------- */
+/* As many across as fit at 14rem (never three and a lone fourth), or `cols` across; one column on a narrow screen. */
+.option-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .45rem; align-items: stretch; margin: .4rem 0 .8rem; }
+.option-cards:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.option-cards.fixed { grid-template-columns: repeat(var(--oc-cols), minmax(0, 1fr)); }
+@media (max-width: 640px) { .option-cards.fixed { grid-template-columns: minmax(0, 1fr); } }
+.option-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .2rem; min-height: 44px; margin: 0;
+  padding: .55rem .75rem; border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; color: inherit;
+  font: inherit; text-align: left; white-space: normal; cursor: pointer;
+}
+.option-card:hover:not(:disabled) { border-color: var(--accent-2); }
+/* the picked card: a thick edge and a tint (not a tint alone) */
+.option-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.option-card.on b { color: var(--ink); }
+.option-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.option-card .oc-text { display: block; }
+/* a phone: every card a comfortable target */
+@media (pointer: coarse) { .option-card { min-height: 52px; } }

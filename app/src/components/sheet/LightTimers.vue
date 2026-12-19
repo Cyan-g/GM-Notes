@@ -2,9 +2,14 @@
 // Light sources on the Combat page, in real time (Shadowdark's torches: an hour each, whatever happens): add one, see
 // the minutes left, pause it (snuffed), light it again, put it out. Kept with the tracker, so they go on burning while
 // the app is closed. Each shows its clock and a bar that burns down, amber in its last ten minutes and red in its last;
-// lights that are out fold into one chip that clears them. Who carries it can be said (the party's names offered).
+// lights that are out fold into one chip that clears them. What burns is one of the world's items used as a light
+// (their Used as, with their burn time) or the Light spell; who carries it can be said (the party's names offered).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { addLight, isParty, lightLeft, pauseLight, removeLight, resumeLight, tracker } from '../../combat/tracker'
+import { burnMinutesOf, lightItems } from '../../items/items'
+import { LIGHT_MINUTES } from '../../model/schema'
+import Dropdown from '../ui/Dropdown.vue'
+import SuggestInput from '../ui/SuggestInput.vue'
 
 const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
@@ -17,11 +22,15 @@ const spent = computed(() => lights.value.filter(l => !lightLeft(l, now.value)))
 const pct = (l: { minutes: number }, left: number) => Math.max(0, Math.min(100, (100 * left) / (l.minutes * 60_000)))
 const stage = (left: number) => (left < 60_000 ? 'low' : left < 600_000 ? 'warn' : '')
 function clearSpent() { for (const l of spent.value) removeLight(l.id) }
-const KINDS = [{ name: 'Torch', minutes: 60 }, { name: 'Lantern', minutes: 60 }, { name: 'Candle', minutes: 60 }, { name: 'Light spell', minutes: 60 }]
-const adding = ref(false), name = ref('Torch'), minutes = ref(60), who = ref('')
+/** What can burn: the world's light items, then the Light spell (an hour). */
+const kinds = computed(() => [...lightItems().map(e => ({ name: e.name, minutes: burnMinutesOf(e) })), { name: 'Light spell', minutes: LIGHT_MINUTES }])
+const adding = ref(false), name = ref(''), minutes = ref(LIGHT_MINUTES), who = ref('')
+/** Start adding one: the light picked last time, else the first there is. */
+function startAdding() { pick(kinds.value.find(k => k.name === name.value)?.name ?? kinds.value[0].name); adding.value = true }
+function pick(n: string) { name.value = n; minutes.value = kinds.value.find(k => k.name === n)?.minutes ?? minutes.value }
 /** The party's names, offered for who carries a light. */
 const party = computed(() => tracker().combatants.filter(isParty).map(c => c.name))
-function add() { addLight(name.value, Math.max(1, Math.round(minutes.value) || 60), who.value); adding.value = false; who.value = '' }
+function add() { addLight(name.value, Math.max(1, Math.round(minutes.value) || LIGHT_MINUTES), who.value); adding.value = false; who.value = '' }
 const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}` }
 </script>
 
@@ -42,13 +51,12 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
       <button type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent"><Ico n="close" /></button>
     </span>
     <template v-if="adding">
-      <select v-model="name" aria-label="Kind of light" @change="minutes = KINDS.find(k => k.name === name)?.minutes ?? minutes"><option v-for="k in KINDS" :key="k.name" :value="k.name">{{ k.name }}</option></select>
+      <Dropdown compact :value="name" aria-label="Kind of light" @change="pick(($event.target as HTMLSelectElement).value)"><option v-for="k in kinds" :key="k.name" :value="k.name">{{ k.name }}</option></Dropdown>
       <label>minutes <input v-model.number="minutes" type="number" min="1" class="wz-small" /></label>
-      <label>carried by <input v-model="who" list="lt-party" class="lt-who" placeholder="optional" /></label>
-      <datalist id="lt-party"><option v-for="n in party" :key="n" :value="n" /></datalist>
+      <label>carried by <SuggestInput v-model="who" :options="party" class="lt-who" placeholder="optional" /></label>
       <button type="button" class="chip-btn primary" @click="add">Light it</button>
       <button type="button" class="link-btn small" @click="adding = false">Cancel</button>
     </template>
-    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="adding = true"><Ico n="plus" /> Torch or light</button>
+    <button v-else type="button" class="chip-btn" title="A light source burning in real time (a torch: 1 hour)" @click="startAdding"><Ico n="plus" /> Torch or light</button>
   </div>
 </template>

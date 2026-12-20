@@ -11,7 +11,7 @@ import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
 import { srdLookupFor } from '../combat/srd'
-import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
+import { BACKUP_DIR, backupsOverCap, backupsToDelete, stampOf } from './backupNames'
 import { lightState } from '../devicesync/lightCopy'
 import SYNC_KEYS from '../../electron/syncKeys.json'
 
@@ -194,7 +194,7 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
       syncSave.removals = 0
       recordSaved(c, json)
       if (backupDue && !b.readOnly) {
-        for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR), Date.now(), lightState.on())) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
+        await thinBackups()
         state.lastBackup = Date.now()
       }
     }
@@ -213,6 +213,17 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
     state.saving = false
     if (state.dirty && !state.error && !state.readOnly) scheduleSave()
   }
+}
+
+/** The automatic backups thinned out as they age, then the oldest deleted while they take up more than the cap
+ * (backupNames.ts; where the storage can't tell file sizes, the thinning only). */
+async function thinBackups() {
+  const s = state.storage!
+  for (const n of backupsToDelete(await s.list(BACKUP_DIR), Date.now(), lightState.on())) await s.remove(`${BACKUP_DIR}/${n}`)
+  const left = await s.list(BACKUP_DIR)
+  const sizes = await s.stats?.(left.map(n => `${BACKUP_DIR}/${n}`))
+  if (!sizes) return
+  for (const n of backupsOverCap(left.map((name, i) => ({ name, size: sizes[i]?.size ?? 0 })))) await s.remove(`${BACKUP_DIR}/${n}`)
 }
 
 /** A backup of the database right now (as the automatic ones, so they're thinned out the same way). */

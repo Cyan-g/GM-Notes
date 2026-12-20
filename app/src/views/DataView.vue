@@ -60,8 +60,8 @@ async function removeAllUnused() {
   if (!(await ask({ title: `Delete ${what} (${sizeText(unusedTotal.value)})?`, text: `No entry, earlier version or deleted entry uses them. They're deleted for good, here and on the paired devices. ${copied}`, yes: 'Delete them', danger: true }))) return
   await busy('unused', `Deleting ${what}`, async () => {
     try {
-      const n = await removeUnused(list.map(u => u.path))
-      unusedDone.value = `${n} deleted, ${sizeText(unusedTotal.value)} freed.`
+      const gone = await removeUnused(list.map(u => u.path))
+      unusedDone.value = `${gone.length} deleted, ${sizeText(gone.reduce((n, u) => n + u.size, 0))} freed.`
       unused.value = await findUnused()
     } catch (e) { unusedError.value = errorText(e) }
   })

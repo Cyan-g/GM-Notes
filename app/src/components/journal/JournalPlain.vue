@@ -2,7 +2,7 @@
 // A campaign's journal without the book (Theme → Campaign journal: Plain): the same stops as the book (journalStops.ts:
 // the cover with the party and the campaign's overview, each session, the blank page for the next one) with the same
 // bar, keys and arrows at the sides, but no paper, frame, page turn or numbers: one stop at a time, its facts above
-// and its text always open to write (JournalPage plain).
+// and its text read with checklists to tick, written after Write as in the book (JournalPage plain).
 import { ref } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import JournalPage from './JournalPage.vue'

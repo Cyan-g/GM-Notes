@@ -12,7 +12,7 @@ const s = computed(settings)
 /** How a campaign's journal shows (JournalBook, JournalPlain). */
 const JOURNALS = [
   { id: 'book', name: 'Book', note: 'Pages on paper that turn over' },
-  { id: 'plain', name: 'Plain', note: 'One session at a time, its notes open to write' },
+  { id: 'plain', name: 'Plain', note: 'One session at a time, as a plain page' },
 ] as const
 const colors = computed(() => effectiveColors(s.value))
 const changed = computed(() => Object.keys(s.value.colors ?? {}) as (keyof ThemeColors)[])

@@ -2,8 +2,8 @@
 // One side of an open campaign journal (JournalBook): the cover and the campaign's overview, a session (its facts on
 // the left, its notes on the right), or the blank page after the last one. A page scrolls within its bounds. Its text is
 // written on the page itself: the pen opens the editor in place, the pen again (or Ctrl+S, Escape) closes it. `plain`
-// (the plain journal, JournalPlain): both halves one under the other with no frame or page numbers, the text always
-// open to write.
+// (the plain journal, JournalPlain): both halves one under the other with no frame or page numbers, read and written
+// the same way.
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
@@ -48,8 +48,8 @@ const shapeOf = (s: 'left' | 'right') => bookShape?.value?.[s === 'left' ? 'l' :
 // ---- writing on the page ----
 // (shared, journal.ts: while the right page is written, the left one shows the preview)
 const writing = computed({
-  get: () => (props.plain ? writable.value : !props.still && !!textOf.value && writingOn.value === textOf.value.id),
-  set: v => { if (!props.plain) writingOn.value = v && textOf.value ? textOf.value.id : null },
+  get: () => !props.still && !!textOf.value && writingOn.value === textOf.value.id,
+  set: v => { writingOn.value = v && textOf.value ? textOf.value.id : null },
 })
 // a page opened anew isn't being written, unless it was just made here; only the page that holds the text decides
 // (by which page it is: the leaf object is made anew whenever the sessions change, as with every keystroke written)
@@ -163,7 +163,7 @@ const firstLast = computed(() => {
     </template>
     <div class="jbody">
     <template v-if="textOf">
-      <div v-if="writable && !plain" class="jpen">
+      <div v-if="writable" class="jpen">
         <button type="button" class="link-btn small" :title="writing ? 'Done writing (Ctrl+S)' : 'Write on this page'" @click="writing = !writing"><Ico v-if="!writing" n="edit" />{{ writing ? 'Done' : 'Write' }}</button>
       </div>
       <BodyEditor v-if="writing" :model-value="textOf.body" compact :narrow="!plain" @update:model-value="setText" />

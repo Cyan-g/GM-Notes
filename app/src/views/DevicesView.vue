@@ -19,6 +19,7 @@ import { busy, isBusy } from '../app/busy'
 import { goBack, nav, go } from '../app/router'
 import { android } from '../app/shell'
 import { ui } from '../app/ui'
+import { sizeText } from '../app/sizes'
 import { state } from '../data/store'
 
 defineProps<{ add?: boolean }>()
@@ -41,7 +42,7 @@ async function measure() {
   const [pictures, previews, files, backups, away] = await Promise.all([sizeOf('images'), sizeOf(`previews/${LIGHT_W}/images`), sizeOf('files'), sizeOf('backups'), desktop!.devices.lightFiles!().then(l => l.length)])
   space.value = { pictures, previews, files, backups, away }
 }
-const mb = (n: number) => !n ? 'none' : n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`
+const mb = sizeText
 const done = ref('')
 const keepStep = ref('')
 async function keep(on: boolean) {

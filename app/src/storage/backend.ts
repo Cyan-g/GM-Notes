@@ -41,6 +41,8 @@ export interface Backend {
   save(c: Changes): Promise<number>
   history(id: Id): Promise<Version[]>
   deleted(): Promise<{ saved: string; entry: Entry }[]>
+  /** Which of these pictures and files (data paths) an earlier or deleted version of an entry still uses. */
+  inHistory(paths: string[]): Promise<string[]>
   /** A consistent copy of the database: into data/ (`root` data) or the backup folder. */
   copyTo(root: 'data' | 'backup', rel: string): Promise<void>
   /** Replace the database with one of data/backups (the app reloads afterwards). */
@@ -62,6 +64,7 @@ export class DesktopBackend implements Backend {
   async save(c: Changes) { try { return await this.db.save(c) } catch (e) { throw conflict(e) } }
   history(id: Id) { return this.db.history(id) }
   deleted() { return this.db.deleted() }
+  inHistory(paths: string[]) { return this.db.inHistory(paths) }
   async copyTo(root: 'data' | 'backup', rel: string) { try { await this.db.copyTo(root, rel) } catch (e) { throw conflict(e) } }
   async restore(name: string) { try { await this.db.restore(name) } catch (e) { throw conflict(e) } }
 }
@@ -81,6 +84,7 @@ export class DevBackend implements Backend {
   async save(c: Changes) { return this.readOnly ? c.rev : this.call<number>('save', c) }
   history(id: Id) { return this.call<Version[]>('history', id) }
   deleted() { return this.call<{ saved: string; entry: Entry }[]>('deleted') }
+  inHistory(paths: string[]) { return this.call<string[]>('inHistory', paths) }
   async copyTo(root: 'data' | 'backup', rel: string) { if (!this.readOnly) await this.call('copyTo', root, rel) }
   async restore(name: string) { if (!this.readOnly) await this.call('restore', name) }
 }

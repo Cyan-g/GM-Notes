@@ -144,7 +144,7 @@ ipcMain.handle('fs:stats', (_e, root, rels) => (Array.isArray(rels) ? rels : [])
   try { const st = fs.statSync(inside(root, rel)); return { size: st.size, mtime: st.mtimeMs } } catch { return null }
 }))
 ipcMain.handle('fs:remove', (_e, root, rel) => {
-  try { fs.unlinkSync(inside(root, rel)); if (root === 'data') openWorld().logFile(String(rel), 'delete') } catch {}
+  try { fs.unlinkSync(inside(root, rel)); if (root === 'data') { openWorld().logFile(String(rel), 'delete'); devices.changed() } } catch {}
   return true
 })
 
@@ -212,6 +212,7 @@ handleTimed('db:save', async (_e, changes) => {
 handleTimed('sync:lines', (_e, keys) => openWorld().linesOf(Array.isArray(keys) ? keys.map(String) : []))
 handleTimed('db:history', (_e, id) => openWorld().history(id))
 handleTimed('db:deleted', () => openWorld().deleted())
+handleTimed('db:in-history', (_e, paths) => openWorld().inHistory(Array.isArray(paths) ? paths.map(String) : []))
 /** A copy of the database: an automatic backup in data/backups, or into the backup folder. */
 handleTimed('db:copy-to', async (_e, root, rel) => { await copyInWorker(inside(root, rel)); return true })
 /** Go back to a backup: the current database is kept as a backup first, then replaced. */

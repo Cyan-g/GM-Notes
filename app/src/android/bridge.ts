@@ -297,6 +297,7 @@ export function createBridge(): Bridge {
       },
       async history(id) { return (await openWorld()).history(id) },
       async deleted() { return (await openWorld()).deleted() },
+      async inHistory(paths) { return (await openWorld()).inHistory(paths.map(String)) },
       async copyTo(root, rel) {
         const w = await openWorld()
         const path = await pathOf(root, rel)

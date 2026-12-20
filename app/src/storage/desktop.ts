@@ -35,6 +35,7 @@ export interface Bridge {
     save(c: unknown): Promise<number>
     history(id: string): Promise<import('./backend').Version[]>
     deleted(): Promise<{ saved: string; entry: import('../model/types').Entry }[]>
+    inHistory(paths: string[]): Promise<string[]>
     copyTo(root: string, rel: string): Promise<boolean>
     restore(name: string): Promise<boolean>
   }

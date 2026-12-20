@@ -82,6 +82,8 @@ class WorldDb {
   history(id) { return this.run(L.history(id)) }
   /** Entries that were deleted (their last version), newest first. */
   deleted() { return this.run(L.deleted()) }
+  /** Which of these pictures and files an earlier or deleted version still uses. */
+  inHistory(paths) { return this.run(L.inHistory(paths)) }
 
   /** A complete, consistent copy of the database in another file (safe while it's in use). */
   copyTo(file) {

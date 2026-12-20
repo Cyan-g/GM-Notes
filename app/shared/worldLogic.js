@@ -360,8 +360,14 @@ export function createLogic(keys, newId) {
       AND NOT EXISTS (SELECT 1 FROM entries e WHERE e.id = h.entry) ORDER BY h.saved DESC`))
       .map(r => ({ saved: r.saved, entry: JSON.parse(r.data) }))
   }
+  /** Which of `paths` an earlier or deleted version still mentions (as it's written, or as a link in the text). */
+  function* inHistory(paths) {
+    const out = []
+    for (const p of paths) if (yield get('SELECT 1 AS x FROM history WHERE instr(data, ?) > 0 OR instr(data, ?) > 0 LIMIT 1', p, encodeURI(p))) out.push(p)
+    return out
+  }
   /** SQLite's own check of the file. */
   function* integrity() { return (yield get('PRAGMA integrity_check')).integrity_check }
 
-  return { init, tx, setting, setSetting, allow, load, create, save, logFile, logState, changesSince, changeBatch, linesOf, newLog, startOwnLog, ids, logRestored, history, deleted, integrity }
+  return { init, tx, setting, setSetting, allow, load, create, save, logFile, logState, changesSince, changeBatch, linesOf, newLog, startOwnLog, ids, logRestored, history, deleted, inHistory, integrity }
 }

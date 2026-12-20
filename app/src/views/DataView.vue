@@ -17,6 +17,8 @@ import { backupTo, daysSince, listBackups, restoreBackup } from '../data/backup'
 import { DesktopStorage, desktop, folderName } from '../storage/desktop'
 import { loadWorlds, moveWorld, worlds } from '../data/worlds'
 import { busy, isBusy } from '../app/busy'
+import { sizeText } from '../app/sizes'
+import { findUnused, removeUnused, type Unused } from '../data/unusedFiles'
 
 const progress = ref<{ done: number; total: number } | null>(null)
 const message = ref('')
@@ -40,6 +42,30 @@ const bringBack = (d: { entry: Entry }) => busy(`bring:${d.entry.id}`, `Bringing
   await loadDeleted()
   broughtBack.value = db().entries[d.entry.id] ?? null
 })
+// Pictures and files nothing uses any more (data/unusedFiles.ts): looked for when asked, removed when the user says so.
+const unused = ref<Unused[] | null>(null)
+const unusedTotal = computed(() => (unused.value ?? []).reduce((n, u) => n + u.size, 0))
+const showUnused = ref(false)
+const unusedDone = ref('')
+const unusedError = ref('')
+const lookUnused = () => busy('unused', 'Looking for unused pictures and files', async () => {
+  unusedDone.value = unusedError.value = ''
+  try { unused.value = await findUnused() } catch (e) { unusedError.value = errorText(e) }
+})
+async function removeAllUnused() {
+  const list = unused.value ?? []
+  if (!list.length) return
+  const what = `${list.length} ${list.length === 1 ? 'picture or file' : 'pictures and files'}`
+  const copied = last.value ? `The last backup copy is from ${when(last.value)}; anything in it stays there.` : "There's no backup copy yet: make one first if you might want them back."
+  if (!(await ask({ title: `Delete ${what} (${sizeText(unusedTotal.value)})?`, text: `No entry, earlier version or deleted entry uses them. They're deleted for good, here and on the paired devices. ${copied}`, yes: 'Delete them', danger: true }))) return
+  await busy('unused', `Deleting ${what}`, async () => {
+    try {
+      const n = await removeUnused(list.map(u => u.path))
+      unusedDone.value = `${n} deleted, ${sizeText(unusedTotal.value)} freed.`
+      unused.value = await findUnused()
+    } catch (e) { unusedError.value = errorText(e) }
+  })
+}
 /** Until the earlier versions are listed. */
 const backupsLoaded = ref(false)
 
@@ -188,6 +214,23 @@ const when = (t: string | number | Date) => dateTimeText(t)
           <button class="link-btn" :class="{ 'is-busy': isBusy(`bring:${d.entry.id}`) }" :disabled="!!state.readOnly || !!db().entries[d.entry.id] || isBusy(`bring:${d.entry.id}`)" @click="bringBack(d)">Bring back</button>
         </li>
       </ul>
+    </section>
+
+    <section v-if="!android" class="card unused-card">
+      <h3>Unused pictures and files <span v-if="unused" class="muted small">{{ unused.length ? `${unused.length}, ${sizeText(unusedTotal)}` : 'none' }}</span></h3>
+      <p class="small muted">Pictures and files stay in the world's folder after nothing shows them any more. Only those that no entry, no earlier version of one and no deleted entry uses are listed.</p>
+      <p v-if="unusedDone" class="ok small"><Ico n="done" /> {{ unusedDone }}</p>
+      <p v-if="unusedError" class="error small" role="alert">{{ unusedError }}</p>
+      <template v-if="unused?.length">
+        <ul class="rel">
+          <li v-for="u in showUnused ? unused : unused.slice(0, 10)" :key="u.path"><span>{{ u.path }}</span><span class="role">{{ sizeText(u.size) }}</span></li>
+        </ul>
+        <button v-if="unused.length > 10 && !showUnused" class="link-btn" @click="showUnused = true">Show all {{ unused.length }}</button>
+      </template>
+      <div class="row-btns">
+        <button v-if="!unused" :class="{ 'is-busy': isBusy('unused') }" :disabled="isBusy('unused')" @click="lookUnused">Look for them</button>
+        <button v-else-if="unused.length" class="danger" :class="{ 'is-busy': isBusy('unused') }" :disabled="isBusy('unused') || !!state.readOnly" @click="removeAllUnused">Delete them…</button>
+      </div>
     </section>
 
     <section class="card backups-card">

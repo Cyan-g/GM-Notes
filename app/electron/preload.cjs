@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     save: changes => ipcRenderer.invoke('db:save', changes),
     history: id => ipcRenderer.invoke('db:history', id),
     deleted: () => ipcRenderer.invoke('db:deleted'),
+    inHistory: paths => ipcRenderer.invoke('db:in-history', paths),
     copyTo: (root, rel) => ipcRenderer.invoke('db:copy-to', root, rel),
     restore: name => ipcRenderer.invoke('db:restore', name),
   },

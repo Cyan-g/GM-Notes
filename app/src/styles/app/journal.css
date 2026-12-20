@@ -442,3 +442,15 @@
 .journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage::before,
 .journal .book:not(.single) :is(.spread, .lpage, .lback-page) > .jpage::after {
   --spine-f: inherit; --sn: inherit; --spine-shift: inherit; --sq: inherit; --d-spine: inherit; --d-l: inherit; --d-r: inherit; --clip-l: inherit; --clip-r: inherit; --cn-top-l: inherit; --cn-top-r: inherit; --cn-bottom-l: inherit; --cn-bottom-r: inherit; --gut-l: inherit; --gut-r: inherit; --gut-a-l: inherit; --gut-a-r: inherit; --spine-top: inherit; }
+
+/* ---------- the journal without the book (JournalPlain, Theme → Campaign journal: Plain) ----------
+   The same bar, one stop at a time on a card that scrolls, the arrows at its sides; none of the paper, frames or page
+   numbers above (the pages' own rules reach it through .journal .jpage, undone here). */
+.jplain { flex: 1; min-height: 0; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: stretch; }
+.jplain-page { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0; }
+.journal.journal-plain .jpage, .fx[data-fx] .journal.journal-plain .jpage { background: none; outline: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.journal.journal-plain .jpage::before, .fx[data-fx] .journal.journal-plain .jpage::after, .journal.journal-plain .jpage::after { display: none !important; }
+/* (clear of the card's corner mark on the right, as the Wax & Ribbon style's ribbon) */
+.journal.journal-plain .jbody, .fx[data-fx] .journal.journal-plain .jbody { overflow: visible; padding: 1rem 2.6rem .6rem 1.4rem; }
+.fx[data-fx] .journal.journal-plain .jright .jbody, .journal.journal-plain .jright .jbody { padding-top: 0; }
+.journal-plain .jpage .jnext { min-height: 12rem; }

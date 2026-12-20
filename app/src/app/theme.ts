@@ -17,6 +17,8 @@ export interface ThemeSettings {
   textFont?: string
   /** Decorative style: frames, heading rules, fields and HP bars (drawn in the theme's colours); plain when unset. */
   flourish?: string
+  /** The campaign journal as a book (unset) or plain: one stop at a time, its text always open to write, no paper or page turn. */
+  journal?: 'plain'
   /** The saved theme picked (its colours are in `colors`, on top of its `preset`, so the world looks right anywhere). */
   saved?: string
 }

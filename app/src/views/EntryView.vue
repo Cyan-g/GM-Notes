@@ -37,6 +37,8 @@ import FieldGroupCard from '../components/entry/FieldGroupCard.vue'
 import MembersCard from '../components/world/MembersCard.vue'
 import SessionSide from '../components/world/SessionSide.vue'
 import JournalBook from '../components/journal/JournalBook.vue'
+import JournalPlain from '../components/journal/JournalPlain.vue'
+import { settings } from '../app/theme'
 import RaceMembers from '../components/world/RaceMembers.vue'
 import RelationCards from '../components/entry/RelationCards.vue'
 import AddToTracker from '../components/combat/AddToTracker.vue'
@@ -205,7 +207,9 @@ const journalOf = computed(() => {
   </div>
   <!-- a campaign, and its sessions: the journal, with the party and the campaign's notes under it -->
   <article v-else-if="e && journalOf" class="entry journal-entry">
-    <JournalBook :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
+    <!-- (or without the book: Theme → Campaign journal) -->
+    <JournalPlain v-if="settings().journal === 'plain'" :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
+    <JournalBook v-else :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
   </article>
   <article v-else-if="e && def" class="entry">
     <!-- a character's way there, name and tabs stay in view under the menu bar on every tab -->

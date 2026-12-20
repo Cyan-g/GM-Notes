@@ -171,6 +171,10 @@ html.short .journal:has(.book.single) { margin-left: calc(-16px - var(--cut-l));
 html.short .book.single .jbody { padding-left: calc(1.2rem + var(--cut-l)); }
 html.short .journal .book.single { grid-template-columns: 0 minmax(0, 1fr) 0; }
 html.short .journal .book.single .book-edge { visibility: hidden; }
+/* (the plain journal: the card from edge to edge, the buttons in the same column) */
+html.short .jplain { grid-template-columns: 0 minmax(0, 1fr) 0; }
+html.short .jplain .book-edge { visibility: hidden; }
+html.short .journal.journal-plain .jbody, html.short .fx[data-fx] .journal.journal-plain .jbody { padding: .8rem 2.2rem .6rem 1rem; }
 html.short .journal-head { order: 2; flex-direction: column; align-items: center; gap: .4rem; margin: 0 0 0 .5rem; }
 html.short :is(.journal-name, .journal-head .jlabel) { display: none; }
 html.short .journal-nav .jump .ai { display: inline-block; }

@@ -9,6 +9,11 @@ import { COLOR_LABELS, FLOURISHES, FONTS, PRESETS, TEXT_FONTS, activePreset, app
 
 const emit = defineEmits<{ close: [] }>()
 const s = computed(settings)
+/** How a campaign's journal shows (JournalBook, JournalPlain). */
+const JOURNALS = [
+  { id: 'book', name: 'Book', note: 'Pages on paper that turn over' },
+  { id: 'plain', name: 'Plain', note: 'One session at a time, its notes open to write' },
+] as const
 const colors = computed(() => effectiveColors(s.value))
 const changed = computed(() => Object.keys(s.value.colors ?? {}) as (keyof ThemeColors)[])
 const keys = Object.keys(COLOR_LABELS) as (keyof ThemeColors)[]
@@ -120,6 +125,14 @@ const escape = () => { if (!naming.value && !renaming.value) return false; namin
             <span class="preset-name">{{ f.name }}</span>
             <span class="preset-note">{{ f.note }}</span>
             <Ico v-if="(s.flourish ?? 'plain') === f.id" n="done" class="preset-tick" />
+          </button>
+        </div>
+        <h4>Campaign journal</h4>
+        <div class="preset-grid">
+          <button v-for="j in JOURNALS" :key="j.id" class="preset style-pick" :class="{ on: (s.journal ?? 'book') === j.id }" :aria-pressed="(s.journal ?? 'book') === j.id" @click="setTheme({ journal: j.id === 'book' ? undefined : 'plain' })">
+            <span class="preset-name">{{ j.name }}</span>
+            <span class="preset-note">{{ j.note }}</span>
+            <Ico v-if="(s.journal ?? 'book') === j.id" n="done" class="preset-tick" />
           </button>
         </div>
       </section>

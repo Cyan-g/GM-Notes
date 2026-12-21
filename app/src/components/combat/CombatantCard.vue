@@ -36,8 +36,10 @@ const ro = useReadOnly()
 // ---- TaleSpire (while its panel is open): the mini this fighter is, and an enemy's HP offered from it ----
 const ts = computed(() => !ro.value && tsLive())
 /** Right-click: link the mini selected in TaleSpire (in the window, and in TaleSpire's panel, where GM Notes makes it). */
-/** Right-click: its conditions to tick (where the fight can change), and its TaleSpire mini. */
+/** Right-click: its conditions to tick (where the fight can change), and its TaleSpire mini. Not on a link or a box
+ * to type in: those keep their own menu (open in a new tab; paste, spelling). */
 function onMenu(ev: MouseEvent) {
+  if (ev.defaultPrevented || (ev.target as Element | null)?.closest?.('a, input, textarea, select, [contenteditable]')) return
   const items = [...(ro.value ? [] : [conditionsMenu(c.value)]), ...miniMenu(c.value)]
   if (items.length) openContextMenu(ev, items)
 }

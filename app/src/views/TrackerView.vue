@@ -22,8 +22,11 @@ import EntryPopup from '../components/entry/EntryPopup.vue'
 import LightTimers from '../components/sheet/LightTimers.vue'
 import { presets } from '../rules/rules'
 import CombatantCard from '../components/combat/CombatantCard.vue'
+import { useReadOnly } from '../composables/useReadOnly'
 
 const t = computed(() => tracker())
+/** Nothing changes the fight in a read-only world (the TaleSpire panel): it's shown, without its controls. */
+const ro = useReadOnly()
 /** What Roll for monsters does, by the Ruleset's initiative. */
 const ROLL_TIP: Record<string, string> = {
   each: 'Roll d20 + Dex for every monster without an initiative',
@@ -183,7 +186,7 @@ function onKey(ev: KeyboardEvent) {
   if (playerMode.value || ev.ctrlKey || ev.altKey || ev.metaKey || shown.value || document.querySelector('.modal-back, .qs-backdrop')) return
   const el = ev.target as HTMLElement
   // a field, a button or a link keeps its own keys (Space presses the button, it doesn't end the turn)
-  if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable) return
+  if (ro.value || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable) return
   if (ev.key === 'n' || ev.key === ' ') { ev.preventDefault(); nextTurn() }
   if (ev.key === 'p') nextTurn(-1)
 }
@@ -219,14 +222,14 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <span class="spacer" />
       <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->
-      <label v-if="presets.length > 1" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
+      <label v-if="presets.length > 1 && !ro" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
         <Dropdown class="compact" :value="t.rules ?? ''" aria-label="Rules for this fight" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
           <option value="">{{ t.rules ? 'Follow by itself' : autoShort }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
-            <button v-if="t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
-      <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
-      <div class="cal-nav">
+            <button v-if="!ro && t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
+      <button v-if="!ro && t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
+      <div v-if="!ro" class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>
         <button class="primary" :title="t.combatants.length ? 'Next turn (N or Space)' : 'Add fighters first: the party, an encounter or a creature (below)'" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next <Ico n="play" /></template></button>
       </div>
@@ -234,7 +237,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
 
     <LightTimers />
     <!-- a fight left from before, with characters from outside the current campaign: said, with a way to start over -->
-    <div v-if="oldFight" class="card old-fight small">
+    <div v-if="oldFight && !ro" class="card old-fight small">
       <span>This fight is left from earlier<template v-if="encounter"> ({{ encounter.name }})</template><template v-if="t.round">, round {{ t.round }}</template>,
         with {{ strangers.map(c => c.name).join(', ') }}, who {{ strangers.length === 1 ? "isn't" : "aren't" }} in the party of {{ currentCampaign?.name }}.</span>
       <span class="spacer" />
@@ -283,7 +286,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
         <div v-if="party.length" class="fr-cols" aria-hidden="true"><span /><span>AC</span><span>Init</span><span>HP</span><span /></div>
         <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" @select="pick(c)" @stats="showStats(c)" />
         <!-- Adding: a big card while the side is empty, a slim one under the fighters after. -->
-        <div class="card side-add" :class="{ slim: party.length }">
+        <div v-if="!ro" class="card side-add" :class="{ slim: party.length }">
           <label><span>Party</span>
             <span class="row">
               <Dropdown v-model="partyCampaign"><option value="">All player characters ({{ partyOf().length }})</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }} ({{ partyOf(c.id).length }})</option></Dropdown>
@@ -308,7 +311,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
             <AppIcon ui="skull" /> <s>{{ c.name }}</s> <span class="muted small">defeated</span>
           </button>
         </div>
-        <div class="card side-add" :class="{ slim: enemies.length }">
+        <div v-if="!ro" class="card side-add" :class="{ slim: enemies.length }">
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->
           <label><span>Enemy</span><EntryPicker add :types="['creature', 'npc']" placeholder="Add a creature, or type any name…" free-text="by name only" @pick="addEntry" @text="addFree" /></label>

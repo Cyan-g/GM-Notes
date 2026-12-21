@@ -10,6 +10,10 @@ import { burnMinutesOf, lightItems } from '../../items/items'
 import { LIGHT_MINUTES } from '../../model/schema'
 import Dropdown from '../ui/Dropdown.vue'
 import SuggestInput from '../ui/SuggestInput.vue'
+import { useReadOnly } from '../../composables/useReadOnly'
+
+/** A read-only world (the TaleSpire panel) shows the lights burning, without their buttons. */
+const ro = useReadOnly()
 
 const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
@@ -35,22 +39,25 @@ const clock = (ms: number) => { const s = Math.ceil(ms / 1000), m = Math.floor(s
 </script>
 
 <template>
-  <div class="light-timers small" :class="{ empty: !lights.length }">
+  <div v-if="!ro || lights.length" class="light-timers small" :class="{ empty: !lights.length }">
     <span class="lt-title">Light</span>
     <span v-for="l in burning" :key="l.id" class="lt-chip" :class="[stage(lightLeft(l, now)), { paused: l.endsAt == null }]"
           :title="l.endsAt == null ? 'Snuffed: not burning' : `${l.name}: burns ${l.minutes} minutes in real time`">
       <span class="lt-name"><b>{{ l.name }}</b><template v-if="l.who"> · {{ l.who }}</template><template v-if="l.endsAt == null"> (snuffed)</template></span>
       <span class="lt-clock">{{ clock(lightLeft(l, now)) }}</span>
+      <template v-if="!ro">
       <button v-if="l.endsAt != null" type="button" class="link-btn small" title="Snuff it: the time stops" @click="pauseLight(l.id)">❚❚</button>
       <button v-else type="button" class="link-btn small" title="Light it again" @click="resumeLight(l.id)"><Ico n="play" /></button>
       <button type="button" class="link-btn x" title="Take it away" @click="removeLight(l.id)"><Ico n="close" /></button>
+      </template>
       <i class="lt-burn" :style="{ width: pct(l, lightLeft(l, now)) + '%' }" />
     </span>
     <span v-if="spent.length" class="lt-chip out" :title="spent.map(l => l.name + (l.who ? ` (${l.who})` : '')).join(', ') + ': burnt out'">
       {{ spent.length === 1 ? `${spent[0].name}${spent[0].who ? ' · ' + spent[0].who : ''} out` : `${spent.length} lights out` }}
-      <button type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent"><Ico n="close" /></button>
+      <button v-if="!ro" type="button" class="link-btn x" :title="spent.length === 1 ? 'Take it away' : 'Take them away'" @click="clearSpent"><Ico n="close" /></button>
     </span>
-    <template v-if="adding">
+    <template v-if="ro" />
+    <template v-else-if="adding">
       <Dropdown compact :value="name" aria-label="Kind of light" @change="pick(($event.target as HTMLSelectElement).value)"><option v-for="k in kinds" :key="k.name" :value="k.name">{{ k.name }}</option></Dropdown>
       <label>minutes <input v-model.number="minutes" type="number" min="1" class="wz-small" /></label>
       <label>carried by <SuggestInput v-model="who" :options="party" class="lt-who" placeholder="optional" /></label>

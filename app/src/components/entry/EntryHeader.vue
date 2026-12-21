@@ -114,16 +114,16 @@ function menuItems(): MenuNode[] {
     <!-- (on a short screen its buttons go into the top bar; its badges, and Remove, stay here) -->
     <div class="head-actions">
       <InTopBar tools><span class="head-tools">
-      <button class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
+      <button v-if="!state.readOnly" class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
       <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
       </span></InTopBar>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <InTopBar tools><span class="head-tools">
       <div class="split-btn">
-        <a v-if="!shared" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
-        <button type="button" class="split-more" :class="{ alone: shared, ready }" aria-haspopup="menu" :aria-expanded="menu"
-                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
+        <a v-if="!shared && !state.readOnly" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
+        <button type="button" class="split-more" :class="{ alone: shared || state.readOnly, ready }" aria-haspopup="menu" :aria-expanded="menu"
+                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared || state.readOnly ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
       </div>
       </span></InTopBar>
       <span v-for="c in removed" :key="c" class="badge" title="You took it out of this campaign. Its player's app takes it out too; they can link it again, and then it comes back">removed from {{ state.db?.entries[c]?.name ?? 'a campaign' }}</span>

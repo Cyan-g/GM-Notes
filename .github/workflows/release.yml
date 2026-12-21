@@ -119,7 +119,7 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - if: env.SKIP != '1'
-        run: npm ci && npm run build && npx cap sync android
+        run: npm ci && npm run build:android && npx cap sync android
       - if: env.SKIP != '1'
         working-directory: app/android
         run: ./gradlew assembleRelease

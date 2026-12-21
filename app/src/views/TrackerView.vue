@@ -127,6 +127,8 @@ const stripCols = computed(() => {
 })
 // ---- the statblock beside the cards: the acting creature's, else the one looked at, else the last creature that
 // acted (or the next to act), so the column stays for the whole fight and the cards don't jump on a player's turn ----
+/** Whether a fighter has a statblock to show (needed by the watcher just below, so it comes first). */
+const hasStats = (c: Combatant) => !!combatantStats(c)
 const pinned = ref<string | null>(null)
 const lastActed = ref<string | null>(null)
 watch(() => t.value.combatants[t.value.turn]?.id, id => {
@@ -155,7 +157,6 @@ const panelStats = computed(() => combatantStats(panelC.value) as Statblock | un
 // ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), whose stat blocks the
 // creatures show and fight by ----
 const fight = computed(() => fightPreset(t.value))
-const hasStats = (c: Combatant) => !!combatantStats(c)
 /** The Rules picker's first line: what the fight follows by itself, and why. */
 const autoRules = computed(() => ({ encounter: `${fight.value.name} (the encounter's)`, party: `${fight.value.name} (as the party)`, default: `${fight.value.name} (the default: the party mixes rules)`, pick: `${fight.value.name}` })[fightSource(t.value)])
 /** The same, short, for the picker (the reason is in its tooltip). */

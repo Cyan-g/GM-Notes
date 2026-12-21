@@ -36,6 +36,8 @@ Every file lives in the folder of what it's about. Nothing new goes loose in `sr
   - `items/` (items, gear, slots, inventory, crafting)
   - `spells/` (spells, spell slots)
   - `board/` (what the GM shows the table in a live session: the protocol, the GM's side, the players' side)
+  - `panel/` (the TaleSpire panel, `panel.html`: the read-only page TaleSpire shows, and TaleSpire's API types;
+    desktop only, `npm run build:android` leaves it out)
   - `sync/`, `devicesync/`, `storage/`, `composables/`, `directives/`
 - **Components:**
   - `ui/` (generic building blocks that know no feature)

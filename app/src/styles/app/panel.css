@@ -1,0 +1,8 @@
+/* The TaleSpire panel (src/panel): one narrow page under a slim bar, in TaleSpire's Symbiote side panel. */
+html.panel { --topbar-h: 40px; }
+.panel-bar { gap: .5rem; padding: 0 .75rem; }
+.panel-bar .brand { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.panel-bar .bar-icon { margin-left: auto; }
+.panel-app .main { padding: .75rem .75rem 2rem; }
+.panel-note { margin: 1rem 0; }
+.panel-wait { display: grid; place-content: center; gap: .75rem; min-height: 100vh; padding: 1.5rem; text-align: center; }

@@ -56,9 +56,11 @@ function csp(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), devData(), devDb(), csp()],
   // The desktop app loads the built pages from files, so their links must be relative.
   base: './',
   server: { port: 5199 },
-})
+  // The TaleSpire panel (panel.html) is the desktop app's only: the Android build (`--mode android`) leaves it out.
+  build: { rolldownOptions: { input: { index: path.resolve(import.meta.dirname, 'index.html'), ...(mode === 'android' ? {} : { panel: path.resolve(import.meta.dirname, 'panel.html') }) } } },
+}))

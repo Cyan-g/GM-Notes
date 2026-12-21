@@ -1,6 +1,7 @@
 // The tracker and TaleSpire, in the window (desktop only): the board as the panel in TaleSpire reports it (minis, their
 // HP, the initiative order; kept in memory, never saved), each fighter's link to a mini (Combatant.tsMini, saved with
-// the tracker), the HP an enemy is offered from its mini (a chip on its card: CombatantCard), and the tracker's turn
+// the tracker; a player character's on its sheet, CharacterSheet.tsMini, so it holds in every fight), the HP an enemy
+// is offered from its mini (a chip on its card: CombatantCard), and the tracker's turn
 // following TaleSpire's by itself. The rules are in talespireRules.ts. TaleSpire can't be told anything back: its API
 // sets neither HP nor the order.
 //
@@ -8,8 +9,9 @@
 // the link menu, and a link picked there goes to GM Notes as news ({ kind: 'link' }), which makes it; the panel sees it
 // after GM Notes saves. That's the panel's one change to the world.
 import { reactive } from 'vue'
-import type { Combatant } from '../model/types'
-import { state, touch } from '../data/store'
+import type { CharacterSheet, Combatant, Entry } from '../model/types'
+import { get, state, touch } from '../data/store'
+import { changed } from '../data/edit'
 import { desktop } from '../storage/desktop'
 import { refreshTalespire, talespire } from '../app/talespire'
 import { applyHp, nextTurn, tracker } from './tracker'
@@ -50,31 +52,54 @@ export function startTalespireNews() {
 }
 
 const fighters = () => tracker().combatants
+/** The sheet of a player character fighter: where its mini link is kept. */
+function sheetOf(c: Combatant): { pc: Entry; sheet: CharacterSheet } | undefined {
+  const pc = get(c.entry)
+  const sheet = pc?.type === 'pc' ? (pc.fields.sheet as CharacterSheet | undefined) : undefined
+  return pc && sheet ? { pc, sheet } : undefined
+}
+/** The mini a fighter is linked to (its id): a player character's from its sheet, anyone else's from the fight. */
+export const linkOf = (c: Combatant): string | undefined => (sheetOf(c) ? sheetOf(c)!.sheet.tsMini : c.tsMini)
+/** The fighters as the rules see them: each with the mini it is linked to. */
+const linkables = () => fighters().map(c => ({ c, id: c.id, name: c.name, tsMini: linkOf(c) }))
 /** The mini a fighter is linked to, if TaleSpire told about it. */
-export const miniOf = (c: Combatant): TsMini | undefined => (c.tsMini ? tsBoard.minis[c.tsMini] : undefined)
+export const miniOf = (c: Combatant): TsMini | undefined => { const id = linkOf(c); return id ? tsBoard.minis[id] : undefined }
 /** The minis for a fighter's link menu. */
-export const choicesFor = (c: Combatant) => miniChoices(c, tsBoard, fighters())
+export const choicesFor = (c: Combatant) => { const all = linkables(); return miniChoices(all.find(x => x.c === c) ?? { ...c, tsMini: linkOf(c) }, tsBoard, all) }
 /** A mini as its menu shows it (its HP and place in the order tell two goblins apart). */
 export const miniText = (m: TsMini) => miniLabel(m, tsBoard)
-/** Link a fighter to a mini (or none); a mini is linked to one fighter at a time. */
+/** Link a fighter to a mini (or none); a mini is linked to one fighter, and one character, at a time. A player
+ * character's link goes on its sheet, for every fight after. */
 export function linkMini(c: Combatant, miniId: string | null) {
   if (sendLink) return sendLink(c.id, miniId)
-  if (state.readOnly) return
-  for (const o of fighters()) if (o.id !== c.id && miniId && o.tsMini === miniId) delete o.tsMini
-  if (miniId) c.tsMini = miniId; else delete c.tsMini
+  if (state.readOnly || !state.db) return
+  if (miniId) {
+    for (const o of fighters()) if (o.id !== c.id && o.tsMini === miniId) delete o.tsMini
+    for (const e of Object.values(state.db.entries)) {
+      const sh = e.type === 'pc' ? (e.fields.sheet as CharacterSheet | undefined) : undefined
+      if (sh?.tsMini === miniId && e.id !== c.entry) { delete sh.tsMini; changed(e) }
+    }
+  }
+  const own = sheetOf(c)
+  if (own) {
+    delete c.tsMini
+    if (miniId) own.sheet.tsMini = miniId; else delete own.sheet.tsMini
+    changed(own.pc)
+  } else if (miniId) c.tsMini = miniId
+  else delete c.tsMini
   touch()
 }
 
 /** The HP an enemy's chip offers (enemies only: the party's HP is theirs, on their sheets). */
 export const hpOfferFor = (c: Combatant, trackerHp: number | undefined, enemy: boolean) =>
-  (enemy && c.tsMini ? hpOffer(trackerHp, tsBoard.minis[c.tsMini], ignored[c.tsMini]) : undefined)
+  (enemy && linkOf(c) ? hpOffer(trackerHp, tsBoard.minis[linkOf(c)!], ignored[linkOf(c)!]) : undefined)
 /** Take the mini's HP, by the tracker's HP rule (a concentration save, down at 0), and its max if the tracker had none. */
 export function takeMiniHp(c: Combatant, offer: { hp: number; max?: number }) {
   if (offer.max && c.maxHp == null) c.maxHp = offer.max
   applyHp(c, `=${offer.hp}`)
 }
 /** Set this HP aside: no chip until the mini's HP changes again. */
-export function ignoreMiniHp(c: Combatant, offer: { hp: number }) { if (c.tsMini) ignored[c.tsMini] = offer.hp }
+export function ignoreMiniHp(c: Combatant, offer: { hp: number }) { const id = linkOf(c); if (id) ignored[id] = offer.hp }
 
 /**
  * TaleSpire's turn moved to a mini: the tracker's turn goes to its fighter by Next or Previous (so rounds and
@@ -83,7 +108,7 @@ export function ignoreMiniHp(c: Combatant, offer: { hp: number }) { if (c.tsMini
 export function followTurn(miniId: string) {
   if (state.readOnly || !state.db) return
   const t = tracker()
-  const target = () => t.combatants.findIndex(c => c === fighterOf(miniId, tsBoard.minis[miniId], t.combatants))
+  const target = () => t.combatants.findIndex(c => c === fighterOf(miniId, tsBoard.minis[miniId], linkables())?.c)
   // (a fight the tracker hasn't started is the GM's to start)
   if (target() < 0 || t.turn < 0) return
   for (let guard = t.combatants.length; guard > 0; guard--) {

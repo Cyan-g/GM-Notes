@@ -12,6 +12,7 @@ import { useReadOnly } from '../../composables/useReadOnly'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { changed } from '../../data/edit'
+import { state } from '../../data/store'
 import { initiative, levelOf, passivePerception, saveBonus, skillBonus, skillLevel } from '../../character/sheet'
 import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { ABILITY_NAME, mod, signed, type Ability } from '../../model/dnd'
@@ -42,6 +43,8 @@ import { inputNumberOrNone } from '../../app/dom'
 const props = defineProps<{ pc: Entry; build?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
+/** A portrait spot: the picture, or a place to drop one (none in a read-only world, so the numbers take the width). */
+const portrait = computed(() => !!props.pc.image || !state.readOnly)
 /** Build-time parts are locked unless the sheet is being edited. */
 const build = computed(() => !!props.build && !ro.value)
 const locked = computed(() => !build.value)
@@ -137,8 +140,8 @@ onBeforeUnmount(() => {
     <!-- building: the classes, each with its level, subclass and hit die -->
     <ClassEditor v-if="build" :pc="pc" />
     <!-- the portrait top left, on the Edit page too (it takes a picture dropped, pasted or chosen there) -->
-    <div class="cs-top with-portrait" :class="{ 'no-portrait': !pc.image }">
-    <PcPortrait :pc="pc" />
+    <div class="cs-top" :class="{ 'with-portrait': portrait, 'no-portrait': !pc.image }">
+    <PcPortrait v-if="portrait" :pc="pc" />
     <div class="cs-top-right">
     <LevelUpModal v-if="leveling" :pc="pc" :s="s" @close="leveling = false" />
     <ChoicesModal v-if="choosing" :pc="pc" :s="s" @close="choosing = false" />

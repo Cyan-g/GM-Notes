@@ -20,6 +20,7 @@ import { applyHp, healsTheDead, deathSavesOf, dyingTimer, combatantRules, focusC
 import { focusCheckText } from '../../character/sheet'
 import { numberOrNone } from '../../app/dom'
 import { useReadOnly } from '../../composables/useReadOnly'
+import { choicesFor, hpOfferFor, ignoreMiniHp, linkMini, miniOf, miniText, takeMiniHp, tsLive } from '../../combat/talespire'
 
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean
   /** In a group of copies: what tells it apart ("3"), shown in place of the name. */
@@ -31,6 +32,10 @@ const c = computed(() => props.c)
 const st = computed(() => fighterStats(c.value))
 /** A read-only world (the TaleSpire panel): the numbers as text, no inputs or buttons that change the fight. */
 const ro = useReadOnly()
+// ---- TaleSpire (while its panel is open): the mini this fighter is, and an enemy's HP offered from it ----
+const ts = computed(() => !ro.value && tsLive())
+const mini = computed(() => miniOf(c.value))
+const tsHp = computed(() => (ts.value ? hpOfferFor(c.value, st.value.hp, !isParty(c.value)) : undefined))
 
 // ---- HP ----
 const max = computed(() => st.value.maxHp ?? 0)
@@ -148,6 +153,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <span v-if="!open && c.conditions.length" class="fr-conds">
           <span v-for="x in c.conditions" :key="x" class="tip" :data-tip="conditionName(x, who) + (c.rounds?.[x] ? ` (${c.rounds[x]} rds)` : '') + (conditionText(x, who) ? `: ${conditionText(x, who)}` : '')"><ConditionIcon :name="x" :who="who" /></span>
         </span>
+        <span v-if="ts && mini" class="ts-mark muted" :title="`TaleSpire mini: ${mini.name}`"><AppIcon ui="map" /></span>
       </span>
       <label class="fr-num shield" :title="sheetNote || 'Armour class'">
         <b v-if="st.acFromSheet || ro" class="fighter-ac">{{ st.ac ?? '—' }}</b>
@@ -197,11 +203,22 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
           <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x, who) }}</option>
         </Dropdown>
       </div>
+      <!-- the TaleSpire mini this fighter is (while TaleSpire's panel is open): its turn follows, an enemy's HP is offered -->
+      <Dropdown v-if="ts" class="cond-add ts-link" :value="c.tsMini ?? ''" :aria-label="`${c.name}'s TaleSpire mini`" :title="mini ? `TaleSpire mini: ${mini.name}` : `Link the TaleSpire mini: the turn follows TaleSpire's, and an enemy's HP is offered from it`" @change="linkMini(c, ($event.target as HTMLSelectElement).value || null)">
+        <option value="">{{ c.tsMini ? 'No TaleSpire mini' : 'TaleSpire mini…' }}</option>
+        <option v-for="o in choicesFor(c)" :key="o.mini.id" :value="o.mini.id">{{ miniText(o.mini) }}{{ o.takenBy ? ` (now ${o.takenBy}'s)` : '' }}</option>
+      </Dropdown>
       <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" :aria-label="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click="switchSide"><Ico n="swap" /></button>
       <button type="button" class="x cc-remove" title="Remove from the fight (Undo for a few seconds)" @click="removeCombatant(c.id)"><Ico n="close" /></button>
     </div>
 
     <!-- what needs the GM now, open or not -->
+    <!-- an enemy's HP in TaleSpire differs: offered, applied by the tracker's HP rule on a click -->
+    <p v-if="tsHp" class="small cc-ts" @click.stop>
+      <span class="muted">TaleSpire:</span>
+      <button type="button" class="chip-btn" :title="`Take the mini's HP: ${c.name} goes to ${tsHp.hp} HP here`" @click="takeMiniHp(c, tsHp)">{{ tsHp.hp }}<template v-if="tsHp.max"> / {{ tsHp.max }}</template> HP</button>
+      <button type="button" class="link-btn small" title="Not now: asked again once the mini's HP changes" :aria-label="`Not now (${c.name}'s TaleSpire HP)`" @click="ignoreMiniHp(c, tsHp)"><Ico n="close" /></button>
+    </p>
     <div v-if="legendary" class="cc-legendary small" @click.stop>
       <span class="muted">Legendary actions</span>
       <button v-for="n in legendary" :key="n" type="button" class="ds-box" :class="{ on: (c.legendaryUsed ?? 0) >= n }" :aria-label="`${n} used`" :title="(c.legendaryUsed ?? 0) >= n ? 'Used (click to take back)' : 'Use one'" :disabled="ro" @click="useLegendary(n)" />

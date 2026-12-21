@@ -738,6 +738,8 @@ export interface Combatant {
   deathSaves?: DeathSaveState
   /** Legendary actions used since the start of its last turn. */
   legendaryUsed?: number
+  /** The TaleSpire mini it is (the mini's id), linked on its card while TaleSpire's panel is open (combat/talespire.ts). */
+  tsMini?: string
   note?: string
   /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
   morale?: boolean

@@ -9,6 +9,8 @@ const { PORT } = require('./talespire.cjs')
 /** The Symbiote's own ID (TaleSpire keys its links and saved data by it): the same on every computer, never changed. */
 const INTEROP_ID = '2dab3fac-4d65-4ae9-9f33-9ad166042422'
 const NAME = 'GM Notes'
+/** The manifest's version: a Symbiote added by an older GM Notes (other subscriptions) has to be added again. */
+const VERSION = '2'
 
 /** TaleSpire's folder of this user (it's there once TaleSpire has run), and the Symbiotes folder in it. */
 function folders(home) {
@@ -20,7 +22,7 @@ const manifest = () => ({
   manifestVersion: 1,
   name: NAME,
   summary: 'The combat tracker or your character sheet from GM Notes on this computer, read-only',
-  version: '1',
+  version: VERSION,
   entryPoint: '/index.html',
   api: {
     version: '0.1',
@@ -29,7 +31,7 @@ const manifest = () => ({
     // the panel's handlers (src/panel/talespireHooks.ts); no runInBackground: it works while it's open
     subscriptions: {
       symbiote: { onStateChangeEvent: 'onStateChangeEvent' },
-      creatures: { onCreatureStateChange: 'onCreatureStateChange' },
+      creatures: { onCreatureStateChange: 'onCreatureStateChange', onCreatureSelectionChange: 'onCreatureSelectionChange' },
       initiative: { onInitiativeEvent: 'onInitiativeEvent' },
     },
   },
@@ -80,25 +82,31 @@ go()
 </html>
 `
 
+/** The installed manifest, when it's ours. */
+function ourManifest(dir) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
+    return m?.api?.interop?.id === INTEROP_ID ? m : null
+  } catch { return null }
+}
 /** The key in an installed page, or '' when it's not there or not ours. */
 function installedKey(dir) {
   try {
-    const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
-    if (m?.api?.interop?.id !== INTEROP_ID) return ''
+    if (!ourManifest(dir)) return ''
     return fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/const KEY = "([^"]+)"/)?.[1] ?? ''
   } catch { return '' }
 }
 
 /**
  * Whether it's added: 'unsupported' (not Windows), 'no-talespire' (TaleSpire never ran here), 'no', 'yes', or
- * 'old-key' (added with a key that's no longer this one: it has to be added again).
+ * 'outdated' (added with a key that's no longer this one, or by an older GM Notes: it has to be added again).
  */
 function installState(home, key, platform = process.platform) {
   if (platform !== 'win32') return 'unsupported'
   const f = folders(home)
   if (!fs.existsSync(f.talespire)) return 'no-talespire'
   if (!fs.existsSync(path.join(f.symbiote, 'manifest.json'))) return 'no'
-  return installedKey(f.symbiote) === key ? 'yes' : 'old-key'
+  return installedKey(f.symbiote) === key && ourManifest(f.symbiote)?.version === VERSION ? 'yes' : 'outdated'
 }
 
 /** Add it (or write it again, with this key). */

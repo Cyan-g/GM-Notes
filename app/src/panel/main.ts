@@ -16,8 +16,6 @@ import { startMarks } from '../styles/marks'
 import { vFlash } from '../app/flash'
 import { vStick } from '../app/stick'
 import Ico from '../components/ui/Ico.vue'
-// TaleSpire's handlers are there before TaleSpire calls them
-import './talespireHooks'
 
 startShell()
 startTheme()

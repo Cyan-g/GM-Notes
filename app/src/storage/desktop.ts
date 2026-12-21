@@ -210,8 +210,8 @@ export interface LockStatus { set: boolean; locked: boolean }
 export interface LiveTarget { host: string; port: number }
 /** The TaleSpire panel's server: on with its port and the panel's address (with its key), and whether a panel is open. */
 export type TalespireStatus = ({ on: true; port: number; url: string; connected: boolean } | { on: false; connected: false }) & {
-  /** Whether it's added to TaleSpire (electron/talespireInstall.cjs): 'old-key' needs adding again. */
-  added: 'yes' | 'no' | 'old-key' | 'no-talespire' | 'unsupported'
+  /** Whether it's added to TaleSpire (electron/talespireInstall.cjs): 'outdated' needs adding again (a new key, or added by an older GM Notes). */
+  added: 'yes' | 'no' | 'outdated' | 'no-talespire' | 'unsupported'
 }
 
 /** This device and the open world's other devices: found, talking or away; pairing, when open. */

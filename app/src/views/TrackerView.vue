@@ -23,6 +23,7 @@ import LightTimers from '../components/sheet/LightTimers.vue'
 import { presets } from '../rules/rules'
 import CombatantCard from '../components/combat/CombatantCard.vue'
 import { useReadOnly } from '../composables/useReadOnly'
+import { tsLive } from '../combat/talespire'
 
 const t = computed(() => tracker())
 /** Nothing changes the fight in a read-only world (the TaleSpire panel): it's shown, without its controls. */
@@ -220,6 +221,8 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
     <header v-stick class="list-head">
       <InTopBar><h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1></InTopBar>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
+      <!-- TaleSpire's panel is open: the turn moves with TaleSpire's (combat/talespire.ts) -->
+      <span v-if="!ro && tsLive()" class="muted small" title="TaleSpire's panel is open: when TaleSpire's turn moves, so does this one (link each fighter to its mini on its card)"><AppIcon ui="map" /> follows TaleSpire</span>
       <span class="spacer" />
       <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->
       <label v-if="presets.length > 1 && !ro" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />

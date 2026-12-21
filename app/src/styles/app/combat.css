@@ -232,7 +232,11 @@ html.short .sides { --fr-cols: minmax(5rem, 1fr) 2.4rem 2.4rem minmax(4.5rem, 8r
 .fr-open > :not(.conds) { flex: none; }
 .fr-open .hp-btn { height: 30px; min-width: 34px; }
 .fr-open .conds { margin: 0; flex: 1 1 0; min-width: 0; }
-.fighter :is(.cc-legendary, .conc-check, .death-saves, .warn-note, .cc-nostats) { margin-top: .3rem; margin-bottom: 0; }
+.fighter :is(.cc-legendary, .conc-check, .death-saves, .warn-note, .cc-nostats, .cc-ts) { margin-top: .3rem; margin-bottom: 0; }
+/* TaleSpire (combat/talespire.ts): the linked mini's mark, its HP offered, the link menu */
+.ts-mark { display: inline-flex; font-size: .85em; }
+.cc-ts { display: flex; align-items: center; gap: .4rem; }
+.fr-open .ts-link { max-width: 11rem; }
 
 /* ---------- light timers (Shadowdark) ---------- */
 .light-timers { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0 0 .6rem; }

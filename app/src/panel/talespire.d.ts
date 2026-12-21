@@ -39,6 +39,8 @@ export interface TalespireApi {
   }
   creatures: {
     getMoreInfo(creatures: (TsFragment | string)[]): Promise<TsCreatureInfo[]>
+    /** The minis the GM has selected (0 to 50). */
+    getSelectedCreatures(): Promise<TsFragment[]>
   }
   initiative: {
     getQueue(): Promise<TsInitiativeQueue>

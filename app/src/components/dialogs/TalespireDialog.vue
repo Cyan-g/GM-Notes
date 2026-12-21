@@ -28,7 +28,7 @@ const add = () => run('ts-add', 'Adding GM Notes to TaleSpire', addToTalespire)
 const remove = () => run('ts-remove', 'Taking GM Notes out of TaleSpire', removeFromTalespire)
 async function renew() {
   if (await ask({ title: 'Make a new key?', text: 'The panel added to TaleSpire before stops getting in. GM Notes is added again with the new key, if it was added.', yes: 'New key' }))
-    void run('ts-key', 'Making a new key', async () => { const was = s.value?.added; await newTalespireKey(); if (was === 'yes' || was === 'old-key') await addToTalespire() })
+    void run('ts-key', 'Making a new key', async () => { const was = s.value?.added; await newTalespireKey(); if (was === 'yes' || was === 'outdated') await addToTalespire() })
 }
 </script>
 
@@ -53,14 +53,14 @@ async function renew() {
           <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('ts-remove') }" :disabled="isBusy('ts-remove')" @click="remove">Remove from TaleSpire</button>
         </template>
         <template v-else>
-          <p v-if="s.added === 'old-key'" class="warn-text small">It was added with an older key and can't get in: add it again.</p>
+          <p v-if="s.added === 'outdated'" class="warn-text small">It was added with an older key, or by an older GM Notes: add it again.</p>
           <p v-else class="small">Adds GM Notes to TaleSpire's Symbiotes, and switches the panel on.</p>
-          <button type="button" class="primary" :class="{ 'is-busy': isBusy('ts-add') }" :disabled="isBusy('ts-add')" @click="add"><AppIcon v-if="!isBusy('ts-add')" ui="link" /> {{ s.added === 'old-key' ? 'Add again' : 'Add to TaleSpire' }}</button>
+          <button type="button" class="primary" :class="{ 'is-busy': isBusy('ts-add') }" :disabled="isBusy('ts-add')" @click="add"><AppIcon v-if="!isBusy('ts-add')" ui="link" /> {{ s.added === 'outdated' ? 'Add again' : 'Add to TaleSpire' }}</button>
         </template>
       </template>
     </template>
     <p v-if="error" class="warn-text small">{{ error }}</p>
     <!-- (a new key only once there is one: it's made when the panel is first switched on) -->
-    <p v-if="s && s.added !== 'unsupported' && (s.on || s.added === 'yes' || s.added === 'old-key')" class="muted small">Only TaleSpire on this computer can reach it, with a key GM Notes made. Think it got out? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('ts-key') }" :disabled="isBusy('ts-key')" @click="renew">Make a new key</button></p>
+    <p v-if="s && s.added !== 'unsupported' && (s.on || s.added === 'yes' || s.added === 'outdated')" class="muted small">Only TaleSpire on this computer can reach it, with a key GM Notes made. Think it got out? <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('ts-key') }" :disabled="isBusy('ts-key')" @click="renew">Make a new key</button></p>
   </ModalFrame>
 </template>

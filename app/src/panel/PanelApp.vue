@@ -6,6 +6,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { db, get, open, playerMode, state } from '../data/store'
 import { go, route } from '../app/router'
 import { panelBackend, panelStorage, watchChanges } from './connect'
+import { talespireWorldLoaded } from './talespireHooks'
 import TrackerView from '../views/TrackerView.vue'
 import EntryView from '../views/EntryView.vue'
 import LinkPreview from '../components/entry/LinkPreview.vue'
@@ -28,6 +29,8 @@ async function load() {
     if (!state.readOnly) state.readOnly = READ_ONLY
     ready.value = true
     problem.value = ''
+    // TaleSpire hears the fight anew (the GM's panel only)
+    talespireWorldLoaded()
     console.info(`[panel] world loaded in ${Math.round(performance.now() - t)} ms (${Object.keys(db().entries).length} entries)`)
   } catch (e) {
     problem.value = `GM Notes doesn't answer: ${(e as Error).message}. Is it running, with the TaleSpire panel switched on?`

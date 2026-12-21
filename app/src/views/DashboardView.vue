@@ -28,7 +28,7 @@ const cols = computed(() => (view.value?.cols ?? []).filter(c => c !== '@margin'
       <a v-for="v in dash.views" :key="v.name" :href="hrefDashboard(dash.id, v.name)" :class="{ on: v === view }">{{ v.name }}</a>
     </nav>
     </div>
-    <DataTable :key="dash.id + view.name" :rows="rows" :cols="cols" :facets="view.facets" :sort="view.sort" :limit="view.limit" :creates="view.creates" />
+    <DataTable :key="dash.id + view.name" :memory="`dash:${dash.id}/${view.name}`" :rows="rows" :cols="cols" :facets="view.facets" :sort="view.sort" :limit="view.limit" :creates="view.creates" />
   </div>
   <div v-else class="empty-state"><h1>No such dashboard</h1></div>
 </template>

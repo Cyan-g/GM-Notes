@@ -14,6 +14,7 @@ import { presets } from '../rules/rules'
 import { creatureTypeOf, encounterPreset, lineInfo, statsOf } from '../combat/encounter'
 import { basicsOf, classTagName } from '../character/classRules'
 import { ABILITY_SHORT } from '../model/dnd'
+import { blockStyle } from '../combat/statStyle'
 import { statusText } from '../world/npc'
 import { partyLine } from '../character/sheet'
 import { leadersOf } from '../world/org'
@@ -48,6 +49,14 @@ const speedText = (e: Entry) => {
   const s = e.fields.speeds
   return s ? [s.walk != null && `${s.walk} ft`, ...(['swim', 'fly', 'climb', 'burrow'] as const).filter(k => s[k]).map(k => `${k} ${s[k]}`)].filter(Boolean).join(', ') : ''
 }
+/** A creature's challenge under the active preset's block: its CR ("1/4"), else its level ("L3"; plain "3" under a
+ *  Shadowdark-style preset, where the column and filter are called Level). Sorted by number. */
+const challengeText = (e: Entry) => {
+  const sb = statsOf(e), short = blockStyle() === 'short'
+  return sb?.cr ? (short ? `CR ${sb.cr}` : sb.cr) : sb?.level != null ? (short ? String(sb.level) : `L${sb.level}`) : undefined
+}
+const challengeNum = (e: Entry) => { const sb = statsOf(e), n = sb?.cr ? crNum(sb.cr) : sb?.level; return n != null && Number.isFinite(n) ? n : 999 }
+const challengeLabel = () => (blockStyle() === 'short' ? 'Level' : 'CR')
 const concRitual = (e: Entry) => [e.fields.concentration && 'C', e.fields.ritual && 'R'].filter(Boolean).join(' ')
 
 /** An encounter's creatures, all told, and their XP (under the preset it's fought under). */
@@ -84,7 +93,8 @@ const COMPUTED: Record<string, Omit<Col, 'key'>> = {
   '@party': { label: 'Party', value: e => (e.type === 'campaign' ? membersOf(e.id).map(p => p.id) : []), sort: e => (e.type === 'campaign' ? -membersOf(e.id).length : 0), kind: 'ids' },
   '@level': { label: 'Level', value: e => (e.type === 'pc' ? totalLevel(e) : ''), sort: e => (e.type === 'pc' ? -totalLevel(e) : 0), kind: 'text' },
   // a creature's challenge and type, from its stat block under the default preset
-  '@cr': { label: 'CR', value: e => statsOf(e)?.cr ?? (statsOf(e)?.level != null ? `L${statsOf(e)!.level}` : undefined), sort: e => { const sb = statsOf(e); return sb?.cr ? crNum(sb.cr) : sb?.level ?? 999 }, kind: 'text' },
+  // (named Level under a Shadowdark-style preset: column() below)
+  '@cr': { label: 'CR', value: challengeText, sort: challengeNum, kind: 'text' },
   '@creatureType': { label: 'Type', value: e => creatureTypeOf(e), sort: e => creatureTypeOf(e) ?? '~', kind: 'text' },
   '@recipeCost': { label: 'Ingredients', value: e => recipeCost(e), sort: e => recipeCost(e) ?? -1, kind: 'money' },
   '@margin': {
@@ -131,7 +141,7 @@ export function column(key: string, type?: EntryType): Col {
   // numbers in names in numeric order: "Session 2" before "Session 10"
   if (key === 'name') return { key, label: 'Name', value: e => e.name, sort: e => e.name.toLowerCase().replace(/\d+/g, d => d.padStart(10, '0')) }
   const c = COMPUTED[key]
-  if (c) return { key, ...c }
+  if (c) return { key, ...c, ...(key === '@cr' && { label: challengeLabel() }) }
   const field = (type && TYPES[type].fields.find(f => f.key === key)) || FIELD_BY_KEY.get(key)
   if (!field) return { key, label: key, value: e => byKey(e.fields)[key], sort: e => String(byKey(e.fields)[key] ?? '~'), kind: 'text' }
   return {
@@ -175,6 +185,17 @@ export function facet(key: string, type?: EntryType): Facet {
   if (key === '@status') {
     const st = (e: Entry) => { const s = String(e.fields.status ?? '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : 'Alive' }
     return { key, label: 'Status', values: rows => [...new Set(rows.map(st))].sort((a, b) => (a === 'Alive' ? -1 : b === 'Alive' ? 1 : a.localeCompare(b))), match: (e, v) => st(e) === v }
+  }
+  // one CR (or level) at a time, in number order
+  if (key === '@cr') {
+    return {
+      key, label: challengeLabel(),
+      values: rows => {
+        const num = new Map(rows.map(e => [challengeText(e), challengeNum(e)] as const).filter((x): x is [string, number] => !!x[0]))
+        return [...num.keys()].sort((a, b) => num.get(a)! - num.get(b)!)
+      },
+      match: (e, v) => challengeText(e) === v,
+    }
   }
   if (key === '@creatureType') return { key, label: 'Type', values: rows => [...new Set(rows.map(e => creatureTypeOf(e)).filter((x): x is string => !!x))].sort(), match: (e, v) => creatureTypeOf(e) === v }
   if (key === '@attackSave') return { key, label: 'Attack / save', values: rows => [...new Set(rows.map(attackOrSave).filter(Boolean))].sort(), match: (e, v) => attackOrSave(e) === v }

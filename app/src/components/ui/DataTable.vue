@@ -24,6 +24,7 @@ import FieldValue from '../entry/FieldValue.vue'
 import { changed } from '../../data/edit'
 import { canExport } from '../../data/transfer'
 import { isShared } from '../../sync/sync'
+import { useTableMemory } from '../../composables/useTableMemory'
 
 const props = withDefaults(defineProps<{
   rows: Entry[]
@@ -38,6 +39,8 @@ const props = withDefaults(defineProps<{
   tree?: string
   /** Columns the rows can be grouped by (a heading row for each place, organization, race…). */
   groups?: string[]
+  /** Keep the search, filters, sort and grouping under this name while the app runs (a list's type, a dashboard view). */
+  memory?: string
 }>(), { facets: () => [], sort: () => ({ key: 'name', dir: 1 as const }) })
 
 /**
@@ -59,11 +62,14 @@ const q = ref('')
 const sortKey = ref(props.sort.key)
 const sortDir = ref<number>(props.sort.dir)
 const chosen = ref<Record<string, string>>({})
+const groupBy = ref('')
+useTableMemory(props.memory, { q, sortKey, sortDir, chosen, groupBy })
 watch(() => [props.cols, props.sort, props.rows.length === 0] as const, () => {
   sortKey.value = props.sort.key; sortDir.value = props.sort.dir
 })
 watch(() => props.facets.join(), () => { chosen.value = {} })
-watch(facetDefs, fs => { for (const x of fs) chosen.value[x.f.key] ??= '' }, { immediate: true })
+// (a value no row has any more, as one kept from before, goes back to All rather than showing nothing)
+watch(facetDefs, fs => { for (const x of fs) if (!x.values.includes(chosen.value[x.f.key] ??= '')) chosen.value[x.f.key] = '' }, { immediate: true })
 
 const sorted = (list: Entry[], key: string, dir: number) => {
   const col = key === 'name' ? column('name') : column(key, props.type)
@@ -103,7 +109,6 @@ const tableRows = computed(() => {
   return out
 })
 // ---- grouped: a heading row per value of a column (an NPC in two places shows under the first) ----
-const groupBy = ref('')
 const groupCols = computed(() => (props.groups ?? []).map(k => column(k, props.type)))
 function groupLabel(e: Entry): string {
   const col = groupCols.value.find(c => c.key === groupBy.value)

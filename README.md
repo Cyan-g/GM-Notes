@@ -120,6 +120,27 @@ none), and a Tool item *is* the tool; a recipe's *Crafted with* names it.
 - **Files:** ⇩ *Export* sends one entry with what it points at, ⚙ → *Export the world…* everything; ⚙ → *Import from a
   file…* shows what's new and updated before bringing it in. GM-only text and hidden entries are opt-in or opt-out.
 
+### TaleSpire
+
+The desktop app on Windows (TaleSpire runs nowhere else) can show GM Notes in a panel inside
+[TaleSpire](https://talespire.com), on the same computer:
+
+- **Setting it up:** ⚙ → *TaleSpire panel…* → *Add to TaleSpire* (TaleSpire must have run once). GM Notes downloads
+  its Symbiote for its own version from the GitHub releases (or the latest release's) and adds it to TaleSpire; after
+  GM Notes updates, it brings the Symbiote to the new version by itself on start. In TaleSpire, switch Symbiotes on in
+  its settings, open the Symbiotes panel and pick *GM Notes*. It only works while GM Notes runs with the panel switched
+  on; otherwise the panel says so, with *Try again*.
+- **What it shows:** the combat tracker in GM mode, the current character's sheet in player mode, read-only. It
+  follows each save in GM Notes.
+- **The fight:** click a fighter in the panel (or open its card in GM Notes) and pick its TaleSpire mini; minis in
+  TaleSpire's initiative order are offered, and any you select on the board. Then the tracker's turn follows
+  TaleSpire's by itself, and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
+  (*TaleSpire: 22 / 111 HP*); a click applies it. A fighter named like exactly one mini follows without linking.
+  TaleSpire can't be told anything back.
+- **Safety:** only this computer can reach the panel (127.0.0.1, port 47120 or the next free one), with a key GM
+  Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel can't change anything
+  but a fighter's mini link.
+
 ### Your data
 
 | Path | What |
@@ -159,6 +180,9 @@ npm run check:templates  # components used in a template but not imported
   (`data/validate.ts`) and the field types (`EntryFields`, `byKey`) all come from it. Adding a field there is enough.
 - **Data versions:** changes to the data's shape are steps in `upgrade()` in `app/src/data/migrations.ts`; each raises
   `version` once, and `DATA_VERSION` must match the last.
+- **The TaleSpire Symbiote** (`app/symbiote/`): its start page and `build.cjs`, which makes
+  `GM-Notes-TaleSpire-Symbiote.json` for each release; not part of the installed app (`electron/talespireInstall.cjs`
+  downloads it).
 - **Desktop shell** (`app/electron/`): `main.cjs` (window, data folder, updates, live sessions in `live.cjs`),
   `db.cjs` (the database on Node's built-in `node:sqlite`, transactions, history), `preload.cjs` (the only bridge the
   pages get).

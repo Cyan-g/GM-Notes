@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- The page TaleSpire opens for the GM Notes Symbiote (built into the release by build.cjs): finds GM Notes' panel
+     server on this computer (its ping answers with CORS) and moves to the panel with the key GM Notes wrote beside it
+     (key.js, never in the release), or says what to do. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GM Notes</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: .75rem; padding: 1.5rem; box-sizing: border-box;
+    background: #17120e; color: #e8dcc8; font: 15px/1.45 system-ui, sans-serif; text-align: center; }
+  h1 { margin: 0; font-size: 1.15rem; color: #e0895a; }
+  p { margin: 0; color: #b9ab95; }
+  button { justify-self: center; padding: .45rem 1.1rem; border-radius: 8px; border: 1px solid #6b4a35; background: #2a1f18; color: #e8dcc8; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>GM Notes</h1>
+<p id="say">Looking for GM Notes on this computer…</p>
+<button id="again" hidden>Try again</button>
+<script src="key.js"></script>
+<script>
+const FIRST = __PORT_FIRST__, LAST = __PORT_LAST__
+const say = t => { document.getElementById('say').textContent = t }
+async function find() {
+  for (let port = FIRST; port <= LAST; port++) {
+    try {
+      const r = await fetch('http://127.0.0.1:' + port + '/panel/ping', { cache: 'no-store' })
+      if (r.ok && (await r.json()).app === 'gm-notes') return port
+    } catch (e) { /* not there: the next port */ }
+  }
+  return 0
+}
+async function go() {
+  document.getElementById('again').hidden = true
+  if (!window.GMN_KEY) return say('This Symbiote has no key from GM Notes: in GM Notes, ⚙ → TaleSpire panel… → Add to TaleSpire.')
+  say('Looking for GM Notes on this computer…')
+  const port = await find()
+  if (port) return location.replace('http://127.0.0.1:' + port + '/panel/?k=' + encodeURIComponent(window.GMN_KEY))
+  say('GM Notes isn\'t answering. Start it, switch on the TaleSpire panel in its Settings, then try again.')
+  document.getElementById('again').hidden = false
+}
+document.getElementById('again').onclick = go
+go()
+</script>
+</body>
+</html>

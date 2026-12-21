@@ -27,8 +27,8 @@ const toggle = () => run('ts-on', s.value?.on ? 'Switching the panel off' : 'Swi
 const add = () => run('ts-add', 'Adding GM Notes to TaleSpire', addToTalespire)
 const remove = () => run('ts-remove', 'Taking GM Notes out of TaleSpire', removeFromTalespire)
 async function renew() {
-  if (await ask({ title: 'Make a new key?', text: 'The panel added to TaleSpire before stops getting in. GM Notes is added again with the new key, if it was added.', yes: 'New key' }))
-    void run('ts-key', 'Making a new key', async () => { const was = s.value?.added; await newTalespireKey(); if (was === 'yes' || was === 'outdated') await addToTalespire() })
+  if (await ask({ title: 'Make a new key?', text: 'Anything that had the old key stops getting in. GM Notes in TaleSpire gets the new one.', yes: 'New key' }))
+    void run('ts-key', 'Making a new key', newTalespireKey)
 }
 </script>
 
@@ -49,13 +49,15 @@ async function renew() {
         <h4>In TaleSpire</h4>
         <p v-if="s.added === 'no-talespire'" class="small">TaleSpire hasn't run on this computer yet: start it once, then come back here.</p>
         <template v-else-if="s.added === 'yes'">
-          <p class="small">GM Notes is added. In TaleSpire, open the Symbiotes panel and pick <b>GM Notes</b>. (Symbiotes have to be switched on in TaleSpire's settings first.)</p>
+          <p class="small">GM Notes {{ s.version }} is added. In TaleSpire, open the Symbiotes panel and pick <b>GM Notes</b>. (Symbiotes have to be switched on in TaleSpire's settings first.)</p>
           <button type="button" class="link-btn small" :class="{ 'is-busy': isBusy('ts-remove') }" :disabled="isBusy('ts-remove')" @click="remove">Remove from TaleSpire</button>
         </template>
+        <p v-else-if="s.added === 'not-ours'" class="warn-text small">TaleSpire has a Symbiote folder named "GM Notes" that GM Notes didn't make; it's left alone.</p>
         <template v-else>
-          <p v-if="s.added === 'outdated'" class="warn-text small">It was added with an older key, or by an older GM Notes: add it again.</p>
-          <p v-else class="small">Adds GM Notes to TaleSpire's Symbiotes, and switches the panel on.</p>
-          <button type="button" class="primary" :class="{ 'is-busy': isBusy('ts-add') }" :disabled="isBusy('ts-add')" @click="add"><AppIcon v-if="!isBusy('ts-add')" ui="link" /> {{ s.added === 'outdated' ? 'Add again' : 'Add to TaleSpire' }}</button>
+          <!-- (outdated: GM Notes updates it on start, once per version; a failed try leaves the old one) -->
+          <p v-if="s.added === 'outdated'" class="warn-text small">TaleSpire has GM Notes {{ s.version || '(an older one)' }}; it couldn't be brought up to this version yet. Try again:</p>
+          <p v-else class="small">Downloads GM Notes' Symbiote for this version from its releases on GitHub, adds it to TaleSpire's Symbiotes and switches the panel on. It's kept at GM Notes' version from then on.</p>
+          <button type="button" class="primary" :class="{ 'is-busy': isBusy('ts-add') }" :disabled="isBusy('ts-add')" @click="add"><AppIcon v-if="!isBusy('ts-add')" ui="link" /> {{ s.added === 'outdated' ? 'Update it' : 'Add to TaleSpire' }}</button>
         </template>
       </template>
     </template>

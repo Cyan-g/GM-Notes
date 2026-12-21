@@ -391,7 +391,7 @@ const talespire = createTalespire({
   world: () => { try { return world ? { db: world, dir: rootDir('data') } : null } catch { return null } },
   dist: path.join(__dirname, '..', 'dist'),
   // whether GM Notes is added to TaleSpire (talespireInstall.cjs), with this key
-  extra: () => ({ added: tsInstall.installState(app.getPath('home'), config.talespire?.key ?? '') }),
+  extra: () => tsInstall.installState(app.getPath('home'), config.talespire?.key ?? '', app.getVersion()),
 })
 /** Its settings in config: on (it starts with the app) and the key the Symbiote's address carries. Off until switched on. */
 const tsConfig = () => (config.talespire ??= {})
@@ -408,16 +408,42 @@ ipcMain.handle('talespire:new-key', async () => {
   const c = tsConfig()
   c.key = newKey()
   writeConfig(config)
+  // the Symbiote in TaleSpire gets it too (its key.js: nothing to download)
+  tsInstall.writeKey(app.getPath('home'), c.key)
   return c.on ? talespire.start(c.key) : talespire.status()
 })
-/** Add GM Notes to TaleSpire (its Symbiotes folder), with this key; switched on with it, since the panel needs the server. */
+/**
+ * Add GM Notes to TaleSpire (its Symbiotes folder): the Symbiote of this version downloaded from GitHub (or the latest
+ * release's), with this key; switched on with it, since the panel needs the server.
+ */
 ipcMain.handle('talespire:install', async () => {
+  const symbiote = await tsInstall.downloadSymbiote(REPO, app.getVersion())
   const c = tsConfig()
   c.key ??= newKey(); c.on = true
+  c.symbioteTried = app.getVersion()
   writeConfig(config)
-  tsInstall.install(app.getPath('home'), c.key)
+  tsInstall.install(app.getPath('home'), c.key, symbiote)
   return talespire.start(c.key)
 })
+/**
+ * On start: the Symbiote in TaleSpire kept at this version (after GM Notes updated, its own version's downloaded, once
+ * per version: a failed try leaves the old one) and with this key. Nothing when it isn't added.
+ */
+async function keepSymbioteCurrent() {
+  const home = app.getPath('home'), c = config.talespire
+  const i = process.platform === 'win32' && c?.key ? tsInstall.installed(home) : null
+  if (!i) return
+  if (i.key !== c.key) tsInstall.writeKey(home, c.key)
+  if (i.version !== app.getVersion() && c.symbioteTried !== app.getVersion()) {
+    c.symbioteTried = app.getVersion()
+    writeConfig(config)
+    try {
+      const s = await tsInstall.downloadSymbiote(REPO, app.getVersion())
+      if (s.version !== i.version) tsInstall.install(home, c.key, s)
+    } catch { /* offline, or no release has it: the old one stays; the TaleSpire dialog shows its version */ }
+  }
+  talespire.tell()
+}
 ipcMain.handle('talespire:uninstall', () => { tsInstall.uninstall(app.getPath('home')); return talespire.status() })
 
 // ---------- live sessions on the local network (live.cjs) ----------
@@ -573,6 +599,8 @@ else {
     createWindow()
     // the TaleSpire panel's server, when it was left on
     if (config.talespire?.on && config.talespire.key) talespire.start(config.talespire.key).catch(() => {})
+    // and the Symbiote in TaleSpire at this version
+    void keepSymbioteCurrent()
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })
   app.on('window-all-closed', () => app.quit())

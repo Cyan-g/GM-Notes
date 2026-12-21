@@ -162,7 +162,7 @@ function createTalespire(hooks) {
     const extra = hooks.extra?.() ?? {}
     return srv ? { on: true, port: srv.port, url: `http://127.0.0.1:${srv.port}/panel/?k=${srv.key}`, connected: streams.size > 0, ...extra } : { on: false, connected: false, ...extra }
   }
-  return { start, stop, changed, status }
+  return { start, stop, changed, status, tell }
 }
 
 module.exports = { createTalespire, newKey, PORT }

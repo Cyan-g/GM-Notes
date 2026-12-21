@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
 import InTopBar from '../components/ui/InTopBar.vue'
-import ToggleChip from '../components/ui/ToggleChip.vue'
 import { ask } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
 import InitConditions from '../components/combat/InitConditions.vue'
@@ -13,6 +12,7 @@ import { creatureCombatant } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
 import { rule } from '../rules/rules'
+import { signed } from '../model/dnd'
 import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
 import { hrefEntry } from '../app/router'
 import EntryLink from '../components/entry/EntryLink.vue'
@@ -75,6 +75,14 @@ const enemyLayout = computed(() => {
   return { groups, down: enemies.value.filter(isDown) }
 })
 const groupName = (g: { list: Combatant[] }) => (g.list[0].entry ? get(g.list[0].entry)?.name : undefined) ?? groupKey(g.list[0])
+/** A copy's row in its group: what sets it apart from the group's name ("Goblin 3" → "3"; the first, unnumbered: "1"). */
+const memberLabel = (c: Combatant, g: { list: Combatant[] }) => { const n = groupName(g); return (c.name.startsWith(n) ? c.name.slice(n.length).trim() : c.name) || '1' }
+/** What every copy in a group shares, said once on its header: AC and the initiative bonus. */
+function groupShared(g: { list: Combatant[] }) {
+  const sts = g.list.map(fighterStats), one = <T,>(xs: T[]) => (xs.every(x => x === xs[0]) ? xs[0] : undefined)
+  const ac = one(sts.map(s => s.ac)), init = one(sts.map(s => s.initMod))
+  return [ac != null && `AC ${ac}`, init != null && `Init d20${signed(init, '-')}`].filter(Boolean).join(' · ')
+}
 function toggleDown(id: string) { const s = new Set(openDown.value); if (s.has(id)) s.delete(id); else s.add(id); openDown.value = s }
 /** The first creature without stats (allies, then enemies): only its card says how to give them. */
 const firstBare = computed(() => [...party.value, ...enemies.value].find(c => !c.isPlayer && !combatantStats(c) && c.maxHp == null && c.ac == null)?.id)
@@ -159,10 +167,8 @@ function showStats(c: Combatant) {
 }
 // a new turn: the acting one's card comes into view
 watch(() => t.value.turn, async () => { await nextTick(); document.querySelector('.fighter.current')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) })
-// ---- compact cards: one row each, remembered on this computer ----
-const COMPACT = 'gm-notes:tracker-compact'
-const compact = ref((() => { try { return localStorage.getItem(COMPACT) === '1' } catch { return false } })())
-function toggleCompact() { compact.value = !compact.value; try { localStorage.setItem(COMPACT, compact.value ? '1' : '0') } catch { /* just for now */ } }
+// ---- picking a fighter opens its card (a second click closes it) ----
+function pick(c: Combatant) { selected.value = selected.value === c.id ? null : c.id; if (selected.value && !isParty(c) && hasStats(c)) pinned.value = c.id }
 const stripState = (c: Combatant) => { const s = fighterStats(c); return s.hp == null || !s.maxHp ? '' : s.hp <= 0 ? 'down' : s.hp <= s.maxHp / 2 ? 'bloodied' : '' }
 const hpPct = (c: Combatant) => { const s = fighterStats(c); return s.maxHp ? Math.max(0, Math.min(100, ((s.hp ?? 0) / s.maxHp) * 100)) : null }
 // Typing an initiative re-sorts the order straight away.
@@ -217,8 +223,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
           <option value="">{{ t.rules ? 'Follow by itself' : autoShort }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
-      <ToggleChip v-if="t.combatants.length" :on="compact" title="One row per fighter, so the whole fight fits on the screen" @toggle="toggleCompact">Compact</ToggleChip>
-      <button v-if="t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
+            <button v-if="t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
       <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
       <div class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>
@@ -271,10 +276,11 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       </template>
     </div>
 
-    <div class="sides" :class="{ compact, 'with-panel': !!panelStats && !!panelC }">
+    <div class="sides" :class="{ 'with-panel': !!panelStats && !!panelC }">
       <section class="side-col">
         <h2 class="side-title"><AppIcon ui="shield" /> Party &amp; allies <span class="muted small">{{ party.length }}</span></h2>
-        <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id" @stats="showStats(c)" />
+        <div v-if="party.length" class="fr-cols" aria-hidden="true"><span /><span>AC</span><span>Init</span><span>HP</span><span /></div>
+        <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" @select="pick(c)" @stats="showStats(c)" />
         <!-- Adding: a big card while the side is empty, a slim one under the fighters after. -->
         <div class="card side-add" :class="{ slim: party.length }">
           <label><span>Party</span>
@@ -288,11 +294,12 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       </section>
       <section class="side-col enemies">
         <h2 class="side-title"><AppIcon ui="skull" /> Enemies <span v-if="enemies.length" class="muted small">{{ enemies.filter(c => stripState(c) !== 'down').length }} / {{ enemies.length }} standing</span></h2>
+        <div v-if="enemyLayout.groups.length" class="fr-cols" aria-hidden="true"><span /><span>AC</span><span>Init</span><span>HP</span><span /></div>
         <template v-for="g in enemyLayout.groups" :key="g.key">
-          <CombatantCard v-if="g.list.length === 1" :c="g.list[0]" :hint="g.list[0].id === firstBare" :current="current(g.list[0])" :selected="selected === g.list[0].id" :compact="compact" @select="selected = g.list[0].id; if (hasStats(g.list[0])) pinned = g.list[0].id" @stats="showStats(g.list[0])" />
+          <CombatantCard v-if="g.list.length === 1" :c="g.list[0]" :hint="g.list[0].id === firstBare" :current="current(g.list[0])" :selected="selected === g.list[0].id" @select="pick(g.list[0])" @stats="showStats(g.list[0])" />
           <div v-else class="card fighter-group" :class="{ current: g.list.some(current) }">
-            <header class="fg-head"><b>{{ groupName(g) }}</b><span class="muted small">× {{ g.list.length }}</span></header>
-            <CombatantCard v-for="c in g.list" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" compact @select="selected = c.id; if (hasStats(c)) pinned = c.id" @stats="showStats(c)" />
+            <header class="fg-head"><button type="button" class="link-btn fighter-name" :title="`Show ${groupName(g)}'s statblock`" @click="showStats(g.list[0])">{{ groupName(g) }}</button><span class="muted small">× {{ g.list.length }}<template v-if="groupShared(g)"> · {{ groupShared(g) }}</template></span></header>
+            <CombatantCard v-for="c in g.list" :key="c.id" :c="c" :label="memberLabel(c, g)" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" @select="pick(c)" @stats="showStats(c)" />
           </div>
         </template>
         <div v-if="enemyLayout.down.length" class="down-list">

@@ -23,6 +23,8 @@ const READ_ONLY = 'Shown from GM Notes, read-only: change things there.'
 const ready = ref(false)
 const problem = ref('')
 const loading = ref(false)
+/** What Home showed at the last load (the mode and the player's character), to notice it changed. */
+let lastShown: string | null = null
 
 async function load() {
   loading.value = true
@@ -38,6 +40,11 @@ async function load() {
     const own = playerMode.value ? get(db().meta.currentCharacter) : undefined
     if (!state.readOnly && own?.type === 'pc') { state.backend = new PlayerPanelBackend(own.id, own); panelOwn.value = own.id }
     else if (!state.readOnly) state.readOnly = READ_ONLY
+    // switched between GM and player mode (or another character) in GM Notes: back to what Home shows now (the
+    // tracker, or the character's sheet), from wherever the panel was (a sheet's tab, a spell)
+    const shows = `${playerMode.value ? 'player' : 'gm'}:${own?.id ?? ''}`
+    if (lastShown != null && shows !== lastShown && route.current.name !== 'home') go('#/')
+    lastShown = shows
     ready.value = true
     problem.value = ''
     // TaleSpire hears the fight anew (the GM's panel only)

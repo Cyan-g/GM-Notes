@@ -31,7 +31,7 @@ export function applyNews(b: TsBoard, n: unknown): TsBoard {
     return { ...b, minis }
   }
   if (m.kind === 'queue' && Array.isArray(m.order)) return { ...b, order: m.order.map(String), active: m.active == null ? null : String(m.active) }
-  if (m.kind === 'hp' && typeof m.id === 'string' && Number.isFinite(m.hp)) return { ...b, minis: { ...b.minis, [m.id]: { ...(b.minis[m.id] ?? { id: m.id, name: '' }), hp: m.hp, max: m.max } } }
+  if (m.kind === 'hp' && typeof m.id === 'string' && Number.isFinite(m.hp)) return { ...b, minis: { ...b.minis, [m.id]: { ...(b.minis[m.id] ?? { id: m.id, name: '' }), hp: m.hp, max: Number.isFinite(m.max) ? m.max : undefined } } }
   if (m.kind === 'name' && typeof m.id === 'string' && b.minis[m.id]) return { ...b, minis: { ...b.minis, [m.id]: { ...b.minis[m.id], name: String(m.name) } } }
   if (m.kind === 'removed' && typeof m.id === 'string') {
     const { [m.id]: _gone, ...minis } = b.minis

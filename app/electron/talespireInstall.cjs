@@ -43,7 +43,7 @@ function installState(home, key, appVersion, platform = process.platform) {
   if (platform !== 'win32') return { added: 'unsupported' }
   const f = folders(home)
   if (!fs.existsSync(f.talespire)) return { added: 'no-talespire' }
-  if (!fs.existsSync(path.join(f.symbiote, 'manifest.json'))) return { added: 'no' }
+  if (!fs.existsSync(f.symbiote)) return { added: 'no' }
   const i = installed(home)
   if (!i) return { added: 'not-ours' }
   return { added: i.key === key && i.version === appVersion ? 'yes' : 'outdated', version: i.version }
@@ -85,7 +85,7 @@ function install(home, key, symbiote) {
   const f = folders(home)
   if (!fs.existsSync(f.talespire)) throw new Error('TaleSpire has not run on this computer yet: start it once, then add GM Notes.')
   // a folder of that name that isn't ours is left alone
-  if (fs.existsSync(path.join(f.symbiote, 'manifest.json')) && !installed(home)) throw new Error(`TaleSpire already has a Symbiote folder "${NAME}" that GM Notes didn't make: nothing was changed.`)
+  if (fs.existsSync(f.symbiote) && !installed(home)) throw new Error(`TaleSpire already has a Symbiote folder "${NAME}" that GM Notes didn't make: nothing was changed.`)
   const { files } = checkSymbiote({ format: 1, ...symbiote })
   fs.mkdirSync(f.symbiote, { recursive: true })
   for (const name of FILES) if (files[name] != null) fs.writeFileSync(path.join(f.symbiote, name), files[name])
@@ -102,7 +102,7 @@ function writeKey(home, key) {
 function uninstall(home) {
   const f = folders(home)
   if (!fs.existsSync(f.symbiote)) return
-  if (fs.existsSync(path.join(f.symbiote, 'manifest.json')) && !installed(home)) throw new Error(`The Symbiote folder "${NAME}" isn't GM Notes' own: nothing was removed.`)
+  if (!installed(home)) throw new Error(`The Symbiote folder "${NAME}" isn't GM Notes' own: nothing was removed.`)
   fs.rmSync(f.symbiote, { recursive: true, force: true })
 }
 

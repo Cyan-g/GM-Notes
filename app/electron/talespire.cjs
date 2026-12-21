@@ -125,10 +125,15 @@ function createTalespire(hooks) {
     json(res, 404, { error: 'Not here' })
   }
 
+  /** Starts one at a time (the start with the app, a toggle, Add, a new key), so no server is left behind; a stop meanwhile wins. */
+  let queue = Promise.resolve(), stops = 0
+  const inTurn = job => { const r = queue.then(job); queue = r.catch(() => {}); return r }
   /** Switch it on with this key (the port is the first free one from 47120). */
-  async function start(key) {
+  const start = key => inTurn(() => startNow(key))
+  async function startNow(key) {
     if (srv && srv.key === key) return status()
-    stop()
+    stopNow()
+    const stopsBefore = stops
     const server = http.createServer((req, res) => { handle(req, res).catch(e => { try { json(res, 500, { error: e.message }) } catch {} }) })
     let port = 0
     for (let p = PORT; p < PORT + 10 && !port; p++) {
@@ -139,13 +144,17 @@ function createTalespire(hooks) {
       })
     }
     if (!port) throw new Error(`Ports ${PORT}–${PORT + 9} are all in use on this computer.`)
+    server.on('error', () => {})
+    // switched off while it was starting
+    if (stops !== stopsBefore) { server.close(); return status() }
     // keep the event streams alive
     const beat = setInterval(() => { for (const s of streams) s.res.write(': ping\n\n') }, 30_000)
     srv = { server, port, key, beat }
     tell()
     return status()
   }
-  function stop() {
+  function stop() { stops++; stopNow() }
+  function stopNow() {
     for (const s of streams) { try { s.res.end() } catch {} }
     streams.clear()
     if (srv) {

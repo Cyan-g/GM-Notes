@@ -86,6 +86,11 @@ async function main() {
     console.log('ok   removed (twice is fine)')
 
     fs.mkdirSync(f.symbiote)
+    fs.writeFileSync(path.join(f.symbiote, 'notes.txt'), 'mine')
+    assert.equal(installState(home, 'k1', '1.1.0', 'win32').added, 'not-ours', 'a folder without a manifest is someone\'s too')
+    assert.throws(() => install(home, 'k1', s1), /didn't make/)
+    assert.throws(() => uninstall(home), /isn't GM Notes' own/)
+    assert.ok(fs.existsSync(path.join(f.symbiote, 'notes.txt')))
     fs.writeFileSync(path.join(f.symbiote, 'manifest.json'), JSON.stringify({ name: 'GM Notes', api: { interop: { id: 'someone-else' } } }))
     assert.equal(installState(home, 'k1', '1.1.0', 'win32').added, 'not-ours')
     assert.throws(() => install(home, 'k1', s1), /didn't make/)

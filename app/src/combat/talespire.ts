@@ -44,7 +44,8 @@ export function startTalespireNews() {
     if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }
     const before = tsBoard.active
     hearNews(news)
-    if (tsBoard.active && tsBoard.active !== before) followTurn(tsBoard.active)
+    // (the first news after GM Notes or the panel started tells where TaleSpire is: not a turn moving)
+    if (before && tsBoard.active && tsBoard.active !== before) followTurn(tsBoard.active)
   })
 }
 
@@ -83,9 +84,8 @@ export function followTurn(miniId: string) {
   if (state.readOnly || !state.db) return
   const t = tracker()
   const target = () => t.combatants.findIndex(c => c === fighterOf(miniId, tsBoard.minis[miniId], t.combatants))
-  if (target() < 0) return
-  // (not started: Next starts it, sorted by initiative; then on from there)
-  if (t.turn < 0) nextTurn()
+  // (a fight the tracker hasn't started is the GM's to start)
+  if (target() < 0 || t.turn < 0) return
   for (let guard = t.combatants.length; guard > 0; guard--) {
     const step = turnSteps(t.turn, target(), t.combatants.length)
     if (!step) return

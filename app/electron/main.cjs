@@ -435,12 +435,12 @@ async function keepSymbioteCurrent() {
   if (!i) return
   if (i.key !== c.key) tsInstall.writeKey(home, c.key)
   if (i.version !== app.getVersion() && c.symbioteTried !== app.getVersion()) {
-    c.symbioteTried = app.getVersion()
-    writeConfig(config)
     try {
       const s = await tsInstall.downloadSymbiote(REPO, app.getVersion())
       if (s.version !== i.version) tsInstall.install(home, c.key, s)
-    } catch { /* offline, or no release has it: the old one stays; the TaleSpire dialog shows its version */ }
+      c.symbioteTried = app.getVersion()
+      writeConfig(config)
+    } catch { /* offline: tried again next start; the TaleSpire dialog shows its version and Update it */ }
   }
   talespire.tell()
 }

@@ -69,6 +69,7 @@ import OutlineCard from '../components/entry/OutlineCard.vue'
 import { featsGrantedBy } from '../entries/lookup'
 import { bodyParts as cutBody, setBodyPart, type BodyPart } from '../entries/bodyParts'
 import { provideLocked, provideSharedEditable } from '../composables/useReadOnly'
+import { inPanel, panelLocked } from '../app/shell'
 
 const props = defineProps<{ id: string; tab?: EntryTab }>()
 const e = computed(() => get(props.id))
@@ -88,7 +89,7 @@ const tabs = computed(() => {
   const family = { href: hrefFamily(x.id), on: onFamily.value, icon: 'family' as UiIcon, label: 'Family tree', count: familySize(x.id) }
   // an empty family tree is where family is added; where nothing can be added (the GM's entries in a player's
   // world, a party member's copy) it's left out
-  const fam = family.count || (!state.readOnly && !isShared(x)) ? [family] : []
+  const fam = family.count || (!state.readOnly && !inPanel && !isShared(x)) ? [family] : []
   if (x.type !== 'pc') return fam
   const s = x.fields.sheet
   return [
@@ -186,7 +187,7 @@ const children = computed(() => (e.value ? childrenOf.value.get(e.value.id) ?? [
 /** Shared by the GM's world this one follows: read-only here. */
 const shared = computed(() => isShared(e.value))
 // every card on the page (the character sheet's too) is read-only on a shared entry
-provideLocked(shared)
+provideLocked(computed(() => shared.value || panelLocked(e.value?.id)))
 // a player's character at the GM's: its HP, conditions and inventory are the GM's to change too
 provideSharedEditable(computed(() => e.value?.type === 'pc' && !!fromPlayer(e.value)))
 /** A campaign opens as its journal (JournalBook), and so does a session of one, at its page (not one of a campaign

@@ -130,16 +130,18 @@ The desktop app on Windows (TaleSpire runs nowhere else) can show GM Notes in a 
   GM Notes updates, it brings the Symbiote to the new version by itself on start. In TaleSpire, switch Symbiotes on in
   its settings, open the Symbiotes panel and pick *GM Notes*. It only works while GM Notes runs with the panel switched
   on; otherwise the panel says so, with *Try again*.
-- **What it shows:** the combat tracker in GM mode, the current character's sheet in player mode, read-only. It
-  follows each save in GM Notes.
-- **The fight:** click a fighter in the panel (or open its card in GM Notes) and pick its TaleSpire mini; minis in
-  TaleSpire's initiative order are offered, and any you select on the board. Then the tracker's turn follows
+- **What it shows:** the combat tracker in GM mode (read-only), the current character's sheet in player mode. The
+  player plays their character there as on its page: HP, conditions, spell slots and casting, uses and rests,
+  inventory and money. GM Notes saves each change; building (Edit, level up) stays in GM Notes. It follows each save
+  in GM Notes.
+- **The fight:** select a mini on TaleSpire's board, then right-click its fighter in the tracker (in GM Notes or in
+  the panel) and *Link* it; a player character keeps its mini from fight to fight. Then the tracker's turn follows
   TaleSpire's by itself, and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
   (*TaleSpire: 22 / 111 HP*); a click applies it. A fighter named like exactly one mini follows without linking.
   TaleSpire can't be told anything back.
 - **Safety:** only this computer can reach the panel (127.0.0.1, port 47120 or the next free one), with a key GM
-  Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel can't change anything
-  but a fighter's mini link.
+  Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel changes nothing itself:
+  GM Notes takes in a fighter's mini link, and in a player's world their current character only.
 
 ### Your data
 

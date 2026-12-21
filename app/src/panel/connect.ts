@@ -1,6 +1,8 @@
 // How the TaleSpire panel reaches the GM Notes it's shown from: the key it was opened with (the Symbiote's address has
-// `?k=`), the read-only world over HTTP with that key, and the "changed" events that say a save happened.
-import { HttpBackend } from '../storage/backend'
+// `?k=`), the world over HTTP with that key (read-only; a player's panel sends its character's changes to GM Notes,
+// which saves them), and the "changed" events that say a save happened.
+import { HttpBackend, type Changes } from '../storage/backend'
+import type { Entry } from '../model/types'
 import { HttpStorage, type HttpOptions } from '../storage/storage'
 
 const KEY = 'gmn-panel-key'
@@ -17,6 +19,26 @@ export function panelOptions(): HttpOptions {
   return { readOnly: true, label: 'TaleSpire panel (read-only)', headers: k ? { 'x-gmn-key': k } : undefined }
 }
 export const panelBackend = () => new HttpBackend(panelOptions())
+
+/**
+ * A player's panel: the world read as above; a save sends only their character (`own`) to GM Notes (POST
+ * /panel/save), which takes it in and saves it as the window does. Anything else changed here isn't sent (the panel
+ * shows it read-only), and no backups are made from here.
+ */
+export class PlayerPanelBackend extends HttpBackend {
+  override readonly readOnly = false
+  readonly noBackups = true
+  constructor(private readonly own: string) { super(panelOptions()) }
+  override async save(c: Changes) {
+    const entry = c.upsert.find((e: Entry) => e.id === this.own)
+    if (!entry) return c.rev
+    const r = await fetch('/panel/save', { method: 'POST', headers: { 'content-type': 'application/json', ...panelOptions().headers }, body: JSON.stringify({ entry }) })
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `GM Notes didn't take the change (${r.status}).`)
+    return c.rev
+  }
+  override async copyTo() {}
+  override async restore() {}
+}
 export const panelStorage = () => new HttpStorage(panelOptions())
 
 /**

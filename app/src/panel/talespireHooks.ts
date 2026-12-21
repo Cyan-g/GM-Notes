@@ -36,12 +36,17 @@ function sendQueue(q: TsInitiativeQueue | undefined) {
   send({ kind: 'queue', order, active: q.activeItemIndex >= 0 ? order[q.activeItemIndex] ?? null : null })
   void sendMinis(order)
 }
+/** What the GM has selected now (a fighter's right-click links it), with the minis' names and HP. */
+function sendSelected(ids: string[]) {
+  send({ kind: 'selected', ids })
+  void sendMinis(ids)
+}
 /** Everything at once: the order with its minis, and what's selected. */
 async function snapshot() {
   const api = ts()
   if (!api || !telling()) return
   try { sendQueue(await api.initiative.getQueue()) } catch { /* no initiative yet */ }
-  try { void sendMinis((await api.creatures.getSelectedCreatures()).map(x => x.id)) } catch { /* none */ }
+  try { sendSelected((await api.creatures.getSelectedCreatures()).map(x => x.id)) } catch { /* none */ }
 }
 
 // a link picked on the panel's tracker: GM Notes makes it (and the panel sees it after the save)
@@ -58,7 +63,7 @@ g.onCreatureStateChange = (ev: TsCreatureEvent) => {
 }
 g.onCreatureSelectionChange = (ev: { payload?: { creatures?: { id: string }[] } }) => {
   lastNews.selection = ev
-  void sendMinis((ev?.payload?.creatures ?? []).map(x => x.id))
+  sendSelected((ev?.payload?.creatures ?? []).map(x => x.id))
 }
 g.onInitiativeEvent = (ev: { payload?: TsInitiativeQueue & { queue?: TsInitiativeQueue } }) => {
   lastNews.initiative = ev

@@ -36,6 +36,8 @@ export interface Backend {
   readonly label: string
   /** Changes aren't written (the dev server without `?write`). */
   readonly readOnly: boolean
+  /** Saves go on, but no backups are made through it (the TaleSpire panel: GM Notes makes them). */
+  readonly noBackups?: boolean
   load(types: string[], kinds: string[]): Promise<Loaded>
   create(d: Database, types: string[], kinds: string[]): Promise<number>
   /** Returns the new revision. Throws an error whose message starts with "Conflict" if another copy saved first. */

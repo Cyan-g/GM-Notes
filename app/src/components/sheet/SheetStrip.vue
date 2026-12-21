@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { useReadOnly } from '../../composables/useReadOnly'
+import { inPanel } from '../../app/shell'
 import { addRelation, changed, relationChanged, removeRelation } from '../../data/edit'
 import { relationsWith } from '../../data/store'
 import { armorClass, baseSpeed, initiative, otherSpeeds, speedOf, untrainedText, xpForNext, countsXp } from '../../character/sheet'
@@ -54,7 +55,8 @@ const ac = computed(() => armorClass(props.pc, s.value))
 const initTotal = computed(() => initiative(props.pc, s.value))
 const initAdv = computed(() => advOf(gt.value.initiativeAdv))
 const xpNext = computed(() => xpForNext(props.pc))
-const canLevelUp = computed(() => !ro.value && !isShared(props.pc) && classes.value.length > 0 && level.value < levelCap(props.pc))
+/** (not in TaleSpire's panel: it's for play, levelling up is in GM Notes) */
+const canLevelUp = computed(() => !ro.value && !inPanel && !isShared(props.pc) && classes.value.length > 0 && level.value < levelCap(props.pc))
 const levelReady = computed(() => canLevelUp.value && xpNext.value != null && (s.value.xp ?? 0) >= xpNext.value)
 /** What inspiration does under the world's rules (Ruleset), for the star's tooltip. */
 const inspirationTip = computed(() => (rule('inspiration', props.pc) === 'classic' ? 'Inspiration: spend it for advantage on one attack roll, saving throw or ability check' : 'Heroic Inspiration: spend it to reroll any one die right after rolling it'))

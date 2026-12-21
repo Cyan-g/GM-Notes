@@ -91,8 +91,8 @@ table.grid :is(th, td):is(.sbk-x, .wb-x) { width: 1%; padding-left: .2rem; paddi
 .sbk-columns { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(240px, 1fr); gap: 1rem; align-items: start; }
 .sbk-columns > .sbk-side { order: 2; }
 @media (max-width: 1000px) { .sbk-columns { grid-template-columns: 1fr; } }
-/* a short screen in one column (a phone): the slots first, above the prepared spells */
-@media (max-width: 1000px) { html.short .sbk-columns > .sbk-side { order: 0; } }
+/* in one column (a phone, a slim window, TaleSpire's panel): the slots first, above the prepared spells */
+@media (max-width: 1000px) { .sbk-columns > .sbk-side { order: 0; } }
 /* the side column (the slots) stays in view while the prepared spells scroll, under the menu bar and a sticky header
    (--stick-h). It's no taller than the room between them and the page's foot (main's 4rem padding: the column ends with
    the prepared spells, so a taller one would be pushed up under the header at the bottom); taller, it scrolls. */

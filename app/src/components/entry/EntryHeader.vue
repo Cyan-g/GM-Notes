@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InTopBar from '../ui/InTopBar.vue'
-import { android } from '../../app/shell'
+import { android, inPanel } from '../../app/shell'
+import { useReadOnly } from '../../composables/useReadOnly'
 // The head of an entry's page: its actions (favourite, card, and Edit with a menu: level up, history, export, copy
 // to another world), its picture, and under its name
 // the badges (kind, status, attitude, GM only), its other names, its one-line description and the facts that belong
@@ -66,11 +67,11 @@ const facts = computed(() => factsOf(props.e))
 const menuKey = computed(() => `head:${props.e.id}`)
 const menu = computed(() => menuOpen(menuKey.value))
 /** A character of one's own can level up (not a shared one, not past 20, not in a read-only world). */
-const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && levelOf(props.e) < levelCap(props.e))
+const canLevel = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly && !inPanel && levelOf(props.e) < levelCap(props.e))
 /** Enough XP for the next level (XP rule): the menu says so, and the button shows a dot. */
 const ready = computed(() => { const need = canLevel.value ? xpForNext(props.e) : undefined; return need != null && (props.e.fields.sheet?.xp ?? 0) >= need })
 /** An item or spell to make a variant of (a +2 version, a cursed one): a copy, opened in its editor. */
-const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value)
+const canVariant = computed(() => (props.e.type === 'item' || props.e.type === 'spell') && !state.readOnly && !playerMode.value && !inPanel)
 function variant() {
   const x = props.e
   const n = createEntry(x.type, `${x.name} (copy)`, JSON.parse(JSON.stringify(x.fields)))
@@ -79,7 +80,11 @@ function variant() {
   go(hrefEntry(n.id) + '/edit')
 }
 /** A character of one's own can rest (as it can level up, at any level). */
-const canRest = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !state.readOnly)
+/** Read-only here (a shared entry; in TaleSpire's panel, all but the player's own character). */
+const ro = useReadOnly()
+const canRest = computed(() => props.e.type === 'pc' && !shared.value && !player.value && !ro.value)
+/** Only play here, no building: TaleSpire's panel has no Edit page, favourites or current picks. */
+const fixed = computed(() => !!state.readOnly || inPanel)
 /** A rest happens on the character's sheet (its Overview), which shows what came back. */
 function rest(kind: 'short' | 'long') { go(hrefEntry(props.e.id)); ui.rest = { id: props.e.id, kind } }
 /** Level up opens on the character's sheet: on its Overview, where the sheet is. */
@@ -114,16 +119,16 @@ function menuItems(): MenuNode[] {
     <!-- (on a short screen its buttons go into the top bar; its badges, and Remove, stay here) -->
     <div class="head-actions">
       <InTopBar tools><span class="head-tools">
-      <button v-if="!state.readOnly" class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
+      <button v-if="!fixed" class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
       <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
       </span></InTopBar>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <InTopBar tools><span class="head-tools">
       <div class="split-btn">
-        <a v-if="!shared && !state.readOnly" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
-        <button type="button" class="split-more" :class="{ alone: shared || state.readOnly, ready }" aria-haspopup="menu" :aria-expanded="menu"
-                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared || state.readOnly ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
+        <a v-if="!shared && !fixed" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
+        <button type="button" class="split-more" :class="{ alone: shared || fixed, ready }" aria-haspopup="menu" :aria-expanded="menu"
+                :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared || fixed ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>
       </div>
       </span></InTopBar>
       <span v-for="c in removed" :key="c" class="badge" title="You took it out of this campaign. Its player's app takes it out too; they can link it again, and then it comes back">removed from {{ state.db?.entries[c]?.name ?? 'a campaign' }}</span>
@@ -147,11 +152,11 @@ function menuItems(): MenuNode[] {
         <a v-if="e.type === 'pc' && presets.length > 1" class="badge" href="#/rules" :title="`Plays by the ${presetFor(e).name} rules (set when the character was made)`">{{ presetFor(e).name }}</a>
         <span v-if="e.type === 'item' && focusText(e)" class="badge" title="A spellcasting focus: a caster of a class that uses it can hold it instead of materials without a cost">{{ focusText(e) }}</span>
         <!-- A character: whether the Spellbook, Workbench and Character menu use them. -->
-        <ToggleChip v-if="e.type === 'pc' && !player" class="current-toggle" :on="currentPc?.id === e.id" :disabled="!!state.readOnly"
+        <ToggleChip v-if="e.type === 'pc' && !player && !inPanel" class="current-toggle" :on="currentPc?.id === e.id" :disabled="!!state.readOnly"
                 :title="currentPc?.id === e.id ? 'The Spellbook, Workbench and Character menu use this character' : 'Use this character in the Spellbook, Workbench and Character menu'"
                 @toggle="setCurrent(currentPc?.id === e.id ? undefined : e.id)">{{ currentPc?.id === e.id ? 'Current character' : 'Make current' }}</ToggleChip>
         <!-- A campaign: whether Home, the Campaign menu and new characters follow it. -->
-        <ToggleChip v-if="e.type === 'campaign' && !playerMode" class="current-toggle" :on="currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign" :disabled="!!state.readOnly"
+        <ToggleChip v-if="e.type === 'campaign' && !playerMode && !inPanel" class="current-toggle" :on="currentCampaign?.id === e.id && !!state.db?.meta.currentCampaign" :disabled="!!state.readOnly"
                 :title="currentCampaign?.id === e.id && state.db?.meta.currentCampaign ? 'Home, the Campaign menu, new characters and the combat tracker follow this campaign' : 'Make this the campaign being played: Home, the Campaign menu, new characters and the combat tracker follow it'"
                 @toggle="setCurrentCampaign(state.db?.meta.currentCampaign === e.id ? undefined : e.id)">{{ state.db?.meta.currentCampaign === e.id ? 'Current campaign' : 'Make current' }}</ToggleChip>
         <span v-if="status" class="badge npc-status-badge" :class="'st-' + String(e.fields.status).toLowerCase()">{{ status }}</span>

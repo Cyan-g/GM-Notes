@@ -111,6 +111,16 @@ async function main() {
   assert.equal((await request(port, '/ts', { method: 'POST', body: '{}' })).status, 401)
   console.log('ok   TaleSpire\'s news goes to the window; too big or without the key, not')
 
+  // a player's panel: their character goes to the window (which takes it in), the database here stays as it was
+  const pc = { id: 'p1', type: 'pc', name: 'Hero', fields: {} }
+  assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: JSON.stringify({ entry: pc }) })).status, 200)
+  assert.deepEqual(sent.at(-1), { channel: 'talespire:event', data: { kind: 'save', entry: pc } })
+  assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: '{}' })).status, 400, 'no character: refused')
+  assert.equal((await request(port, '/panel/save', { method: 'POST', body: JSON.stringify({ entry: pc }) })).status, 401, 'no key: refused')
+  assert.equal((await request(port, '/panel/save', { method: 'GET', headers: k })).status, 404)
+  assert.equal(db.load().data.entries[mira.id].body, mira.body, 'the database unchanged')
+  console.log('ok   a player\'s panel: their character goes to the window; nothing else, nothing without the key')
+
   ts.stop()
   assert.deepEqual(ts.status(), { on: false, connected: false })
   // stopped: nothing listens, or a connection kept open from before gets "Off" (nothing of the world)

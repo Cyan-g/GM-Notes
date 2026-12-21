@@ -1,17 +1,22 @@
 <script setup lang="ts">
-// The TaleSpire panel's one page: the GM's combat tracker in DM mode, the current character's sheet in player mode, both
-// read-only, from the world of the GM Notes on this computer. Links inside (a spell, an item, the character's
-// inventory) open their entry page here too; Home goes back. A save in GM Notes reloads the world (at most every 2 s).
+// The TaleSpire panel's one page: the GM's combat tracker in DM mode (read-only), the current character's sheet in
+// player mode, from the world of the GM Notes on this computer. The player plays their character here as on its page
+// (HP, conditions, slots and casting, uses and rests, inventory): each change goes to GM Notes, which saves it; all
+// else is read-only. Links inside (a spell, an item) open their entry page here too; Home goes back. A save in GM
+// Notes reloads the world (at most every 2 s), after this panel's own change is sent.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { db, get, open, playerMode, state } from '../data/store'
+import { db, get, open, playerMode, save, state } from '../data/store'
 import { go, route } from '../app/router'
-import { panelBackend, panelStorage, watchChanges } from './connect'
+import { panelOwn } from '../app/shell'
+import { provideLocked } from '../composables/useReadOnly'
+import { PlayerPanelBackend, panelBackend, panelStorage, watchChanges } from './connect'
 import { talespireWorldLoaded } from './talespireHooks'
 import TrackerView from '../views/TrackerView.vue'
 import EntryView from '../views/EntryView.vue'
 import LinkPreview from '../components/entry/LinkPreview.vue'
 import TipLayer from '../components/layout/TipLayer.vue'
 import ImageViewer from '../components/dialogs/ImageViewer.vue'
+import ContextMenu from '../components/layout/ContextMenu.vue'
 
 const READ_ONLY = 'Shown from GM Notes, read-only: change things there.'
 /** The world is loaded; `problem`: why it isn't. */
@@ -23,10 +28,16 @@ async function load() {
   loading.value = true
   const t = performance.now()
   try {
-    // (open() may set its own reason when the data is too old or too new; otherwise it's read-only because it's the panel)
+    // the player's change waiting to go to GM Notes goes first, or the reload would drop it
+    if (state.dirty && panelOwn.value) await save()
+    // (open() may set its own reason when the data is too old or too new; otherwise it's read-only because it's the
+    // panel, except a player's own character, whose changes go to GM Notes)
     state.readOnly = ''
+    panelOwn.value = null
     if (!(await open(panelBackend(), panelStorage()))) { problem.value = 'GM Notes has no world open.'; ready.value = false; return }
-    if (!state.readOnly) state.readOnly = READ_ONLY
+    const own = playerMode.value ? get(db().meta.currentCharacter) : undefined
+    if (!state.readOnly && own?.type === 'pc') { state.backend = new PlayerPanelBackend(own.id); panelOwn.value = own.id }
+    else if (!state.readOnly) state.readOnly = READ_ONLY
     ready.value = true
     problem.value = ''
     // TaleSpire hears the fight anew (the GM's panel only)
@@ -45,6 +56,8 @@ function changed() {
   pending = setTimeout(() => { pending = undefined; last = Date.now(); void load() }, wait)
 }
 let stop = () => {}
+// everything shown is read-only but the player's own character (its entry page unlocks it: EntryView)
+provideLocked(computed(() => true))
 onMounted(async () => { await load(); stop = watchChanges(changed) })
 onUnmounted(() => { stop(); clearTimeout(pending) })
 
@@ -75,6 +88,7 @@ const home = computed(() => route.current.name === 'home' || (route.current.name
     <LinkPreview />
     <TipLayer />
     <ImageViewer />
+    <ContextMenu />
   </div>
   <div v-else class="panel-app panel-wait">
     <p v-if="problem">{{ problem }}</p>

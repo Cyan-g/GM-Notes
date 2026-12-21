@@ -20,8 +20,8 @@ import { applyHp, healsTheDead, deathSavesOf, dyingTimer, combatantRules, focusC
 import { focusCheckText } from '../../character/sheet'
 import { numberOrNone } from '../../app/dom'
 import { useReadOnly } from '../../composables/useReadOnly'
-import { canLink, hpOfferFor, ignoreMiniHp, miniOf, takeMiniHp, tsLive } from '../../combat/talespire'
-import TsMiniPicker from './TsMiniPicker.vue'
+import { hpOfferFor, ignoreMiniHp, miniMenu, miniOf, takeMiniHp, tsLive } from '../../combat/talespire'
+import { openContextMenu } from '../../app/contextMenu'
 
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean
   /** In a group of copies: what tells it apart ("3"), shown in place of the name. */
@@ -35,8 +35,8 @@ const st = computed(() => fighterStats(c.value))
 const ro = useReadOnly()
 // ---- TaleSpire (while its panel is open): the mini this fighter is, and an enemy's HP offered from it ----
 const ts = computed(() => !ro.value && tsLive())
-/** TaleSpire's panel (read-only otherwise): the clicked fighter offers its mini link, which GM Notes makes. */
-const tsHere = computed(() => ro.value && props.selected && tsLive() && canLink())
+/** Right-click: link the mini selected in TaleSpire (in the window, and in TaleSpire's panel, where GM Notes makes it). */
+function onMenu(ev: MouseEvent) { const items = miniMenu(c.value); if (items.length) openContextMenu(ev, items) }
 const mini = computed(() => miniOf(c.value))
 const tsHp = computed(() => (ts.value ? hpOfferFor(c.value, st.value.hp, !isParty(c.value)) : undefined))
 
@@ -147,7 +147,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 </script>
 
 <template>
-  <article ref="card" class="fighter card" :class="[state, { current, selected, open, party: isParty(c), member: label != null }]" @click="emit('select')">
+  <article ref="card" class="fighter card" :class="[state, { current, selected, open, party: isParty(c), member: label != null }]" @click="emit('select')" @contextmenu="onMenu">
     <div class="fr-line">
       <span class="fr-who">
         <span v-if="current" class="turn-mark" title="Their turn"><Ico n="play" /></span>
@@ -156,7 +156,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <span v-if="!open && c.conditions.length" class="fr-conds">
           <span v-for="x in c.conditions" :key="x" class="tip" :data-tip="conditionName(x, who) + (c.rounds?.[x] ? ` (${c.rounds[x]} rds)` : '') + (conditionText(x, who) ? `: ${conditionText(x, who)}` : '')"><ConditionIcon :name="x" :who="who" /></span>
         </span>
-        <span v-if="tsLive() && mini" class="ts-mark muted" :title="`TaleSpire mini: ${mini.name}`"><AppIcon ui="map" /></span>
+        <span v-if="tsLive() && mini" class="ts-mark muted" :title="`TaleSpire mini: ${mini.name} (right-click to change)`"><AppIcon ui="map" /></span>
       </span>
       <label class="fr-num shield" :title="sheetNote || 'Armour class'">
         <b v-if="st.acFromSheet || ro" class="fighter-ac">{{ st.ac ?? '—' }}</b>
@@ -182,8 +182,6 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
       <input v-else v-model="amount" class="hp-amount" placeholder="± HP" :aria-label="`Damage or heal ${c.name}`" title="Amount. Enter = damage; or type +5 heal, =20 set, t5 temporary" @click.stop @focus="selectAll" @keydown.enter="hp('')" />
     </div>
 
-    <!-- TaleSpire's panel: only the link, on the fighter clicked -->
-    <div v-if="tsHere" class="fr-open" @click.stop><TsMiniPicker :c="c" /></div>
     <!-- opened (selected): the buttons, the conditions as chips, side and removing -->
     <div v-if="open" class="fr-open" @click.stop>
       <button type="button" class="hp-btn dmg" title="Damage (the amount typed)" @click="hp('-')"><AppIcon ui="dagger" /></button>
@@ -208,8 +206,6 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
           <option v-for="x in missing" :key="x" :value="x">{{ conditionName(x, who) }}</option>
         </Dropdown>
       </div>
-      <!-- the TaleSpire mini this fighter is (while TaleSpire's panel is open): its turn follows, an enemy's HP is offered -->
-      <TsMiniPicker v-if="ts" :c="c" />
       <button type="button" class="link-btn" :title="isParty(c) ? 'Move to the enemies' : 'Move to the party'" :aria-label="isParty(c) ? 'Move to the enemies' : 'Move to the party'" @click="switchSide"><Ico n="swap" /></button>
       <button type="button" class="x cc-remove" title="Remove from the fight (Undo for a few seconds)" @click="removeCombatant(c.id)"><Ico n="close" /></button>
     </div>

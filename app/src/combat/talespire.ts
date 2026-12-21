@@ -9,12 +9,14 @@
 // the link menu, and a link picked there goes to GM Notes as news ({ kind: 'link' }), which makes it; the panel sees it
 // after GM Notes saves. That's the panel's one change to the world.
 import { reactive } from 'vue'
+import type { MenuNode } from '../app/menu'
 import type { Combatant, Id } from '../model/types'
 import { get, state, touch } from '../data/store'
 import { desktop } from '../storage/desktop'
+import { takePanelSave } from '../data/panelSave'
 import { refreshTalespire, talespire } from '../app/talespire'
 import { applyHp, nextTurn, tracker } from './tracker'
-import { applyNews, emptyBoard, fighterOf, hpOffer, miniChoices, miniLabel, turnSteps, type TsBoard, type TsMini } from './talespireRules'
+import { applyNews, emptyBoard, fighterOf, hpOffer, miniLabel, turnSteps, type TsBoard, type TsMini } from './talespireRules'
 
 export const tsBoard = reactive<TsBoard>(emptyBoard())
 /** A mini's HP the GM set aside (its chip dismissed), by mini: offered again once it changes. */
@@ -40,6 +42,8 @@ export function startTalespireNews() {
   // whether a panel is open (its status, kept current from here on)
   void refreshTalespire().catch(() => {})
   ts.onEvent(news => {
+    // a player's panel changed their character
+    if ((news as { kind?: string })?.kind === 'save') { const why = takePanelSave((news as { entry?: unknown }).entry); if (why) console.warn(`[talespire] a change from the panel left out: ${why}`); return }
     // a link picked in the panel
     const n = news as { kind?: string; fighter?: string; mini?: string | null }
     if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }
@@ -59,10 +63,24 @@ export const linkOf = (c: Combatant): string | undefined => { const pc = pcOf(c)
 const linkables = () => fighters().map(c => ({ c, id: c.id, name: c.name, tsMini: linkOf(c) }))
 /** The mini a fighter is linked to, if TaleSpire told about it. */
 export const miniOf = (c: Combatant): TsMini | undefined => { const id = linkOf(c); return id ? tsBoard.minis[id] : undefined }
-/** The minis for a fighter's link menu. */
-export const choicesFor = (c: Combatant) => { const all = linkables(); return miniChoices(all.find(x => x.c === c) ?? { ...c, tsMini: linkOf(c) }, tsBoard, all) }
-/** A mini as its menu shows it (its HP and place in the order tell two goblins apart). */
-export const miniText = (m: TsMini) => miniLabel(m, tsBoard)
+/**
+ * A fighter's right-click menu (TaleSpire's own menu can't take one): link the mini selected in TaleSpire (each, when
+ * several are), or drop its link. Empty when TaleSpire isn't there or the link can't be made here.
+ */
+export function miniMenu(c: Combatant): MenuNode[] {
+  if (!tsLive() || !canLink()) return []
+  const linked = linkOf(c), ids = tsBoard.selected.filter(id => tsBoard.minis[id] && id !== linked)
+  const holder = (id: string) => fighters().find(o => o !== c && linkOf(o) === id)?.name
+  const out: MenuNode[] = ids.map(id => ({
+    label: `Link ${tsBoard.minis[id].name || 'the selected mini'}`, uiIcon: 'map',
+    hint: holder(id) ? `now ${holder(id)}'s` : 'selected in TaleSpire',
+    note: `${miniLabel(tsBoard.minis[id], tsBoard)}: the turn follows TaleSpire's${c.isPlayer ? '' : ", and its HP is offered"}`,
+    action: () => linkMini(c, id),
+  }))
+  if (!ids.length) out.push({ label: linked ? 'Select another mini in TaleSpire to link it' : 'Select its mini in TaleSpire to link it', uiIcon: 'map', disabled: true })
+  if (linked) out.push({ label: `Unlink ${tsBoard.minis[linked]?.name || 'its mini'}`, actionIcon: 'close', action: () => linkMini(c, null) })
+  return out
+}
 /** Link a fighter to a mini (or none); a mini is linked to one fighter, and one character, at a time. A player
  * character's link is kept by character, for every fight after. */
 export function linkMini(c: Combatant, miniId: string | null) {

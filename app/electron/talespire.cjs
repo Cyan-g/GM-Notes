@@ -8,8 +8,10 @@
 // - every request carries the key (a random secret in config, put into the Symbiote's address as ?k=): in the address,
 //   in the x-gmn-key header, or in the cookie the page gets with its first load (pictures can't send a header);
 // - the Host must be 127.0.0.1 or localhost with this port (a web page can't reach it by a name it controls);
-// - nothing it answers allows another site to read it (no CORS), and nothing changes the world.
-// TaleSpire's own news for the window (a mini's HP, the turn order) comes in as POST /ts and goes to the window as is.
+// - nothing it answers allows another site to read it (no CORS), and it never writes the world itself.
+// TaleSpire's own news for the window (a mini's HP, the turn order) comes in as POST /ts and goes to the window as is;
+// a player's panel's change to their character comes in as POST /panel/save and goes to the window, which takes in
+// that one character only (src/data/panelSave.ts) and saves it.
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -21,6 +23,8 @@ const PORT = 47120
 const COOKIE = 'gmn-key'
 /** What TaleSpire may send in one POST /ts. */
 const MAX_TS = 64 * 1024
+/** A player's panel's change to their character (POST /panel/save): one entry, its sheet included. */
+const MAX_SAVE = 8 * 1024 * 1024
 /** The world's pictures and files: the panel reads nothing else of the data folder (not the database file). */
 const FILE = /^(images|files)\/([^/\\]+)?$/
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -90,6 +94,14 @@ function createTalespire(hooks) {
     const p = url.pathname
     // (/panel without its slash: the page's ./assets/ would point at /assets/)
     if (req.method === 'GET' && p === '/panel') { res.writeHead(302, { location: `/panel/${url.search}` }); return res.end() }
+    // a player's panel changed their character: GM Notes (the window) takes it in, only that character, and saves it
+    if (req.method === 'POST' && p === '/panel/save') {
+      let body
+      try { body = JSON.parse((await readBody(req, MAX_SAVE)).toString('utf8')) } catch { return json(res, 400, { error: 'Not JSON, or too big' }) }
+      if (!body || typeof body.entry !== 'object' || !body.entry) return json(res, 400, { error: 'No character in it' })
+      hooks.send('talespire:event', { kind: 'save', entry: body.entry })
+      return json(res, 200, { ok: true })
+    }
     if (req.method === 'GET' && p === '/panel/') return servePage(res, '')
     if (req.method === 'GET' && p.startsWith('/panel/')) return servePage(res, relOf(p.slice('/panel'.length)))
     if (req.method === 'GET' && p === '/events') {

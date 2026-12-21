@@ -8,6 +8,8 @@ export const inPanel = typeof document !== 'undefined' && document.documentEleme
  * elsewhere, and in the GM's panel, which changes the fight only (panelFight). */
 export const panelOwn = ref<string | null>(null)
 /** Whether an entry is only shown here: in the panel, anything but the player's own character. */
+/** In the TaleSpire panel, once TaleSpire's API is there (it isn't in a browser): what only TaleSpire can do shows. */
+export const talespireHere = ref(false)
 /** In the GM's TaleSpire panel: true when it may change the fight (the tracker, saved through GM Notes). */
 export const panelFight = ref(false)
 export const panelLocked = (id: string | undefined) => inPanel && (!id || id !== panelOwn.value)

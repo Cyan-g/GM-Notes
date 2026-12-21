@@ -15,7 +15,7 @@ import { get, state, touch } from '../data/store'
 import { desktop } from '../storage/desktop'
 import { takePanelFight, takePanelSave, type PanelFight } from '../data/panelSave'
 import { refreshTalespire, talespire } from '../app/talespire'
-import { applyHp, nextTurn, tracker } from './tracker'
+import { applyHp, isParty, nextTurn, removeCombatant, tracker } from './tracker'
 import { applyNews, emptyBoard, fighterOf, hpOffer, miniLabel, turnSteps, type TsBoard, type TsMini } from './talespireRules'
 
 export const tsBoard = reactive<TsBoard>(emptyBoard())
@@ -50,6 +50,8 @@ export function startTalespireNews() {
     // a link picked in the panel
     const n = news as { kind?: string; fighter?: string; mini?: string | null }
     if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }
+    // a mini killed in TaleSpire (gone from the board): the enemy linked to it leaves the fight (Undo for a moment)
+    if (n?.kind === 'removed') miniGone(String((news as { id?: unknown }).id))
     const before = tsBoard.active
     hearNews(news)
     // (the first order after GM Notes started tells where TaleSpire is: not a turn moving; after it, every move is
@@ -67,6 +69,13 @@ const pcOf = (c: Combatant): Id | undefined => (get(c.entry)?.type === 'pc' ? c.
 export const linkOf = (c: Combatant): string | undefined => { const pc = pcOf(c); return pc ? tracker().pcMinis?.[pc] : c.tsMini }
 /** The fighters as the rules see them: each with the mini it is linked to. */
 const linkables = () => fighters().map(c => ({ c, id: c.id, name: c.name, tsMini: linkOf(c) }))
+/** A mini gone from TaleSpire's board: the enemy linked to it is removed (party characters and allies stay: their
+ * mini may only have been moved or swapped). */
+function miniGone(id: string) {
+  if (state.readOnly || !state.db) return
+  const c = fighters().find(x => !isParty(x) && x.tsMini === id)
+  if (c) removeCombatant(c.id)
+}
 /** Whether a fighter's mini is selected in TaleSpire now (linked, or named like exactly one mini). */
 export const pickedInTs = (c: Combatant): boolean => tsLive() && tsBoard.selected.some(id => fighterOf(id, tsBoard.minis[id], linkables())?.c === c)
 /** The mini a fighter is linked to, if TaleSpire told about it. */

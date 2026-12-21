@@ -1,5 +1,6 @@
 /* Spells: spell cards, the spellbook (slots, lists, columns), the spell form, Cast, slot helpers, summoning. Part of style.css, in its order. */
 /* ---------- spell cards: facts in a grid, rolls, classes ---------- */
+.ts-ruler { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .45rem 0 0; }
 .sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sc-grid div { display: flex; flex-direction: column; }
 .sc-data { display: grid; gap: .25rem; padding: .5rem 0; border-top: 1px solid var(--line); margin-top: .4rem; }

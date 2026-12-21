@@ -138,8 +138,9 @@ The desktop app on Windows (TaleSpire runs nowhere else) can show GM Notes in a 
 - **The fight:** select a mini on TaleSpire's board, then right-click its fighter in the tracker (in GM Notes or in
   the panel) and *Link* it; a player character keeps its mini from fight to fight. The same right-click menu ticks a
   fighter's *Conditions*. Then the tracker's turn follows TaleSpire's by itself (starting the fight when TaleSpire's
-  initiative starts), and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
-  (*TaleSpire: 22 / 111 HP*); a click applies it. A fighter named like exactly one mini follows without linking.
+  initiative starts); an enemy whose mini is killed in TaleSpire leaves the fight (with Undo). When a linked
+  enemy's HP in TaleSpire differs, its card in GM Notes offers it (*TaleSpire: 22 / 111 HP*); a click applies it. A
+  fighter named like exactly one mini follows without linking.
   TaleSpire can't be told anything back.
 - **Safety:** only this computer can reach the panel (127.0.0.1, port 47120 or the next free one), with a key GM
   Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel changes nothing itself:

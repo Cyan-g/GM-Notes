@@ -4,6 +4,8 @@
 // (review/2026-12-21 TaleSpire symbiote.md, section 5a).
 
 export interface TsFragment { id: string }
+/** A point on the board (in tiles; `locId`: the sub-board, points on different ones don't compare). */
+export interface TsPosition { locId?: number; x: number; y: number; z: number }
 export interface TsStat { name: string; value: number; max: number }
 export interface TsCreatureInfo {
   id: string
@@ -14,7 +16,10 @@ export interface TsCreatureInfo {
   stats: TsStat[]
   torchIsOn: boolean
   ownerIds: string[]
+  position?: TsPosition
 }
+/** A ruler as measured: a line's points, or a sphere's, cone's (or box's) start and end, a cone's angle. */
+export interface TsRulerInfo { id: string; beingEdited: boolean; positions?: TsPosition[]; startPosition?: TsPosition; endPosition?: TsPosition; angle?: number }
 export interface TsInitiativeQueue {
   items: { id: string; name: string; kind: 'creature' }[]
   /** The one whose turn it is; -1 before initiative starts. */
@@ -44,6 +49,16 @@ export interface TalespireApi {
   }
   initiative: {
     getQueue(): Promise<TsInitiativeQueue>
+  }
+  rulers: {
+    /** Switches this client to measuring with a ruler of that kind ('sphere', 'line', 'cone'; the docs name no more). */
+    startRuler(kind: string): Promise<string>
+    getLocalRuler(): Promise<TsFragment & { client?: TsFragment }>
+    getMoreInfo(rulers: (TsFragment | string)[]): Promise<TsRulerInfo[]>
+  }
+  units: {
+    /** The campaign's ruler units: their name ("ft") and how many make a tile. */
+    getDistanceUnitsForThisCampaign(): Promise<{ name: string; numberPerTile: number }>
   }
 }
 

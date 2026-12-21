@@ -18,6 +18,7 @@ import LinkPreview from '../components/entry/LinkPreview.vue'
 import TipLayer from '../components/layout/TipLayer.vue'
 import ImageViewer from '../components/dialogs/ImageViewer.vue'
 import ContextMenu from '../components/layout/ContextMenu.vue'
+import UndoNote from '../components/layout/UndoNote.vue'
 
 const READ_ONLY = 'Shown from GM Notes, read-only: change things there.'
 /** The world is loaded; `problem`: why it isn't. */
@@ -99,6 +100,7 @@ const home = computed(() => route.current.name === 'home' || (route.current.name
     <TipLayer />
     <ImageViewer />
     <ContextMenu />
+    <UndoNote />
   </div>
   <div v-else class="panel-app panel-wait">
     <p v-if="problem">{{ problem }}</p>

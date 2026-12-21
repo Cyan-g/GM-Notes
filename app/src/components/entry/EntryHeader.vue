@@ -102,6 +102,13 @@ function menuItems(): MenuNode[] {
            { label: 'Long rest', uiIcon: 'longRest', note: `A long rest (${restLengths(e).long}): HP, spell slots, Hit Dice and what recharges on a long rest`, action: () => rest('long') } as MenuNode]),
       SEP,
     ] : []),
+    // (the TaleSpire panel is for play: only the rests, nothing that builds, keeps or exports)
+    ...(inPanel ? [] : menuRest(e)),
+  ].filter((x, i, l) => !(x.separator && i === l.length - 1))
+}
+/** The menu's rows past the rests: what the open tab adds, history, export, copies, and Remove (not in the panel). */
+function menuRest(e: Entry): MenuNode[] {
+  return [
     // what the open tab adds (the spellbook: Class spells…, Spells as cards…, New spell)
     ...(ui.pageActions.length ? [...ui.pageActions.map(x => ({ label: x.label, uiIcon: x.icon, note: x.title, disabled: x.disabled, action: x.run } as MenuNode)), SEP] : []),
     { label: 'History', uiIcon: 'history', note: 'Earlier versions of this entry', action: () => { showHistory.value = true } },
@@ -120,12 +127,12 @@ function menuItems(): MenuNode[] {
     <div class="head-actions">
       <InTopBar tools><span class="head-tools">
       <button v-if="!fixed" class="fav-btn" :class="{ on: isFavourite(e.id) }" :title="isFavourite(e.id) ? 'Remove from favourites (F)' : 'Add to favourites (F)'" :aria-pressed="isFavourite(e.id)" @click="toggleFavourite(e.id)"><AppIcon ui="star" :class="{ off: !(isFavourite(e.id)) }" /></button>
-      <button v-if="printable(e) && !android" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
+      <button v-if="printable(e) && !android && !inPanel" class="export-btn" title="Print this as a card (PDF, poker size)" @click="printCards(e.name, [{ label: 'This one', ids: [e.id] }])"><AppIcon ui="cards" /><span class="bar-label"> Card</span></button>
       </span></InTopBar>
       <span v-if="shared" class="badge shared-badge" :title="by?.title"><AppIcon ui="download" /> {{ by?.label }}</span>
       <!-- Edit, and beside it a menu: level up, history, export, copy to another world -->
       <InTopBar tools><span class="head-tools">
-      <div class="split-btn">
+      <div v-if="!inPanel || canRest" class="split-btn">
         <a v-if="!shared && !fixed" class="button edit-btn" :href="hrefEntry(e.id, true)" title="Edit (E)"><Ico n="edit" /> Edit</a>
         <button type="button" class="split-more" :class="{ alone: shared || fixed, ready }" aria-haspopup="menu" :aria-expanded="menu"
                 :title="ready ? 'More (enough XP to level up)' : canLevel ? 'Level up, history, export…' : 'History, export…'" @click="toggleMenuAt($event, menuItems(), menuKey)">{{ shared || fixed ? 'More' : '' }}<span class="split-arrow"><Ico n="caret" /></span></button>

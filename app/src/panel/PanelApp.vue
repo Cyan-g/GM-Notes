@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The TaleSpire panel's one page: the GM's combat tracker in DM mode (read-only), the current character's sheet in
+// The TaleSpire panel's one page: the GM's combat tracker in DM mode (the fight changed here goes to GM Notes, which
+// saves it; all else is read-only), the current character's sheet in
 // player mode, from the world of the GM Notes on this computer. The player plays their character here as on its page
 // (HP, conditions, slots and casting, uses and rests, inventory): each change goes to GM Notes, which saves it; all
 // else is read-only. Links inside (a spell, an item) open their entry page here too; Home goes back. A save in GM
@@ -7,9 +8,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { db, get, open, playerMode, save, state } from '../data/store'
 import { go, route } from '../app/router'
-import { panelOwn } from '../app/shell'
+import { panelFight, panelOwn } from '../app/shell'
 import { provideLocked } from '../composables/useReadOnly'
-import { PlayerPanelBackend, panelBackend, panelStorage, watchChanges } from './connect'
+import { FightPanelBackend, PlayerPanelBackend, panelBackend, panelStorage, watchChanges } from './connect'
 import { talespireWorldLoaded } from './talespireHooks'
 import TrackerView from '../views/TrackerView.vue'
 import EntryView from '../views/EntryView.vue'
@@ -31,14 +32,16 @@ async function load() {
   const t = performance.now()
   try {
     // the player's change waiting to go to GM Notes goes first, or the reload would drop it
-    if (state.dirty && panelOwn.value) await save()
+    if (state.dirty && (panelOwn.value || panelFight.value)) await save()
     // (open() may set its own reason when the data is too old or too new; otherwise it's read-only because it's the
     // panel, except a player's own character, whose changes go to GM Notes)
     state.readOnly = ''
     panelOwn.value = null
+    panelFight.value = false
     if (!(await open(panelBackend(), panelStorage()))) { problem.value = 'GM Notes has no world open.'; ready.value = false; return }
     const own = playerMode.value ? get(db().meta.currentCharacter) : undefined
     if (!state.readOnly && own?.type === 'pc') { state.backend = new PlayerPanelBackend(own.id, own); panelOwn.value = own.id }
+    else if (!state.readOnly && !playerMode.value && !db().follow) { state.backend = new FightPanelBackend(db()); panelFight.value = true }
     else if (!state.readOnly) state.readOnly = READ_ONLY
     // switched between GM and player mode (or another character) in GM Notes: back to what Home shows now (the
     // tracker, or the character's sheet), from wherever the panel was (a sheet's tab, a spell)

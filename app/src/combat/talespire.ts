@@ -13,7 +13,7 @@ import type { MenuNode } from '../app/menu'
 import type { Combatant, Id } from '../model/types'
 import { get, state, touch } from '../data/store'
 import { desktop } from '../storage/desktop'
-import { takePanelSave } from '../data/panelSave'
+import { takePanelFight, takePanelSave, type PanelFight } from '../data/panelSave'
 import { refreshTalespire, talespire } from '../app/talespire'
 import { applyHp, nextTurn, tracker } from './tracker'
 import { applyNews, emptyBoard, fighterOf, hpOffer, miniLabel, turnSteps, type TsBoard, type TsMini } from './talespireRules'
@@ -34,6 +34,8 @@ export const canLink = () => !!sendLink || !state.readOnly
 export function panelBoard(send: (fighter: string, mini: string | null) => void) { sendLink = send }
 export function hearNews(news: unknown) { Object.assign(tsBoard, applyNews({ ...tsBoard }, news)) }
 
+/** Whether TaleSpire's initiative order was heard since GM Notes started. */
+let heardOrder = false
 /** Listen to the panel's news (once, in the desktop app). */
 export function startTalespireNews() {
   const ts = desktop?.talespire
@@ -43,14 +45,18 @@ export function startTalespireNews() {
   void refreshTalespire().catch(() => {})
   ts.onEvent(news => {
     // a player's panel changed their character
+    if ((news as { kind?: string })?.kind === 'fight') { const why = takePanelFight(news as PanelFight); if (why) console.warn(`[talespire] the fight from the panel left out: ${why}`); return }
     if ((news as { kind?: string })?.kind === 'save') { const n = news as { entry?: unknown; base?: unknown }; const why = takePanelSave(n.entry, n.base); if (why) console.warn(`[talespire] a change from the panel left out: ${why}`); return }
     // a link picked in the panel
     const n = news as { kind?: string; fighter?: string; mini?: string | null }
     if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }
     const before = tsBoard.active
     hearNews(news)
-    // (the first news after GM Notes or the panel started tells where TaleSpire is: not a turn moving)
-    if (before && tsBoard.active && tsBoard.active !== before) followTurn(tsBoard.active)
+    // (the first order after GM Notes started tells where TaleSpire is: not a turn moving; after it, every move is
+    // followed, the one that starts TaleSpire's initiative too)
+    if (n?.kind !== 'queue') return
+    if (heardOrder && tsBoard.active && tsBoard.active !== before) followTurn(tsBoard.active)
+    heardOrder = true
   })
 }
 
@@ -61,6 +67,8 @@ const pcOf = (c: Combatant): Id | undefined => (get(c.entry)?.type === 'pc' ? c.
 export const linkOf = (c: Combatant): string | undefined => { const pc = pcOf(c); return pc ? tracker().pcMinis?.[pc] : c.tsMini }
 /** The fighters as the rules see them: each with the mini it is linked to. */
 const linkables = () => fighters().map(c => ({ c, id: c.id, name: c.name, tsMini: linkOf(c) }))
+/** Whether a fighter's mini is selected in TaleSpire now (linked, or named like exactly one mini). */
+export const pickedInTs = (c: Combatant): boolean => tsLive() && tsBoard.selected.some(id => fighterOf(id, tsBoard.minis[id], linkables())?.c === c)
 /** The mini a fighter is linked to, if TaleSpire told about it. */
 export const miniOf = (c: Combatant): TsMini | undefined => { const id = linkOf(c); return id ? tsBoard.minis[id] : undefined }
 /**
@@ -119,8 +127,9 @@ export function followTurn(miniId: string) {
   if (state.readOnly || !state.db) return
   const t = tracker()
   const target = () => t.combatants.findIndex(c => c === fighterOf(miniId, tsBoard.minis[miniId], linkables())?.c)
-  // (a fight the tracker hasn't started is the GM's to start)
-  if (target() < 0 || t.turn < 0) return
+  if (target() < 0) return
+  // a fight the tracker hasn't started starts with TaleSpire's turn (round 1, sorted by initiative), then moves to it
+  if (t.turn < 0) nextTurn()
   for (let guard = t.combatants.length; guard > 0; guard--) {
     const step = turnSteps(t.turn, target(), t.combatants.length)
     if (!step) return

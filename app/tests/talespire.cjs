@@ -116,6 +116,10 @@ async function main() {
   const before = { ...pc, name: 'Old name' }
   assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: JSON.stringify({ entry: pc, base: before }) })).status, 200)
   assert.deepEqual(sent.at(-1), { channel: 'talespire:event', data: { kind: 'save', entry: pc, base: before } }, 'with the character as the panel had it')
+  // the GM's panel: the fight, with how the panel had it and the party characters it changed
+  const fight = { round: 1, turn: 0, combatants: [] }
+  assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: JSON.stringify({ tracker: fight, base: fight, entries: [{ entry: pc, base: before }] }) })).status, 200)
+  assert.deepEqual(sent.at(-1), { channel: 'talespire:event', data: { kind: 'fight', tracker: fight, base: fight, entries: [{ entry: pc, base: before }] } }, 'the fight goes to the window')
   assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: '{}' })).status, 400, 'no character: refused')
   assert.equal((await request(port, '/panel/save', { method: 'POST', body: JSON.stringify({ entry: pc }) })).status, 401, 'no key: refused')
   assert.equal((await request(port, '/panel/save', { method: 'GET', headers: k })).status, 404)

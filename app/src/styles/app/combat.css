@@ -237,6 +237,9 @@ html.short .sides { --fr-cols: minmax(5rem, 1fr) 2.4rem 2.4rem minmax(4.5rem, 8r
 .fighter :is(.cc-legendary, .conc-check, .death-saves, .warn-note, .cc-nostats, .cc-ts) { margin-top: .3rem; margin-bottom: 0; }
 /* TaleSpire (combat/talespire.ts): the linked mini's mark, its HP offered, the link menu */
 .ts-mark { display: inline-flex; font-size: .85em; }
+/* the fighter whose mini is selected in TaleSpire: tinted, its mini mark lit */
+.fighter.ts-picked { background-image: linear-gradient(color-mix(in srgb, var(--accent-2) 16%, transparent), color-mix(in srgb, var(--accent-2) 16%, transparent)); }
+.fighter.ts-picked .ts-mark { color: var(--accent-2); }
 .cc-ts { display: flex; align-items: center; gap: .4rem; }
 
 /* ---------- light timers (Shadowdark) ---------- */

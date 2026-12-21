@@ -3,7 +3,8 @@
 // the minis in TaleSpire's initiative order and the ones the GM selects (name and HP), each HP or name change, and
 // whose turn it is. The panel keeps the same news on its own board (combat/talespire.ts), so its tracker offers the
 // minis for linking; a link picked here goes to GM Notes as news too, and GM Notes makes it. In player mode, or outside
-// TaleSpire, nothing is sent.
+// TaleSpire, nothing is sent. TaleSpire's events don't always reach a page it loads from GM Notes, so the order and the
+// selection are also looked at every second, and sent when they changed.
 import type { TsCreatureEvent, TsCreatureInfo, TsInitiativeQueue } from './talespire'
 import type { TsMini, TsNews } from '../combat/talespireRules'
 import { playerMode, state } from '../data/store'
@@ -69,6 +70,22 @@ g.onInitiativeEvent = (ev: { payload?: TsInitiativeQueue & { queue?: TsInitiativ
   lastNews.initiative = ev
   sendQueue(ev?.payload?.queue ?? ev?.payload)
 }
+
+// every second: the order and the selection, sent when they changed (in case TaleSpire's events don't come)
+const seen = { queue: '', selected: '' }
+async function look() {
+  const api = ts()
+  if (!api || !telling()) return
+  try {
+    const q = await api.initiative.getQueue(), k = JSON.stringify([q.items?.map(x => x.id), q.activeItemIndex])
+    if (k !== seen.queue) { seen.queue = k; sendQueue(q) }
+  } catch { /* no initiative yet */ }
+  try {
+    const ids = (await api.creatures.getSelectedCreatures()).map(x => x.id), k = JSON.stringify(ids)
+    if (k !== seen.selected) { seen.selected = k; sendSelected(ids) }
+  } catch { /* none */ }
+}
+setInterval(() => void look(), 1000)
 
 /** The world loaded (or loaded again): a fresh look at the fight, if TaleSpire is there already (after the page moved
  * to the panel, or a reload, it may not say hasInitialized again). */

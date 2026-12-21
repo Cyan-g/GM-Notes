@@ -5,9 +5,11 @@ import { Capacitor } from '@capacitor/core'
 /** True in the TaleSpire panel (panel.html, src/panel): GM Notes in TaleSpire's narrow side panel. */
 export const inPanel = typeof document !== 'undefined' && document.documentElement.classList.contains('panel')
 /** In a player's TaleSpire panel: the one character it may change (their current one, saved through GM Notes); null
- * elsewhere, and in the GM's panel, which changes nothing. */
+ * elsewhere, and in the GM's panel, which changes the fight only (panelFight). */
 export const panelOwn = ref<string | null>(null)
 /** Whether an entry is only shown here: in the panel, anything but the player's own character. */
+/** In the GM's TaleSpire panel: true when it may change the fight (the tracker, saved through GM Notes). */
+export const panelFight = ref(false)
 export const panelLocked = (id: string | undefined) => inPanel && (!id || id !== panelOwn.value)
 /** True in the Android app: no printing, no folders of the computer. */
 export const android = Capacitor.isNativePlatform()

@@ -7,7 +7,7 @@ import InitConditions from '../components/combat/InitConditions.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Combatant, Id, Statblock } from '../model/types'
-import { byType, get, playerMode, touch } from '../data/store'
+import { byType, get, playerMode, state, touch } from '../data/store'
 import { creatureCombatant } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
@@ -22,12 +22,16 @@ import EntryPopup from '../components/entry/EntryPopup.vue'
 import LightTimers from '../components/sheet/LightTimers.vue'
 import { presets } from '../rules/rules'
 import CombatantCard from '../components/combat/CombatantCard.vue'
-import { useReadOnly } from '../composables/useReadOnly'
+import { provideLocked, useReadOnly } from '../composables/useReadOnly'
+import { inPanel, panelFight } from '../app/shell'
 import { tsLive } from '../combat/talespire'
 
 const t = computed(() => tracker())
-/** Nothing changes the fight in a read-only world (the TaleSpire panel): it's shown, without its controls. */
-const ro = useReadOnly()
+/** Nothing changes the fight in a read-only world: it's shown, without its controls. In the TaleSpire panel the fight
+ * changes only in the GM's (saved through GM Notes), though the rest of the panel is locked. */
+const locked = useReadOnly()
+const ro = inPanel ? computed(() => !!state.readOnly || !panelFight.value) : locked
+if (inPanel) provideLocked(ro)
 /** What Roll for monsters does, by the Ruleset's initiative. */
 const ROLL_TIP: Record<string, string> = {
   each: 'Roll d20 + Dex for every monster without an initiative',

@@ -130,18 +130,21 @@ The desktop app on Windows (TaleSpire runs nowhere else) can show GM Notes in a 
   GM Notes updates, it brings the Symbiote to the new version by itself on start. In TaleSpire, switch Symbiotes on in
   its settings, open the Symbiotes panel and pick *GM Notes*. It only works while GM Notes runs with the panel switched
   on; otherwise the panel says so, with *Try again*.
-- **What it shows:** the combat tracker in GM mode (read-only), the current character's sheet in player mode. The
-  player plays their character there as on its page: HP, conditions, spell slots and casting, uses and rests,
-  inventory and money. GM Notes saves each change; building (Edit, level up) stays in GM Notes. It follows each save
-  in GM Notes.
+- **What it shows:** the combat tracker in GM mode, the current character's sheet in player mode. The GM runs the
+  fight there as in GM Notes (HP, AC, conditions, turns); the rest of the world is read-only. The player plays their
+  character there as on its page: HP, conditions, spell slots and casting, uses and rests, inventory and money. GM
+  Notes saves each change; building (Edit, level up) stays in GM Notes. It follows each save in GM Notes, and goes
+  back to the tracker or the sheet when GM Notes switches mode.
 - **The fight:** select a mini on TaleSpire's board, then right-click its fighter in the tracker (in GM Notes or in
-  the panel) and *Link* it; a player character keeps its mini from fight to fight. Then the tracker's turn follows
-  TaleSpire's by itself, and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
+  the panel) and *Link* it; a player character keeps its mini from fight to fight. The same right-click menu ticks a
+  fighter's *Conditions*. Then the tracker's turn follows TaleSpire's by itself (starting the fight when TaleSpire's
+  initiative starts), and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
   (*TaleSpire: 22 / 111 HP*); a click applies it. A fighter named like exactly one mini follows without linking.
   TaleSpire can't be told anything back.
 - **Safety:** only this computer can reach the panel (127.0.0.1, port 47120 or the next free one), with a key GM
   Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel changes nothing itself:
-  GM Notes takes in a fighter's mini link, and in a player's world their current character only.
+  GM Notes takes in a fighter's mini link, in the GM's world the fight (and the party characters in it), and in a
+  player's world their current character only, each merged with what changed in GM Notes meanwhile.
 
 ### Your data
 

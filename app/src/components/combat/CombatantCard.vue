@@ -16,11 +16,11 @@ import { signed } from '../../model/dnd'
 import { conditionIdsFor, conditionName, conditionStyle, conditionText, conditionTone } from '../../rules/conditionList'
 import ConditionIcon from '../ui/ConditionIcon.vue'
 import DeathSaves from '../sheet/DeathSaves.vue'
-import { applyHp, healsTheDead, deathSavesOf, dyingTimer, combatantRules, focusCheckOf, isParty, moraleOn, removeCombatant, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
+import { addCondition, applyHp, conditionsMenu, dropRounds, healsTheDead, deathSavesOf, dyingTimer, combatantRules, focusCheckOf, isParty, moraleOn, removeCombatant, removeCondition, fighterStats, saveRollNotes, setDeathSaves, stabilize } from '../../combat/tracker'
 import { focusCheckText } from '../../character/sheet'
 import { numberOrNone } from '../../app/dom'
 import { useReadOnly } from '../../composables/useReadOnly'
-import { hpOfferFor, ignoreMiniHp, miniMenu, miniOf, takeMiniHp, tsLive } from '../../combat/talespire'
+import { hpOfferFor, ignoreMiniHp, miniMenu, miniOf, pickedInTs, takeMiniHp, tsLive } from '../../combat/talespire'
 import { openContextMenu } from '../../app/contextMenu'
 
 const props = defineProps<{ c: Combatant; current: boolean; selected: boolean
@@ -36,7 +36,11 @@ const ro = useReadOnly()
 // ---- TaleSpire (while its panel is open): the mini this fighter is, and an enemy's HP offered from it ----
 const ts = computed(() => !ro.value && tsLive())
 /** Right-click: link the mini selected in TaleSpire (in the window, and in TaleSpire's panel, where GM Notes makes it). */
-function onMenu(ev: MouseEvent) { const items = miniMenu(c.value); if (items.length) openContextMenu(ev, items) }
+/** Right-click: its conditions to tick (where the fight can change), and its TaleSpire mini. */
+function onMenu(ev: MouseEvent) {
+  const items = [...(ro.value ? [] : [conditionsMenu(c.value)]), ...miniMenu(c.value)]
+  if (items.length) openContextMenu(ev, items)
+}
 const mini = computed(() => miniOf(c.value))
 const tsHp = computed(() => (ts.value ? hpOfferFor(c.value, st.value.hp, !isParty(c.value)) : undefined))
 
@@ -76,24 +80,14 @@ const who = computed(() => combatantRules(c.value))
 const missing = computed(() => conditionIdsFor(who.value).filter(x => !c.value.conditions.includes(x)))
 function add(ev: Event) {
   const sel = ev.target as HTMLSelectElement
-  if (sel.value) { c.value.conditions = [...c.value.conditions, sel.value]; touch() }
+  if (sel.value) addCondition(c.value, sel.value)
   sel.value = ''
 }
-function dropRounds(x: string) {
-  if (!c.value.rounds) return
-  delete c.value.rounds[x]
-  if (!Object.keys(c.value.rounds).length) delete c.value.rounds
-}
-function remove(x: string) {
-  c.value.conditions = c.value.conditions.filter(y => y !== x)
-  dropRounds(x)
-  if (x === 'Concentrating') { delete c.value.concChecks; delete c.value.concOn }
-  touch()
-}
+const remove = (x: string) => removeCondition(c.value, x)
 function setRounds(x: string, raw: string) {
   const n = Math.floor(Number(raw))
   if (raw.trim() && n > 0) c.value.rounds = { ...(c.value.rounds ?? {}), [x]: n }
-  else dropRounds(x)
+  else dropRounds(c.value, x)
   touch()
   editing.value = ''
 }
@@ -147,7 +141,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
 </script>
 
 <template>
-  <article ref="card" class="fighter card" :class="[state, { current, selected, open, party: isParty(c), member: label != null }]" @click="emit('select')" @contextmenu="onMenu">
+  <article ref="card" class="fighter card" :class="[state, { current, selected, open, party: isParty(c), member: label != null, 'ts-picked': pickedInTs(c) }]" @click="emit('select')" @contextmenu="onMenu">
     <div class="fr-line">
       <span class="fr-who">
         <span v-if="current" class="turn-mark" title="Their turn"><Ico n="play" /></span>
@@ -156,7 +150,7 @@ function switchSide() { c.value.side = isParty(c.value) ? 'enemy' : 'party'; tou
         <span v-if="!open && c.conditions.length" class="fr-conds">
           <span v-for="x in c.conditions" :key="x" class="tip" :data-tip="conditionName(x, who) + (c.rounds?.[x] ? ` (${c.rounds[x]} rds)` : '') + (conditionText(x, who) ? `: ${conditionText(x, who)}` : '')"><ConditionIcon :name="x" :who="who" /></span>
         </span>
-        <span v-if="tsLive() && mini" class="ts-mark muted" :title="`TaleSpire mini: ${mini.name} (right-click to change)`"><AppIcon ui="map" /></span>
+        <span v-if="tsLive() && mini" class="ts-mark muted" :title="`TaleSpire mini: ${mini.name}${pickedInTs(c) ? ', selected there' : ''} (right-click to change)`"><AppIcon ui="map" /></span>
       </span>
       <label class="fr-num shield" :title="sheetNote || 'Armour class'">
         <b v-if="st.acFromSheet || ro" class="fighter-ac">{{ st.ac ?? '—' }}</b>

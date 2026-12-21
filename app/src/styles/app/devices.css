@@ -35,8 +35,6 @@
 .add-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2rem; }
 @media (max-width: 560px) { .add-two { grid-template-columns: 1fr; } }
 .add-how { margin: 0 0 .5rem; padding-left: 1.2rem; display: grid; gap: .35rem; }
-.add-choice { display: flex; align-items: center; gap: .6rem; min-height: 52px; padding: .45rem .8rem; margin-bottom: .45rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
-.add-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .add-looking { display: flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; }
 .add-address { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; }
 .add-address input { flex: 1; min-width: 0; }
@@ -67,5 +65,4 @@
 
 /* ---------- On this phone: a light copy or everything ---------- */
 .dv-keep h3 { margin: 0 0 .5rem; font-size: var(--fs-list); color: var(--accent-text); }
-.dv-keep .add-choice > span { display: flex; flex-direction: column; }
 .dv-keep > p { margin: .4rem 0; }

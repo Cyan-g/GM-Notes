@@ -45,7 +45,7 @@ export function checkField(f: FieldDef, v: unknown, exists?: (id: string) => Ent
     if (f.pick && !f.pick.is.includes(String((e.fields as Record<string, unknown>)[f.pick.field] ?? ''))) return `links to ${e.name}, which isn't a ${f.pick.is.join(' or ')}`
     return undefined
   }
-  /** Links held deeper in a field (a statblock's base creature and spells, the races asked for): only checked against
+  /** Links held deeper in a field (a stat block's spells, the races asked for): only checked against
    * the world's entries, so an import's shape check doesn't throw a whole field away for one of them. */
   const linksIn = (ids: unknown) => (exists && Array.isArray(ids) ? ids.filter(id => id != null).map(id => link(id)).find(Boolean) : undefined)
   switch (f.kind) {
@@ -81,7 +81,6 @@ export function checkField(f: FieldDef, v: unknown, exists?: (id: string) => Ent
     case 'spellArea': return isObj(v) ? undefined : 'should be an area of effect'
     case 'srdClass': return isStr(v) ? undefined : 'should be a class name'
     case 'presets': return Array.isArray(v) && v.every(isStr) ? undefined : 'should be a list of rule presets'
-    case 'shortStats': return isObj(v) && Object.values(v).every(isObj) ? undefined : 'should be stat blocks by rule preset'
     case 'presetStats': return isObj(v) && Object.values(v).every(isObj) ? undefined : 'should be numbers by rule preset'
     case 'regain': return isObj(v) ? undefined : 'should be how charges come back'
     case 'speeds': return isObj(v) ? undefined : 'should be a set of speeds'
@@ -91,10 +90,10 @@ export function checkField(f: FieldDef, v: unknown, exists?: (id: string) => Ent
       if (!Array.isArray(v) || !v.every(l => isObj(l) && isStr(l.class) && isNum(l.level))) return 'should be a list of classes with levels'
       return v.map(l => (l.subclass != null ? link(l.subclass) : undefined)).find(Boolean)
     case 'ranks': return Array.isArray(v) && v.every(r => isObj(r) && isStr(r.title)) ? undefined : 'should be a list of ranks with titles'
-    case 'statblock': {
-      if (!isObj(v)) return 'should be a statblock'
-      const casting = isObj(v.spellcasting) && Array.isArray(v.spellcasting.lists) ? v.spellcasting.lists : []
-      return linksIn([v.base]) ?? casting.map(l => (isObj(l) ? linksIn(l.spells) : undefined)).find(Boolean)
+    case 'stats': {
+      if (!isObj(v) || !Object.values(v).every(isObj)) return 'should be stat blocks by rule preset'
+      const casting = Object.values(v).flatMap(b => (isObj(b) && isObj(b.spellcasting) && Array.isArray(b.spellcasting.lists) ? b.spellcasting.lists : []))
+      return casting.map(l => (isObj(l) ? linksIn(l.spells) : undefined)).find(Boolean)
     }
     case 'abilities': return isObj(v) ? undefined : 'should be a statblock'
     case 'sheet': {

@@ -3,9 +3,11 @@
 @import './styles/app/base.css';
 @import './styles/app/layout.css';
 @import './styles/app/ui.css';
+@import './styles/app/optioncards.css';
 @import './styles/app/entry.css';
 @import './styles/app/spells.css';
 @import './styles/app/edit.css';
+@import './styles/app/inplace.css';
 @import './styles/app/combat.css';
 @import './styles/app/sheet.css';
 @import './styles/app/world.css';

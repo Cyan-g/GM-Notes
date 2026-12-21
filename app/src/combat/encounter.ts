@@ -1,8 +1,10 @@
-// Encounter maths: XP by challenge rating, and turning encounter lines into tracker combatants.
-import type { Combatant, EncounterLine, Entry, ShortStatblock, Statblock } from '../model/types'
-import { presetFor, rule, type RulesFor } from '../rules/rules'
+// Encounter maths: XP by challenge rating, the rule preset an encounter is fought under, and turning encounter lines
+// into tracker combatants.
+import type { Combatant, EncounterLine, Entry, Id, Statblock, Summoned } from '../model/types'
+import { activePreset, presetFor, taggedPreset, type RulePreset, type RulesFor } from '../rules/rules'
+import { membersOf } from '../world/sessions'
+import { typeLabelOf } from './creatureType'
 import { get } from '../data/store'
-import { withSrd } from './srd'
 import { trackerStats } from '../character/sheet'
 import { sheetOf } from '../character/sheetData'
 import { mod } from '../model/dnd'
@@ -15,35 +17,56 @@ const XP: Record<string, number> = {
   '26': 90000, '27': 105000, '28': 120000, '29': 135000, '30': 155000,
 }
 export const xpFor = (cr?: string) => (cr ? XP[cr.trim()] : undefined)
-/** A creature's statblock: its own, on top of its SRD monster's when it names one. */
-export function statsOf(e?: Entry, depth = 0): Statblock | undefined {
-  const sb = e?.fields.statblock as Statblock | undefined
-  // based on a creature of this world: its stats (themselves maybe on an SRD monster), with this one's on top
-  const base = sb?.base && depth < 5 ? statsOf(get(sb.base), depth + 1) : undefined
-  if (!base) return withSrd(sb)
-  const own = Object.fromEntries(Object.entries(sb!).filter(([k, v]) => k !== 'base' && v != null && v !== '' && !(Array.isArray(v) && !v.length)))
-  return { ...base, ...own }
-}
-
-/** An NPC's or creature's short stat block under a preset that uses them (Shadowdark); none under 5e. */
-export function shortStatsOf(e: Entry | undefined, who?: RulesFor): ShortStatblock | undefined {
-  if (!e || rule('statblocks', who) !== 'short') return undefined
-  const b = (e.fields.shortStats as Record<string, ShortStatblock> | undefined)?.[presetFor(who).id]
+/** An NPC's or creature's stat blocks, by rule preset id. */
+export const statBlocks = (e?: Entry): Record<string, Statblock> => (e?.fields.stats ?? {}) as Record<string, Statblock>
+/** An NPC's or creature's stat block under a preset (whose rules: the active preset's by default); none when it has no
+ * block for that preset, whatever it has for others. */
+export function statsOf(e?: Entry, who?: RulesFor): Statblock | undefined {
+  const b = statBlocks(e)[presetFor(who).id]
   return b && Object.keys(b).length ? b : undefined
 }
+/** A block's type as the world's creature type list calls it, without its tags ("Humanoid (goblinoid)" → "Humanoid"). */
+export const creatureTypeOf = (e?: Entry, who?: RulesFor): string | undefined => typeLabelOf(statsOf(e, who)?.creatureType)
+/** A block's Dexterity modifier: the one written (Shadowdark), else the score's. */
+export const dexMod = (sb?: Statblock) => sb?.mods?.dex ?? mod(sb?.abilities?.dex)
 /** A creature that never checks morale under a preset (Shadowdark's undead, constructs: "Immune to morale checks"):
- * its short block says so, by the switch or a trait. */
-export function moraleImmune(e: Entry | undefined, who?: RulesFor): boolean {
-  const b = shortStatsOf(e, who)
-  return !!b && (!!b.noMorale || (b.traits ?? []).some(t => /immune to morale/i.test(`${t.name} ${t.text}`)))
+ * its block there has the switch on. */
+export const moraleImmune = (e: Entry | undefined, who?: RulesFor): boolean => !!statsOf(e, who)?.noMorale
+
+// ---- the rules an encounter is fought under ----
+/** The party an encounter is for: its own, else its campaign's characters. */
+export function encounterParty(enc?: Entry): Entry[] {
+  const own = ((enc?.fields.party as Id[] | undefined) ?? []).map(id => get(id)).filter((p): p is Entry => !!p)
+  const campaign = enc?.fields.campaign as Id | undefined
+  return own.length ? own : campaign ? membersOf(campaign) : []
 }
-/** What a fight needs of a creature under a preset: its short block's numbers there, else its 5e block's. */
-export function fightNumbers(e: Entry | undefined, who?: RulesFor): { hp?: number; ac?: number; initMod: number; cr?: string } {
-  const short = shortStatsOf(e, who)
-  if (short) return { hp: short.hp, ac: short.ac, initMod: short.mods?.dex ?? 0 }
-  const sb = statsOf(e)
-  return { hp: sb?.hp, ac: sb?.ac, initMod: mod(sb?.abilities?.dex), cr: sb?.cr }
+/** The preset all these characters play by, if they share one. */
+export function partyPreset(pcs: Entry[]): RulePreset | undefined {
+  const ids = new Set(pcs.map(p => presetFor(p).id))
+  return ids.size === 1 ? presetFor(pcs[0]) : undefined
 }
+/** The preset an encounter's tags pick (the first the world still has). */
+export const encounterTagPreset = (enc?: Entry): RulePreset | undefined => taggedPreset(enc?.fields.presets)
+/** The preset an encounter is fought under, its creatures' blocks and XP read in: its tag, else the one its party (its
+ * own or its campaign's; in a fight, who's in it) plays by, else the world's default. The tracker's fightPreset builds
+ * on it. */
+export const encounterPreset = (enc?: Entry, party: Entry[] = encounterParty(enc)): RulePreset =>
+  encounterTagPreset(enc) ?? partyPreset(party) ?? activePreset.value
+export interface FightNumbers { hp?: number; ac?: number; initMod: number; cr?: string }
+/** What a fight needs of a creature under a preset: its block's numbers there; a summon's AC and HP at the level it was
+ * cast (its block's `spellLevel`: so much more per level above the spell's own). The one place these are worked out. */
+export function fightNumbers(e: Entry | undefined, who?: RulesFor, summon?: Pick<Summoned, 'level'>): FightNumbers {
+  const sb = statsOf(e, who)
+  const up = summon && sb?.spellLevel ? Math.max(0, summon.level - sb.spellLevel.base) : 0
+  const plus = (n: number | undefined, per = 0) => (n != null ? n + up * per : n)
+  return { hp: plus(sb?.hp, sb?.spellLevel?.hp), ac: plus(sb?.ac, sb?.spellLevel?.ac), initMod: dexMod(sb), cr: sb?.cr }
+}
+let seq = 0
+export const newCombatantId = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`
+
+/** A creature joining a fight with its numbers (fightNumbers), at full HP, not yet rolled. */
+export const creatureCombatant = (name: string, entry: Id | undefined, n: FightNumbers, more: Partial<Combatant> = {}): Combatant =>
+  ({ id: newCombatantId(), name, entry, isPlayer: false, init: null, initMod: n.initMod, hp: n.hp, maxHp: n.hp, ac: n.ac, conditions: [], ...more })
 
 /** The creature a line typed by name stands for: the world's creature with exactly that name (a "Mummy" line). */
 export const creatureByName = (l: EncounterLine) => (!l.creature && l.name ? entryNamed('creature', l.name) : undefined)
@@ -63,19 +86,13 @@ export function lineInfo(l: EncounterLine, who?: RulesFor) {
   }
 }
 
-let seq = 0
-export const newCombatantId = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`
-
 /** One combatant per creature: "Mummy 1", "Mummy 2", … */
 export function combatantsFrom(lines: EncounterLine[], who?: RulesFor): Combatant[] {
   const out: Combatant[] = []
   for (const l of lines) {
     const info = lineInfo(l, who)
     for (let i = 1; i <= Math.max(1, l.count); i++) {
-      out.push({
-        id: newCombatantId(), name: l.count > 1 ? `${info.name} ${i}` : info.name, entry: info.entry?.id,
-        isPlayer: false, init: null, initMod: info.initMod, hp: info.hp, maxHp: info.hp, ac: info.ac, conditions: [],
-      })
+      out.push(creatureCombatant(l.count > 1 ? `${info.name} ${i}` : info.name, info.entry?.id, info))
     }
   }
   return out

@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import SegButtons from '../components/ui/SegButtons.vue'
-import ShortStatblockView from '../components/combat/ShortStatblock.vue'
-import { abilitiesBeside, presets } from '../rules/rules'
-import type { ShortStatblock } from '../model/types'
+import { abilitiesBeside } from '../rules/rules'
 import AppIcon from '../components/ui/AppIcon.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import { NOTE_TYPES, fromPlayer, isShared } from '../sync/sync'
 import PlayerNotes from '../components/entry/PlayerNotes.vue'
 import { computed } from 'vue'
 import type { Entry } from '../model/types'
-import { TYPES, byKey, type FieldDef } from '../model/schema'
+import { TYPES, byKey, isEmpty, type FieldDef } from '../model/schema'
 import { childrenOf, get, hiddenFromPlayers, placePath, playerMode, state } from '../data/store'
 import { hrefDashboard, hrefEntry, hrefFamily, hrefList, hrefTab, type EntryTab } from '../app/router'
 import type { UiIcon } from '../icons/ui'
@@ -21,7 +19,8 @@ import SubclassProgression from '../components/world/SubclassProgression.vue'
 import RaceGlance from '../components/world/RaceGlance.vue'
 import BackgroundGlance from '../components/world/BackgroundGlance.vue'
 import FeatInfo from '../components/world/FeatInfo.vue'
-import { statsOf } from '../combat/encounter'
+import { statBlocks } from '../combat/encounter'
+import PresetStatblock from '../components/combat/PresetStatblock.vue'
 import CompanionsTab from '../components/sheet/CompanionsTab.vue'
 import CraftingView from './CraftingView.vue'
 import FamilyTree from '../components/world/FamilyTree.vue'
@@ -30,16 +29,16 @@ import MapView from '../components/world/MapView.vue'
 import SubTree from '../components/world/SubTree.vue'
 import Sunburst from '../components/world/Sunburst.vue'
 import { ui } from '../app/ui'
-import { isEmpty } from '../data/edit'
 import EntryLink from '../components/entry/EntryLink.vue'
 import EntryHeader from '../components/entry/EntryHeader.vue'
 import MarkdownView from '../components/entry/MarkdownView.vue'
 import FieldValue from '../components/entry/FieldValue.vue'
 import FieldGroupCard from '../components/entry/FieldGroupCard.vue'
-import StatblockView from '../components/combat/Statblock.vue'
 import MembersCard from '../components/world/MembersCard.vue'
 import SessionSide from '../components/world/SessionSide.vue'
 import JournalBook from '../components/journal/JournalBook.vue'
+import JournalPlain from '../components/journal/JournalPlain.vue'
+import { settings } from '../app/theme'
 import RaceMembers from '../components/world/RaceMembers.vue'
 import RelationCards from '../components/entry/RelationCards.vue'
 import AddToTracker from '../components/combat/AddToTracker.vue'
@@ -109,8 +108,7 @@ const groups = computed(() => {
   const x = e.value
   if (!x || !def.value) return []
   if (x.type === 'item' || x.type === 'spell' || x.type === 'feat') return []
-  // (a Shadowdark short block shows as its own stat block, not in the side card)
-  const big = ['statblock', 'shortStats', 'recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
+  const big = ['stats', 'recipe', 'stock', 'combatants', 'ranks', 'sheet', 'classes', 'classBasics', 'speciesTraits']
   const out = new Map<string, { def: FieldDef; value: unknown }[]>()
   for (const f of def.value.fields) {
     // an NPC's race, gender and age are in the line under its name; status and attitude by the name; how to play them in their own card
@@ -122,7 +120,7 @@ const groups = computed(() => {
     if (x.type === 'campaign' && f.key === 'partyAt') continue
     // an organization's attitude is by its name, its aims and offers in their own cards
     if (x.type === 'organization' && ['attitude', 'goals', 'secret', 'teaches'].includes(f.key)) continue
-    if (big.includes(f.kind) || (x.type === 'pc' && f.key === 'level') || (x.type === 'creature' && f.key === 'creatureType') || (x.type === 'session' && ['campaign', 'number', 'date', 'playedOn', 'players'].includes(f.key)) || f.key === 'parent' || (x.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || (x.type === 'race' && ['size', 'otherSizes', 'creatureType', 'speeds', 'abilityIncrease', 'languages', 'languageChoices', 'notPlayable'].includes(f.key)) || (x.type === 'background' && ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment'].includes(f.key)) || f.key === 'map' || f.key === 'pins' || f.kind === 'mapData' || !shown(f, x) || isEmpty(byKey(x.fields)[f.key])) continue
+    if (big.includes(f.kind) || (x.type === 'pc' && f.key === 'level') || (x.type === 'session' && ['campaign', 'number', 'date', 'playedOn', 'players'].includes(f.key)) || f.key === 'parent' || (x.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || (x.type === 'race' && ['size', 'otherSizes', 'creatureType', 'speeds', 'abilityIncrease', 'languages', 'languageChoices', 'notPlayable'].includes(f.key)) || (x.type === 'background' && ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment'].includes(f.key)) || f.key === 'map' || f.key === 'pins' || f.kind === 'mapData' || !shown(f, x) || isEmpty(byKey(x.fields)[f.key])) continue
     const g = f.group ?? 'Details'
     if (!out.has(g)) out.set(g, [])
     out.get(g)!.push({ def: f, value: byKey(x.fields)[f.key] })
@@ -152,10 +150,8 @@ const bodyParts = computed(() => (e.value ? cutBody(e.value, grantedFeats.value.
 const canTick = computed(() => !state.readOnly && !shared.value)
 const setPart = (p: BodyPart, md: string) => { if (e.value) setBodyPart(e.value, p, md) }
 const scrollSpell = computed(() => (e.value?.type === 'item' && e.value.fields.kind === 'Scroll' ? get(e.value.fields.spell) : undefined))
-const statblock = computed(() => statsOf(e.value))
-/** Its short stat blocks (Shadowdark's), by rule preset. */
-const shortBlocks = computed(() => Object.entries((e.value?.fields.shortStats ?? {}) as Record<string, ShortStatblock>).filter(([, b]) => Object.keys(b).length))
-const presetName = (id: string) => presets.value.find(p => p.id === id)?.name ?? id
+/** Whether it has stats for any preset (it can go into fights). */
+const hasStats = computed(() => Object.values(statBlocks(e.value)).some(b => Object.keys(b).length))
 
 /** An item's breadcrumb follows the top-bar menu its table is in: "Crafting › Potions & poisons", "Archive › Weapons". */
 const ITEM_HOME: Record<string, [string, string, string]> = {
@@ -211,7 +207,9 @@ const journalOf = computed(() => {
   </div>
   <!-- a campaign, and its sessions: the journal, with the party and the campaign's notes under it -->
   <article v-else-if="e && journalOf" class="entry journal-entry">
-    <JournalBook :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
+    <!-- (or without the book: Theme → Campaign journal) -->
+    <JournalPlain v-if="settings().journal === 'plain'" :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
+    <JournalBook v-else :campaign="journalOf" :at="e.type === 'session' ? e.id : undefined" />
   </article>
   <article v-else-if="e && def" class="entry">
     <!-- a character's way there, name and tabs stay in view under the menu bar on every tab -->
@@ -248,11 +246,9 @@ const journalOf = computed(() => {
         <SpellCard v-if="e.type === 'spell'" :e="e" upcast />
 
         <CharacterSheet v-if="e.type === 'pc'" :pc="e" />
-        <!-- a creature with only a short block (one of Shadowdark's) goes into fights too; above its stats, where it's seen -->
-        <AddToTracker v-if="(statblock || shortBlocks.length) && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
-        <StatblockView v-if="statblock && e.type === 'creature'" :sb="statblock" :name="e.name" no-title class="wide" />
-        <template v-if="e.type === 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" class="wide" /></template>
-        <p v-if="!statblock && !shortBlocks.length && e.type === 'creature'" class="muted">No stats yet<template v-if="!state.readOnly && !playerMode"> — <a :href="hrefEntry(e.id) + '/edit'"><Ico n="edit" /> Edit</a> to fill in the statblock</template>.</p>
+        <!-- a creature's stats are its page: above them, where it's seen, the way into a fight -->
+        <AddToTracker v-if="hasStats && e.type === 'creature' && !state.readOnly && !playerMode" :id="e.id" />
+        <PresetStatblock v-if="e.type === 'creature'" :e="e" wide no-title />
         <FeatCard v-if="e.type === 'feat'" :e="e" source />
         <FeatInfo v-if="e.type === 'feat'" :e="e" />
         <SubclassInfo v-if="e.type === 'subclass'" :e="e" />
@@ -260,7 +256,7 @@ const journalOf = computed(() => {
         <DeityGlance v-if="e.type === 'deity'" :e="e" />
         <BackgroundGlance v-if="e.type === 'background'" :e="e" />
         <template v-for="(p, i) in e.type === 'pc' ? [] : bodyParts.parts" :key="i">
-          <MarkdownView v-if="p.md" :source="p.md" :tasks="canTick" :keep-end="i < bodyParts.parts.length - 1" @update:source="v => setPart(p, v)" />
+          <MarkdownView v-if="p.md" :source="p.md" :tasks="canTick" :keep-end="i < bodyParts.parts.length - 1" :fold-key="`${e.id}:${i}`" @update:source="v => setPart(p, v)" />
           <FieldValue v-else-if="p.insert === 'ranks' && ranksDef" :def="ranksDef" :value="e.fields.ranks" :entry="e" />
           <div v-else-if="p.insert === 'feats'" class="feat-list"><FeatCard v-for="f in grantedFeats" :key="f.id" :e="f" title /></div>
         </template>
@@ -318,9 +314,8 @@ const journalOf = computed(() => {
 
         <NpcRoleplay v-if="e.type === 'npc'" :e="e" />
         <TextLinks v-if="e.type === 'deity' || e.type === 'organization'" :e="e" />
-        <StatblockView v-if="statblock && e.type !== 'creature'" :sb="statblock" :name="e.name" />
-        <template v-if="e.type !== 'creature'"><ShortStatblockView v-for="[id, b] in shortBlocks" :key="id" :sb="b" :name="e.name" :preset="presetName(id)" /></template>
-        <AddToTracker v-if="statblock && e.type === 'npc' && !state.readOnly && !playerMode" :id="e.id" />
+        <PresetStatblock v-if="e.type === 'npc'" :e="e" />
+        <AddToTracker v-if="hasStats && e.type === 'npc' && !state.readOnly && !playerMode" :id="e.id" />
 
         <MembersCard v-if="e.type === 'organization'" :org="e" />
         <PartyRenown v-if="e.type === 'organization' && !playerMode" :org="e" />

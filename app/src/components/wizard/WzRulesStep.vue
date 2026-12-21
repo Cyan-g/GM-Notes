@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { RULES, activePreset, changedFromDefault, charactersOn, presets } from '../../rules/rules'
 import { draftRules, newDraft, wizard } from '../../character/wizard'
+import OptionCards from '../ui/OptionCards.vue'
 
 const picked = computed(() => draftRules().id)
 /** How a preset differs from the standard rules, in a few words. */
@@ -24,11 +25,7 @@ function pick(id: string) {
 <template>
   <div class="wz-rules">
     <p class="small">The rules this character plays by. Every step after this one follows them, and the character keeps them for good. Picking another one starts the steps over (the name and story stay).</p>
-    <div class="rs-options" role="radiogroup" aria-label="Rule preset">
-      <label v-for="p in presets" :key="p.id" class="rs-option" :class="{ on: picked === p.id }">
-        <input type="radio" name="wz-rules" :checked="picked === p.id" @change="pick(p.id)" />
-        <span><b>{{ p.name }}</b><span v-if="p.id === activePreset.id" class="muted small"> · the default</span><br /><span class="muted small">{{ changes(p.id) }}</span></span>
-      </label>
-    </div>
+    <OptionCards :options="presets.map(p => ({ value: p.id, title: p.name, tag: p.id === activePreset.id ? 'the default' : undefined, text: changes(p.id) }))"
+                 :model-value="picked" label="Rule preset" @update:model-value="pick" />
   </div>
 </template>

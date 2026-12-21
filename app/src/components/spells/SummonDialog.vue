@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // Casting a spell that calls one of several creatures (Summon Fiend: Demon, Devil or Yugoloth): the player picks it,
 // with its stat block at the slot's level beside the list. A spell that calls a number of them (Animate Dead) asks how
-// many of each instead, its count at this level said as a guide, not enforced.
+// many of each instead, its count at this level said as a guide, not enforced. The block is read under the caster's
+// rules (summonPreset), as their Companions tab shows it.
 import { computed, ref } from 'vue'
 import type { Entry } from '../../model/types'
 import ModalFrame from '../ui/ModalFrame.vue'
-import { summonCount, summonStats, summonsOf, type SummonPick } from '../../combat/summons'
+import { summonCount, summonPreset, summonStats, summonsOf, type SummonPick } from '../../combat/summons'
 import Statblock from '../combat/Statblock.vue'
 
-const props = defineProps<{ spell: Entry; level: number; attack?: number; dc?: number; inFight?: boolean }>()
+/** `caster`: who casts it, whose rules the block is read under. */
+const props = defineProps<{ spell: Entry; level: number; caster?: Entry; attack?: number; dc?: number; inFight?: boolean }>()
 const emit = defineEmits<{ close: []; summon: [picks: SummonPick[]] }>()
 
 const list = computed(() => summonsOf(props.spell))
@@ -19,7 +21,8 @@ const many = ref<Record<string, number>>(Object.fromEntries(list.value.map((e, i
 const total = computed(() => Object.values(many.value).reduce((a, b) => a + (Number(b) || 0), 0))
 const shown = ref(picked.value)
 const shownEntry = computed(() => list.value.find(e => e.id === shown.value))
-const stats = computed(() => summonStats(shownEntry.value, { level: props.level, attack: props.attack, dc: props.dc }))
+const rules = computed(() => summonPreset(props.caster))
+const stats = computed(() => summonStats(shownEntry.value, { level: props.level, attack: props.attack, dc: props.dc }, rules.value))
 const ord = (n: number) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')
 
 function pick(e: Entry) { picked.value = e.id; shown.value = e.id }
@@ -50,7 +53,7 @@ function go() {
         </li>
       </ul>
       <div class="summon-stats">
-        <Statblock v-if="stats && shownEntry" :sb="stats" :name="shownEntry.name" />
+        <Statblock v-if="stats && shownEntry" :sb="stats" :name="shownEntry.name" :who="rules" />
         <p v-else class="muted small">This creature has no stat block yet.</p>
       </div>
     </div>

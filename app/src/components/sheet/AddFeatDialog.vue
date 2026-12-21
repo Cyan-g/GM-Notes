@@ -11,13 +11,13 @@ import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { byType, get } from '../../data/store'
 import { totalLevel } from '../../model/classes'
-import { ABILITY_KEYS, profBonus } from '../../model/dnd'
+import { ABILITY_KEYS } from '../../model/dnd'
 import { bonusApplied, type BonusChoice } from '../../character/abilityBonus'
 import { castingAbility, maxHpOf, spellStats } from '../../character/sheet'
 import { gearTotals, scoreWith } from '../../character/effects'
 import { featBonusFor } from '../../character/species'
 import { applyFeat, featGroups, featLacks } from '../../character/feats'
-import { featsAllowed } from '../../rules/rules'
+import { featsAllowed, profFor } from '../../rules/rules'
 import { editSheet } from '../../character/sheetData'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet }>()
@@ -62,7 +62,7 @@ function take() {
     <template v-if="picked">
       <!-- what it still needs: said, not enforced -->
       <p v-if="lacks(picked)" class="small warn-text">Doesn't fit yet: {{ lacks(picked) }}. It can be added anyway.</p>
-      <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :pc="pc" :s="s" :prof="profBonus(level)" :level="level"
+      <FeatScoreTable v-if="bonus" :key="feat" v-model="choice" :bonus="bonus" :before="baseScores" :pc="pc" :s="s" :prof="profFor(level, pc)" :level="level"
                       :hp="maxHpOf(pc, s)" :casting="castNow" :spell="spellNow" />
       <p class="muted small">Choices it asks for are made in its line under Features &amp; traits.</p>
     </template>

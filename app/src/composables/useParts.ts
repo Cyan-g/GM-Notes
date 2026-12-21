@@ -1,7 +1,7 @@
 // Parts of a form added on demand: a part shows once it has something in it or was added with its "＋" button, and
 // its × takes it away again (clearing what it held). The parts not shown yet are the ones offered as buttons.
 import { ask } from '../app/ask'
-import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, nextTick, onMounted, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface PartsOptions<K extends string> {
   /** Parts not offered as a button (a secret in a player's own world); shown anyway when they have something. */
@@ -30,3 +30,16 @@ export function useParts<K extends string>(keys: MaybeRefOrGetter<readonly K[]>,
 /** When a part was last added with its "+ X" button (AddPartsBar): the part's row that appears right after takes the
  * cursor (PartRow), so typing goes into it, not into the text box that had it before. */
 export const partAdded = { at: 0 }
+
+/** For a part's row (PartRow, a feature's TraitSection): when it was just added with its "+ X" button, the cursor goes
+ * into its first field, found in what `box` gives once it's on the page. */
+export function useFocusWhenAdded(box: () => Element | null | undefined) {
+  onMounted(async () => {
+    if (Date.now() - partAdded.at > 800) return
+    partAdded.at = 0
+    await nextTick()
+    const b = box()
+    const field = b?.querySelector<HTMLElement>('input:not([type=checkbox]), textarea, select, button.picker-value') ?? (b instanceof HTMLInputElement ? b : null)
+    field?.focus()
+  })
+}

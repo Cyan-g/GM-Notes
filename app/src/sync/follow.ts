@@ -5,9 +5,12 @@ import type { Database, Entry, Follow, Id } from '../model/types'
 import { mapRefs } from '../model/refs'
 import { backupNow, db, save, state, syncSave, touch } from '../data/store'
 import { DATA_VERSION, upgradeEntries, upgradeRulesTo32 } from '../data/migrations'
+import { srdLookupFor } from '../combat/srd'
 import { finish, stage, tick } from '../app/progress'
+import { startWork, type Work } from '../app/backgroundWork'
 import { desktop } from '../storage/desktop'
 import { clone, dataPaths, repointPath } from '../data/transfer'
+import { admitEntries, leftOutText } from '../data/admit'
 import { changed, freeName } from '../data/edit'
 import { toCarryOut, type Removals } from './partySync'
 import { PUBLISH_FORMAT, Published, decode } from './common'
@@ -67,7 +70,8 @@ export function sharedBy(e: Entry | undefined): { label: string; title: string }
   return undefined
 }
 
-export interface SyncResult { added: number; changed: number; removed: number; title: string }
+/** `leftOut`: what the data check left out of the publish, in words (empty when nothing). */
+export interface SyncResult { added: number; changed: number; removed: number; title: string; leftOut: string }
 
 /** Move the player's own picture or file at `p` to a free name, and point their entries (not `shared`) at it. */
 async function moveOwnFile(p: string, shared: Set<Id>) {
@@ -88,6 +92,11 @@ const BACKUP_EVERY = 60 * 60 * 1000
  * A backup is made before anything changes.
  */
 export async function syncNow(): Promise<SyncResult | null> {
+  // a new publish being taken in finishes even if the app leaves the screen (app/backgroundWork.ts)
+  let work: Work | undefined
+  try { return await takeShared(title => (work = startWork(`Updating from ${title}`))) } finally { work?.end() }
+}
+async function takeShared(begin: (title: string) => Work): Promise<SyncResult | null> {
   if (!desktop || !state.db || state.readOnly) return null
   const raw = decode(await desktop.read('shared', 'world.json'))
   if (!raw) throw new Error("The shared world isn't in the shared folder (yet). Is the folder synced to this computer?")
@@ -97,6 +106,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (d.follow && pub.worldId !== d.follow.worldId) throw new Error(`The shared folder holds “${pub.title}”, not the world this one follows.`)
   if (pub.dataVersion > DATA_VERSION) throw new Error(`“${pub.title}” was published by a newer GM Notes (data version ${pub.dataVersion}). Update GM Notes to get it.`)
   if (d.follow?.published === pub.published) return null
+  const work = begin(pub.title)
 
   // the party: this player's own characters stay theirs (the others' are NPCs here); and those the GM took out of a
   // campaign come out of it
@@ -104,10 +114,14 @@ export async function syncNow(): Promise<SyncResult | null> {
   if (own.size) { pub.entries = pub.entries.filter(e => !own.has(e.id)); pub.relations = pub.relations.filter(r => !own.has(r.a) && !own.has(r.b)) }
   // Published by an older version: its entries are brought up to date, as the GM's world will be.
   if (pub.dataVersion < DATA_VERSION) {
-    const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options)
+    const u = upgradeEntries(pub.entries, pub.dataVersion, pub.options, [], await srdLookupFor(pub.dataVersion))
     pub.entries = u.entries
     if (u.lists) pub.options = u.lists
   }
+  // Each entry as the data check lets it in (data/admit.ts, as an imported file's): one too damaged to read is left out
+  // (as it was shared before, if it was), a field this app can't use is dropped; both are said after.
+  const took = admitEntries(pub.entries)
+  pub.entries = took.entries
 
   // Pictures and files that are new or changed come first, each stored as it arrives, before any entry here changes: a
   // live session that ends halfway (or a folder that stops syncing) leaves the entries as they were, and the next check
@@ -130,18 +144,19 @@ export async function syncNow(): Promise<SyncResult | null> {
       const b = await desktop.read('shared', `files/${file}`)
       if (b && present.has(p) && !(p in hadFiles)) {
         const mine = await state.storage!.readBlob(p)
-        if (mine && sameBytes(new Uint8Array(await mine.arrayBuffer()), b)) { if (toFetch.length > 3) await tick(++n); continue }
+        if (mine && sameBytes(new Uint8Array(await mine.arrayBuffer()), b)) { work.progress(++n, toFetch.length); if (toFetch.length > 3) await tick(n); continue }
         await moveOwnFile(p, sharedIds)
       }
       if (b) await state.storage!.writeBlob(p, new Blob([b as BlobPart]))
-      if (toFetch.length > 3) await tick(++n)
+      work.progress(++n, toFetch.length)
+      if (toFetch.length > 3) await tick(n)
     }
   } finally { if (toFetch.length > 3) finish() }
   if (state.worldId) carryOutRemovals(pub.removals?.[state.worldId])
 
   const old = d.follow ?? { worldId: pub.worldId, title: pub.title, ids: [], relations: [], files: {} } as Follow
   const oldIds = new Set(old.ids)
-  const newIds = new Set(pub.entries.map(e => e.id))
+  const newIds = new Set([...pub.entries.map(e => e.id), ...took.rejected.filter(id => oldIds.has(id) && d.entries[id])])
   const name = (id: Id) => d.entries[id]?.name ?? pub.names[id] ?? id
 
   // The player's own entry with the id of a newly shared one: adopted when it's the same, else moved aside (takeIn.ts).
@@ -168,7 +183,7 @@ export async function syncNow(): Promise<SyncResult | null> {
     const before = d.entries[e.id]
     if (!before) added++
     else if (content(before) !== content(e)) changed++
-    d.entries[e.id] = clone(e)
+    d.entries[e.id] = e
   }
 
   // Connections: the shared ones are replaced; the player's own stay unless they lead to something removed.
@@ -199,7 +214,7 @@ export async function syncNow(): Promise<SyncResult | null> {
   d.follow = { worldId: pub.worldId, title: pub.title, published: pub.published, ids: [...newIds], relations: [...pubRel], files: { ...pub.files }, ...(adopted.size ? { adopted: [...adopted].filter(id => newIds.has(id)) } : {}) }
   touch()
   await save()
-  return { added, changed, removed: gone.size, title: pub.title }
+  return { added, changed, removed: gone.size, title: pub.title, leftOut: leftOutText(took.problems) }
 }
 
 /** Whether two files are the same, byte for byte. */
@@ -231,7 +246,7 @@ export async function checkShared(manual = false) {
     const r = await syncNow()
     syncStatus.error = ''
     syncStatus.checked = new Date().toISOString()
-    if (r && (r.added || r.changed || r.removed || manual)) syncStatus.note = `Updated from ${r.title}: ${r.added} new, ${r.changed} changed, ${r.removed} removed.`
+    if (r && (r.added || r.changed || r.removed || r.leftOut || manual)) syncStatus.note = `Updated from ${r.title}: ${r.added} new, ${r.changed} changed, ${r.removed} removed.${r.leftOut ? ` Left out as damaged: ${r.leftOut}.` : ''}`
     else if (manual) syncStatus.note = 'Already up to date.'
   } catch (e) {
     syncStatus.error = (e as Error).message

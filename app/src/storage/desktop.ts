@@ -35,6 +35,7 @@ export interface Bridge {
     save(c: unknown): Promise<number>
     history(id: string): Promise<import('./backend').Version[]>
     deleted(): Promise<{ saved: string; entry: import('../model/types').Entry }[]>
+    inHistory(paths: string[]): Promise<string[]>
     copyTo(root: string, rel: string): Promise<boolean>
     restore(name: string): Promise<boolean>
   }
@@ -158,7 +159,7 @@ export interface Bridge {
     newId(title?: string): Promise<string>
     moved(title?: string): Promise<boolean>
     /** Another of the known worlds' entries: what it has, by id, type and names. */
-    entries(dir: string): Promise<{ id: string; type: string; name: string; aliases: string[] }[]>
+    entries(dir: string): Promise<{ id: string; type: string; name: string; aliases: string[]; presets: string[] }[]>
     /** Another of the known worlds in a few numbers, to tell two copies apart (shared/worldSummary.js). */
     summary(dir: string): Promise<import('../../shared/worldSummary').WorldSummary>
     /** Put a copy (an export file's text) into another world, for when it opens. */
@@ -176,11 +177,15 @@ export interface Bridge {
   /** Phones: downloads the new version in the app (the bar then shows its progress); without it, the bar links to it. */
   downloadUpdate?(): Promise<boolean>
   installUpdate(): Promise<boolean>
+  /** After a right click in a text box: the word there the system's spell checker finds misspelled ('' if none) and
+   *  its corrections. */
+  onSpelling?(cb: (s: Spelling) => void): void
 }
 
 /** The desktop bridge, if this runs in the desktop app. */
 export const desktop: Bridge | undefined = (window as unknown as { dndesk?: Bridge }).dndesk
 
+export interface Spelling { word: string; fixes: string[] }
 export type DesktopRoot = 'data' | 'backup' | 'publish' | 'shared' | 'live' | 'here'
 /** The lock on GM worlds on this computer: whether there's a PIN, and whether it's locked now. */
 export interface LockStatus { set: boolean; locked: boolean }

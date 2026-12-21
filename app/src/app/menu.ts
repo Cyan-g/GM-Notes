@@ -9,6 +9,7 @@ import { currentPc } from '../character/sheet'
 import { hrefDashboard, hrefEntry, hrefList, type Route } from './router'
 import { newEntry } from './ui'
 import type { UiIcon } from '../icons/ui'
+import type { ActionIcon } from '../icons/actions'
 
 export interface MenuNode {
   label: string
@@ -17,6 +18,8 @@ export interface MenuNode {
   typeIcon?: EntryType
   /** An app icon (game-icons.net) shown instead of `icon`. */
   uiIcon?: UiIcon
+  /** An action icon (icons/actions.ts: close, plus…) shown instead of `icon`. */
+  actionIcon?: ActionIcon
   href?: string
   action?: () => void
   /** Shown greyed on the right (a count, a shortcut). */
@@ -25,6 +28,14 @@ export interface MenuNode {
   note?: string
   children?: () => MenuNode[]
   separator?: boolean
+  /** Shown greyed, not pickable. */
+  disabled?: boolean
+  /** danger: it removes something (red); warn: needs looking at (its hint in the accent colour). */
+  tone?: 'danger' | 'warn'
+  /** An on/off setting: a switch at the row's end, its state. */
+  checked?: boolean
+  /** A line of small print, not a row (the app's version at a menu's foot). */
+  caption?: boolean
 }
 
 const SEP: MenuNode = { label: '', separator: true }

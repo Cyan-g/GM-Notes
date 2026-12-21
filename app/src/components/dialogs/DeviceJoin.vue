@@ -5,12 +5,18 @@
 // (paired again) is paired and synced as it is, not copied a second time.
 import { computed, ref, watch } from 'vue'
 import { plainSyncError, useDeviceJoin } from '../../devicesync/useDeviceJoin'
+import OptionCards, { type CardOption } from '../ui/OptionCards.vue'
 
 const emit = defineEmits<{ cancel: [] }>()
 const { found, looking, progress, error, look, join: joinWith } = useDeviceJoin()
 const chosen = ref('')
 const address = ref('')
 const code = ref('')
+/** The computers showing a code, and Another address (typed in below). */
+const foundOptions = computed<CardOption<string>[]>(() => [
+  ...found.value.map(f => ({ value: `${f.host}:${f.port}`, title: f.title, text: `on ${f.name || f.host}` })),
+  { value: 'typed', title: 'Another address' },
+])
 const busy = computed(() => { const p = progress.value; return !p ? '' : p.total > 1 ? `${p.label}: ${p.done} of ${p.total}` : `${p.label}…` })
 watch(found, f => { if (f.length === 1 && !chosen.value) chosen.value = `${f[0].host}:${f[0].port}` })
 async function join() {
@@ -23,10 +29,7 @@ async function join() {
 <template>
   <form class="world-join dev-join" @submit.prevent="join">
     <p class="small"><b>Join from my other device</b>: on the computer that has the world, open <Ico n="settings" /> → My devices → Add a device. It shows a code.</p>
-    <div v-if="found.length" class="dev-found small">
-      <label v-for="f in found" :key="`${f.host}:${f.port}`"><input v-model="chosen" type="radio" :value="`${f.host}:${f.port}`" /> <b>{{ f.title }}</b> on {{ f.name || f.host }}</label>
-      <label><input v-model="chosen" type="radio" value="typed" /> Another address</label>
-    </div>
+    <OptionCards v-if="found.length" v-model="chosen" :options="foundOptions" :cols="1" label="The computer" />
     <p v-else class="muted small"><span v-if="looking" class="spinner" aria-hidden="true" />{{ looking ? 'Looking on this network…' : 'No computer here is showing a code right now.' }} <button v-if="!looking" type="button" class="link-btn small" @click="look">Look again</button></p>
     <label v-if="!found.length || chosen === 'typed'" class="small">Its address <input v-model="address" placeholder="192.168.1.20" aria-label="The other computer's address" /></label>
     <label class="small">Code <input v-model="code" class="dev-code-input" placeholder="ABCD-1234" autocomplete="off" aria-label="The code it shows" /></label>

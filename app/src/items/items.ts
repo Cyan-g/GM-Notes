@@ -8,7 +8,9 @@ import type { CharacterSheet, Entry, GearEffect, InventoryLine, ItemSpell, Prese
 import { byType, get } from '../data/store'
 import { ord } from '../model/dnd'
 import { coinSlots, stackSlots } from './inventorySlots'
+import { isShield } from './gearSlots'
 import { buyPriceOf, SHOP_TYPES } from './shopPrices'
+import { LIGHT_MINUTES } from '../model/schema'
 import { containerOf, holdsOf, inMagicContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
 // the small item helpers live in itemBasics.ts (gear.ts needs them without items.ts); kept here for every importer
 export { anyContainer, containerOf, contentsOf, holdRefusal, holdsLbOf, holdsOf, inMagicContainer, isContainer, itemFor, needsAttunement, nestedContentsOf, slotInventory } from './itemBasics'
@@ -42,8 +44,8 @@ export function focusesOf(item: Entry | undefined): FocusType[] {
 }
 /** The focus types an item's Focus field gives, in words for its tags ("Arcane focus, Druidic focus"). */
 export const focusText = (item: Entry | undefined) => focusesOf(item).filter(x => x !== 'Instrument').join(', ')
-/** A component pouch stands in for materials without a cost, like a focus, for any caster. */
-export const isComponentPouch = (item: Entry | undefined) => !!item && /component pouch/i.test(item.name)
+/** A component pouch (its Used as) stands in for materials without a cost, like a focus, for any caster. */
+export const isComponentPouch = (item: Entry | undefined) => usedAs(item) === 'Component pouch'
 /** A spell's materials have a cost (or are used up): no focus or pouch replaces them. */
 export const materialCosts = (material: unknown) => typeof material === 'string' && /\d[\d,]*\+?\s*(gp|sp|cp|pp|ep)\b|\bworth\b|\bconsume/i.test(material)
 /** The focuses (and pouches) a character carries that suit the focus types given (their classes'). */
@@ -55,6 +57,25 @@ export function focusesCarried(s: CharacterSheet, types: FocusType[]): Entry[] {
     if (focusesOf(e).some(f => types.includes(f)) || isComponentPouch(e)) out.push(e)
   }
   return out
+}
+
+// ---- what an item is used as (its Used as field): rations, ammunition, a light, a component pouch ----
+/** What an item is used as ('' for nothing of the kind). */
+export const usedAs = (item: Entry | undefined) => String(item?.fields.usedAs ?? '')
+/** An item that's rations: a long rest eats one where the Ruleset says so. */
+export const isRations = (item: Entry | undefined) => usedAs(item) === 'Rations'
+/** The kind of ammunition an item is (Arrows, Bolts…), if it's ammunition. */
+export const ammoKindOf = (item: Entry | undefined) => (usedAs(item) === 'Ammunition' ? String(item!.fields.ammoKind ?? '') : '')
+/** How many minutes a light item burns (its own, else an hour); 0 for an item that's no light. */
+export const burnMinutesOf = (item: Entry | undefined) => (usedAs(item) === 'Light' ? Number(item!.fields.burnMinutes) || LIGHT_MINUTES : 0)
+/** The world's light items (a torch, a lantern), by name: what the Combat page's light timers offer. */
+export const lightItems = () => (byType.value.get('item') ?? []).filter(e => usedAs(e) === 'Light').sort((a, b) => a.name.localeCompare(b.name))
+/** What it's used as, in words for its card: "Ammunition (arrows)", "Light (burns 60 minutes)". */
+export function usedAsText(item: Entry | undefined): string {
+  const u = usedAs(item)
+  if (u === 'Ammunition') return ammoKindOf(item) ? `Ammunition (${ammoKindOf(item).toLowerCase()})` : u
+  if (u === 'Light') return `Light (burns ${burnMinutesOf(item)} minutes)`
+  return u
 }
 
 // ---- what an item does, and when ----
@@ -176,16 +197,14 @@ export function dexCap(item: Entry): number | null | undefined {
   const t = item.fields.armorType
   return t === 'Light' ? null : t === 'Medium' ? 2 : t === 'Heavy' ? undefined : null
 }
-/** Whether an armor item is a shield (its AC is what it adds). */
 /** Wearing it is wearing armor (or holding a shield): what works only without (Unarmored Movement, Martial Arts,
  * Unarmored Defense's AC) doesn't. Clothing, rings and the rest never are, whatever slot they fill. */
 export const countsAsArmor = (item: Entry | undefined) => item?.fields.kind === 'Armor'
-export const isShield = (item: Entry) => item.fields.kind === 'Armor' && item.fields.armorType === 'Shield'
 /** An armor item's AC in words: "14 + Dex (max 2)", "16", "+2" (a shield); empty without one. */
 export function armorClassText(item: Entry): string {
   const n = item.fields.armorClass
   if (typeof n !== 'number') return ''
-  if (isShield(item)) return `+${n}`
+  if (isShield(item.fields)) return `+${n}`
   const cap = dexCap(item)
   return cap === undefined ? String(n) : `${n} + Dex${cap != null ? ` (max ${cap})` : ''}`
 }
@@ -213,14 +232,15 @@ export function addRolledCharges(s: CharacterSheet, r: RegainRoll, n: number) {
   const l = s.inventory[r.i], item = get(l?.item)
   if (l && item && n > 0) setCharges(s, r.i, (chargesLeft(l, item) ?? 0) + n)
 }
-/** What a weapon with the Ammunition property shoots, by its kind (a crossbow's bolts, a bow's arrows). */
-const AMMO: [RegExp, RegExp][] = [[/crossbow/i, /bolt/i], [/bow/i, /arrow/i], [/sling/i, /bullet|stone/i], [/blowgun/i, /needle/i], [/musket|pistol/i, /bullet/i]]
+/** What a weapon with the Ammunition property shoots, by its kind (a crossbow bolts, a bow arrows): the ammunition
+ * items' kind (their Used as). */
+const AMMO: [RegExp, string][] = [[/crossbow/i, 'Bolts'], [/bow/i, 'Arrows'], [/sling/i, 'Bullets'], [/blowgun/i, 'Needles'], [/musket|pistol/i, 'Bullets']]
 /** The inventory line a weapon's ammunition is on (the first that fits: Arrows for a bow), with how many are left. */
 export function ammoFor(s: CharacterSheet | undefined, weapon: Entry | undefined): { i: number; name: string; qty: number } | undefined {
   if (!s || !weapon || !(weapon.fields.properties ?? []).some(p => /ammunition/i.test(String(p)))) return undefined
   const kind = AMMO.find(([w]) => w.test(`${weapon.name} ${weapon.fields.baseWeapon ?? ''} ${weapon.fields.subtype ?? ''}`))
   if (!kind) return undefined
-  const i = s.inventory.findIndex(l => kind[1].test(get(l.item)?.name ?? l.name ?? ''))
+  const i = s.inventory.findIndex(l => ammoKindOf(get(l.item)) === kind[1])
   return i < 0 ? undefined : { i, name: s.inventory[i].label || get(s.inventory[i].item)?.name || s.inventory[i].name || 'Ammunition', qty: s.inventory[i].qty }
 }
 /**

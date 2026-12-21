@@ -29,11 +29,13 @@ export function slotsFor(f: SlotFields | undefined): GearSlot[] {
   if (f.kind === 'Clothing') { const c = CLOTHING_SLOT[String(f.slot ?? '')]; return c ? [c] : [] }
   if (f.kind !== 'Armor') return []
   // a shield is held: in either hand, the off hand first
-  if (f.armorType === 'Shield' || f.slot === 'Shield') return ['off', 'main']
+  if (isShield(f)) return ['off', 'main']
   const s = ARMOR_SLOT[String(f.slot ?? '')]
   if (s) return [s]
   return ['Light', 'Medium', 'Heavy'].includes(String(f.armorType ?? '')) ? ['body'] : []
 }
+/** Whether an item is a shield: armor of the Shield type, or worn on the Shield slot. */
+export const isShield = (f: SlotFields | undefined) => !!f && f.kind === 'Armor' && (f.armorType === 'Shield' || f.slot === 'Shield')
 export const isTwoHanded = (f: SlotFields | undefined) => !!f && f.kind === 'Weapon' && props(f).includes('two-handed')
 export const isVersatile = (f: SlotFields | undefined) => !!f && f.kind === 'Weapon' && props(f).includes('versatile')
 

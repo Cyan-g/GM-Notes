@@ -1,0 +1,118 @@
+/* Editing in place: a stat block (CreatureForm, ShortStatsForm) and an item's card (ItemForm) edited where read mode
+   prints them, each value an input where its text is. An input sits on a faint fill (it can be typed in) with no box,
+   in the block's own font; hover underlines it, focus marks it in the accent. Empty lines and sections wait in a quiet
+   "Add: …" row; a line's × takes it out. Part of style.css, in its order. */
+.sb-edit, .ip-card { --ip-fill: color-mix(in srgb, var(--ink) 8%, transparent); --ip-fill-focus: color-mix(in srgb, var(--ink) 13%, transparent); }
+.sb-edit { line-height: 1.85; }
+
+/* the inputs: text in the line, as wide as what's in them */
+:is(.sb-edit, .ip-card) :is(.ip-in, .ip-text) {
+  font: inherit; color: inherit; background: var(--ip-fill); border: 0; border-bottom: 1px solid transparent; border-radius: var(--r-xs);
+  padding: 0 .25em; min-height: 0; height: auto; line-height: 1.45; box-shadow: none; clip-path: none; field-sizing: content; min-width: 2.5ch; max-width: 100%;
+}
+:is(.sb-edit, .ip-card) :is(.ip-in, .ip-text):hover { border-bottom-color: var(--line-strong); }
+:is(.sb-edit, .ip-card) :is(.ip-in, .ip-text):focus { background: var(--ip-fill-focus); border-bottom-color: var(--accent); outline: none; }
+:is(.sb-edit, .ip-card) :is(.ip-in, .ip-text)::placeholder { color: var(--muted); font-style: italic; }
+:is(.sb-edit, .ip-card) .ip-num { text-align: center; min-width: 3ch; -moz-appearance: textfield; }
+:is(.sb-edit, .ip-card) .ip-num::-webkit-inner-spin-button, :is(.sb-edit, .ip-card) .ip-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+:is(.sb-edit, .ip-card) .ip-wide { flex: 1 1 18rem; }
+/* a dropdown in the line: its value in the line's font, the arrow small */
+:is(.sb-edit, .ip-card) select.dd.ip-dd { font: inherit; min-height: 0; padding: 0 .25em; background: var(--ip-fill); border: 0; border-bottom: 1px solid transparent; border-radius: var(--r-xs); box-shadow: none; clip-path: none; }
+:is(.sb-edit, .ip-card) select.dd.ip-dd:hover { border-bottom-color: var(--line-strong); }
+/* the feature's text: a paragraph that grows with what's written */
+:is(.sb-edit, .ip-card) .ip-text { display: block; width: 100%; resize: none; overflow: hidden; padding: .1em .3em; margin-top: .1em; }
+.sb-edit .ip-text.sb-desc { font-style: italic; color: var(--ink-2); margin-top: .6rem; }
+
+/* worked-out numbers and notes beside a value */
+.ip-hint { color: var(--muted); font-size: var(--fs-small); }
+/* a value with its own ×, kept together when the line wraps */
+.ip-part { white-space: nowrap; }
+.ip-x { border: 0; background: none; padding: 0 .15em; color: var(--muted); font-size: var(--fs-small); min-height: 0; line-height: 1; cursor: pointer; vertical-align: middle; }
+.ip-x:hover { color: var(--accent-text); }
+/* a whole line's ×: at its end, shown while the line is pointed at (always on touch screens) */
+.ip-line-x { opacity: 0; transition: opacity .12s; }
+.sb-line:is(:hover, :focus-within) > .ip-line-x { opacity: 1; }
+@media (hover: none) { .ip-line-x { opacity: 1; } }
+.ip-check { display: inline-flex; align-items: center; gap: .25em; margin-left: .4em; font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
+.ip-row { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; margin: .2rem 0 .4rem; }
+
+/* "Add: swim · climb …": what isn't there yet, quiet */
+.ip-add { margin: .1rem 0 .2rem; font-size: var(--fs-small); color: var(--muted); line-height: 1.6; }
+.ip-add .link-btn { font-size: inherit; padding: 0; }
+.ip-add-inline { margin-left: .5em; }
+.ip-add-sections { margin-top: .8rem; padding-top: .4rem; border-top: 1px dashed var(--line); }
+
+/* lists edited as chips in the line (damage types, languages) */
+.sb-edit .ip-token-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; }
+.sb-edit .ip-tokens { display: inline-flex; flex: 1 1 14rem; gap: .2rem; }
+.sb-edit .ip-tokens .token-free input { background: var(--ip-fill); border: 0; min-height: 0; padding: 0 .3em; font-size: var(--fs-small); }
+
+/* abilities: score, modifier, save */
+.sb-edit .ip-abilities > div { display: flex; flex-direction: column; align-items: center; gap: .1rem; line-height: 1.4; }
+.sb-edit .ip-abilities .ip-in { font-weight: 600; }
+.ip-save { display: inline-flex; align-items: center; gap: .2rem; }
+.ip-save .cf-save { min-height: 0; line-height: 1.3; }
+
+/* a feature: its name in bold italic, then its text; the tools on the right */
+.ip-feat { margin: .3rem 0 .5rem; }
+.ip-feat-head { display: flex; align-items: center; gap: .4rem; }
+.sb-edit .ip-feat-name { font-weight: 700; font-style: italic; }
+.ip-tools { margin-left: auto; display: inline-flex; align-items: center; gap: .15rem; opacity: .55; transition: opacity .12s; }
+.ip-feat:is(:hover, :focus-within) .ip-tools { opacity: 1; }
+@media (hover: none) { .ip-tools { opacity: 1; } }
+.ip-tools .link-btn.on { color: var(--accent-text); font-weight: 600; }
+/* Shadowdark's traits and attacks: name and text on one line, as printed */
+.ip-feat-inline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .4rem; align-items: start; }
+.ip-feat-inline .ip-text { margin-top: 0; }
+
+/* the Stats card: the preset chips, as the read page's switch; a preset without a block dashed */
+.ps-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-bottom: .6rem; }
+.ps-head h3 { margin: 0; }
+.ps-head .spacer { flex: 1; }
+.ps-switch button.ps-none:not(.on) { border-style: dashed; color: var(--accent-text); }
+.npc-stats .statblock { max-width: 46rem; box-shadow: none; }
+
+/* on a touchscreen: a finger's room between the tools, and the values a little taller to hit (touch.css gives the
+   small buttons their 44px hit area) */
+@media (pointer: coarse) {
+  /* the small buttons' 44px hit areas (touch.css) stay off the value beside them and off each other */
+  .ip-tools { gap: 1.6rem; }
+  .ip-x { padding: .2em .35em; margin-left: .8rem; }
+  :is(.sb-edit, .ip-card) :is(.ip-in, select.dd.ip-dd) { padding-block: .2em; }
+  :is(.sb-edit, .ip-card) .ip-num { min-width: 4ch; }
+}
+@media (max-width: 600px) {
+  .sb-edit .ip-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: .4rem; }
+  /* a long feature name keeps its row: the tools go under it */
+  .ip-feat-head { flex-wrap: wrap; row-gap: .1rem; }
+  .ip-feat-inline { grid-template-columns: minmax(0, 1fr) auto; }
+  .ip-feat-inline .ip-text { grid-column: 1 / -1; grid-row: 2; }
+}
+@media print { .ip-add, .ip-x, .ip-tools { display: none; } }
+
+/* ---------- an item's card (ItemForm): read mode's card (ItemCard, items.css), its values inputs ---------- */
+.item-edit { display: block; }
+.ip-card { margin-bottom: 0; }
+/* the app's own inputs (FieldInput) in the card: the same inline look as the block's */
+.ip-card :is(.ip-kindline, .ip-stats, .ip-wide-field) :is(input:not([type=checkbox], [type=radio]), select.dd) {
+  font: inherit; color: inherit; background: var(--ip-fill); border: 0; border-bottom: 1px solid transparent; border-radius: var(--r-xs);
+  padding: 0 .3em; min-height: 0; height: auto; line-height: 1.5; box-shadow: none; clip-path: none; field-sizing: content; min-width: 3ch; max-width: 100%;
+}
+.ip-card :is(.ip-kindline, .ip-stats, .ip-wide-field) :is(input:not([type=checkbox], [type=radio]), select.dd):hover { border-bottom-color: var(--line-strong); }
+.ip-card :is(.ip-kindline, .ip-stats, .ip-wide-field) :is(input:not([type=checkbox], [type=radio]), select.dd):focus { background: var(--ip-fill-focus); border-bottom-color: var(--accent); outline: none; }
+.ip-card .ip-kindline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .4rem; }
+.ip-card .ip-kindline > * { flex: none; }
+.ip-card .ip-stats { gap: .5rem 1.6rem; }
+.ip-card .ip-stats dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .35rem; }
+.ip-card .ip-stats dd > small { flex-basis: 100%; font-weight: 400; }
+.ip-card .ip-stats .picker { min-width: 8rem; }
+/* a list in a fact (a weapon's damage types): its chips small, in the line */
+.ip-card .ip-inline-list { display: inline-flex; flex-wrap: wrap; gap: .2rem; font-weight: 400; font-size: var(--fs-small); }
+.ip-desc { margin: .3rem 0 .6rem; }
+.ip-wide-field { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: .4rem 0; }
+.ip-label { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ip-wide-field > :not(.ip-label, small, label) { flex: 1 1 18rem; min-width: 0; }
+/* under another preset: its own values marked in the accent */
+.if-own .ip-card .own-field :is(dt, .ip-label) { color: var(--accent-text); }
+.if-own .ip-card .own-field :is(input:not([type=checkbox]), select.dd) { box-shadow: inset 0 -2px 0 var(--accent); }
+.item-form > .ps-head { margin-bottom: .6rem; }

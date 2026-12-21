@@ -12,7 +12,7 @@ import { optionsIn } from '../../model/lists'
 import { renderInline, renderMarkdown } from '../../text/markdown'
 import { hasSecrets } from '../../model/text'
 import { describeEffect } from '../../character/effects'
-import { armorClassText, effectsOf, howCast, regainText, spellsOf, worksWhileOf } from '../../items/items'
+import { armorClassText, effectsOf, howCast, regainText, spellsOf, usedAsText, worksWhileOf } from '../../items/items'
 import EntryLink from '../entry/EntryLink.vue'
 import FieldValue from '../entry/FieldValue.vue'
 import DataImage from '../ui/DataImage.vue'
@@ -43,6 +43,7 @@ const rows = computed(() => ([
   [f.value.attunement ? 'Attunement by' : 'Requires', describeRequirements(props.e)],
   ['Charges', f.value.charges ? [f.value.charges, regainText(props.e) && `regains ${regainText(props.e)}`].filter(Boolean).join(', ') : ''],
   ['Crafted with', get(f.value.craftingType)?.name],
+  ['Used as', usedAsText(props.e)],
   ['Ingredient type', f.value.kind === 'Ingredient' ? f.value.subtype : ''],
   ['Weight', f.value.weight != null ? `${f.value.weight} lb` : ''],
   ['Value', formatMoney(f.value.value)],

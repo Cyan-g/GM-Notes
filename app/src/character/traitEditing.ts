@@ -3,7 +3,8 @@
 // what's left of a feature once a part is taken off. Kept apart from the components so they stay about layout.
 import type { Trait, TraitChoice } from '../model/types'
 import { byLevel, choiceWords, newTraitId } from './species'
-import { ABILITY_KEYS, profBonus } from '../model/dnd'
+import { ABILITY_KEYS } from '../model/dnd'
+import { profFor, type RulesFor } from '../rules/rules'
 
 export type Uses = NonNullable<Trait['uses']>
 
@@ -36,14 +37,15 @@ export function cleanUses(u: Uses): Uses {
   for (const k of ['times', 'plus', 'steps', 'shortBack'] as const) if (!n[k] || (Array.isArray(n[k]) && !(n[k] as unknown[]).length)) delete n[k]
   return n
 }
-/** What the uses come to by level, as the sheet counts them ("4 at level 3 · 7 at level 6 …"), or the modifier in words. */
-export function usesPreview(u: Uses, from: number): string {
+/** What the uses come to by level, as the sheet counts them ("4 at level 3 · 7 at level 6 …"), or the modifier in words.
+ * `who`: the preset the feature is for (its proficiency bonus, none where the preset has it off). */
+export function usesPreview(u: Uses, from: number, who?: RulesFor): string {
   const times = u.times ?? 1, plus = u.plus ?? 0
   if (typeof u.count === 'string' && u.count !== 'pb' && u.count !== 'level' && !u.steps?.length) {
     return `${u.count.toUpperCase()} modifier (at least 1)${times > 1 ? ` × ${times}` : ''}${plus ? ` + ${plus}` : ''}`
   }
   const at = (l: number) => {
-    const n = u.count === 'pb' ? profBonus(l) : u.count === 'level' ? l : typeof u.count === 'number' ? u.count : 1
+    const n = u.count === 'pb' ? profFor(l, who) : u.count === 'level' ? l : typeof u.count === 'number' ? u.count : 1
     return byLevel(u.steps, l, n) * times + plus
   }
   const levels = [...new Set([from, ...(u.steps ?? []).map(x => x[0]), 5, 10, 15, 20].filter(l => l >= from && l <= 20))].sort((a, b) => a - b)

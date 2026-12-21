@@ -138,9 +138,9 @@
 .fx[data-fx="runecarved"] :is(.pip, .ds-box):not(.on)::after { content: ''; position: absolute; inset: 2px 2px; clip-path: var(--hex); pointer-events: none;
   background: color-mix(in srgb, var(--accent) 12%, var(--rc-cut)); }
 .fx[data-fx="runecarved"] .pip:hover { box-shadow: none; filter: brightness(1.15); }
-:where(.fx[data-fx="runecarved"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate::after { transform: scale(.7); }
+:where(.fx[data-fx="runecarved"]) input[type=checkbox]:not(.check-chip input):indeterminate::after { transform: scale(.7); }
 /* menus: square and bevelled */
-:where(.fx[data-fx="runecarved"]) :where(.menu-panel, .settings-list, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }
-:where(.fx[data-fx="runecarved"]) :where(.menu-row, .settings-list button, .picker-list li, .qs li) { border-radius: 0; }
+:where(.fx[data-fx="runecarved"]) :where(.menu-panel, .picker-list, .qs:not(.transfer, .new-entry), .link-preview) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent), 0 10px 30px rgb(0 0 0 / .25); }
+:where(.fx[data-fx="runecarved"]) :where(.menu-row, .picker-list li, .qs li) { border-radius: 0; }
 /* buttons: square corners to match */
 :where(.fx[data-fx="runecarved"]) :where(button, a.button):not(.pip, .ds-box, .chip-btn, .chip-toggle, .tgl, .x, .link-btn) { border-radius: 2px; }

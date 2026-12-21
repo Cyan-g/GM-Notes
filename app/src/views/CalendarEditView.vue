@@ -6,6 +6,7 @@
 // year, and days past a shortened month's end stay as they are; saving lists those first.
 import InTopBar from '../components/ui/InTopBar.vue'
 import MoveButtons from '../components/ui/MoveButtons.vue'
+import EditTable from '../components/ui/EditTable.vue'
 import Dropdown from '../components/ui/Dropdown.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
@@ -189,22 +190,16 @@ function save() {
 
       <section class="card">
         <h3>Months <span class="muted small">{{ cal.months.reduce((s, m) => s + (m.days || 0), 0) }} days a year</span></h3>
-        <table class="grid lists-table">
-          <thead><tr><th></th><th>Month</th><th>Days</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(m, i) in cal.months" :key="i">
-              <td class="lists-move">
-                <MoveButtons :up="i > 0" :down="i < cal.months.length - 1" :disabled="ro" @move="by => { moveMonth(i, by); mark() }" />
-              </td>
-              <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of month ${i + 1}`" /></td>
-              <td><input v-model.number="m.days" class="num" type="number" min="1" :disabled="ro" :aria-label="`Days in ${m.name}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro || cal.months.length < 2" title="Remove this month" @click="removeMonth(i); mark()"><Ico n="close" /></button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="cal-edit-row">
-          <button type="button" :disabled="ro" @click="cal.months.push({ name: `Month ${cal.months.length + 1}`, days: 30 }); mark()"><Ico n="plus" /> Month</button>
-        </p>
+        <EditTable class="lists-table" :rows="cal.months" :cols="3" :readonly="ro" actions-class="lists-move"
+                   :can-remove="() => cal.months.length > 1" :remove-title="() => 'Remove this month'" @remove="i => { removeMonth(i); mark() }">
+          <template #head><th>Month</th><th>Days</th></template>
+          <template #row="{ row: m, i }">
+            <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of month ${i + 1}`" /></td>
+            <td><input v-model.number="m.days" class="num" type="number" min="1" :disabled="ro" :aria-label="`Days in ${m.name}`" /></td>
+          </template>
+          <template #actions="{ i }"><MoveButtons :up="i > 0" :down="i < cal.months.length - 1" @move="by => { moveMonth(i, by); mark() }" /></template>
+          <template #add><button type="button" class="chip-btn" @click="cal.months.push({ name: `Month ${cal.months.length + 1}`, days: 30 }); mark()"><Ico n="plus" /> Add a month</button></template>
+        </EditTable>
         <label class="cal-edit-row">Leap day (every 4 years, except every 100, except every 400) in
           <Dropdown v-model="cal.leapMonth" :disabled="ro">
             <option :value="undefined">no month: no leap years</option>
@@ -215,18 +210,15 @@ function save() {
 
       <section class="card">
         <h3>Weekdays</h3>
-        <table class="grid lists-table">
-          <tbody>
-            <tr v-for="(_w, i) in cal.weekdays" :key="i">
-              <td class="lists-move">
-                <MoveButtons :up="i > 0" :down="i < cal.weekdays.length - 1" :disabled="ro" @move="by => { move(cal.weekdays, i, by); mark() }" />
-              </td>
-              <td><input v-model="cal.weekdays[i]" :disabled="ro" :aria-label="`Weekday ${i + 1}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro || cal.weekdays.length < 2" title="Remove this weekday" @click="removeWeekday(i); mark()"><Ico n="close" /></button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="cal.weekdays.push(`Day ${cal.weekdays.length + 1}`); mark()"><Ico n="plus" /> Weekday</button></p>
+        <EditTable class="lists-table" :rows="cal.weekdays" :cols="2" :readonly="ro" actions-class="lists-move"
+                   :can-remove="() => cal.weekdays.length > 1" :remove-title="() => 'Remove this weekday'" @remove="i => { removeWeekday(i); mark() }">
+          <template #head><th>Weekday</th></template>
+          <template #row="{ i }">
+            <td><input v-model="cal.weekdays[i]" :disabled="ro" :aria-label="`Weekday ${i + 1}`" /></td>
+          </template>
+          <template #actions="{ i }"><MoveButtons :up="i > 0" :down="i < cal.weekdays.length - 1" @move="by => { move(cal.weekdays, i, by); mark() }" /></template>
+          <template #add><button type="button" class="chip-btn" @click="cal.weekdays.push(`Day ${cal.weekdays.length + 1}`); mark()"><Ico n="plus" /> Add a weekday</button></template>
+        </EditTable>
         <label class="cal-edit-row">Today, {{ formatDate(today) }}, is a
           <Dropdown v-model="todayWeekday" :disabled="ro">
             <option v-for="(w, i) in cal.weekdays" :key="i" :value="i">{{ w }}</option>
@@ -237,64 +229,55 @@ function save() {
       <section class="card">
         <h3>Moons</h3>
         <p v-if="!cal.moons.length" class="muted small">No moons: the calendar shows no moon phases.</p>
-        <table v-else class="grid lists-table">
-          <thead><tr><th>Moon</th><th>Cycle (days)</th><th>Phase today</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(m, i) in cal.moons" :key="i">
-              <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of moon ${i + 1}`" /></td>
-              <td><input v-model.number="m.cycle" class="num" type="number" min="0.1" step="any" :disabled="ro" :aria-label="`Cycle of ${m.name}`" /></td>
-              <td>
-                <Dropdown :value="phases[i].picked ?? ''" :disabled="ro" :aria-label="`Phase of ${m.name} today`" @change="phases[i].picked = ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value)">
-                  <option value="">{{ PHASES[eighth(phases[i].exact)] }} (as it is)</option>
-                  <option v-for="(p, k) in PHASES" :key="k" :value="k">{{ p }}</option>
-                </Dropdown>
-              </td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this moon" @click="removeMoon(i); mark()"><Ico n="close" /></button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addMoon(); mark()"><Ico n="plus" /> Moon</button></p>
+        <EditTable v-if="!ro || cal.moons.length" class="lists-table" :rows="cal.moons" :cols="4" :readonly="ro" :remove-title="() => 'Remove this moon'" @remove="i => { removeMoon(i); mark() }">
+          <template #head><th>Moon</th><th>Cycle (days)</th><th>Phase today</th></template>
+          <template #row="{ row: m, i }">
+            <td><input v-model="m.name" :disabled="ro" :aria-label="`Name of moon ${i + 1}`" /></td>
+            <td><input v-model.number="m.cycle" class="num" type="number" min="0.1" step="any" :disabled="ro" :aria-label="`Cycle of ${m.name}`" /></td>
+            <td>
+              <Dropdown :value="phases[i].picked ?? ''" :disabled="ro" :aria-label="`Phase of ${m.name} today`" @change="phases[i].picked = ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value)">
+                <option value="">{{ PHASES[eighth(phases[i].exact)] }} (as it is)</option>
+                <option v-for="(p, k) in PHASES" :key="k" :value="k">{{ p }}</option>
+              </Dropdown>
+            </td>
+          </template>
+          <template #add><button type="button" class="chip-btn" @click="addMoon(); mark()"><Ico n="plus" /> Add a moon</button></template>
+        </EditTable>
       </section>
 
       <section class="card">
         <h3>Eras</h3>
         <p class="muted small">Dates show the era's short name, e.g. “892 {{ cal.eras.length ? eraShort(cal.eras[cal.eras.length - 1]) : 'AD' }}”. The first era also covers every year before it; years below 0 count backwards.</p>
         <p v-if="!cal.eras.length" class="muted small">No eras: dates show just the year.</p>
-        <table v-else class="grid lists-table">
-          <thead><tr><th>Era</th><th>Short</th><th>From year</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(e, i) in cal.eras" :key="i">
-              <td><input v-model="e.name" :disabled="ro" :aria-label="`Name of era ${i + 1}`" /></td>
-              <td><input v-model="e.short" class="short" :placeholder="eraShort({ name: e.name })" :disabled="ro" :aria-label="`Short name of ${e.name}`" /></td>
-              <td><input class="num" type="number" :value="eraFrom(i)" :placeholder="firstEra(i) ? 'the start' : ''" :disabled="ro" :aria-label="`First year of ${e.name}`" @change="setEraFrom(i, ($event.target as HTMLInputElement).value)" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this era" @click="cal.eras.splice(i, 1); mark()"><Ico n="close" /></button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addEra(); mark()"><Ico n="plus" /> Era</button></p>
+        <EditTable v-if="!ro || cal.eras.length" class="lists-table" :rows="cal.eras" :cols="4" :readonly="ro" :remove-title="() => 'Remove this era'" @remove="i => { cal.eras.splice(i, 1); mark() }">
+          <template #head><th>Era</th><th>Short</th><th>From year</th></template>
+          <template #row="{ row: e, i }">
+            <td><input v-model="e.name" :disabled="ro" :aria-label="`Name of era ${i + 1}`" /></td>
+            <td><input v-model="e.short" class="short" :placeholder="eraShort({ name: e.name })" :disabled="ro" :aria-label="`Short name of ${e.name}`" /></td>
+            <td><input class="num" type="number" :value="eraFrom(i)" :placeholder="firstEra(i) ? 'the start' : ''" :disabled="ro" :aria-label="`First year of ${e.name}`" @change="setEraFrom(i, ($event.target as HTMLInputElement).value)" /></td>
+          </template>
+          <template #add><button type="button" class="chip-btn" @click="addEra(); mark()"><Ico n="plus" /> Add an era</button></template>
+        </EditTable>
       </section>
 
       <section class="card">
         <h3>Holidays <span class="muted small">every year</span></h3>
         <p v-if="!cal.holidays.length" class="muted small">No holidays yet.</p>
-        <table v-else class="grid lists-table">
-          <thead><tr><th>Holiday</th><th>Day</th><th>Month</th><th>Note</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(h, i) in cal.holidays" :key="i">
-              <td><input v-model="h.name" :disabled="ro" :aria-label="`Name of holiday ${i + 1}`" /></td>
-              <td><input v-model.number="h.day" class="num" type="number" min="1" :max="cal.months[h.month - 1]?.days" :disabled="ro" :aria-label="`Day of ${h.name}`" /></td>
-              <td>
-                <Dropdown v-model="h.month" :disabled="ro" :aria-label="`Month of ${h.name}`">
-                  <option v-for="(m, k) in cal.months" :key="k" :value="k + 1">{{ m.name }}</option>
-                  <option v-if="!cal.months[h.month - 1]" :value="h.month">Pick a month (its month was removed)</option>
-                </Dropdown>
-              </td>
-              <td><input v-model="h.note" :disabled="ro" :aria-label="`Note on ${h.name}`" /></td>
-              <td><button type="button" class="link-btn x" :disabled="ro" title="Remove this holiday" @click="cal.holidays.splice(i, 1); mark()"><Ico n="close" /></button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="cal-edit-row"><button type="button" :disabled="ro" @click="addHoliday(); mark()"><Ico n="plus" /> Holiday</button></p>
+        <EditTable v-if="!ro || cal.holidays.length" class="lists-table" :rows="cal.holidays" :cols="5" :readonly="ro" :remove-title="() => 'Remove this holiday'" @remove="i => { cal.holidays.splice(i, 1); mark() }">
+          <template #head><th>Holiday</th><th>Day</th><th>Month</th><th>Note</th></template>
+          <template #row="{ row: h, i }">
+            <td><input v-model="h.name" :disabled="ro" :aria-label="`Name of holiday ${i + 1}`" /></td>
+            <td><input v-model.number="h.day" class="num" type="number" min="1" :max="cal.months[h.month - 1]?.days" :disabled="ro" :aria-label="`Day of ${h.name}`" /></td>
+            <td>
+              <Dropdown v-model="h.month" :disabled="ro" :aria-label="`Month of ${h.name}`">
+                <option v-for="(m, k) in cal.months" :key="k" :value="k + 1">{{ m.name }}</option>
+                <option v-if="!cal.months[h.month - 1]" :value="h.month">Pick a month (its month was removed)</option>
+              </Dropdown>
+            </td>
+            <td><input v-model="h.note" :disabled="ro" :aria-label="`Note on ${h.name}`" /></td>
+          </template>
+          <template #add><button type="button" class="chip-btn" @click="addHoliday(); mark()"><Ico n="plus" /> Add a holiday</button></template>
+        </EditTable>
       </section>
 
       <section class="card">

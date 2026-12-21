@@ -1,19 +1,24 @@
 <script setup lang="ts">
+// Markdown text as read (text/markdown.ts): links, pictures and files from the data folder, checklist boxes to tick, roll
+// tables that light up the rolled row, and on an entry page headings that fold (headingFold.ts).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { renderMarkdown } from '../../text/markdown'
 import { toggleTask } from '../../text/checklist'
 import { state } from '../../data/store'
 import { openFull } from '../../devicesync/openFull'
+import { foldClick, foldHeadings } from './headingFold'
 
 /** `tasks`: checklist boxes can be ticked; each tick sends the changed text as `update:source`. */
 /** `keepEnd`: the text goes on below (a card inserted after it), so a heading at its end isn't empty. */
 /** `allHeadings`: empty headings shown too (the editor's preview). */
-const props = defineProps<{ source: string; tasks?: boolean; keepEnd?: boolean; allHeadings?: boolean }>()
+/** `foldKey`: its headings fold (an entry page's text, headingFold.ts); the key keeps the folds while the app runs. */
+const props = defineProps<{ source: string; tasks?: boolean; keepEnd?: boolean; allHeadings?: boolean; foldKey?: string }>()
 const emit = defineEmits<{ 'update:source': [string] }>()
 const root = ref<HTMLElement>()
 const html = computed(() => renderMarkdown(props.source, { tasks: props.tasks, keepEnd: props.keepEnd, allHeadings: props.allHeadings }))
 
 function click(ev: MouseEvent) {
+  if (props.foldKey && root.value && foldClick(root.value, props.foldKey, ev.target)) return
   const box = ev.target as HTMLInputElement
   if (!box.matches?.('input.task')) return
   if (!props.tasks) { ev.preventDefault(); return }
@@ -70,11 +75,11 @@ function rollTables() {
     table.before(box)
   }
 }
-const afterRender = async () => { await resolveFiles(); rollTables() }
+const afterRender = async () => { await resolveFiles(); rollTables(); if (props.foldKey && root.value) foldHeadings(root.value, props.foldKey) }
 onMounted(afterRender)
 watch(html, afterRender)
 </script>
 
 <template>
-  <div ref="root" class="md" v-html="html" @click="click" />
+  <div ref="root" class="md" :class="{ 'md-foldable': foldKey }" :data-fold-key="foldKey" v-html="html" @click="click" />
 </template>

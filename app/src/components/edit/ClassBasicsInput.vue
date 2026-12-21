@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// A class's basics on its Edit page: hit die, spellcasting, saves, proficiencies, skills, cantrips and prepared spells
+// A class's basics on its Edit page: hit die, spellcasting, saves, proficiencies (with tools the player picks in the
+// creator), skills, cantrips and prepared spells
 // by level, feat levels, the subclass level and multiclassing. Each shows the class's current value; the 12 SRD classes
 // start from the app's built-in values (marked "standard"), and anything changed here is stored on the entry and wins.
 // "Reset" puts one back to the standard value.
@@ -16,9 +17,10 @@ import { isToolKind } from '../../character/species'
 import ProfChips from '../sheet/ProfChips.vue'
 import { armorItemOptions } from '../../items/items'
 import ClassKitsInput from './ClassKitsInput.vue'
+import CasterInput from './CasterInput.vue'
 import AbilityPicker from '../ui/AbilityPicker.vue'
 import ChipPicker from '../ui/ChipPicker.vue'
-import { SKILLS, ABILITY_KEYS, ABILITY_NAME } from '../../model/dnd'
+import { SKILLS } from '../../model/dnd'
 import { inputNumberOrNone } from '../../app/dom'
 
 type Key = keyof ClassBasics
@@ -39,11 +41,6 @@ function set<K extends Key>(k: K, v: ClassBasics[K] | undefined) {
 const reset = (k: Key) => set(k, undefined)
 const toggle = <T,>(list: T[] | undefined, x: T) => (list ?? []).includes(x) ? (list ?? []).filter(y => y !== x) : [...(list ?? []), x]
 
-const CASTERS: { id: NonNullable<ClassBasics['caster']>; label: string }[] = [
-  { id: 'none', label: 'No spellcasting' }, { id: 'full', label: 'Full caster (Wizard, Cleric…)' }, { id: 'half', label: 'Half caster (Paladin, Ranger)' },
-  { id: 'third', label: 'Third caster (Eldritch Knight)' }, { id: 'pact', label: 'Pact Magic (Warlock)' }, { id: 'artificer', label: 'Artificer (half, rounded up)' },
-  { id: 'check', label: 'Spellcasting checks, no slots (Shadowdark)' },
-]
 // the world's armor types, weapon categories and weapons (the Lists page)
 const ARMOR = computed(() => listOptions('item.armorType').map(o => o.id))
 const ARMOR_TOGGLES = computed(() => listOptions('item.armorType'))
@@ -84,6 +81,14 @@ const setMc = (patch: Partial<NonNullable<ClassBasics['multiclass']>>) => set('m
 const toolItems = computed(() => entries.value.filter(isToolKind).map(e => ({ id: e.id, label: e.name })).sort((a, b) => a.label.localeCompare(b.label)))
 /** Tools stored by name (the built-in SRD values) shown as the world's item of that name, where it has one. */
 const toolIds = (l?: string[]) => (l ?? []).map(t => (get(t)?.type === 'item' ? t : itemNamed(t)?.id ?? t))
+/** Tools the player picks (a Bard's 3 musical instruments): how many, and of what; none without a count. */
+function setToolChoice(p: Partial<NonNullable<ClassBasics['toolChoice']>>) {
+  const t = { count: cur.value.toolChoice?.count ?? 0, what: cur.value.toolChoice?.what ?? '', ...p }
+  set('toolChoice', t.count > 0 ? { count: t.count, what: t.what.trim() || 'tools' } : undefined)
+}
+/** The proficiency basics, changed and reset together. */
+const PROF_KEYS: Key[] = ['armor', 'weapons', 'tools', 'toolChoice']
+const profsOwn = computed(() => PROF_KEYS.some(isOwn))
 // only a changed value is tagged ("standard" on every heading said nothing; the intro says where values come from)
 const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
 </script>
@@ -104,12 +109,15 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
     <h4>Saving throws <span class="cb-tag" :class="tag('saves')">{{ tag('saves') }}</span><button v-if="isOwn('saves')" type="button" class="link-btn small" @click="reset('saves')">Reset</button></h4>
     <AbilityPicker :model-value="cur.saves" label="Saving throws" @update:model-value="v => set('saves', v)" />
 
-    <h4>Proficiencies <span class="cb-tag" :class="isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor')">{{ isOwn('armor') || isOwn('weapons') || isOwn('tools') ? 'changed' : tag('armor') }}</span>
-      <button v-if="isOwn('armor') || isOwn('weapons') || isOwn('tools')" type="button" class="link-btn small" @click="reset('armor'); reset('weapons'); reset('tools')">Reset</button></h4>
+    <h4>Proficiencies <span class="cb-tag" :class="profsOwn ? 'changed' : ''">{{ profsOwn ? 'changed' : '' }}</span>
+      <button v-if="profsOwn" type="button" class="link-btn small" @click="PROF_KEYS.forEach(reset)">Reset</button></h4>
     <!-- the armor types, or single armors (a Shadowdark thief: leather armor and mithral chainmail) -->
     <div class="cb-line"><span class="muted small">Armor</span><ProfChips :values="cur.armor ?? []" :toggles="ARMOR_TOGGLES" :suggest="armorItemOptions()" placeholder="Add an armor…" @change="v => set('armor', v)" /></div>
     <div class="cb-line"><span class="muted small">Weapons</span><ProfChips :values="cur.weapons ?? []" :toggles="WEAPON_TOGGLES" :suggest="WEAPON_NAMES" :create="(x: string) => x" placeholder="Add a weapon…" @change="v => set('weapons', v)" /></div>
     <div class="cb-line"><span class="muted small">Tools</span><ProfChips :values="toolIds(cur.tools)" :suggest="toolItems" :create="(x: string) => x" placeholder="Add a tool…" @change="v => set('tools', v)" /></div>
+    <!-- tools the player picks in the creator, besides those above (a Bard's 3 musical instruments) -->
+    <div class="cb-line"><span class="muted small">And picks</span><input class="cb-num" type="number" min="0" max="10" :value="cur.toolChoice?.count ?? 0" aria-label="Tools the player picks" @change="setToolChoice({ count: inputNumberOrNone($event) ?? 0 })" />
+      <input :value="cur.toolChoice?.what ?? ''" placeholder="musical instruments, artisan's tools…" aria-label="What kind of tools" @change="setToolChoice({ what: ($event.target as HTMLInputElement).value })" /></div>
 
     <h4>Skills <span class="cb-tag" :class="tag('skills')">{{ tag('skills') }}</span><button v-if="isOwn('skills')" type="button" class="link-btn small" @click="reset('skills')">Reset</button></h4>
     <div class="cb-line"><span class="muted small">Pick</span><input class="cb-num" type="number" min="0" max="18" :value="cur.skills?.count ?? 2" @change="set('skills', { count: inputNumberOrNone($event) ?? 0, from: cur.skills?.from ?? [] })" />
@@ -118,10 +126,7 @@ const tag = (k: Key) => (isOwn(k) ? 'changed' : '')
 
     <h4>Spellcasting <span class="cb-tag" :class="isOwn('caster') || isOwn('casting') ? 'changed' : tag('caster')">{{ isOwn('caster') || isOwn('casting') ? 'changed' : tag('caster') }}</span>
       <button v-if="isOwn('caster') || isOwn('casting')" type="button" class="link-btn small" @click="reset('caster'); reset('casting')">Reset</button></h4>
-    <div class="cb-line">
-      <Dropdown :value="cur.caster ?? 'none'" aria-label="Spell slots" @change="set('caster', ($event.target as HTMLSelectElement).value as ClassBasics['caster'])"><option v-for="c in CASTERS" :key="c.id" :value="c.id">{{ c.label }}</option></Dropdown>
-      <Dropdown v-if="casts" :value="cur.casting ?? ''" aria-label="Casting ability" @change="set('casting', (($event.target as HTMLSelectElement).value || undefined) as ClassBasics['casting'])"><option value="">Casting ability…</option><option v-for="a in ABILITY_KEYS" :key="a" :value="a">{{ ABILITY_NAME[a] }}</option></Dropdown>
-    </div>
+    <CasterInput :caster="cur.caster" :casting="cur.casting" @update:caster="v => set('caster', v)" @update:casting="v => set('casting', v)" />
     <label class="check-chip cb-deity"><input type="checkbox" role="switch" :checked="!!cur.deity" @change="set('deity', ($event.target as HTMLInputElement).checked || undefined)" /> <span class="small">Worships a deity <span class="muted">(picked in the creator, from the world's deities of the character's alignment)</span></span></label>
     <template v-if="byCheck">
       <p class="muted small">A spellcasting check per spell (d20 + the casting ability against 10 + the spell's tier); a failed one is lost until a rest. Spells known by level and tier:</p>

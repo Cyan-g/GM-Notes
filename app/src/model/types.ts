@@ -147,6 +147,9 @@ export interface Requirements {
   anyScore?: boolean
   /** Features the character must have, by name (a feat's "Fighting Style feature"). */
   features?: string[]
+  /** Armor training the character must have, each of them (a feat's "Medium Armor Training"): the armor types of their
+   * proficiencies, Light, Medium, Heavy or Shield. */
+  armor?: string[]
   note?: string
 }
 /**
@@ -215,6 +218,8 @@ export interface Speeds { walk?: number; swim?: number; fly?: number; climb?: nu
 /**
  * What a class entry sets about its class ("Class basics" on its Edit page): each one it sets wins over the app's
  * built-in SRD value (classRules.ts); a homebrew class fills them in to work in the wizard, level-up and spell slots.
+ * A subclass entry keeps `caster` and `casting` here too, for a subclass that brings spellcasting to a class without
+ * it (an Eldritch Knight: a third caster with INT).
  */
 export interface ClassBasics {
   hitDie?: string
@@ -234,6 +239,8 @@ export interface ClassBasics {
   armor?: string[]
   weapons?: string[]
   tools?: string[]
+  /** Tools the player picks themselves, so many of a kind (a Bard's 3 musical instruments), besides `tools`. */
+  toolChoice?: { count: number; what: string }
   /** Cantrips known and spells prepared by class level (index 0 is level 1). */
   cantrips?: number[]
   prepared?: number[]
@@ -563,12 +570,11 @@ export interface InventoryLine {
   money?: Copper
 }
 
+/** An NPC's or creature's stats under one rule preset (fields.stats, by preset id): everything written in, whatever
+ * system the preset plays. The preset's stat block style (rules.ts blockFields) says which of these it uses. */
 export interface Statblock {
-  /** Name of an SRD monster to take the stats from, when the block isn't written out. */
-  srd?: string
-  /** A creature of this world to take the stats from (an NPC based on a Mummy Lord); its own fields go on top. */
-  base?: Id
   size?: string
+  /** Its type, as the type list's option id, its tags in brackets after it ("Humanoid (goblinoid)": combat/creatureType.ts). */
   creatureType?: string
   alignment?: string
   ac?: number
@@ -581,7 +587,8 @@ export interface Statblock {
   skills?: string
   resistances?: string
   immunities?: string
-  conditionImmunities?: string
+  /** The conditions it can't have, as condition ids (rules/conditionList.ts), as spells and effects keep them. */
+  conditionImmunities?: string[]
   senses?: string
   languages?: string
   cr?: string
@@ -604,6 +611,14 @@ export interface Statblock {
   /** A spell's summon (Fiendish Spirit): its AC and HP are written at the spell's own level (base); each slot level above
    * adds ac and hp. Its text's "the spell's level", spell attack and save DC are filled in when cast (summons.ts). */
   spellLevel?: { base: number; ac?: number; hp?: number }
+  /** The six modifiers where there are no scores (Shadowdark). */
+  mods?: Partial<Abilities>
+  /** Its level (Shadowdark), where 5e has a challenge rating. */
+  level?: number
+  /** Never checks morale (Shadowdark: "Immune to morale checks"). */
+  noMorale?: boolean
+  /** What it looks like and does, in this system's words (the page text stays the entry's, shared). */
+  description?: string
 }
 /** A creature a spell called (Summon Fiend at 7th): the spell, the slot's level, and the caster's numbers then. */
 export interface Summoned {
@@ -616,19 +631,6 @@ export interface Summoned {
   ownTurn?: boolean
   /** Kept on purpose (Undo after it went): stays when the spell ends or at 0 HP. */
   kept?: boolean
-}
-/** A short stat block (Shadowdark's): what it looks like, level, AC, HP, the attacks and movement as written, the six
- * modifiers, alignment and traits. NPCs and creatures keep one per rule preset that uses them (shortStats, by preset
- * id); the description is that system's (a 5e creature's page text stays its own). */
-export interface ShortStatblock {
-  description?: string
-  level?: number; ac?: number; acNote?: string; hp?: number
-  attacks?: string; movement?: string
-  mods?: Partial<Abilities>
-  alignment?: string
-  traits?: Feature[]
-  /** Never checks morale (Shadowdark: "Immune to morale checks"). */
-  noMorale?: boolean
 }
 /** An attack typed on a character's Edit page: its name, its to-hit and what it does, as written ("+5", "1d6+3 piercing"). */
 export interface CustomAttack { name: string; hit?: string; text?: string }

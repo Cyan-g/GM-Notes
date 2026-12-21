@@ -35,6 +35,8 @@ const SHARED: Record<string, { label: string; options?: readonly string[]; sheet
   ingredientProperty: { label: 'Ingredient properties' },
   ability: { label: 'Abilities' },
   size: { label: 'Sizes' },
+  // the type in a creature's stat blocks (CreatureForm, ShortStatsForm), and its list's Type column
+  'creature.creatureType': { label: 'Creature · Type', options: ['Aberration', 'Beast', 'Celestial', 'Construct', 'Dragon', 'Elemental', 'Fey', 'Fiend', 'Giant', 'Humanoid', 'Monstrosity', 'Ooze', 'Plant', 'Undead'] },
   language: {
     label: 'Languages', sheet: 'languages',
     options: ['Common', 'Dwarvish', 'Elvish', 'Giant', 'Gnomish', 'Goblin', 'Halfling', 'Orc', 'Abyssal', 'Celestial', 'Draconic', 'Deep Speech', 'Infernal', 'Primordial', 'Sylvan', 'Undercommon', "Thieves' Cant", 'Druidic'],

@@ -16,7 +16,7 @@ import { computed, ref, watch } from 'vue'
 import ModalFrame from '../ui/ModalFrame.vue'
 import type { CharacterSheet, ClassLine, Entry, Spellbook } from '../../model/types'
 import { classesOf, totalLevel } from '../../model/classes'
-import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, rulesOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../../character/classRules'
+import { EPIC_BOON_LEVEL, basicsOf, hitDieOf, multiclassOf, subclassLevelOf, dieOf, classEntry, classOptionsFor, className, castsByCheck, knownTiersAt } from '../../character/classRules'
 import { bonusApplied, bonusOpen, type BonusChoice } from '../../character/abilityBonus'
 import { byType, entries, get } from '../../data/store'
 import { castingAbility, maxHpOf, skillLevel, spellStats } from '../../character/sheet'
@@ -24,9 +24,9 @@ import { classSlotsAt } from '../../spells/slots'
 import MarkdownView from '../entry/MarkdownView.vue'
 import FeatureChoices from './FeatureChoices.vue'
 import { editSheet, profsToEdit, sheetToEdit } from '../../character/sheetData'
-import { SKILLS, mod, ABILITY_KEYS, ORD, profBonus } from '../../model/dnd'
+import { SKILLS, mod, ABILITY_KEYS, ORD } from '../../model/dnd'
 import { itemNamed } from '../../entries/lookup'
-import { featsAllowed, forPreset, levelCap, rule, term } from '../../rules/rules'
+import { featsAllowed, forPreset, levelCap, profFor, rule, term } from '../../rules/rules'
 import { gearTotals, scoreWith, sum } from '../../character/effects'
 import { choiceOpen, featBonusFor, speciesTraits, isToolKind } from '../../character/species'
 import { traitsOf } from '../../model/traits'
@@ -101,7 +101,7 @@ const choiceLines = computed(() => new Map(features.value.map(f => [f.t, choiceL
 const choiceLine = (t: Trait) => choiceLines.value.get(t) ?? ''
 
 // ---- feat ----
-const featLevels = computed(() => rulesOf(cls.value)?.featLevels ?? [4, 8, 12, 16, 19])
+const featLevels = computed(() => (cls.value ? basicsOf(cls.value).featLevels : undefined) ?? [4, 8, 12, 16, 19])
 const featDue = computed(() => rule('feats', props.pc) !== 'none' && featLevels.value.includes(newLevel.value))
 const boon = computed(() => newLevel.value === EPIC_BOON_LEVEL)
 /** Why a feat can't be taken now (feats.ts): the level it needs, the feats it needs, already taken, the scores. */
@@ -145,9 +145,9 @@ const mcInstrument = ref('')
 watch(cls, () => { mcSkills.value = []; mcInstrument.value = ''; allowAnyway.value = false; choice.value = { picks: [] } })
 /** The new class's skills on the skill grid: only its list, its count; the picks show as they'll be. */
 const mcFrame = computed(() => {
-  const from = rulesOf(cls.value)?.skills.from ?? []
+  const from = (cls.value ? basicsOf(cls.value).skills?.from : undefined) ?? []
   const f = pickFrame({
-    candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profBonus(newLevel.value),
+    candidates: from.length ? from : SKILLS.map(x => x.name), picked: mcSkills.value, count: mc.value?.skills ?? 0, prof: profFor(newLevel.value, props.pc),
     levelOf: n => skillLevel(props.pc, props.s, n),
     toggle: n => { mcSkills.value = mcSkills.value.includes(n) ? mcSkills.value.filter(x => x !== n) : [...mcSkills.value, n] },
   })
@@ -165,7 +165,7 @@ const tierGains = computed(() => {
   return now.map((n, i) => ({ tier: i + 1, was: was[i] ?? 0, now: n })).filter(x => x.now !== x.was)
 })
 const spells = computed(() => {
-  const r = rulesOf(cls.value)
+  const r = cls.value ? basicsOf(cls.value) : undefined
   if (castsByCheck(cls.value) || (!r?.cantrips && !r?.prepared)) return undefined
   const was = (l?: number[]) => (newLevel.value > 1 ? l?.[newLevel.value - 2] ?? 0 : 0), now = (l?: number[]) => l?.[newLevel.value - 1] ?? 0
   // more cantrips from features (Thaumaturge, Magician): the numbers match the Spellbook's
@@ -308,7 +308,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         <p v-else class="small">Gains: {{ gains.join(', ') || 'no armor, weapon or tool proficiencies' }}</p>
         <div v-if="mc?.skills" class="lu-pick">
           <span class="small">Skill{{ mc.skills === 1 ? '' : 's' }} from {{ label(cls) }} ({{ mcSkills.length }}/{{ mc.skills }}):</span>
-          <SkillGrid compact no-saves :pc="pc" :s="s" :prof="profBonus(newLevel)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
+          <SkillGrid compact no-saves :pc="pc" :s="s" :prof="profFor(newLevel, pc)" :frame="mcFrame" :class="{ 'wz-todo': mcSkills.length < mc.skills }" />
         </div>
         <div v-if="mc?.instruments" class="lu-pick">
           <span class="small">Musical instrument:</span>
@@ -361,7 +361,7 @@ const dirty = () => roll.value != null || !!sub.value || !!feat.value || mcSkill
         </optgroup>
       </Dropdown>
       <p v-if="feat" class="small"><EntryLink :id="feat" /><template v-if="get(feat)?.fields.prerequisite"> · <i>{{ get(feat)?.fields.prerequisite }}</i></template> <span class="muted" v-html="renderInline(stripSource(get(feat)?.fields.summary))" /></p>
-      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :pc="pc" :s="s" :prof="profBonus(total)" :level="total"
+      <FeatScoreTable v-if="featBonus" :key="feat" v-model="choice" :bonus="featBonus" :before="baseScores" :pc="pc" :s="s" :prof="profFor(total, pc)" :level="total"
                       :hp="maxHpOf(pc, s)" :casting="castNow" :spell="spellNow" :primary="multiclassOf(cls)?.primary" />
     </section>
 

@@ -1,12 +1,19 @@
 package io.github.cyan_g.gm_notes;
 
+import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 import android.view.View;
+import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -28,7 +35,8 @@ import java.util.Set;
 
 /** What the web page can't see: the system's font size setting (the page scales its own text by it), how far the
  * camera's cutout reaches into the page on each side (the page keeps its content clear of it), and a new version:
- * its APK downloaded into the app's cache, checked, and handed to Android's installer (android/update.ts). */
+ * its APK downloaded into the app's cache, checked, and handed to Android's installer (android/update.ts). And work
+ * the page has going is kept running when the app leaves the screen (WorkService, android/backgroundWork.ts). */
 @CapacitorPlugin(name = "System")
 public class SystemPlugin extends Plugin {
     @PluginMethod
@@ -52,6 +60,44 @@ public class SystemPlugin extends Plugin {
             r.put("right", Math.max(0, c.right - b.right) / d);
             call.resolve(r);
         });
+    }
+
+    /** Work is going (`text`, `done` of `total`): WorkService keeps the app running until doneWorking, with a
+     * notification saying so; the page's renderer keeps its priority when the app isn't on screen. The first time,
+     * Android 13+ asks to allow notifications (declined: the work still runs, the notification doesn't show). */
+    @PluginMethod
+    public void keepWorking(PluginCall call) {
+        askNotificationsOnce();
+        WorkService.show(getContext(), call.getString("text", ""), call.getInt("done", 0), call.getInt("total", 0));
+        rendererKept(true);
+        call.resolve();
+    }
+
+    /** The work is over: the notification goes and Android may pause the app again when it's not on screen. */
+    @PluginMethod
+    public void doneWorking(PluginCall call) {
+        WorkService.stop(getContext());
+        rendererKept(false);
+        call.resolve();
+    }
+
+    /** A hidden WebView's page runs at a lower priority, which Android freezes with the app; while work runs it keeps the
+     * app's priority (the foreground service's). */
+    private void rendererKept(boolean keep) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        getActivity().runOnUiThread(() -> {
+            WebView w = getBridge().getWebView();
+            if (w != null) w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, !keep);
+        });
+    }
+
+    private void askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        SharedPreferences prefs = getContext().getSharedPreferences("gm-notes", Context.MODE_PRIVATE);
+        if (prefs.getBoolean("askedNotifications", false)) return;
+        prefs.edit().putBoolean("askedNotifications", true).apply();
+        getActivity().runOnUiThread(() -> ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.POST_NOTIFICATIONS }, 47121));
     }
 
     /** Where a downloaded new version waits for the installer (the cache: Android may clear it, nothing is lost). */

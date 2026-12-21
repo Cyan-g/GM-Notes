@@ -5,11 +5,13 @@ import type { Database, Entry, EntryType, Id, Relation, RelationKind, WorldDate 
 import type { Storage } from '../storage/storage'
 import type { Backend, Changes } from '../storage/backend'
 import { SCHEMA, RELATION_KINDS, type FieldDef } from '../model/schema'
+import { refsOf } from '../model/refs'
 import { LIST_BY_KEY, LISTS, labelIn, listKeyOf, optionsIn, subtypesIn, type ListOption } from '../model/lists'
 import { checkDatabase, type Problem } from './validate'
 import { defaultCalendar, formatYear } from '../world/calendar'
 import { DATA_VERSION, OLDEST_VERSION, upgrade } from './migrations'
-import { BACKUP_DIR, backupsToDelete, stampOf } from './backupNames'
+import { srdLookupFor } from '../combat/srd'
+import { BACKUP_DIR, backupsOverCap, backupsToDelete, stampOf } from './backupNames'
 import { lightState } from '../devicesync/lightCopy'
 import SYNC_KEYS from '../../electron/syncKeys.json'
 
@@ -98,7 +100,7 @@ export async function open(backend: Backend, storage: Storage): Promise<boolean>
   // data as it was, before its first save, that thinning never removes
   const from = d.version ?? 1
   let upgraded = false
-  try { upgraded = upgrade(d) } catch (e) {
+  try { upgraded = upgrade(d, await srdLookupFor(d.version)) } catch (e) {
     state.db = null
     state.readOnly = `This world couldn't be brought up to date for this version of the app (${(e as Error).message}). Nothing was changed or saved.`
     throw e
@@ -192,7 +194,7 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
       syncSave.removals = 0
       recordSaved(c, json)
       if (backupDue && !b.readOnly) {
-        for (const n of backupsToDelete(await state.storage!.list(BACKUP_DIR), Date.now(), lightState.on())) await state.storage!.remove(`${BACKUP_DIR}/${n}`)
+        await thinBackups()
         state.lastBackup = Date.now()
       }
     }
@@ -211,6 +213,17 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
     state.saving = false
     if (state.dirty && !state.error && !state.readOnly) scheduleSave()
   }
+}
+
+/** The automatic backups thinned out as they age, then the oldest deleted while they take up more than the cap
+ * (backupNames.ts; where the storage can't tell file sizes, the thinning only). */
+async function thinBackups() {
+  const s = state.storage!
+  for (const n of backupsToDelete(await s.list(BACKUP_DIR), Date.now(), lightState.on())) await s.remove(`${BACKUP_DIR}/${n}`)
+  const left = await s.list(BACKUP_DIR)
+  const sizes = await s.stats?.(left.map(n => `${BACKUP_DIR}/${n}`))
+  if (!sizes) return
+  for (const n of backupsOverCap(left.map((name, i) => ({ name, size: sizes[i]?.size ?? 0 })))) await s.remove(`${BACKUP_DIR}/${n}`)
 }
 
 /** A backup of the database right now (as the automatic ones, so they're thinned out the same way). */
@@ -320,7 +333,7 @@ export async function createWorld(backend: Backend, storage: Storage, title: str
       entries: Object.fromEntries(seed.entries.map(e => [e.id, JSON.parse(JSON.stringify(e)) as Entry])),
       relations: JSON.parse(JSON.stringify(seed.relations)),
     }
-    upgrade(d)
+    upgrade(d, await srdLookupFor(seed.dataVersion))
   } else {
     d = {
       version: DATA_VERSION,
@@ -407,18 +420,13 @@ export const childrenOf = computed(() => {
   return m
 })
 
-/** Every entry that mentions this one, in its text or in a field. */
+/** Every entry that mentions this one: in a field or a [[link]] in its text (model/refs.ts, the walk sharing uses). */
 export const backlinks = computed(() => {
   const m = new Map<Id, Set<Id>>()
-  const add = (to: Id, from: Id) => { if (to !== from) { if (!m.has(to)) m.set(to, new Set()); m.get(to)!.add(from) } }
-  for (const e of entries.value) {
-    for (const [, id] of e.body.matchAll(/\[\[([^\]|#]+)/g)) add(id, e.id)
-    const walk = (v: unknown) => {
-      if (typeof v === 'string') { if (state.db!.entries[v]) add(v, e.id) }
-      else if (Array.isArray(v)) v.forEach(walk)
-      else if (v && typeof v === 'object') Object.values(v).forEach(walk)
-    }
-    walk(e.fields)
+  for (const e of entries.value) for (const to of refsOf(e)) {
+    if (to === e.id) continue
+    if (!m.has(to)) m.set(to, new Set())
+    m.get(to)!.add(e.id)
   }
   return m
 })

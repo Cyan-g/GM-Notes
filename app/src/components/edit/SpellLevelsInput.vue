@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A feature's spells as a table by level (Fiend Spells: Warlock 3 Burning Hands, Command…; 5 Fireball…): one row per
-// level, its level editable (the row moves), its spells with a picker to add more, and a last row for a new level.
+// level, its level editable (the row moves), its spells with a picker to add more, a × for the whole row, and a last
+// row for a new level (an EditTable).
 // How the whole list is gained (always prepared, on the spell list, in the spellbook…) and cast is set once above it;
 // each spell's own settings (swappable, a different way) stay in the fold below it (TraitOptionFields).
 import { newPartId } from '../../model/traits'
@@ -12,7 +13,8 @@ import { ABILITY_NAME } from '../../model/dnd'
 import { sharedOf, spellLevelOf, spellsByLevel } from '../../character/traitSpells'
 import EntryPicker from './EntryPicker.vue'
 import EntryLink from '../entry/EntryLink.vue'
-import { inputValue as val } from '../../app/dom'
+import EditTable from '../ui/EditTable.vue'
+import { inputNumberOr, inputValue as val } from '../../app/dom'
 
 const props = defineProps<{ traitLevel: number; levelWord: string }>()
 const model = defineModel<TraitSpell[] | undefined>()
@@ -31,6 +33,8 @@ const setAll = (p: Partial<TraitSpell>) => save(spells.value.map(x => {
 }))
 const moveRow = (from: number, to: number) => save(spells.value.map(x => (spellLevelOf(x, props.traitLevel) === from ? at(x, Math.min(20, Math.max(1, to || 1))) : x)))
 const removeAt = (i: number) => save(spells.value.filter((_, k) => k !== i))
+/** A row's ×: every spell at that level goes. */
+const removeLevel = (level: number) => save(spells.value.filter(x => spellLevelOf(x, props.traitLevel) !== level))
 /** How a new spell is gained: as the others are (always prepared while there are none, or they differ). */
 const how = computed(() => (shared('how') === 'mixed' ? 'prepared' : (shared('how') as TraitSpell['how']) || 'prepared'))
 function addAt(level: number, id: string) {
@@ -56,22 +60,21 @@ const nextLevel = computed(() => newLevel.value ?? Math.min(20, (rows.value.at(-
         <option v-for="(label, id) in ABILITY_NAME" :key="id" :value="id">{{ label }}</option>
       </Dropdown></label>
     </div>
-    <table class="spell-levels-table">
-      <thead><tr><th>{{ levelWord }}</th><th>Spells</th></tr></thead>
-      <tbody>
-        <tr v-for="[level, list] in rows" :key="level">
-          <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, Number(val($event)))" /></td>
-          <td class="slt-spells">
-            <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap || x.list || x.prepared" class="muted small"> ({{ howText(x) }}{{ x.swap ? ', swappable' : '' }})</span>
-              <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
-            <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
-          </td>
-        </tr>
-        <tr class="slt-new">
-          <td class="slt-lv"><input type="number" min="1" max="20" :value="nextLevel" :aria-label="`${levelWord} of a new row`" @change="newLevel = Number(val($event)) || null" /></td>
-          <td class="slt-spells"><EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" :placeholder="rows.length ? 'Spells at a new level…' : 'Add a spell…'" @pick="id => { addAt(nextLevel, id); newLevel = null }" /></td>
-        </tr>
-      </tbody>
-    </table>
+    <EditTable class="spell-levels-table" :rows="rows" :cols="3" :row-key="r => r[0]" :remove-title="r => `Remove the spells at ${levelWord.toLowerCase()} ${r[0]}`"
+               @remove="i => removeLevel(rows[i][0])">
+      <template #head><th>{{ levelWord }}</th><th>Spells</th></template>
+      <template #row="{ row: [level, list] }">
+        <td class="slt-lv"><input type="number" min="1" max="20" :value="level" :aria-label="`${levelWord} of these spells`" title="Change it to move the row" @change="moveRow(level, inputNumberOr($event, level, { min: 1, max: 20, whole: true }))" /></td>
+        <td class="slt-spells">
+          <span v-for="{ x, i } in list" :key="i" class="chip"><EntryLink :id="x.spell" /><span v-if="x.how !== how || x.swap || x.list || x.prepared" class="muted small"> ({{ howText(x) }}{{ x.swap ? ', swappable' : '' }})</span>
+            <button type="button" class="link-btn" :title="`Remove ${x.spell}`" aria-label="Remove this spell" @click="removeAt(i)"><Ico n="close" /></button></span>
+          <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" placeholder="+ spell…" @pick="id => addAt(level, id)" />
+        </td>
+      </template>
+      <template #add>
+        <span class="slt-new"><input type="number" min="1" max="20" :value="nextLevel" :aria-label="`${levelWord} of a new row`" @change="newLevel = inputNumberOr($event, null, { min: 1, max: 20, whole: true })" />
+          <EntryPicker add :types="['spell']" :exclude="spells.map(x => x.spell)" :placeholder="rows.length ? 'Spells at a new level…' : 'Add a spell…'" @pick="id => { addAt(nextLevel, id); newLevel = null }" /></span>
+      </template>
+    </EditTable>
   </div>
 </template>

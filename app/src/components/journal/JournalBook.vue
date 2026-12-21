@@ -2,17 +2,13 @@
 // A campaign as its journal: a book opened on a spread. The first spread is the cover and the campaign's overview;
 // then one spread per session in the order they were played (its facts left, its notes right); the last is the blank
 // page for the next session. ← and → (or the arrows at the edges) turn the pages; the address follows the session
-// open, without a step in the history for every page; Home is the cover, End the blank page. A narrow window shows one page
-// at a time.
-import InTopBar from '../ui/InTopBar.vue'
+// open, without a step in the history for every page; Home is the cover, End the blank page (journalStops.ts). A narrow
+// window shows one page at a time. The plain journal (JournalPlain) has the same stops without the book.
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, toRaw, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
-import { sessionsOf, setCurrentCampaign } from '../../world/sessions'
-import AppIcon from '../ui/AppIcon.vue'
-import { hrefEntry, hrefList, replaceTo } from '../../app/router'
-import { state } from '../../data/store'
-import { isShared } from '../../sync/sync'
-import JournalPage, { type Leaf } from './JournalPage.vue'
+import JournalPage from './JournalPage.vue'
+import JournalBar from './JournalBar.vue'
+import { typing, useJournalStops } from './journalStops'
 import { writeOnOpen } from '../../world/journal'
 import LeafStrip from './LeafStrip.vue'
 import { SEAM_HALF, STACK, bookShape, sheetClip, type ShapeInput } from './bookShape'
@@ -92,22 +88,8 @@ function sheetsFor(side: 'l' | 'r', pages: number, reach: number, slot: number) 
 /** `at`: the session the book is opened at (else the page last open in this campaign, else its latest session). */
 const props = defineProps<{ campaign: Entry; at?: Id }>()
 
-const sessions = computed(() => sessionsOf(props.campaign.id))
-const leaves = computed<Leaf[]>(() => [{ kind: 'cover' }, ...sessions.value.map(s => ({ kind: 'session' as const, s })), { kind: 'next' }])
-/** The page last open in each campaign this visit: a session's id, 'cover' or 'next'. */
-const lastOpen = remembered()
-function indexFor(at: Id | undefined): number {
-  const l = leaves.value
-  const key = at ?? lastOpen.get(props.campaign.id)
-  if (key === 'cover') return 0
-  if (key === 'next') return l.length - 1
-  const i = key ? l.findIndex(x => x.kind === 'session' && x.s.id === key) : -1
-  // a campaign opened afresh: its latest session (the cover while it has none)
-  return i >= 0 ? i : Math.max(0, l.length - 2)
-}
-const page = ref(indexFor(props.at))
-watch(() => [props.at, props.campaign.id, leaves.value.length] as const, () => { const i = indexFor(props.at); if (i !== page.value) page.value = i })
-const leaf = computed(() => leaves.value[Math.min(page.value, leaves.value.length - 1)])
+// the stops (journalStops.ts): a page turns over to get from one to another
+const { leaves, page, leaf, arrive, where, whereShort } = useJournalStops(props, i => turnTo(i))
 /** A session just made here opens for writing (journal.ts). */
 const writeNow = writeOnOpen
 
@@ -290,13 +272,6 @@ function takeSpare(i: number, held: boolean): Turn | null {
   void nextTick(() => spreadEl.value?.scrollTo({ top: 0 }))
   return t
 }
-/** The book is open at page `i` now: the address follows it. */
-function arrive(i: number) {
-  writeNow.value = null
-  const x = leaves.value[i]
-  lastOpen.set(props.campaign.id, x.kind === 'session' ? x.s.id : x.kind)
-  replaceTo(hrefEntry(x.kind === 'session' ? x.s.id : props.campaign.id))
-}
 
 // ---- turning a page by hand: it follows the finger (anywhere on the page, once the move is sideways) or the mouse
 // (from a page's outer edge, .jgrip), and turns over once let go past halfway or flicked, else falls back ----
@@ -416,17 +391,6 @@ function letGo(ev: PointerEvent) {
   void t.anims[0].finished.then(() => finishTurn(t), () => {})
 }
 onBeforeUnmount(quit)
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
-function onKey(ev: KeyboardEvent) {
-  if (ev.altKey || ev.ctrlKey || ev.metaKey || typing(ev.target) || document.querySelector('.modal-back')) return
-  if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); turnTo(page.value + 1) }
-  else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); turnTo(page.value - 1) }
-  // the cover, and the blank page after the last session
-  else if (ev.key === 'Home') { ev.preventDefault(); turnTo(0) }
-  else if (ev.key === 'End') { ev.preventDefault(); turnTo(leaves.value.length - 1) }
-}
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 // ---- one page at a time in a narrow window ----
 const narrow = ref(window.innerWidth < 1000)
@@ -440,11 +404,6 @@ onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
 /** Where the book is open, in words: "Session 12 of 63", "Cover", "Next page". */
-const where = computed(() => (leaf.value.kind === 'cover' ? 'The party' : leaf.value.kind === 'next' ? 'The next session'
-  : `Session ${leaf.value.s.fields.number ?? page.value} of ${sessions.value.length}`))
-/** The same, short enough for the phone's button column ("66/68"). */
-const whereShort = computed(() => (leaf.value.kind === 'cover' ? 'Party' : leaf.value.kind === 'next' ? 'Next'
-  : `${leaf.value.s.fields.number ?? page.value}/${sessions.value.length}`))
 /** Where the spine sits across the seam's binding points (BINDS of them, 0 at its left end): at its ends on the first
  * page and the last; between, from just past the first point to just short of the last, so the first page turned
  * either way already shows a sheet of its own. */
@@ -540,35 +499,11 @@ const bindingVars = computed(() => {
   }
   return v
 })
-const editable = computed(() => !state.readOnly && !isShared(props.campaign))
-const isCurrent = computed(() => state.db?.meta.currentCampaign === props.campaign.id)
-</script>
-
-<script lang="ts">
-const lastOpenByCampaign = new Map<string, string>()
-function remembered() { return lastOpenByCampaign }
 </script>
 
 <template>
   <div class="journal">
-    <header class="journal-head">
-      <div class="journal-name">
-        <nav class="crumbs"><a class="crumb-root" :href="hrefList('campaign')">Campaigns</a></nav>
-        <InTopBar><h1 class="journal-title">{{ campaign.name }}</h1></InTopBar>
-      </div>
-      <span class="spacer" />
-      <!-- the campaign the app's Campaign menu opens (and home shows): marked here -->
-      <button type="button" class="chip-btn journal-current" :class="{ on: isCurrent }" :title="isCurrent ? 'The Campaign menu opens this journal' : 'Open this journal from the Campaign menu'" @click="setCurrentCampaign(isCurrent ? undefined : campaign.id)">
-        <AppIcon ui="star" :class="{ off: !isCurrent }" /> <span class="jlabel">{{ isCurrent ? 'Current campaign' : 'Make current' }}</span></button>
-      <span class="muted small journal-where"><span class="jlong">{{ where }}</span><span class="jshort">{{ whereShort }}</span></span>
-      <div class="journal-nav">
-        <button type="button" class="jump jfirst" title="Page 1: the campaign and its party (Home)" aria-label="The first page" :disabled="page <= 0" @click="turnTo(0)"><Ico n="first" /><span class="jlabel">Party</span></button>
-        <button type="button" class="jprev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)"><Ico n="back" /></button>
-        <button type="button" class="jnext" title="The page after (→)" aria-label="The page after" :disabled="page >= leaves.length - 1" @click="turnTo(page + 1)"><Ico n="play" /></button>
-        <button type="button" class="jump jlast" title="The last page: the next session's (End)" aria-label="The last page" :disabled="page >= leaves.length - 1" @click="turnTo(leaves.length - 1)"><Ico n="last" /><span class="jlabel">Last</span></button>
-      </div>
-      <a v-if="editable" class="button journal-edit" :href="hrefEntry(campaign.id, true)" title="The campaign's own details: party, status, colour" aria-label="Edit the campaign"><Ico n="edit" /><span class="jlabel">Campaign</span></a>
-    </header>
+    <JournalBar :campaign="campaign" :page="page" :last="leaves.length - 1" :where="where" :where-short="whereShort" @go="turnTo" />
 
     <div class="book" :class="{ single: narrow }">
       <button type="button" class="book-edge prev" title="The page before (←)" aria-label="The page before" :disabled="page <= 0" @click="turnTo(page - 1)">‹</button>

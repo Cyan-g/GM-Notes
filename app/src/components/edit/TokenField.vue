@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // A comma-separated text ("fire, cold, poison") edited as chips. Common choices are one-click toggles;
-// anything else can be typed. Whatever was there before stays as its own chip, so nothing is lost.
+// anything else is typed as in every chip list (useChipTyping). Whatever was there before stays as its own chip, so
+// nothing is lost.
 import SuggestInput from '../ui/SuggestInput.vue'
-import { computed, ref } from 'vue'
+import RemovableChip from '../ui/RemovableChip.vue'
+import { useChipTyping } from '../../composables/useChipTyping'
+import { computed } from 'vue'
 
 const props = defineProps<{ modelValue?: string; options?: string[]; suggestions?: string[]; placeholder?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [string | undefined] }>()
@@ -22,26 +25,24 @@ const others = computed(() => tokens.value.filter(t => !(props.options ?? []).so
 function save(list: string[]) { emit('update:modelValue', list.length ? list.join(', ') : undefined) }
 function toggle(o: string) { save(has(o) ? tokens.value.filter(t => norm(t) !== o.toLowerCase()) : [...tokens.value, o]) }
 function remove(t: string) { save(tokens.value.filter(x => x !== t)) }
-const draft = ref('')
-function add() {
-  const v = draft.value.trim().replace(/,$/, '')
-  draft.value = ''
-  if (!v) return
-  const known = (props.options ?? []).find(o => o.toLowerCase() === v.toLowerCase())
-  if (known) { if (!has(known)) toggle(known); return }
-  if (!tokens.value.includes(v)) save([...tokens.value, v])
-}
+const { typed, box } = useChipTyping({
+  add: v => {
+    const known = (props.options ?? []).find(o => o.toLowerCase() === v.toLowerCase())
+    if (known) { if (!has(known)) toggle(known); return }
+    if (!tokens.value.includes(v)) save([...tokens.value, v])
+  },
+  removeLast: () => { const last = others.value[others.value.length - 1]; if (last) remove(last) },
+})
 </script>
 
 <template>
   <div class="token-field">
     <div v-if="options?.length" class="token-opts">
-      <button v-for="o in options" :key="o" type="button" class="token-opt" :class="{ on: has(o) }" @click="toggle(o)">{{ o }}</button>
+      <button v-for="o in options" :key="o" type="button" class="chip-toggle" :class="{ on: has(o) }" :aria-pressed="has(o)" @click="toggle(o)">{{ o }}</button>
     </div>
     <div class="token-free">
-      <span v-for="t in others" :key="t" class="chip">{{ t }}<button type="button" class="x" title="Remove" @click="remove(t)"><Ico n="close" /></button></span>
-      <SuggestInput v-model="draft" :options="suggestions ?? []" :placeholder="placeholder ?? (options?.length ? 'Other…' : 'Add…')"
-             @keydown.enter.prevent="add" @keydown.,.prevent="add" @blur="add" />
+      <RemovableChip v-for="t in others" :key="t" :name="t" @remove="remove(t)" />
+      <SuggestInput v-model="typed" v-bind="box" :options="suggestions ?? []" :placeholder="placeholder ?? (options?.length ? 'Other…' : 'Add…')" />
     </div>
   </div>
 </template>

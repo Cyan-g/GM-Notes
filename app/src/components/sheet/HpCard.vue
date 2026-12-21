@@ -11,9 +11,10 @@ import { hrefEntry } from '../../app/router'
 import { conHpPart, focusCheck, focusCheckText, maxHpOf, saveBonus, setMaxHp } from '../../character/sheet'
 import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { classesOf } from '../../model/classes'
-import { concentrationDc, signed } from '../../model/dnd'
+import { signed } from '../../model/dnd'
 import { breakdown, concentrationAdv, deathSaveAdv, gearTotals, partsDown } from '../../character/effects'
-import { endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../../character/conditions'
+import { concentrationSaveDc, endConcentration, hpChanged, isDead, massiveDamage, noDeathSaves, setConditions, settleDeathSaves } from '../../character/conditions'
+import { changeHp } from '../../character/hpChange'
 import { parseHpInput } from '../../combat/tracker'
 import { profFor, rule } from '../../rules/rules'
 import { noteUndo } from '../../app/undoNote'
@@ -54,22 +55,19 @@ async function hit(ev: Event) {
   if (op === '+' && isDead(s.value.deathSaves) && !(await ask({ title: `Heal ${props.pc.name}?`, text: `${props.pc.name} is dead (three failed death saves). Healing brings them back only if something in the game does (a revivify).`, yes: 'Heal anyway', no: 'Leave them' }))) return
   editShared(x => {
     const before = x.hp ?? maxHp.value ?? 0
-    let hp = before
-    if (op === 't') { x.tempHp = Math.max(x.tempHp ?? 0, n) || undefined; return }
-    if (op === '=') hp = maxHp.value != null ? Math.min(maxHp.value, n) : n
-    else if (op === '-') {
-      let dmg = n
-      const soak = Math.min(x.tempHp ?? 0, dmg)
-      if (soak) { x.tempHp = (x.tempHp ?? 0) - soak || undefined; dmg -= soak }
+    const r = changeHp({ hp: x.hp, maxHp: maxHp.value, tempHp: x.tempHp }, op, n)
+    x.tempHp = r.tempHp
+    if (op === 't') return
+    if (op === '-') {
       // massive damage: said, not done (the GM decides)
-      const massive = massiveDamage(props.pc.name, hp, dmg, maxHp.value)
+      const massive = massiveDamage(props.pc.name, before, r.damage, maxHp.value)
       if (massive) noteUndo(massive)
-      hp = Math.max(0, hp - dmg)
       // still standing and concentrating: a CON save to keep it
-      if ((hp > 0 || !maxHp.value) && x.conditions?.includes('Concentrating')) concDc.value = concentrationDc(n, rule('concentrationCap', props.pc) === '2014' ? Infinity : 30)
-    } else hp = maxHp.value != null ? Math.min(maxHp.value, hp + n) : hp + n
+      if (r.concentrationSave && x.conditions?.includes('Concentrating')) concDc.value = concentrationSaveDc(n, props.pc)
+    }
+    const hp = r.hp ?? before
     x.hp = hp
-    if (maxHp.value) hpChanged(props.pc, x, before, hp, hp < before)
+    if (maxHp.value) hpChanged(props.pc, x, before, hp, r.damage > 0)
   })
 }
 /** Typed straight into the current HP box. */

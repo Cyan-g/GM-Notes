@@ -17,13 +17,30 @@ export const norm = (s: string, sep = '') => s.normalize('NFKD').replace(/[\u030
 export const slug = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entry'
 
-/** A GM-only block: ":::secret" on a line of its own, then the text (captured), then ":::" on a line of its own. */
+/**
+ * A GM-only block, the one definition the page, the editor, search, export and session carry-over all use:
+ * ":::secret" on a line of its own (spaces or tabs before it count too), then the text, then ":::" on a line of its
+ * own (also when indented). A block that is never closed runs to the end of the text: better hidden than shown.
+ * Group 1 is the text inside with its first line break in front; group 2 is set when the block was closed.
+ */
 // (only spaces after the markers: a \s* there would eat the next line's break and glue what follows to the block)
-export const SECRET_BLOCK = /^:::secret[ \t]*\r?\n([\s\S]*?)\r?\n:::[ \t]*(?=\r?$)/gm
+export const SECRET_BLOCK = /^[ \t]*:::secret[ \t]*(?=\r?$)([\s\S]*?)(?:(\r?\n[ \t]*:::[ \t]*)(?=\r?$)|(?![\s\S]))/gm
+/** A text with each GM-only block replaced by what `fn` makes of the text inside it. */
+export const replaceSecrets = (text: string, fn: (inner: string) => string) =>
+  text.replace(SECRET_BLOCK, (_all, inner: string) => fn(inner.replace(/^\r?\n/, '')))
 /** A text without its GM-only blocks. */
 export const stripSecrets = (text: string) => text.replace(SECRET_BLOCK, '')
 /** Whether a text has a GM-only block. */
-export const hasSecrets = (text: string) => /^:::secret/m.test(text)
+export const hasSecrets = (text: string) => new RegExp(SECRET_BLOCK.source, 'm').test(text)
+/** For each line of a text, whether it opens a GM-only block, is inside one, or closes it (undefined: outside). */
+export function secretLines(text: string): ('open' | 'in' | 'close' | undefined)[] {
+  const out: ('open' | 'in' | 'close' | undefined)[] = new Array(text.split('\n').length).fill(undefined)
+  for (const m of text.matchAll(SECRET_BLOCK)) {
+    const first = text.slice(0, m.index).split('\n').length - 1, n = m[0].split('\n').length
+    for (let i = 0; i < n; i++) out[first + i] = i === 0 ? 'open' : m[2] != null && i === n - 1 ? 'close' : 'in'
+  }
+  return out
+}
 /** A text without its closing source line ("*Source: System Reference Document 5.2.1 (CC BY 4.0).*"), for short
  * descriptions in cards and pickers (the entry's page keeps it). */
 export const stripSource = (text: unknown) => String(text ?? '').replace(/\s*\*?Source:[^*\n]*\*?\s*$/i, '').trim()

@@ -1,4 +1,4 @@
-// Which rule preset an item's Edit form shows (the Rules dropdown beside its aliases): the world's active preset by
+// Which rule preset an item's Edit form shows (the preset chips on top of the form): the world's active preset by
 // default, which edits the item's own values; another preset edits that preset's own values (presetStats: only what
 // differs, items.ts itemFor), the item's showing as hints. The values a preset can have its own of are OWN_KEYS;
 // everything else is the same under every preset. The form also leaves out the inputs the shown preset's rules don't

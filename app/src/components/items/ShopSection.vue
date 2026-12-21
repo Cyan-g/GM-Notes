@@ -4,6 +4,7 @@
 // sale the players agreed to), and "On the board" while the GM hosts a live session (board/board.ts). The GM changes
 // it here with Edit (a new, empty shop starts so). Without a shop, the GM gets "Add a shop" here; "Remove shop" takes
 // the shop off again, stock and all. "Add a shop" is in the page's Edit menu (EntryHeader's page actions).
+// `form`: on the edit page (EditView), always being changed, without the board, the sale or the Edit menu's entry.
 import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
@@ -27,7 +28,7 @@ import EntryLink from '../entry/EntryLink.vue'
 import FieldInput from '../edit/FieldInput.vue'
 import ShopTable from './ShopTable.vue'
 
-const props = defineProps<{ e: Entry }>()
+const props = defineProps<{ e: Entry; form?: boolean }>()
 const ro = useReadOnly()
 /** The GM changes the shop right here (not in a player's world, nor on what's read-only). */
 const canEdit = computed(() => !ro.value && !playerMode.value)
@@ -35,7 +36,7 @@ const shop = computed(() => hasShop(props.e))
 /** Changing it now: after Edit, and on a shop with nothing in stock yet. */
 const editing = ref(false)
 watch(() => props.e.id, () => { editing.value = false })
-const edit = computed(() => canEdit.value && (editing.value || !rows.value.length))
+const edit = computed(() => canEdit.value && (props.form || editing.value || !rows.value.length))
 const def = (k: string) => TYPES[props.e.type].fields.find(f => f.key === k)
 const keeperDef = computed(() => def('shopkeeper'))
 /** Its stock; in a player's world without the GM-only items, which that world doesn't have. */
@@ -45,7 +46,7 @@ const buys = computed(() => shopBuys(props.e))
 const budget = computed(() => budgetOf(props.e))
 
 // "Sell to …": the character open now, while the world can change
-const buyer = computed(() => (state.readOnly || playerMode.value ? undefined : currentPc.value))
+const buyer = computed(() => (props.form || state.readOnly || playerMode.value ? undefined : currentPc.value))
 const purse = computed(() => (buyer.value ? sheetOf(buyer.value)?.money ?? 0 : 0))
 const why = (i: number) => (buyer.value ? cantBuy(buyer.value, props.e, i) : 'No character')
 function sell(i: number) {
@@ -66,7 +67,7 @@ async function remove() {
 // "Add a shop", in the Edit menu of a place or an NPC without one
 const me = Symbol('shop')
 watchEffect(() => {
-  const add = canEdit.value && !shop.value
+  const add = canEdit.value && !shop.value && !props.form
   if (add) {
     ui.pageActionsBy = me
     ui.pageActions = [{ label: 'Add a shop', icon: 'scales', title: 'Sell items here: a stock with prices, what it buys from the party, and the board in live sessions', run: () => { addShop(props.e); editing.value = true } }]
@@ -85,13 +86,13 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
         Prices: {{ markup == null || markup === 1 ? 'the list price' : `×${markup} the list price` }}.
         <template v-if="buys.length && validMarkup(e)">Buys {{ buys.join(', ') }} at {{ validMarkup(e) === 1 ? 'the list price' : `the list price ÷ ${validMarkup(e)}` }}<template v-if="!playerMode">, {{ formatMoney(budget) }} left to spend</template>.</template>
       </span>
-      <ToggleChip v-if="canEdit && (live.host.hosting || onBoard(e))" :on="onBoard(e)"
+      <ToggleChip v-if="canEdit && !form && (live.host.hosting || onBoard(e))" :on="onBoard(e)"
                   :title="onBoard(e) ? 'Take it off the board' : 'Show this shop to the players on their Home page: they buy and sell there themselves (GM-only items stay hidden)'"
                   @toggle="onBoard(e) ? clearBoard() : showOnBoard(e)">On the board</ToggleChip>
-      <span v-if="canEdit && onBoard(e) && !live.host.hosting" class="muted">players see it once you host</span>
+      <span v-if="canEdit && !form && onBoard(e) && !live.host.hosting" class="muted">players see it once you host</span>
       <span v-if="canEdit" class="shop-actions">
         <button v-if="edit" type="button" class="link-btn small" title="Take the shop off, its stock and prices with it" @click="remove">Remove shop</button>
-        <button v-if="rows.length" type="button" class="chip-btn" :class="{ on: edit }" :title="edit ? 'Done changing the shop' : 'Change the stock, the prices and what it buys'" @click="editing = !editing"><Ico n="edit" /> {{ edit ? 'Done' : 'Edit' }}</button>
+        <button v-if="rows.length && !form" type="button" class="chip-btn" :class="{ on: edit }" :title="edit ? 'Done changing the shop' : 'Change the stock, the prices and what it buys'" @click="editing = !editing"><Ico n="edit" /> {{ edit ? 'Done' : 'Edit' }}</button>
       </span>
     </p>
     <div v-if="edit" class="shop-settings">

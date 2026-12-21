@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('dndesk', {
     save: changes => ipcRenderer.invoke('db:save', changes),
     history: id => ipcRenderer.invoke('db:history', id),
     deleted: () => ipcRenderer.invoke('db:deleted'),
+    inHistory: paths => ipcRenderer.invoke('db:in-history', paths),
     copyTo: (root, rel) => ipcRenderer.invoke('db:copy-to', root, rel),
     restore: name => ipcRenderer.invoke('db:restore', name),
   },
@@ -114,4 +115,6 @@ contextBridge.exposeInMainWorld('dndesk', {
   },
   onUpdate: cb => ipcRenderer.on('update', (_e, info) => cb(info)),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  // a right click in a text box: the misspelled word there and the spell checker's corrections (the writing menu)
+  onSpelling: cb => ipcRenderer.on('spell:menu', (_e, s) => cb(s)),
 })

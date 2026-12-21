@@ -7,6 +7,7 @@ import ToggleChip from '../components/ui/ToggleChip.vue'
 import { useReadOnly } from '../composables/useReadOnly'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, onUnmounted, ref, watchEffect } from 'vue'
+import { menuOpen, toggleMenuAt } from '../app/contextMenu'
 import ModalFrame from '../components/ui/ModalFrame.vue'
 import { optionLabel } from '../data/store'
 import type { Entry, Id, ItemSpell, Spellbook } from '../model/types'
@@ -49,9 +50,10 @@ const owner = computed(() => props.pc ?? currentPc.value)
 /** Nothing changes here on a character that's read-only here (a player's at the GM's), nor in a read-only world. */
 const ro = useReadOnly()
 const book = computed<Spellbook>(() => activeSpellbook(props.pc, !ro.value))
-// The caster is the current character: their sheet gives attack and DC. Without one, the numbers are typed in.
+// The caster is the current character: their sheet gives attack and DC once its scores are filled in. Until then, or
+// without a character, the numbers are typed in.
 const caster = owner
-const fromSheet = computed(() => (caster.value ? spellStats(caster.value) : undefined))
+const fromSheet = computed(() => (caster.value?.fields.sheet?.abilities ? spellStats(caster.value) : undefined))
 const attack = computed(() => fromSheet.value?.attack ?? book.value.attackBonus)
 const dc = computed(() => fromSheet.value?.dc ?? book.value.saveDC)
 const editSlots = ref(false)
@@ -107,7 +109,6 @@ function cast(e: Entry, slot?: SlotRow) {
     useSlot(book.value, r, 1)
     touch()
     begin(e)
-    upcastOf.value = null
   })
 }
 // ---- summoning spells (summons.ts): their creature joins the Companions (and the fight); a choice of several asks first ----
@@ -119,7 +120,6 @@ function summoning(e: Entry, level: number, run: () => void) {
   if (!list.length || !pc || ro.value) { run(); return }
   // (the summon's note keeps the cast's undo: the sheet as it was, slot or use and companions)
   if (list.length === 1 && summonCount(e, level) == null) { const before = snapSheet(pc); run(); noteUndo(summon(pc, e, level, [{ creature: list[0].id, n: 1 }], { attack: attack.value, dc: dc.value }), restoreSheet(pc, before)); return }
-  upcastOf.value = null
   summonAsk.value = { spell: e, level, run }
 }
 function summonPicked(picks: SummonPick[]) {
@@ -140,8 +140,15 @@ function begin(e: Entry) {
   // concentration moved: said, as it ends the other spell
   if (e.fields.concentration && before && before !== e.id) noteUndo(`${get(before)?.name ?? 'The spell before'} ended: concentration moved to ${e.name}.`)
 }
-// ---- upcasting: the ▾ beside Cast lists the higher slots that are free, with what the spell does at each ----
-const upcastOf = ref<Id | null>(null)
+// ---- upcasting: the ▾ beside Cast opens a menu (contextMenu.ts) of the higher slots that are free, with what the spell
+// does at each, and casting as a ritual ----
+/** The ▾ menu: as a ritual, then each higher slot with how many are left and the spell's rolls at that level. */
+function castMenu(ev: MouseEvent, e: Entry, slots: SlotRow[]) {
+  toggleMenuAt(ev, [
+    ...(e.fields.ritual ? [{ label: 'As a ritual', hint: '10 minutes longer, no slot', action: () => castRitual(e) }] : []),
+    ...slots.map(r => ({ label: `${r.kind === 'pact' ? 'Pact ' : ''}${ORD[r.level]} (${r.max - r.used} left)`, hint: rollsAt(e, r.level), action: () => cast(e, r) })),
+  ], `cast:${e.id}`)
+}
 const higher = (e: Entry) => rows.value.filter(r => r.kind !== 'arcanum' && r.used < r.max && r.level > Number(e.fields.level))
   .sort((a, b) => a.level - b.level).filter((r, i, l) => l.findIndex(x => x.level === r.level && x.kind === r.kind) === i)
 function rollsAt(e: Entry, level: number) {
@@ -172,7 +179,6 @@ function castRitual(e: Entry) {
   summoning(e, Number(e.fields.level) || 1, () => {
     const pc = owner.value, before = pc ? snapSheet(pc) : undefined
     begin(e)
-    upcastOf.value = null
     noteUndo(`${e.name} cast as a ritual: it takes 10 minutes longer and uses no slot`, pc ? restoreSheet(pc, before) : undefined, 6000)
   })
 }
@@ -528,15 +534,6 @@ watchEffect(() => {
     ...(!playerMode.value ? [{ label: 'New spell', icon: 'spellbook' as const, run: () => newEntry('spell') }] : []),
   ]
 })
-// the Cast menu closes on a tap elsewhere and on Esc (Back on a phone)
-const closeCast = (ev: Event) => {
-  if (!upcastOf.value) return
-  if (ev instanceof KeyboardEvent) { if (ev.key === 'Escape') { upcastOf.value = null; ev.stopPropagation() } }
-  else if (!(ev.target as Element).closest?.('.cast-menu, .cast-wrap')) upcastOf.value = null
-}
-document.addEventListener('pointerdown', closeCast)
-window.addEventListener('keydown', closeCast, true)
-onUnmounted(() => { document.removeEventListener('pointerdown', closeCast); window.removeEventListener('keydown', closeCast, true) })
 onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageActionsBy = null } })
 </script>
 
@@ -667,15 +664,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
               <td class="sbk-actions">
                 <span v-if="p.spellLevel && p.given?.how === 'atWill' && p.onlyGiven" class="muted small" title="Cast without a spell slot">at will</span>
                 <span v-else-if="p.spellLevel" class="cast-wrap">
-                  <CastButtons :can-cast="p.canCast" :free-tip="p.freeTip" @cast="cast(p.e)" @free="castFree(p.e)"><button v-if="p.higher.length || p.e.fields.ritual" class="chip-btn cast-more" :aria-expanded="upcastOf === p.e.id" :title="p.e.fields.ritual ? 'Cast as a ritual, or with a higher slot' : 'Cast with a higher slot'" @click="upcastOf = upcastOf === p.e.id ? null : p.e.id"><Ico n="caret" /></button></CastButtons>
-                  <Teleport to="body" :disabled="!short"><span v-if="upcastOf === p.e.id" class="cast-menu" :class="{ sheet: short }" role="menu">
-                    <button v-if="p.e.fields.ritual" type="button" class="menu-row" role="menuitem" @click="castRitual(p.e)">
-                      <b>As a ritual</b> <span class="muted small">10 minutes longer, no slot</span>
-                    </button>
-                    <button v-for="r in p.higher" :key="r.key" type="button" class="menu-row" role="menuitem" @click="cast(p.e, r)">
-                      <b>{{ r.kind === 'pact' ? 'Pact ' : '' }}{{ ORD[r.level] }}</b> <span class="muted small">({{ r.max - r.used }} left)</span> <span class="small">{{ rollsAt(p.e, r.level) }}</span>
-                    </button>
-                  </span></Teleport>
+                  <CastButtons :can-cast="p.canCast" :free-tip="p.freeTip" @cast="cast(p.e)" @free="castFree(p.e)"><button v-if="p.higher.length || p.e.fields.ritual" class="chip-btn cast-more" aria-haspopup="menu" :aria-expanded="menuOpen(`cast:${p.e.id}`)" :title="p.e.fields.ritual ? 'Cast as a ritual, or with a higher slot' : 'Cast with a higher slot'" @click="castMenu($event, p.e, p.higher)"><Ico n="caret" /></button></CastButtons>
                 </span>
               </td>
             </tr>
@@ -758,7 +747,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       </section>
     </ModalFrame>
     <div id="sbk-book-host" />
-    <SummonDialog v-if="summonAsk" :spell="summonAsk.spell" :level="summonAsk.level" :attack="attack" :dc="dc" :in-fight="inFight" @close="summonAsk = null" @summon="summonPicked" />
+    <SummonDialog v-if="summonAsk" :spell="summonAsk.spell" :level="summonAsk.level" :caster="caster" :attack="attack" :dc="dc" :in-fight="inFight" @close="summonAsk = null" @summon="summonPicked" />
     <EntryPopup v-if="shown" :id="shown" page edit @close="shown = null">
       <template #actions>
         <button v-if="!isPrepared(shown)" class="chip-btn" @click="prepare(shown!)">Prepare</button>

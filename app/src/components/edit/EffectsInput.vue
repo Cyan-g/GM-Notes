@@ -8,7 +8,7 @@ import { ABILITIES, SKILLS, SPEED_TYPES } from '../../model/dnd'
 import { conditionIds, conditionName } from '../../rules/conditionList'
 import { TYPES } from '../../model/schema'
 import { fieldOptions } from '../../data/store'
-import { inputValue as val } from '../../app/dom'
+import { inputNumberOr, inputValue as val } from '../../app/dom'
 import EntryPicker from './EntryPicker.vue'
 import AbilityPicker from '../ui/AbilityPicker.vue'
 
@@ -96,7 +96,7 @@ const remove = (i: number) => { const l = [...list.value]; l.splice(i, 1); model
         <option value="set">set to</option>
         <option value="force">becomes</option>
       </Dropdown>
-      <input v-if="!kindOf(f)?.noValue" type="number" class="effect-value" :value="f.value ?? ''" aria-label="Value" @change="put(i, { value: Number(val($event)) || 0 })" />
+      <input v-if="!kindOf(f)?.noValue" type="number" class="effect-value" :value="f.value ?? ''" aria-label="Value" @change="put(i, { value: inputNumberOr($event, 0) })" />
       <AbilityPicker v-if="needs(f, 'abilities')" :model-value="f.abilities" sorted label="Plus these modifiers" @update:model-value="v => put(i, { abilities: v.length ? v : undefined })" />
       <label v-if="needs(f, 'noShield')" class="check-chip small effect-check" title="Only without a shield (a monk's Unarmored Defense)"><input type="checkbox" role="switch" :checked="!!f.noShield" @change="put(i, { noShield: ($event.target as HTMLInputElement).checked || undefined })" /> no shield</label>
       <Dropdown compact v-if="needs(f, 'when')" :value="f.when ?? ''" aria-label="Only for" @change="put(i, { when: (val($event) || undefined) as GearEffect['when'] })">

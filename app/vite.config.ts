@@ -77,6 +77,7 @@ function devDb(): Plugin {
             else if (!w) throw new Error('There is no dndesk.sqlite in the data folder.')
             else if (method === 'history') result = w.history(args[0])
             else if (method === 'deleted') result = w.deleted()
+            else if (method === 'inHistory') result = w.inHistory(args[0])
             else if (!write) throw new Error('The dev server is read-only; add ?write to the address.')
             else if (method === 'save') result = w.save(args[0])
             else if (method === 'create') result = w.create(args[0], args[1], args[2])

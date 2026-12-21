@@ -35,6 +35,12 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- work in progress (a sync, a download) keeps running when the app leaves the screen (WorkService) -->
+        <service
+            android:name=".WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Scanning a QR code (android/scan.ts): Google's code scanner, which needs no camera permission -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
     </application>
@@ -49,4 +55,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- a new version is downloaded in the app and handed to Android's installer (SystemPlugin.installUpdate) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- a sync or a download that is going on finishes when the app leaves the screen (WorkService), with a notification
+         saying so; the CPU and the Wi-Fi stay awake for it with the screen off -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 </manifest>

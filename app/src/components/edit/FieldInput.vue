@@ -6,6 +6,7 @@ import { campaignColor } from '../../world/sessions'
 import Dropdown from '../ui/Dropdown.vue'
 import TraitsInput from './TraitsInput.vue'
 import ClassBasicsInput from './ClassBasicsInput.vue'
+import CasterInput from './CasterInput.vue'
 import SpeedsInput from './SpeedsInput.vue'
 import FeatBonusInput from './FeatBonusInput.vue'
 import { parentRaces } from '../../character/species'
@@ -15,7 +16,7 @@ import AbilityBonusInput from './AbilityBonusInput.vue'
 import EquipmentInput from './EquipmentInput.vue'
 import { SKILLS } from '../../model/dnd'
 // Edits one schema field of an entry in place.
-import ChoiceListInput from './ChoiceListInput.vue'
+import EntryRefChips from './EntryRefChips.vue'
 import { computed } from 'vue'
 import { byKey, dropStaleItemFields, SRD_CLASSES, type FieldDef } from '../../model/schema'
 import { noteUndo } from '../../app/undoNote'
@@ -24,7 +25,7 @@ import { listKeyOf } from '../../model/lists'
 import { byType, fieldOptions, get, itemSubtypes } from '../../data/store'
 import SuggestInput from '../ui/SuggestInput.vue'
 import ProfChips from '../sheet/ProfChips.vue'
-import type { Entry, Speeds } from '../../model/types'
+import type { ClassBasics, Entry, Speeds } from '../../model/types'
 import { setField } from '../../data/edit'
 import EntryPicker from './EntryPicker.vue'
 import DateInput from './DateInput.vue'
@@ -36,9 +37,10 @@ import EncounterInput from './EncounterInput.vue'
 import RanksInput from './RanksInput.vue'
 import EffectsInput from './EffectsInput.vue'
 import ItemSpellsInput from './ItemSpellsInput.vue'
-import RequirementsInput from './RequirementsInput.vue'
+import RequirementChecks from './RequirementChecks.vue'
 import ImageInput from './ImageInput.vue'
 import { inputNumberOrNone } from '../../app/dom'
+import { ALL_CHECKS, ITEM_CHECKS } from '../../character/requirementChecks'
 const SKILL_OPTIONS = SKILLS.map(x => ({ id: x.name, label: x.name }))
 
 const props = defineProps<{ def: FieldDef; entry: Entry }>()
@@ -77,6 +79,11 @@ const value = computed({
     }
   },
 })
+/** A subclass's spellcasting (its basics: how it casts, with which ability); nothing kept when it doesn't cast. */
+function setCasting(p: Pick<ClassBasics, 'caster' | 'casting'>) {
+  const b: ClassBasics = { ...(value.value ?? {}), ...p }
+  value.value = b.caster && b.caster !== 'none' ? { caster: b.caster, ...(b.casting ? { casting: b.casting } : {}) } : undefined
+}
 /** Back to the kind before, with the fields its change removed (in `before`, gone from `after`), its presets' own too. */
 function restoreRemoved(e: Entry, before: Record<string, unknown>, after: Record<string, unknown>) {
   const f = e.fields as Record<string, unknown>
@@ -112,9 +119,6 @@ const subraceCount = computed(() => props.entry.type === 'race' && props.def.key
 const refs = computed(() => (value.value as string[] | undefined) ?? [])
 /** The world's campaigns, for a character's Campaigns. */
 const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(c => ({ id: c.id, label: c.name })).sort((a, b) => a.label.localeCompare(b.label)))
-function addRef(id: string) { if (!refs.value.includes(id)) value.value = [...refs.value, id] }
-/** Lists picked from with a dropdown (long lists with descriptions) instead of toggle buttons. */
-const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
 </script>
 
 <template>
@@ -140,8 +144,8 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
     <option value="">{{ fromParent ? `— (${fromParent})` : '—' }}</option>
     <option v-for="o in selectOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
   </Dropdown>
-  <ChoiceListInput v-else-if="def.kind === 'list' && hasList && DROPDOWN_LISTS.includes(listKeyOf(def) ?? '')" :values="value ?? []" :options="options" :placeholder="`Add a ${def.label.toLowerCase().replace(/ies$/, 'y').replace(/s$/, '')}…`" @change="value = $event" />
-  <!-- several picks: up to 6 options as toggle chips, more as the picked ones plus a box to add (the forms' rule) -->
+  <!-- several picks: up to 6 options as toggle chips, more as the picked ones plus a box to add (the forms' rule); an
+       option's note (a weapon property's description) is its chip's tip -->
   <ProfChips v-else-if="def.kind === 'list' && hasList && options.length <= 6" :values="value ?? []" :toggles="options" @change="value = $event" />
   <ProfChips v-else-if="def.kind === 'list' && hasList" :values="value ?? []" :suggest="options" :placeholder="`Add ${def.label.toLowerCase()}…`" @change="value = $event" />
   <ListInput v-else-if="def.kind === 'list'" v-model="value" />
@@ -152,10 +156,7 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
   <!-- a character's campaigns: few to pick from, so as the forms' several-picks rule (as in the character wizard) -->
   <ProfChips v-else-if="def.kind === 'refs' && entry.type === 'pc' && def.key === 'campaigns' && campaignOptions.length <= 6" :values="refs" :toggles="campaignOptions" @change="value = $event.length ? $event : undefined" />
   <ProfChips v-else-if="def.kind === 'refs' && entry.type === 'pc' && def.key === 'campaigns'" :values="refs" :suggest="campaignOptions" placeholder="Add a campaign…" @change="value = $event.length ? $event : undefined" />
-  <div v-else-if="def.kind === 'refs'" class="refs-input">
-    <span v-for="(id, i) in refs" :key="id" class="chip"><EntryPicker :model-value="id" :types="def.to" :only="only" @update:model-value="v => { const l = [...refs]; if (v) l[i] = v; else l.splice(i, 1); value = l }" /></span>
-    <EntryPicker add :types="def.to" :exclude="[entry.id, ...refs]" :only="only" placeholder="Add…" @pick="addRef" />
-  </div>
+  <EntryRefChips v-else-if="def.kind === 'refs'" :ids="refs" :types="def.to" :exclude="[entry.id]" :only="only" @change="value = $event" />
   <RanksInput v-else-if="def.kind === 'ranks'" v-model="value" />
   <EffectsInput v-else-if="def.kind === 'effects'" v-model="value" />
   <ItemSpellsInput v-else-if="def.kind === 'itemSpells'" v-model="value" />
@@ -164,16 +165,17 @@ const DROPDOWN_LISTS = ['weaponProperty', 'ingredientProperty']
     <option value="">None (its own basics only)</option>
     <option v-for="c in SRD_CLASSES" :key="c" :value="c">{{ c }} (SRD 5.2.1)</option>
   </Dropdown>
+  <CasterInput v-else-if="def.kind === 'classBasics' && entry.type === 'subclass'" :caster="value?.caster" :casting="value?.casting" :kinds="['none', 'third']" @update:caster="v => setCasting({ caster: v })" @update:casting="v => setCasting({ casting: v })" />
   <ClassBasicsInput v-else-if="def.kind === 'classBasics'" v-model="value" :cls="entry.id" />
-  <TraitsInput v-else-if="def.kind === 'speciesTraits'" v-model="value" :entry-type="entry.type" :class-name="entry.type === 'class' || entry.type === 'subclass' ? classLabel(entry) : undefined" :expected-levels="entry.type === 'subclass' && entry.fields.class ? expectedSubclassLevels(String(entry.fields.class), entry.id) : undefined" :entry-name="entry.name" :parent-traits="entry.type === 'race' ? parentRaces(entry).flatMap(r => traitsOf(r).map(t => ({ id: t.id, name: `${t.name} (${r.name})` }))) : undefined" />
+  <TraitsInput v-else-if="def.kind === 'speciesTraits'" v-model="value" :entry-type="entry.type" :class-name="entry.type === 'class' || entry.type === 'subclass' ? classLabel(entry) : undefined" :expected-levels="entry.type === 'subclass' && entry.fields.class ? expectedSubclassLevels(String(entry.fields.class), entry.id) : undefined" :entry-name="entry.name" :entry-presets="entry.fields.presets" :parent-traits="entry.type === 'race' ? parentRaces(entry).flatMap(r => traitsOf(r).map(t => ({ id: t.id, name: `${t.name} (${r.name})` }))) : undefined" />
   <FeatBonusInput v-else-if="def.kind === 'abilityBonus' && entry.type === 'feat'" v-model="value" />
   <AbilityBonusInput v-else-if="def.kind === 'abilityBonus'" v-model="value" />
   <SpeedsInput v-else-if="def.kind === 'speeds'" v-model="value" :inherited="entry.type === 'race' ? (get(entry.fields.parent)?.fields.speeds as Speeds | undefined) : undefined" />
   <ProfChips v-else-if="def.kind === 'skills'" :values="value ?? []" :suggest="SKILL_OPTIONS" placeholder="Add a skill…" @change="value = $event.length ? $event : undefined" />
   <EquipmentInput v-else-if="def.kind === 'equipment'" v-model="value" :items-only="entry.type === 'item'" />
-  <RequirementsInput v-else-if="def.kind === 'requires'" v-model="value" :features="entry.type === 'feat'" />
+  <RequirementChecks v-else-if="def.kind === 'requires'" v-model="value" :checks="entry.type === 'feat' ? ALL_CHECKS : ITEM_CHECKS" />
   <RecipeTable v-else-if="def.kind === 'recipe'" v-model="value" editable :item-value="entry.fields.value" />
-  <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" />
+  <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" :encounter="entry" />
   <ImageInput v-else-if="def.kind === 'image'" :model-value="value" :hint="`${entry.name} ${def.label.toLowerCase()}`" @update:model-value="v => (value = v)" />
   <input v-else :value="value ?? ''" @input="value = ($event.target as HTMLInputElement).value" />
 </template>

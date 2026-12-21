@@ -20,11 +20,12 @@ import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../../it
 import { setInUse as rawSetInUse } from '../../character/sheetData'
 import { editSheet, lineKey, sheetOf } from '../../character/sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn, toTreasury } from '../../items/gear'
-import { GEAR_SLOTS, isTwoHanded, isVersatile, slotLabel, type GearSlot } from '../../items/gearSlots'
+import { GEAR_SLOTS, isShield, isTwoHanded, isVersatile, slotLabel, type GearSlot } from '../../items/gearSlots'
 import EntryPopup from '../entry/EntryPopup.vue'
 import ItemOwnFields from '../items/ItemOwnFields.vue'
 import GearToggles from '../items/GearToggles.vue'
 import { chargesLeft, effectsOf, focusText, itemsInUse, regainText, setCharges, spellsOf } from '../../items/items'
+import { itemFor } from '../../items/itemBasics'
 import { describeEffect } from '../../character/effects'
 /** A versatile weapon's grip. */
 const GRIP = [
@@ -171,8 +172,8 @@ function attuneNow(x: { i: number; l: InventoryLine; e?: Entry }) {
 }
 /** A two-handed weapon held with a shield: one of them can't be used. */
 const handsFull = computed(() => {
-  const twoHanded = wielded.value.find(x => (x.e!.fields.properties ?? []).some(p => /two-handed/i.test(p)))
-  const shield = worn.value.find(x => x.e!.fields.armorType === 'Shield')
+  const twoHanded = wielded.value.find(x => isTwoHanded(itemFor(x.e, props.pc)?.fields))
+  const shield = worn.value.find(x => isShield(itemFor(x.e, props.pc)?.fields))
   return twoHanded && shield ? `${twoHanded.e!.name} needs both hands: with ${shield.e!.name} on, only one of them can be used at a time.` : ''
 })
 /** The name the character gave their copy, else the item's. */

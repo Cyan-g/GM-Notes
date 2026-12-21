@@ -34,6 +34,7 @@ export class AndroidWorldDb {
   linesOf(keys: string[]) { return this.run(L.linesOf(keys)) }
   history(id: string) { return this.run(L.history(id)) }
   deleted() { return this.run(L.deleted()) }
+  inHistory(paths: string[]) { return this.run(L.inHistory(paths)) }
   changeBatch(seq = 0, limit = 2000) { return this.run(L.changeBatch(this.ctx, seq, limit)) }
   startOwnLog() { return this.run(L.startOwnLog(this.ctx)) }
   newLog() { return this.run(L.newLog(this.ctx)) }

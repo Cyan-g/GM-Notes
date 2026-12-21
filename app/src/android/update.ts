@@ -6,6 +6,7 @@ import { App } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 import type { UpdateInfo } from '../storage/desktop'
 import { system } from './systemPlugin'
+import { startWork } from '../app/backgroundWork'
 
 const LATEST = 'https://api.github.com/repos/Cyan-g/GM-Notes/releases/latest'
 
@@ -40,7 +41,9 @@ export async function downloadUpdate() {
   const f = found
   if (!f) return false
   tell({ state: 'downloading', version: f.version, percent: 0 })
-  const progress = await system.addListener('updateProgress', e => tell({ state: 'downloading', version: f.version, percent: e.percent }))
+  const progress = await system.addListener('updateProgress', e => { tell({ state: 'downloading', version: f.version, percent: e.percent }); work.progress(e.percent, 100) })
+  // finishes even if the app leaves the screen meanwhile (app/backgroundWork.ts)
+  const work = startWork(`Downloading GM Notes ${f.version}`)
   try {
     await system.downloadUpdate({ url: f.url, size: f.size })
     tell({ state: 'ready', version: f.version })
@@ -48,7 +51,7 @@ export async function downloadUpdate() {
   } catch (e) {
     tell({ state: 'failed', version: f.version, message: e instanceof Error ? e.message : String(e) })
     return false
-  } finally { void progress.remove() }
+  } finally { void progress.remove(); work.end() }
 }
 
 /** Opens Android's installer. The first time, Android's setting to let GM Notes install apps opens instead: once it's

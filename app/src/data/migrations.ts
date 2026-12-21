@@ -1,7 +1,7 @@
 // Bringing data saved by an earlier version of the app up to date, one step per data version (store.ts runs them when
 // a world is opened or started from the seed). The steps are frozen: each must keep converting old data exactly as it
 // did when it was written, so a step is changed only to fix it, never to follow a later change elsewhere in the app.
-import type { ClassLine, Database, Entry, GearEffect, Id, Regain, Speeds, Trait } from '../model/types'
+import type { ClassLine, Database, Entry, Feature, GearEffect, Id, Regain, Speeds, Statblock, Trait } from '../model/types'
 import { SCHEMA, MARTIAL_WEAPONS, SIMPLE_WEAPONS, byKey } from '../model/schema'
 import { listKeyOf, optionsIn, type ListOption } from '../model/lists'
 import { cleanBonus, parseAbilityBonus } from '../character/abilityBonus'
@@ -10,17 +10,21 @@ import { slug } from '../model/text'
 import { STANDARD_CURRENCY, withoutCoin } from '../rules/money'
 
 /** The newest data version this build understands (the last step in upgrade()). Newer data opens read-only. */
-export const DATA_VERSION = 41
+export const DATA_VERSION = 44
 /** The oldest data version this build can still open; older data is refused instead of guessed at. */
 export const OLDEST_VERSION = 20
 
+/** An SRD monster's stat block by name (srd.ts srdLookupFor): step 42 writes the stats of creatures that named one. */
+export type SrdLookup = (name: string) => Statblock | undefined
+
 /**
- * Bring older saved data up to date. Returns true if anything changed (it's then saved).
+ * Bring older saved data up to date. Returns true if anything changed (it's then saved). `srd`: needed when the data
+ * is older than 42 and a creature names an SRD monster (the step throws without it rather than lose the stats).
  * Everything before data version 20 was converted and those steps removed.
  * Adding one? Write it as `if ((d.version ?? 1) < 22) { …; d.version = 22; changed = true }`, raise DATA_VERSION
  * to match, and lower OLDEST_VERSION only if the step can handle older data.
  */
-export function upgrade(d: Database): boolean {
+export function upgrade(d: Database, srd?: SrdLookup): boolean {
   let changed = false
   if ((d.version ?? 1) < 21) { upgradeTo21(d); d.version = 21; changed = true }
   if ((d.version ?? 1) < 22) { upgradeTo22(d); d.version = 22; changed = true }
@@ -45,6 +49,9 @@ export function upgrade(d: Database): boolean {
   if ((d.version ?? 1) < 39) { upgradeTo39(d); d.version = 39; changed = true }
   if ((d.version ?? 1) < 40) { upgradeTo40(d); d.version = 40; changed = true }
   if ((d.version ?? 1) < 41) { upgradeTo41(d); d.version = 41; changed = true }
+  if ((d.version ?? 1) < 42) { upgradeTo42(d, srd); d.version = 42; changed = true }
+  if ((d.version ?? 1) < 43) { upgradeTo43(d); d.version = 43; changed = true }
+  if ((d.version ?? 1) < 44) { upgradeTo44(d); d.version = 44; changed = true }
   return changed
 }
 
@@ -369,6 +376,185 @@ function upgradeTo41(d: Database) {
   }
 }
 
+/** 44: one mechanism per job (review/2026-12-19 duplicate paths.md, tier B), in parts. */
+function upgradeTo44(d: Database) {
+  upgradeTo44Creatures(d)
+  upgradeTo44Classes(d)
+  upgradeTo44Items(d)
+}
+
+// ---
+
+/** The standard conditions' ids at data version 44 (what a preset without its own list plays by). */
+const STANDARD_CONDITIONS_44 = ['Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating']
+
+/**
+ * 44, creatures and NPCs: one stored form for each thing in their stat blocks (fields.stats, by preset id).
+ * - Morale immunity is the `noMorale` switch alone: a block with a trait saying "immune to morale" gets it on, and a
+ *   trait that says nothing more ("Immune to morale checks") goes, as the block prints the switch as that trait.
+ * - Condition immunities are condition ids: the text is split on commas, semicolons and "and", and each word matched
+ *   (by name or id, any case) against the block's preset's conditions (its `conditions` value), else the standard
+ *   ones; a word that names none is kept as typed, so nothing is lost.
+ * - The creature type is the type list's option id (matched by id or label, any case), its tags in brackets after it
+ *   as typed ("humanoid (goblinoid)" → "Humanoid (goblinoid)"); a type the list doesn't have keeps its words.
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Creatures(d: Database) {
+  const MORALE = /immune to morale/i
+  const presets = d.meta.rules?.presets ?? []
+  /** A preset's conditions as [id, name] pairs (its own list, else the standard one). */
+  const conditionsOf = (presetId: string): [string, string][] => {
+    const raw = presets.find(p => p.id === presetId)?.values?.conditions
+    if (raw) {
+      try {
+        const l = JSON.parse(raw) as unknown
+        if (Array.isArray(l)) {
+          const out = l.filter(x => x && typeof x.id === 'string' && x.id.trim()).map(x => [x.id.trim(), typeof x.name === 'string' && x.name.trim() ? x.name.trim() : x.id.trim()] as [string, string])
+          if (out.length) return out
+        }
+      } catch { /* unreadable: the standard ones */ }
+    }
+    return STANDARD_CONDITIONS_44.map(id => [id, id])
+  }
+  const types = optionsIn(d.meta, 'creature.creatureType')
+  const typeOf = (raw: string): string | undefined => {
+    const m = raw.match(/^\s*([^(]*?)\s*(?:\((.*)\))?\s*$/)
+    const base = (m?.[1] ?? raw).trim(), tags = (m?.[2] ?? '').trim()
+    const id = types.find(o => o.id.toLowerCase() === base.toLowerCase() || o.label.toLowerCase() === base.toLowerCase())?.id ?? base
+    return id ? (tags ? `${id} (${tags})` : id) : undefined
+  }
+  for (const e of Object.values(d.entries)) {
+    const stats = (e.fields as Record<string, unknown>).stats
+    if (!stats || typeof stats !== 'object') continue
+    for (const [presetId, b] of Object.entries(stats as Record<string, Statblock>)) {
+      if (!b || typeof b !== 'object') continue
+      // morale: the switch
+      const traits = Array.isArray(b.traits) ? b.traits : []
+      if (traits.some(t => MORALE.test(`${t?.name ?? ''} ${t?.text ?? ''}`))) {
+        b.noMorale = true
+        const rest = traits.filter(t => !/^\s*immune to morale( checks)?\.?\s*$/i.test(`${t?.name ?? ''} ${t?.text ?? ''}`.trim()))
+        if (rest.length) b.traits = rest; else delete b.traits
+      }
+      // condition immunities: ids
+      const ci = b.conditionImmunities as unknown
+      if (typeof ci === 'string') {
+        const conds = conditionsOf(presetId)
+        const words = ci.split(/\s*(?:[,;]|\band\b)\s*/i).map(w => w.trim()).filter(Boolean)
+        const ids = [...new Set(words.map(w => conds.find(([id, name]) => id.toLowerCase() === w.toLowerCase() || name.toLowerCase() === w.toLowerCase())?.[0] ?? w))]
+        if (ids.length) b.conditionImmunities = ids; else delete b.conditionImmunities
+      }
+      // the type: the list's option id
+      if (typeof b.creatureType === 'string') {
+        const t = typeOf(b.creatureType)
+        if (t) b.creatureType = t; else delete b.creatureType
+      }
+    }
+  }
+}
+
+// ---
+
+/**
+ * 44, classes, subclasses and feats: a subclass that brings spellcasting to a class without it was known by its name
+ * (an Eldritch Knight or Arcane Trickster of the SRD's Fighter or Rogue); it says so in its basics now, as a class does:
+ * a third caster with INT. A feat's armor or shield training ("Heavy Armor Training") was read from its written
+ * prerequisite; it is in its checked requirements now (`armor`: Light, Medium, Heavy, Shield), the text kept as
+ * written. (Class basics need nothing: `toolChoice` is new there.)
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Classes(d: Database) {
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'subclass') {
+      const cls = d.entries[String(f.class ?? '')]
+      const srd = cls?.type === 'class' ? cls.fields.srd : undefined
+      const b = f.basics as { caster?: string } | undefined
+      if ((srd === 'Fighter' || srd === 'Rogue') && /eldritch knight|arcane trickster/i.test(e.name) && !b?.caster) f.basics = { ...(b ?? {}), caster: 'third', casting: 'int' }
+    } else if (e.type === 'feat') {
+      const need = [...String(f.prerequisite ?? '').matchAll(/\b(Light|Medium|Heavy) Armor Training|\bShield Training/gi)]
+        .map(m => (m[1] ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Shield'))
+      if (!need.length) continue
+      const r = (f.requirements ?? {}) as { armor?: string[] }
+      f.requirements = { ...r, armor: [...new Set([...(r.armor ?? []), ...need])] }
+    }
+  }
+}
+
+// ---
+
+/**
+ * 44, items and fields. (1) What an item is used as is its Used as field, no longer read from its name: an item the
+ * name rules of before matched gets it once, unless it has one: a component pouch; rations; a torch, lantern or candle
+ * as a light (burning the hour the light timers gave each); ammunition with its kind, from what a weapon looked for in
+ * the names (bolts, arrows, bullets or sling stones, needles) before any "of" (not a Wand of Lightning Bolts), kept to words of their own and to items that can be
+ * ammunition (not armor, a ring, a scroll…, nor a weapon that shoots). (2) Empty is one rule (model/schema.ts isEmpty):
+ * a stored field empty by it goes (null, '', NaN, [], an object of empty values); `false` stays. An item's presetStats
+ * is left as it is: an empty properties list in it means "none under this preset".
+ * Kept apart from the other parts of 44 so each can change on its own.
+ */
+function upgradeTo44Items(d: Database) {
+  // isEmpty as of 44 (a frozen copy)
+  const empty = (v: unknown): boolean => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v))
+    || (Array.isArray(v) ? !v.length : typeof v === 'object' && Object.values(v as object).every(empty))
+  const NOT_AMMO = ['Armor', 'Ring', 'Accessory', 'Clothing', 'Container', 'Tool', 'Instrument', 'Potion', 'Poison', 'Ingredient', 'Scroll', 'Tome', 'Spellcasting focus', 'Flask']
+  const ammoKind = (full: string, f: Record<string, unknown>): string | undefined => {
+    // what the item is, before any "of": a Wand of Lightning Bolts is a wand, an Arrow of Slaying an arrow
+    const name = full.split(/\s+of\s+/i)[0]
+    if (NOT_AMMO.includes(String(f.kind ?? '')) || (Array.isArray(f.properties) && f.properties.some(p => /ammunition/i.test(String(p))))) return undefined
+    if (/\bbolts?\b/i.test(name)) return 'Bolts'
+    if (/\barrows?\b/i.test(name)) return 'Arrows'
+    if (/\bbullets?\b/i.test(name) || (/\bstones?\b/i.test(name) && (/sling/i.test(name) || /ammunition/i.test(String(f.subtype ?? ''))))) return 'Bullets'
+    if (/\bneedles?\b/i.test(name)) return 'Needles'
+    return undefined
+  }
+  for (const e of Object.values(d.entries)) {
+    const f = e.fields as Record<string, unknown>
+    if (e.type === 'item' && f.usedAs == null) {
+      const name = String(e.name ?? ''), kind = ammoKind(name, f)
+      if (/component pouch/i.test(name)) f.usedAs = 'Component pouch'
+      else if (/\bration/i.test(name)) f.usedAs = 'Rations'
+      else if (/torch|lantern|candle/i.test(name)) f.usedAs = 'Light'
+      else if (kind) { f.usedAs = 'Ammunition'; f.ammoKind = kind }
+    }
+    for (const [k, v] of Object.entries(f)) if (k !== 'presetStats' && empty(v)) delete f[k]
+  }
+}
+
+// ---
+
+/**
+ * 43: every way of adding an item unpacks a pack (items/packs.ts), so a pack a character got whole since 41 (bought,
+ * given, added on the sheet) is unpacked like 41 did: per pack, the Backpack among its contents takes its place with
+ * the rest inside it (none among them: the rest takes its place). A container that is a pack keeps what's in it. A
+ * content line whose item is gone becomes a line of its name, or is left out without one. Also: a class entry
+ * carried its own name in `fields.class` (only a subclass uses that field, for its class); it goes.
+ */
+function upgradeTo43(d: Database) {
+  for (const e of Object.values(d.entries)) if (e.type === 'class') delete (e.fields as Record<string, unknown>).class
+  type Part = { item?: Id; name?: string; amount?: number }
+  type Inv = { id?: string; item?: Id; name?: string; qty: number; inside?: string }
+  const lineId = () => Math.random().toString(36).slice(2, 9)
+  const isBox = (id: Id | undefined) => !!id && d.entries[id]?.fields.kind === 'Container'
+  for (const e of Object.values(d.entries)) {
+    const s = (e.fields as Record<string, unknown>).sheet as { inventory?: Inv[] } | undefined
+    if (e.type !== 'pc' || !s || !Array.isArray(s.inventory)) continue
+    const out: Inv[] = []
+    for (const l of s.inventory) {
+      const parts = ((l?.item ? d.entries[l.item]?.fields.contents : undefined) as { items?: Part[] } | undefined)?.items
+        ?.flatMap((x): Part[] => (x.item && d.entries[x.item] ? [{ item: x.item, amount: x.amount }] : x.name ? [{ name: x.name, amount: x.amount }] : []))
+      if (!parts?.length || isBox(l.item)) { out.push(l); continue }
+      for (let n = 0; n < Math.max(1, l.qty || 1); n++) {
+        const box = parts.find(x => isBox(x.item))
+        const into: Inv | undefined = box ? { id: lineId(), item: box.item, qty: 1, ...(l.inside ? { inside: l.inside } : {}) } : undefined
+        if (into) out.push(into)
+        const place = into?.id ?? l.inside
+        for (const x of parts) if (x !== box) out.push({ id: lineId(), ...(x.item ? { item: x.item } : { name: x.name }), qty: x.amount ?? 1, ...(place ? { inside: place } : {}) })
+      }
+    }
+    s.inventory = out
+  }
+}
+
 /**
  * 40: a condition says whether a long rest ends it (Ruleset → Conditions). A preset's own conditions from before keep
  * what a long rest did then: Unconscious and Concentrating end.
@@ -404,16 +590,103 @@ export function upgradeRulesTo32(d: Database) {
  * Entries from a file or a publish made at an older data version, upgraded like a world: the steps run on them with
  * the file's lists (some steps add options or entries). Returns the entries (with any the steps made) and the lists.
  * `world`: the class entries of the world they come into (copies are used), so a class the file names but doesn't
- * carry is linked to the world's (32) instead of getting an entry of its own.
+ * carry is linked to the world's (32) instead of getting an entry of its own. `srd`: as for upgrade().
  */
-export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>, world: Entry[] = []): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
+export function upgradeEntries(entries: Entry[], version: number, lists?: Record<string, ListOption[]>, world: Entry[] = [], srd?: SrdLookup): { entries: Entry[]; lists?: Record<string, ListOption[]> } {
   if (version >= DATA_VERSION) return { entries, lists }
   const mine = new Set(entries.map(e => e.id))
   const context = world.filter(e => e.type === 'class' && !mine.has(e.id)).map(e => JSON.parse(JSON.stringify(e)) as Entry)
   const d = { version, meta: { lists }, entries: Object.fromEntries([...context, ...entries].map(e => [e.id, e])), relations: [] } as unknown as Database
-  upgrade(d)
+  upgrade(d, srd)
   const borrowed = new Set(context.map(e => e.id))
   return { entries: Object.values(d.entries).filter(e => !borrowed.has(e.id)), lists: d.meta.lists }
+}
+
+/** "2 claw +3 (1d6) and 1 bite +2 (1d4)" (a Shadowdark block's attacks, as of 41): one action per attack, split at
+ * "and" and commas outside brackets ("or", ", or" keep alternatives together), each named by what comes before its
+ * bonus. */
+export function splitAttacks42(text: string): Feature[] {
+  const parts: string[] = []
+  let depth = 0, cur = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '(' || c === '[') depth++
+    else if ((c === ')' || c === ']') && depth) depth--
+    if (!depth) {
+      const and = text.slice(i).match(/^\s+and\s+/i)
+      if ((c === ',' && !/^,\s*or\s/i.test(text.slice(i))) || and) { parts.push(cur); cur = ''; if (and) i += and[0].length - 1; continue }
+    }
+    cur += c
+  }
+  parts.push(cur)
+  return parts.map(p => p.trim()).filter(Boolean).map(p => {
+    const m = p.match(/^(.*?)\s+([+-]\d[\s\S]*)$/)
+    return m ? { name: m[1], text: m[2] } : { name: p, text: '' }
+  })
+}
+
+/**
+ * 42: an NPC's or creature's stats are one full stat block per rule preset (fields.stats, by preset id), all in the
+ * same shape; no block for a preset means no stats under it.
+ * - The 5e block (fields.statblock) is written out in full, its SRD monster's (srd) or world creature's (base) stats
+ *   under its own, and goes to the "standard" preset (else the first preset with 5e stat blocks). An SRD name that
+ *   isn't found is said in its description.
+ * - Each short block (fields.shortStats, by preset id) goes to its preset: movement is its speed, the attacks are
+ *   actions (splitAttacks42); the rest keeps its name (ac, acNote, hp, mods, alignment, level, traits, noMorale,
+ *   description).
+ * - A creature's type (fields.creatureType) goes into its blocks that have none (lowercase in a 5e block); a creature
+ *   with a type and no stats gets a block with only the type.
+ */
+function upgradeTo42(d: Database, srd?: SrdLookup) {
+  type Old = Statblock & { srd?: string; base?: Id }
+  const presets = d.meta.rules?.presets ?? [{ id: 'standard', name: '5e', values: {} }]
+  const short = new Set(presets.filter(p => p.values?.statblocks === 'short').map(p => p.id))
+  const target = (presets.find(p => p.id === 'standard' && !short.has(p.id)) ?? presets.find(p => !short.has(p.id)))?.id ?? 'standard'
+  const filled = (v: unknown) => v != null && v !== '' && !(Array.isArray(v) && !v.length)
+  const own = (sb: Old) => Object.fromEntries(Object.entries(sb).filter(([k, v]) => k !== 'srd' && k !== 'base' && filled(v))) as Statblock
+  const resolve = (e: Entry | undefined, depth: number): Statblock | undefined => {
+    const sb = (e?.fields as Record<string, unknown> | undefined)?.statblock as Old | undefined
+    if (!sb || typeof sb !== 'object') return undefined
+    const base = sb.base && depth < 5 ? resolve(d.entries[sb.base], depth + 1) : undefined
+    if (base) return { ...base, ...own(sb) }
+    if (!sb.srd) return own(sb)
+    if (!srd) throw new Error("the SRD monsters weren't loaded")
+    const found = srd(sb.srd)
+    if (found) return { ...found, ...own(sb) }
+    return { description: `Its stats were to come from the SRD monster “${sb.srd}”, which wasn't found.`, ...own(sb) }
+  }
+  // every 5e block first, from the data as it was (a creature's base may be converted before it)
+  const full = new Map<Id, Statblock>()
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'npc' && e.type !== 'creature') continue
+    const sb = resolve(e, 0)
+    if (sb && Object.keys(sb).length) full.set(e.id, JSON.parse(JSON.stringify(sb)) as Statblock)
+  }
+  for (const e of Object.values(d.entries)) {
+    if (e.type !== 'npc' && e.type !== 'creature') continue
+    const f = e.fields as Record<string, unknown>
+    const stats: Record<string, Statblock> = {}
+    const shorts = (f.shortStats && typeof f.shortStats === 'object' ? f.shortStats : {}) as Record<string, Record<string, unknown>>
+    for (const [id, b] of Object.entries(shorts)) {
+      if (!b || typeof b !== 'object') continue
+      const { movement, attacks, ...rest } = b
+      const out = Object.fromEntries(Object.entries(rest).filter(([, v]) => filled(v))) as Statblock
+      if (typeof movement === 'string' && movement.trim()) out.speed = movement.trim()
+      if (typeof attacks === 'string' && attacks.trim()) out.actions = splitAttacks42(attacks)
+      if (Object.keys(out).length) stats[id] = out
+    }
+    const five = full.get(e.id)
+    if (five) stats[stats[target] ? '5e' : target] = five
+    const type = typeof f.creatureType === 'string' ? f.creatureType.trim() : ''
+    if (type && e.type === 'creature') {
+      if (!Object.keys(stats).length) stats[target] = {}
+      for (const [id, b] of Object.entries(stats)) if (!b.creatureType) b.creatureType = short.has(id) ? type : type.toLowerCase()
+    }
+    delete f.statblock
+    delete f.shortStats
+    if (e.type === 'creature') delete f.creatureType
+    if (Object.keys(stats).length) f.stats = stats
+  }
 }
 
 /**
@@ -707,11 +980,12 @@ function upgradeTo22(d: Database) {
   }
   if (Object.keys(lists).length) d.meta.lists = lists
 }
-/** An id for a new entry made from a name: its slug, with a number if taken. */
+/** An id for a new entry made from a name: its slug, with a number if taken. The app's slug (model/text.ts, as
+ * data/edit.ts newId): "Mariner's" is "mariners" (until data version 44 this made its own, "mariner-s"). */
 function uniqueId(d: Database, name: string) {
-  const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'entry'
-  let id = slug
-  for (let n = 2; d.entries[id]; n++) id = `${slug}-${n}`
+  const base = slug(name)
+  let id = base
+  for (let n = 2; d.entries[id]; n++) id = `${base}-${n}`
   return id
 }
 

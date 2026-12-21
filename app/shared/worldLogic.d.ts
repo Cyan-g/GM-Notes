@@ -32,6 +32,7 @@ export interface Logic {
   logRestored(ctx: Ctx, before: { entries: string[]; relations: string[] }): Rule<void>
   history(id: string): Rule<{ saved: string; deleted: boolean; entry: any }[]>
   deleted(): Rule<{ saved: string; entry: any }[]>
+  inHistory(paths: string[]): Rule<string[]>
   integrity(): Rule<string>
 }
 export function createLogic(keys: { playKeys: string[]; localPlay: string[]; localMeta: string[] }, newId: () => string): Logic

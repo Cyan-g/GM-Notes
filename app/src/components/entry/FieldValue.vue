@@ -70,7 +70,7 @@ ${entry.body ?? ''}`" />
   </template>
   <RanksTable v-else-if="def.kind === 'ranks'" :ranks="(value as any[]) ?? []" :org="entry" />
   <RecipeTable v-else-if="def.kind === 'recipe'" :model-value="(value as RecipeLine[])" :item-value="entry.fields.value" />
-  <EncounterTable v-else-if="def.kind === 'combatants'" :lines="(value as any[]) ?? []" />
+  <EncounterTable v-else-if="def.kind === 'combatants'" :lines="(value as any[]) ?? []" :encounter="entry" />
   <DataImage v-else-if="def.kind === 'image'" :path="String(value)" :alt="`${entry.name}: ${def.label}`" />
   <ShopTable v-else-if="def.kind === 'stock'" :rows="stockRows(entry)" />
   <template v-else>{{ value }}</template>

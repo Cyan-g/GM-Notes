@@ -1,20 +1,20 @@
 <script setup lang="ts">
 // What the species' traits (which="species"), the subrace's ("subrace"), the background's ("background") or one feat's
 // ("feat": the feat `feat`, taken by `via`) ask the player to choose in the wizard: a skill, a language, a cantrip,
-// the ability their spells use. A trait's choice of a feat (Versatile) is made here too, the feat it gives set up under
+// the ability their spells use, and the proficiencies and spells that may be swapped. Each is the Edit page's
+// TraitChoiceBlock, on the draft. A trait's choice of a feat (Versatile) is made here too, the feat it gives set up under
 // it (WzGivenFeat); the Feats step shows the same.
-import Dropdown from '../ui/Dropdown.vue'
 import { computed } from 'vue'
 import { draftHave, ownedSpells, wizard } from '../../character/wizard'
-import { ABILITY_NAME } from '../../model/dnd'
+import type { CharacterSheet } from '../../model/types'
 import { get } from '../../data/store'
-import { choiceOpen, featVia, isClassOrigin, setCastAbility, sourceTag, speciesTraits, subLabel, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
+import { choiceOpen, featVia, hasChoices, isClassOrigin, sourceTag, speciesTraits, subsOf, takenByOthers, type ActiveTrait } from '../../character/species'
 import { renderInline } from '../../text/markdown'
 import { useDraft } from '../../composables/useDraft'
 import { useDraftSheet } from '../../composables/useDraftSheet'
 import { skillSources } from '../../character/species'
-import { inputValue as val } from '../../app/dom'
 import TraitChoicePicker from '../sheet/TraitChoicePicker.vue'
+import TraitChoiceBlock from '../sheet/TraitChoiceBlock.vue'
 import MarkdownView from '../entry/MarkdownView.vue'
 import WzGivenFeat from './WzGivenFeat.vue'
 
@@ -28,8 +28,7 @@ const kindOf = (a: ActiveTrait) => (a.race.type !== 'race' ? 'background' : a.ra
 const inFeats = (a: ActiveTrait) => a.race.type === 'feat' || a.trait.choice?.kind === 'feat'
 /** The choices a trait's picked options bring, made under that option. */
 const subs = (a: ActiveTrait) => subsOf(all.value, a)
-const optionName = (a: ActiveTrait, x: ActiveTrait) => a.options.find(o => o.id === x.parent?.option)?.name ?? ''
-const choices = computed(() => all.value.filter(a => !isClassOrigin(a.race) && a.active && !a.parent && (a.trait.choice || a.trait.castWith?.among?.length)
+const choices = computed(() => all.value.filter(a => !isClassOrigin(a.race) && a.active && !a.parent && hasChoices(a)
   && (props.which === 'feat' ? a.race.type === 'feat' && a.race.id === props.feat && (a.via ?? 'origin') === (props.via ?? 'origin') : !inFeats(a) && kindOf(a) === props.which)))
 /** This step's traits that give a feat (Versatile): the feat picked here, then set up under it. */
 const featGivers = computed(() => props.which === 'feat' ? [] : all.value.filter(a => !isClassOrigin(a.race) && a.active && a.trait.choice?.kind === 'feat' && kindOf(a) === props.which))
@@ -42,8 +41,15 @@ function setPicks(a: ActiveTrait, picks: string[]) {
   if (picks.filter(Boolean).length) all[a.key] = picks.filter(Boolean); else delete all[a.key]
   wizard.d.species = { ...wizard.d.species, picks: all }
 }
-/** Pick the ability a trait's spells are cast with (Elven Lineage: Int, Wis or Cha). */
-const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ...wizard.d.species } } as Parameters<typeof setCastAbility>[0]; setCastAbility(holder, a.key, ab as Parameters<typeof setCastAbility>[2]); wizard.d.species = holder.species! }
+/** A choice block's changes (picks, the ability spells are cast with, swaps) go to the draft's species state, which the
+ * character's sheet takes when it's made. */
+function editDraft(fn: (s: CharacterSheet) => void) {
+  const holder = { species: { ...wizard.d.species } } as CharacterSheet
+  fn(holder)
+  wizard.d.species = holder.species ?? {}
+}
+/** The spells the draft has, but those this choice picked itself. */
+const owned = (x: ActiveTrait) => (x.trait.choice?.kind === 'spell' ? ownedSpells(d.value, { skip: x.key, withClass: true }) : undefined)
 </script>
 
 <template>
@@ -51,17 +57,7 @@ const setCast = (a: ActiveTrait, ab: string) => { const holder = { species: { ..
     <b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>
     <details v-if="(a.trait.text ?? '').length > 220" class="small wz-rules"><summary>Full text</summary><MarkdownView :source="a.trait.text!" /></details>
     <p v-else-if="a.trait.text" class="small md" v-html="renderInline(a.trait.text)" />
-    <TraitChoicePicker v-if="a.trait.choice" :a="a" :pc="draftNow.pc.value" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(x: string) => sources.get(x)" :taken="takenByOthers(all, a)" :have="draftHave(d)" :owned="a.trait.choice.kind === 'spell' ? ownedSpells(d, { skip: a.key, withClass: true }) : undefined" @pick="p => setPicks(a, p)" />
-    <div v-for="x in subs(a)" :key="x.key" class="sp-sub" :class="{ 'sp-pending': choiceOpen(x) }">
-      <div class="sp-sub-head small"><b>{{ optionName(a, x) }}</b> <span class="muted">· {{ subLabel(x) }}</span></div>
-      <TraitChoicePicker :a="x" :pc="draftNow.pc.value" :sheet="draftNow.sheet.value" :prof="draftNow.prof.value" :from="(n: string) => sources.get(n)" :have="draftHave(d)" :owned="x.trait.choice?.kind === 'spell' ? ownedSpells(d, { skip: x.key, withClass: true }) : undefined" @pick="p => setPicks(x, p)" />
-    </div>
-    <label v-if="a.trait.castWith?.among?.length" class="small wz-cast">Casts its spells with
-      <Dropdown :value="a.cast ?? ''" @change="setCast(a, val($event))">
-        <option value="">Choose…</option>
-        <option v-for="ab in a.trait.castWith.among" :key="ab" :value="ab">{{ ABILITY_NAME[ab] }}</option>
-      </Dropdown>
-    </label>
+    <TraitChoiceBlock :pc="draftNow.pc.value" :s="draftNow.sheet.value" :a="a" :subs="subs(a)" :edit="editDraft" :have="draftHave(d)" :taken="takenByOthers(all, a)" :owned="owned" :from="(x: string) => sources.get(x)" />
   </div>
   <div v-for="a in featGivers" :key="a.key" class="wz-choice" :class="{ open: choiceOpen(a) || givenOpen(a), 'wz-todo': choiceOpen(a) }" :data-left="choiceOpen(a) || givenOpen(a) ? 'to pick' : undefined">
     <b>{{ a.trait.name }}</b> <span class="feat-tag" :class="'tag-' + a.race.type">{{ sourceTag(a) }}</span>

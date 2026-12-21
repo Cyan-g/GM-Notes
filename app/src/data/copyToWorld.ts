@@ -8,23 +8,15 @@ import { markRaw, watch } from 'vue'
 import type { Entry, Id } from '../model/types'
 import { desktop } from '../storage/desktop'
 import { bundleOf, planExport, readImport, shortfallText, type ExportPlan, type Shortfall } from './transfer'
+import { hasIn, type TheirEntry } from './entryMatch'
 import { withProgress } from '../app/progress'
 import { ui } from '../app/ui'
 import { switchWorld, type KnownWorld } from './worlds'
-
-/** What another world has, as far as telling what a copy needs: each entry's id, type and names. */
-export interface TheirEntry { id: string; type: string; name: string; aliases: string[] }
-
-const norm = (s: string) => s.trim().toLowerCase()
 
 /** The copy of an entry: it and everything it uses, except `without`. */
 export const copyPlan = (id: Id, without?: Set<Id>): ExportPlan | null =>
   planExport(id, { dmText: true, hidden: true, textLinks: false, skip: [], exclude: without?.size ? e => without.has(e.id) : undefined })
 
-/** Whether the other world has this entry (the same one, or one of its type by that name). */
-export function hasIn(e: Entry, theirs: TheirEntry[]): boolean {
-  return theirs.some(t => t.type === e.type && (t.id === e.id || [t.name, ...t.aliases].some(n => norm(n) === norm(e.name))))
-}
 /** What the copy takes along that the other world doesn't have (the entry itself aside). */
 export const missingIn = (plan: ExportPlan, theirs: TheirEntry[]): Entry[] => plan.entries.filter(e => e.id !== plan.start?.id && !hasIn(e, theirs))
 

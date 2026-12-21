@@ -7,6 +7,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import InTopBar from '../components/ui/InTopBar.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import AddDevice from '../components/devices/AddDevice.vue'
+import OptionCards, { type CardOption } from '../components/ui/OptionCards.vue'
 import { devices, forgetDevice, freeUpSpace, pausedText, refreshDevices, retryDevices, setDeviceName, setKeepAll, syncNow } from '../devicesync/devices'
 import { LIGHT_W, setKeepEverything } from '../devicesync/lightCopy'
 import { desktop } from '../storage/desktop'
@@ -18,6 +19,7 @@ import { busy, isBusy } from '../app/busy'
 import { goBack, nav, go } from '../app/router'
 import { android } from '../app/shell'
 import { ui } from '../app/ui'
+import { sizeText } from '../app/sizes'
 import { state } from '../data/store'
 
 defineProps<{ add?: boolean }>()
@@ -40,7 +42,7 @@ async function measure() {
   const [pictures, previews, files, backups, away] = await Promise.all([sizeOf('images'), sizeOf(`previews/${LIGHT_W}/images`), sizeOf('files'), sizeOf('backups'), desktop!.devices.lightFiles!().then(l => l.length)])
   space.value = { pictures, previews, files, backups, away }
 }
-const mb = (n: number) => !n ? 'none' : n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`
+const mb = sizeText
 const done = ref('')
 const keepStep = ref('')
 async function keep(on: boolean) {
@@ -62,6 +64,11 @@ async function freeUp() {
 const list = computed(() => devices.status?.devices ?? [])
 const on = computed(() => list.value.filter(d => d.state === 'connected'))
 const names = (l: { name: string }[]) => l.map(d => d.name).join(' and ')
+/** A light copy or everything, on a phone. */
+const keepOptions = computed<CardOption<boolean>[]>(() => [
+  { value: false, title: 'A light copy', text: `Pictures as previews; the whole picture or file comes from ${names(list.value)} when it's opened, then stays. Maps stay whole. Backups: the last 7 days.` },
+  { value: true, title: 'Keep everything', text: `For playing away from ${names(list.value)}: every picture and file whole, and backups as on a computer.` },
+])
 const last = computed(() => list.value.map(d => d.lastSync).filter((x): x is string => !!x).sort().pop() ?? null)
 const lastText = computed(() => last.value ? `Last synced ${agoText(last.value, now.value)}` : 'Not synced yet')
 /** Devices at another data version (devices.behind): 'here' when this phone needs the update, 'there' when they do. */
@@ -172,10 +179,7 @@ const leaveAdd = () => { if (nav.canBack) goBack(); else go('#/devices') }
         <button v-if="list.length" type="button" class="dv-add" @click="addDevice"><Ico n="plus" /> Add a device</button>
         <section v-if="phone" class="card dv-keep">
           <h3>On this phone</h3>
-          <label class="add-choice" :class="{ on: !devices.keepAll }"><input type="radio" :checked="!devices.keepAll" :disabled="isBusy('dev-keep')" @change="keep(false)" />
-            <span><b>A light copy</b><span class="muted small">Pictures as previews; the whole picture or file comes from {{ names(list) }} when it's opened, then stays. Maps stay whole. Backups: the last 7 days.</span></span></label>
-          <label class="add-choice" :class="{ on: devices.keepAll }"><input type="radio" :checked="devices.keepAll" :disabled="isBusy('dev-keep')" @change="keep(true)" />
-            <span><b>Keep everything</b><span class="muted small">For playing away from {{ names(list) }}: every picture and file whole, and backups as on a computer.</span></span></label>
+          <OptionCards :options="keepOptions" :model-value="!!devices.keepAll" :cols="1" :disabled="isBusy('dev-keep')" label="On this phone" @update:model-value="v => v !== !!devices.keepAll && keep(v)" />
           <p v-if="space" class="muted small">Whole pictures {{ mb(space.pictures) }} · previews {{ mb(space.previews) }} · files {{ mb(space.files) }} · backups {{ mb(space.backups) }}<template v-if="space.away"> · {{ space.away }} on {{ names(list) }} only</template></p>
           <p v-if="keepStep" class="muted small" role="status"><span class="spinner" aria-hidden="true" />{{ keepStep }}</p>
           <p v-else-if="done" class="small" role="status">{{ done }}</p>

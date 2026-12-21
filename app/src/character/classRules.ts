@@ -18,25 +18,11 @@ export interface KitLine { name: string; amount?: number; item?: Id; among?: Id[
 /** One equipment option: items and coins. */
 export interface Kit { items: KitLine[]; money: Copper }
 
-export interface ClassRules {
-  saves: Ability[]
-  /** Pick `count` skills from `from` (empty: any skill). */
-  skills: { count: number; from: string[] }
-  armor: string[]
-  weapons: string[]
-  /** Tools by name; `toolChoice` asks the player for that many tools (or instruments) of their own. */
-  tools: string[]
-  toolChoice?: { count: number; what: string }
-  /** Cantrips known and spells prepared, by class level (index 0 is level 1); none for non-casters. */
-  cantrips?: number[]
-  prepared?: number[]
-  /** A wizard's spellbook holds this many spells at level 1, and two more each level. */
-  spellbook?: number
-  /** Levels that give a feat (an Ability Score Improvement or another); the last is an Epic Boon. */
-  featLevels: number[]
-  /** Starting equipment: the options (A, B…); the last is gold only. */
-  equipment: Kit[]
-}
+/** An SRD class's table: its basics (ClassBasics) as the SRD gives them, tools by name and the kits' lines by name
+ * (builtInFor turns it into its built-in basics). */
+type SrdTable = Required<Pick<ClassBasics, 'saves' | 'skills' | 'armor' | 'weapons' | 'tools' | 'featLevels'>>
+  & Pick<ClassBasics, 'toolChoice' | 'cantrips' | 'prepared' | 'spellbook'>
+  & { /** Starting equipment: the options (A, B…); the last is gold only. */ equipment: Kit[] }
 
 /** The class level its subclass is chosen at. */
 export const SUBCLASS_LEVEL = 3
@@ -53,7 +39,7 @@ const FULL_PREP = list('4 5 6 7 9 10 11 12 14 15 16 16 17 17 18 18 19 20 21 22')
 const HALF_PREP = list('2 3 4 5 6 6 7 7 9 9 10 10 11 11 12 12 14 14 15 15')
 const ALL_ARMOR = ['Light', 'Medium', 'Heavy', 'Shield']
 
-export const CLASS_RULES: Record<string, ClassRules> = {
+const CLASS_RULES: Record<string, SrdTable> = {
   Barbarian: {
     saves: ['str', 'con'], skills: { count: 2, from: ['Animal Handling', 'Athletics', 'Intimidation', 'Nature', 'Perception', 'Survival'] },
     armor: ['Light', 'Medium', 'Shield'], weapons: ['Simple', 'Martial'], tools: [], featLevels: FEATS,
@@ -130,25 +116,6 @@ export const CLASS_RULES: Record<string, ClassRules> = {
   },
 }
 
-/** The rules of a class by its class entry's id: the built-in SRD ones its entry starts from ("Built-in rules") with
- * what the entry changes ("Class basics"), or only the entry's for a class without built-in rules (homebrew, another
- * system's); undefined when neither has any. */
-export function rulesOf(cls: string | undefined): ClassRules | undefined {
-  if (!cls) return undefined
-  const key = srdOf(cls)
-  const own = ownBasics(cls), base = key ? CLASS_RULES[key] : undefined
-  if (!base && !own) return undefined
-  const b = base ?? { saves: [], skills: { count: 2, from: [] }, armor: [], weapons: [], tools: [], featLevels: FEATS, equipment: [] }
-  if (!own) return b
-  return {
-    ...b,
-    ...(own.saves ? { saves: own.saves } : {}), ...(own.skills ? { skills: own.skills } : {}),
-    ...(own.armor ? { armor: own.armor } : {}), ...(own.weapons ? { weapons: own.weapons } : {}), ...(own.tools ? { tools: own.tools } : {}),
-    ...(own.cantrips ? { cantrips: own.cantrips } : {}), ...(own.prepared ? { prepared: own.prepared } : {}),
-    ...(own.spellbook != null ? { spellbook: own.spellbook || undefined } : {}), ...(own.featLevels ? { featLevels: own.featLevels } : {}),
-  }
-}
-
 // ---- the class entry, and its own basics (its Edit page) over the built-in ones ----
 // Classes are their class entries: characters, subclasses, spells and traits store a class entry's id (data v32).
 /** The class entry of a class id, if the world has it. */
@@ -211,7 +178,7 @@ export function builtInFor(cls: string): ClassBasics {
     hitDie: CLASS_DIE[cls] ?? 'd8', caster: CASTER[cls] ?? 'none', ...(CASTING[cls] ? { casting: CASTING[cls] } : {}),
     ...(SPELL_SOURCE[cls] ? { spellSource: SPELL_SOURCE[cls] } : {}), ...(FOCUS[cls] ? { focus: FOCUS[cls] } : {}),
     subclassLevel: SUBCLASS_LEVEL, featLevels: r?.featLevels ?? FEATS,
-    ...(r ? { saves: r.saves, skills: r.skills, armor: r.armor, weapons: r.weapons, tools: r.tools } : {}),
+    ...(r ? { saves: r.saves, skills: r.skills, armor: r.armor, weapons: r.weapons, tools: r.tools } : {}), ...(r?.toolChoice ? { toolChoice: r.toolChoice } : {}),
     ...(r?.cantrips ? { cantrips: r.cantrips } : {}), ...(r?.prepared ? { prepared: r.prepared } : {}), ...(r?.spellbook ? { spellbook: r.spellbook } : {}),
     ...(MULTICLASS[cls] ? { multiclass: MULTICLASS[cls] } : {}),
     // the SRD's kits by name (the editor and the wizard match them to the world's items)
@@ -222,6 +189,8 @@ export function builtInFor(cls: string): ClassBasics {
 export function basicsOf(cls: string): ClassBasics {
   return { ...builtInBasics(cls), ...(ownBasics(cls) ?? {}) }
 }
+/** Whether a class has basics at all: built-in rules, or some set on its entry (else the creator asks for them by hand). */
+export const hasBasics = (cls: string | undefined) => !!cls && (!!srdOf(cls) || !!ownBasics(cls))
 export const hitDieOf = (cls: string) => basicsOf(cls).hitDie ?? 'd8'
 export const subclassLevelOf = (cls: string | undefined) => (cls ? basicsOf(cls).subclassLevel ?? SUBCLASS_LEVEL : SUBCLASS_LEVEL)
 export const multiclassOf = (cls: string): Multiclass | undefined => basicsOf(cls).multiclass
@@ -237,6 +206,18 @@ export function knownTiersAt(cls: string, level: number): number[] {
 /** The highest tier a check caster knows spells of at a class level (0: none). */
 export const maxTierAt = (cls: string, level: number) => knownTiersAt(cls, level).reduce((m, n, i) => (n > 0 ? i + 1 : m), 0)
 export const castingOf = (cls: string): Ability | undefined => basicsOf(cls).casting
+/** What a subclass entry sets about its spellcasting, as a class's basics do (an Eldritch Knight: a third caster with
+ * INT); nothing for one that doesn't cast. */
+export function subclassCasting(sub: Entry | undefined): Pick<ClassBasics, 'caster' | 'casting'> {
+  const b = sub?.type === 'subclass' ? (sub.fields.basics as Pick<ClassBasics, 'caster' | 'casting'> | undefined) : undefined
+  return b?.caster && b.caster !== 'none' ? b : {}
+}
+/** How a class line casts: its class's spell slots and casting ability, or, for a class without spellcasting, its
+ * subclass's (a Fighter who is an Eldritch Knight). */
+export function lineCasting(l: ClassLine): { caster: NonNullable<ClassBasics['caster']>; casting?: Ability } {
+  const c = casterOf(l.class), sub = c === 'none' ? subclassCasting(get(l.subclass)) : {}
+  return { caster: sub.caster ?? c, casting: castingOf(l.class) ?? sub.casting }
+}
 /** The spellcasting focus a class can use (Wizard: an arcane focus; Bard: a musical instrument). */
 export const focusTypeOf = (cls: string) => basicsOf(cls).focus
 /** Where a class prepares its spells from: as its basics say, else a spellbook if it has one, else its class list. */

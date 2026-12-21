@@ -8,7 +8,8 @@ import { computed, ref } from 'vue'
 import type { Companion, Entry } from '../../model/types'
 import { byType, get } from '../../data/store'
 import { editSheet, sheetOrBlank } from '../../character/sheetData'
-import { summonStats } from '../../combat/summons'
+import { summonPreset, summonStats } from '../../combat/summons'
+import { changeHp } from '../../character/hpChange'
 import Statblock from '../combat/Statblock.vue'
 import EntryLink from '../entry/EntryLink.vue'
 
@@ -27,22 +28,23 @@ function add(id: string) {
 const at = (l: Companion[], key: string) => l.find(c => c.key === key)
 const remove = (key: string) => edit(l => l.splice(l.findIndex(c => c.key === key), 1))
 const rename = (key: string, v: string) => edit(l => { const c = at(l, key); if (c) c.name = v.trim() || undefined })
+/** The rules its block is read under (summonPreset: the character's). */
+const rules = computed(() => summonPreset(props.pc))
 /** Its stat block: a summon's at the level it was cast. */
-const statsOf = (c: Companion) => summonStats(get(c.creature), c.summon)
+const statsOf = (c: Companion) => summonStats(get(c.creature), c.summon, rules.value)
 const maxOf = (c: Companion) => Number(statsOf(c)?.hp ?? 0) || undefined
 const ord = (n: number) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')
 const hpOf = (c: Companion) => c.hp ?? maxOf(c)
 function setHp(key: string, v: string) {
   edit(l => { const c = at(l, key); if (!c) return; const n = v === '' ? undefined : Math.max(0, Number(v)); c.hp = n === maxOf(c) ? undefined : n })
 }
-/** Damage takes temporary hit points first; healing stops at the maximum. */
+/** Damage or healing, by the HP rule everywhere (changeHp): temporary hit points first, healing stops at the maximum. */
 function change(key: string, d: number) {
   edit(l => {
     const c = at(l, key); if (!c || !d) return
-    let hp = hpOf(c) ?? 0, temp = c.tempHp ?? 0
-    if (d < 0) { const off = Math.min(temp, -d); temp -= off; hp = Math.max(0, hp + d + off) } else hp = Math.min(maxOf(c) ?? hp + d, hp + d)
-    c.hp = hp === maxOf(c) ? undefined : hp
-    c.tempHp = temp || undefined
+    const r = changeHp({ hp: c.hp, maxHp: maxOf(c), tempHp: c.tempHp }, d < 0 ? '-' : '+', Math.abs(d))
+    c.hp = r.hp === maxOf(c) ? undefined : r.hp
+    c.tempHp = r.tempHp
   })
 }
 const setTemp = (key: string, v: string) => edit(l => { const c = at(l, key); if (c) c.tempHp = Number(v) > 0 ? Number(v) : undefined })
@@ -81,8 +83,8 @@ function apply(key: string, sign: number) { const n = Math.abs(Number(amount.val
       </div>
       <!-- a summon: the spell and level it came from, and when it goes -->
       <p v-if="c.summon" class="muted small comp-summon">Summoned with <EntryLink :id="c.summon.spell" />, {{ ord(c.summon.level) }} level<template v-if="!c.summon.kept">: it goes {{ get(c.summon.spell)?.fields.concentration ? 'when the spell ends or it drops to 0 HP' : 'when it drops to 0 HP' }}</template>.</p>
-      <Statblock v-if="statsOf(c)" :sb="statsOf(c)!" :name="c.name || get(c.creature)?.name || ''" />
-      <p v-else class="muted small">This creature has no statblock yet.</p>
+      <Statblock v-if="statsOf(c)" :sb="statsOf(c)!" :name="c.name || get(c.creature)?.name || ''" :who="rules" />
+      <p v-else class="muted small">This creature has no stats for these rules yet.</p>
     </section>
   </div>
 </template>

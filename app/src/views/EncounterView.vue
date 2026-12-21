@@ -3,7 +3,6 @@
 // where and when, who fights on the party's side, the creatures (with how hard they are for the party), and notes
 // (tactics, terrain, treasure). No picture or relations.
 import { ask } from '../app/ask'
-import { presets } from '../rules/rules'
 import InTopBar from '../components/ui/InTopBar.vue'
 import TypeIcon from '../components/ui/TypeIcon.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
@@ -14,7 +13,7 @@ import { changed, deleteEntry, isFavourite, toggleFavourite } from '../data/edit
 import HistoryDialog from '../components/dialogs/HistoryDialog.vue'
 import { go, hrefEntry, hrefList } from '../app/router'
 import { noteUndo } from '../app/undoNote'
-import { difficulty, lineInfo } from '../combat/encounter'
+import { difficulty, encounterParty, encounterPreset, lineInfo } from '../combat/encounter'
 import { levelOf } from '../character/sheet'
 import { loadEncounter, partyOf } from '../combat/tracker'
 import FieldInput from '../components/edit/FieldInput.vue'
@@ -36,12 +35,12 @@ function useCampaignParty() {
 // ---- totals ----
 const lines = computed(() => (e.value?.fields.creatures) ?? [])
 const count = computed(() => lines.value.reduce((s, l) => s + l.count, 0))
-/** The preset it's fought under: tagged, else the world's default. */
-const encRules = computed(() => presets.value.find(p => p.id === e.value?.fields.presets?.[0]))
+/** How hard it is for the party: its own, else the campaign's (2024 XP budgets). */
+const partyPcs = computed(() => encounterParty(e.value))
+/** The preset it's fought under (encounterPreset: its tag, else its party's, else the default). */
+const encRules = computed(() => encounterPreset(e.value, partyPcs.value))
 const xp = computed(() => lines.value.reduce((s, l) => s + (lineInfo(l, encRules.value).xp ?? 0) * l.count, 0))
 const unknownXp = computed(() => lines.value.some(l => lineInfo(l, encRules.value).xp == null))
-/** How hard it is for the party: its own, else the campaign's (2024 XP budgets). */
-const partyPcs = computed(() => (party.value.length ? party.value.map(id => get(id)).filter((p): p is NonNullable<typeof p> => !!p) : campaignParty.value))
 const hard = computed(() => difficulty(xp.value, partyPcs.value.map(p => levelOf(p))))
 
 function setName(v: string) { if (v.trim()) { e.value!.name = v.trim(); changed(e.value!) } }

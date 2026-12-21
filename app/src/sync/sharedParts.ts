@@ -8,7 +8,7 @@
 // The two worlds name things differently: the player's own entries have other IDs at the GM's (PlayerShare.entries),
 // what the GM shared has the same ID in both. What travels is in the player's IDs; the GM's side translates. A relation
 // to something the player can't see (a GM-only NPC) never travels: it stays with the GM.
-import type { CharacterSheet, Entry, Id, Relation, RelationKind } from '../model/types'
+import type { CharacterSheet, Entry, Id, InventoryLine, Relation, RelationKind } from '../model/types'
 import { stable } from '../model/text'
 
 export interface Stamp { at: string; by: string; hash: string }
@@ -33,12 +33,25 @@ export const PARTS = Object.keys(KEYS) as PartName[]
 export interface IdMap { out: (id: Id) => Id | undefined; in: (id: Id) => Id | undefined }
 export const SAME: IdMap = { out: id => id, in: id => id }
 
+/** An inventory or treasury line in the other world's IDs: a line whose item that world lacks keeps only a name (its
+ * own, else the item's ID in words), as an import or a publish does (model/refs.ts mapRefs), not an ID nothing has. */
+function lineTo(l: InventoryLine, to: (id: Id) => Id | undefined): InventoryLine {
+  if (!l.item) return l
+  const n = to(l.item)
+  if (n) return { ...l, item: n }
+  const { item, ...rest } = l
+  return { ...rest, name: rest.name ?? item.replace(/-/g, ' ') }
+}
+const linesTo = (v: Record<string, unknown>, to: (id: Id) => Id | undefined) => {
+  for (const k of ['inventory', 'treasury']) if (Array.isArray(v[k])) v[k] = (v[k] as InventoryLine[]).map(l => lineTo(l, to))
+}
+
 /** A part's value as it travels (IDs translated; a line whose item the other side lacks keeps its name only). */
 function partOut(s: CharacterSheet, part: PartName, m: IdMap): Record<string, unknown> {
   const v: Record<string, unknown> = {}
   for (const k of KEYS[part]) if (s[k] != null) v[k] = JSON.parse(JSON.stringify(s[k]))
   if (part === 'vitals' && typeof v.concentrating === 'string') { const id = m.out(v.concentrating); if (id) v.concentrating = id; else delete v.concentrating }
-  if (part === 'inventory') for (const k of ['inventory', 'treasury']) if (Array.isArray(v[k])) v[k] = (v[k] as { item?: Id }[]).map(l => (l.item ? { ...l, item: m.out(l.item) ?? l.item } : l))
+  if (part === 'inventory') linesTo(v, m.out)
   return v
 }
 /** Put a part that arrived into a sheet (IDs translated back). */
@@ -47,7 +60,7 @@ function partIn(s: CharacterSheet, part: PartName, v: Record<string, unknown>, m
   for (const k of KEYS[part]) delete x[k]
   for (const [k, val] of Object.entries(v)) if ((KEYS[part] as readonly string[]).includes(k)) x[k] = JSON.parse(JSON.stringify(val))
   if (part === 'vitals' && typeof x.concentrating === 'string') { const id = m.in(x.concentrating); if (id) x.concentrating = id; else delete x.concentrating }
-  if (part === 'inventory') for (const k of ['inventory', 'treasury']) if (Array.isArray(x[k])) x[k] = (x[k] as { item?: Id }[]).map(l => (l.item ? { ...l, item: m.in(l.item) ?? l.item } : l))
+  if (part === 'inventory') linesTo(x, m.in)
 }
 
 /** Put one sheet's shared parts (HP and conditions, inventory and money) into another, as they are. */

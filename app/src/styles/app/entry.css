@@ -199,7 +199,9 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .npc-who .npc-occ { flex: 1 1 14rem; }
 .npc-who .npc-status input { width: 9rem; }
 .npc-roleplay { display: grid; gap: .5rem; }
-.npc-part { display: grid; grid-template-columns: 9rem 1fr auto; gap: .5rem; align-items: start; }
+.npc-part { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: .5rem; align-items: start; }
+/* on a phone the label goes above its field, which gets the whole width */
+@media (max-width: 600px) { .npc-part { grid-template-columns: minmax(0, 1fr) auto; row-gap: .15rem; } .npc-part > .sf-label { grid-column: 1 / -1; padding-top: 0; } }
 .npc-part .sf-label { padding-top: .45rem; display: flex; gap: .4rem; align-items: center; }
 .npc-part textarea { resize: none; overflow: hidden; min-height: 2.2rem; }
 .npc-part.npc-secret textarea { background: var(--secret-bg); border: 1px dashed var(--secret-line); }
@@ -213,13 +215,6 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .npc-status-badge { border: 1px solid var(--line); }
 .npc-status-badge.st-dead, .npc-status-badge.st-undead { background: var(--ink); color: var(--bg); border-color: var(--ink-2); }
 .npc-stats { margin-top: 1rem; }
-.npc-stats-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
-.npc-stats > h3 { margin: 0 0 .4rem; }
-.npc-stats-row + .npc-stats-row { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
-.npc-stats-head .spacer { flex: 1; }
-.npc-stats-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; margin-top: .8rem; align-items: start; }
-.npc-stats-preview { position: sticky; top: calc(var(--bar-h, 52px) + var(--stick-h, 0px) + 4rem); }
-@media (max-width: 1100px) { .npc-stats-body { grid-template-columns: 1fr; } .npc-stats-preview { position: static; } }
 .npc-looks .npc-look { display: flex; gap: .3rem; align-items: center; }
 .npc-looks .npc-look input { flex: 1; min-width: 0; }
 .npc-born { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; }
@@ -256,6 +251,7 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .renown-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
 .renown-row:last-of-type { border-bottom: 0; }
 .renown-row input.short { width: 4rem; }
+.renown-row .renown-x { margin-left: auto; align-self: center; }
 .party-renown > :last-child { margin-top: .5rem; }
 .org-goals { margin: 0; white-space: pre-line; }
 /* ---- places: roll tables, the outline, the party, residents, shops ---- */
@@ -304,8 +300,6 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .split-more[aria-expanded="true"] .split-arrow { color: var(--accent-text); }
 /* enough XP to level up: a dot on the menu button */
 .split-more.ready::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.head-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 12rem; }
-.head-menu .menu-row { gap: .5rem; }
 
 /* the party at the top of a campaign's page */
 .campaign-party { margin-bottom: 1.2rem; }
@@ -327,3 +321,24 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 .field-md > :last-child { margin-bottom: 0; }
 .field-md .secret { margin: .9rem 0 .3rem; }
 .campaign-join .join-btn { margin: 0 .4rem .4rem 0; }
+.ps-add { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin-top: .5rem; }
+.ps-add .ps-srd, .ps-add .ps-entry { width: 14rem; }
+
+/* an entry page's text folds at its headings in read mode (headingFold.ts): an arrow left of each heading, shown on
+   hover (always on a touch screen, inline there); a folded heading ends in "…" and what it holds is hidden on screen
+   (printed in full) */
+.md-foldable > :is(h1, h2, h3, h4, h5, h6) { position: relative; }
+.md-fold {
+  position: absolute; left: -1.3em; top: .5lh; transform: translateY(-50%); width: 1.1em; height: 1.1em; padding: 0;
+  border: 0; background: none; color: var(--ink-2); cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.md-fold::before { content: ''; display: block; margin: auto; width: .4em; height: .4em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-15%, -15%); transition: transform .15s; }
+.md-folded > .md-fold::before { transform: rotate(-45deg); }
+.md-foldable > :is(h1, h2, h3, h4, h5, h6):hover > .md-fold, .md-fold:focus-visible, .md-folded > .md-fold { opacity: 1; }
+.md-fold:hover { color: var(--accent-text); }
+.md-folded > .md-fold-more::before { content: ' …'; color: var(--ink-2); }
+@media screen { .md-fold-hidden { display: none !important; } }
+@media (hover: none) {
+  .md-fold { position: static; transform: none; display: inline-block; vertical-align: middle; margin-right: .3em; opacity: .7; }
+}
+@media print { .md-fold, .md-fold-more { display: none; } }

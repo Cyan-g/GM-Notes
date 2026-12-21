@@ -8,12 +8,12 @@ import { useReadOnly } from '../../composables/useReadOnly'
 import { computed } from 'vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { DICE, classesOf } from '../../model/classes'
-import { casterOf, castsByCheck, dieOf } from '../../character/classRules'
+import { dieOf } from '../../character/classRules'
 import { changed } from '../../data/edit'
-import { armorClass, baseMaxHp, castingAbility, initiative, levelOf, passivePerception, setMaxHp, speedOf, baseSpeed } from '../../character/sheet'
+import { armorClass, baseMaxHp, castingAbility, castsByChecks, initiative, levelOf, passivePerception, setMaxHp, speedOf, baseSpeed, spellStats } from '../../character/sheet'
 import { sheetToEdit } from '../../character/sheetData'
 import { dieSize, mod, signed, type Ability } from '../../model/dnd'
-import { gearTotals, scoreWith, sum } from '../../character/effects'
+import { gearTotals, scoreWith } from '../../character/effects'
 import { distanceBand, term, profFor, rule } from '../../rules/rules'
 import { speciesSizes } from '../../character/species'
 import { inputNumberOrNone } from '../../app/dom'
@@ -32,14 +32,15 @@ const ac = computed(() => armorClass(props.pc, props.s))
 const cast = computed(() => castingAbility(props.pc, props.s))
 const classes = computed(() => classesOf(props.pc))
 /** Every casting class casts by checks (Shadowdark): a spellcasting check instead of a save DC and spell attack. */
-const byChecks = computed(() => { const c = classes.value.filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
+const byChecks = computed(() => castsByChecks(props.pc))
 /** The numbers include what the active gear changes (effects.ts). */
 const gt = computed(() => gearTotals(props.pc, props.s))
 const scoreOf = (a: Ability) => scoreWith(props.s, a, gt.value)
 const initTotal = computed(() => initiative(props.pc, props.s))
-const castMod = computed(() => (cast.value ? mod(scoreOf(cast.value)) : 0))
-const spellDC = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
-const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
+// the save DC and the spell attack (sheet.ts spellStats)
+const spell = computed(() => spellStats(props.pc))
+const spellDC = computed(() => spell.value?.dc ?? 0)
+const spellAtk = computed(() => spell.value?.attack ?? 0)
 const sizes = computed(() => speciesSizes(props.pc))
 
 function edit(fn: (s: CharacterSheet) => void) {

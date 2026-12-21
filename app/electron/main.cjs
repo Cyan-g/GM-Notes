@@ -144,7 +144,7 @@ ipcMain.handle('fs:stats', (_e, root, rels) => (Array.isArray(rels) ? rels : [])
   try { const st = fs.statSync(inside(root, rel)); return { size: st.size, mtime: st.mtimeMs } } catch { return null }
 }))
 ipcMain.handle('fs:remove', (_e, root, rel) => {
-  try { fs.unlinkSync(inside(root, rel)); if (root === 'data') openWorld().logFile(String(rel), 'delete') } catch {}
+  try { fs.unlinkSync(inside(root, rel)); if (root === 'data') { openWorld().logFile(String(rel), 'delete'); devices.changed() } } catch {}
   return true
 })
 
@@ -212,6 +212,7 @@ handleTimed('db:save', async (_e, changes) => {
 handleTimed('sync:lines', (_e, keys) => openWorld().linesOf(Array.isArray(keys) ? keys.map(String) : []))
 handleTimed('db:history', (_e, id) => openWorld().history(id))
 handleTimed('db:deleted', () => openWorld().deleted())
+handleTimed('db:in-history', (_e, paths) => openWorld().inHistory(Array.isArray(paths) ? paths.map(String) : []))
 /** A copy of the database: an automatic backup in data/backups, or into the backup folder. */
 handleTimed('db:copy-to', async (_e, root, rel) => { await copyInWorker(inside(root, rel)); return true })
 /** Go back to a backup: the current database is kept as a backup first, then replaced. */
@@ -495,7 +496,9 @@ function createWindow() {
     width: 1440, height: 920, minWidth: 720, minHeight: 500,
     title: 'GM Notes',
     backgroundColor: '#17120e',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    // backgroundThrottling off: a sync or a download the page has going keeps its pace while the window is minimized or
+    // behind another (Chromium would slow the page's timers to once a second, then once a minute)
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
   })
   // Links to web pages open in the normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' } })
@@ -503,6 +506,11 @@ function createWindow() {
   win.webContents.on('will-navigate', (ev, url) => { if (url.split('#')[0] !== page) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url) } })
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   win.webContents.once('did-finish-load', () => updates.check(win))
+  // A right click in a text box: the system's spell checker says what's misspelled there and what it might be; the page
+  // shows it in its own menu (components/edit/writeMenu.ts). Only the checker knows: the page can't ask it.
+  win.webContents.on('context-menu', (_e, p) => {
+    if (p.isEditable) win.webContents.send('spell:menu', { word: p.misspelledWord || '', fixes: (p.dictionarySuggestions || []).slice(0, 5) })
+  })
   return win
 }
 

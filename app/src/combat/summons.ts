@@ -5,17 +5,12 @@
 import { watch } from 'vue'
 import type { Combatant, Companion, Entry, Feature, Id, Statblock, Summoned } from '../model/types'
 import { byType, get, state, touch } from '../data/store'
-import { statsOf } from './encounter'
-import { newCombatantId } from './encounter'
+import { creatureCombatant, fightNumbers, statsOf } from './encounter'
+import { presetFor, type RulePreset, type RulesFor } from '../rules/rules'
 import { editSheet, sheetOf } from '../character/sheetData'
-import { mod } from '../model/dnd'
-import { sortByInitiative, tracker } from './tracker'
+import { fightPreset, keepsSummons as mine, sortByInitiative, tracker } from './tracker'
 import { noteUndo } from '../app/undoNote'
-import { fromPlayer, isShared } from '../sync/sync'
 
-/** A character whose summons this device keeps: not one shared by the GM (read-only here), nor a player's own at the
- * GM's (their device keeps it; the GM may change only its HP, conditions and inventory). */
-const mine = (pc: Entry) => !isShared(pc) && !fromPlayer(pc)
 
 /** The creatures a spell can call, as world entries. */
 export const summonsOf = (spell?: Entry) => ((spell?.fields.summons as Id[] | undefined) ?? []).map(id => get(id)).filter((e): e is Entry => !!e)
@@ -43,22 +38,26 @@ export function summonText(text: string, s: Pick<Summoned, 'level' | 'attack' | 
   return t
 }
 
-/** A creature's stat block as summoned: AC and HP at the slot's level, its text filled in. Without a summon, as it is. */
-export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | 'attack' | 'dc'>): Statblock | undefined {
-  const sb = statsOf(e)
+/** A creature's stat block under a preset (the caster's, the fight's) as summoned: AC and HP at the slot's level, its
+ * text filled in. Without a summon, as it is. */
+export function summonStats(e: Entry | undefined, s?: Pick<Summoned, 'level' | 'attack' | 'dc'>, who?: RulesFor): Statblock | undefined {
+  const sb = statsOf(e, who)
   if (!sb || !s) return sb
-  const up = sb.spellLevel ? Math.max(0, s.level - sb.spellLevel.base) : 0
+  const n = fightNumbers(e, who, s)
   const feats = (l?: Feature[]) => l?.map(f => ({ ...f, name: summonText(f.name, s), text: summonText(f.text, s) }))
   return {
     ...sb,
-    ac: sb.ac != null ? sb.ac + up * (sb.spellLevel?.ac ?? 0) : sb.ac,
-    hp: sb.hp != null ? sb.hp + up * (sb.spellLevel?.hp ?? 0) : sb.hp,
+    ac: n.ac,
+    hp: n.hp,
     acNote: sb.acNote && summonText(sb.acNote, s),
     traits: feats(sb.traits), actions: feats(sb.actions), bonusActions: feats(sb.bonusActions), reactions: feats(sb.reactions),
   }
 }
-/** A combatant's stat block: a summon's at its level. */
-export const combatantStats = (c?: Combatant | null) => summonStats(get(c?.entry), c?.summon)
+/** The preset a summon's stat block is read under outside a fight (the Companions tab, the cast dialog): its caster's.
+ * In a fight it's the fight's (combatantStats), as for every fighter. */
+export const summonPreset = (caster?: Entry): RulePreset => presetFor(caster)
+/** A combatant's stat block under the fight's rules: a summon's at its level. */
+export const combatantStats = (c?: Combatant | null) => summonStats(get(c?.entry), c?.summon, fightPreset())
 
 /** What a cast calls: a creature, and how many. */
 export interface SummonPick { creature: Id; n: number }
@@ -89,9 +88,8 @@ export function summon(pc: Entry, spell: Entry, level: number, picks: SummonPick
   const t = tracker(), me = t.combatants.find(c => c.entry === pc.id && c.isPlayer)
   if (me) {
     for (const c of added) {
-      const sb = summonStats(get(c.creature), c.summon)
-      t.combatants.push({ id: newCombatantId(), name: c.name || get(c.creature)?.name || 'Summon', entry: c.creature, isPlayer: false, side: 'party', init: c.summon!.ownTurn ? null : me.init,
-        initMod: mod(sb?.abilities?.dex), hp: sb?.hp, maxHp: sb?.hp, ac: sb?.ac, conditions: [], summon: { ...c.summon!, pc: pc.id, key: c.key } })
+      t.combatants.push(creatureCombatant(c.name || get(c.creature)?.name || 'Summon', c.creature, fightNumbers(get(c.creature), fightPreset(), c.summon),
+        { side: 'party', init: c.summon!.ownTurn ? null : me.init, summon: { ...c.summon!, pc: pc.id, key: c.key } }))
     }
     sortByInitiative()
   }
@@ -118,12 +116,6 @@ const hasCompanion = (pc: Id, key: string) => { const e = get(pc); return !!e &&
 function sweep() {
   if (state.readOnly || !state.db) return
   const t = state.db.tracker
-  // a summon down in the fight is down on the sheet too
-  for (const f of t?.combatants ?? []) {
-    if (!f.summon || f.summon.kept || f.hp !== 0) continue
-    const pc = get(f.summon.pc), c = pc && sheetOf(pc)?.companions?.find(x => x.key === f.summon!.key)
-    if (pc && c && c.hp !== 0 && mine(pc)) editSheet(pc, s => { const x = s.companions?.find(y => y.key === f.summon!.key); if (x) x.hp = 0 })
-  }
   const gone: { pc: Entry; c: Companion; why: string }[] = []
   for (const pc of byType.value.get('pc') ?? []) {
     if (!mine(pc)) continue
@@ -144,9 +136,9 @@ function sweep() {
   }
   if (!gone.length) return
   const first = gone[0], name = first.c.name || get(first.c.creature)?.name || 'A summon'
-  // Undo keeps them: back on the sheet and in the fight, marked kept so they don't go again
+  // Undo keeps them: back on the sheet and in the fight (at 1 HP when they dropped), marked kept so they don't go again
   noteUndo(`${gone.length > 1 ? `${gone.length} summons` : name} went: ${first.why}.`, () => {
-    for (const g of gone) editSheet(g.pc, s => { (s.companions ??= []).push({ ...g.c, summon: { ...g.c.summon!, kept: true } }) })
+    for (const g of gone) editSheet(g.pc, s => { (s.companions ??= []).push({ ...g.c, ...(g.c.hp === 0 ? { hp: 1 } : {}), summon: { ...g.c.summon!, kept: true } }) })
     if (t && fighters.length) { t.combatants.push(...fighters.map(f => ({ ...f, hp: f.hp || 1, summon: { ...f.summon!, kept: true } }))); sortByInitiative() }
     touch()
   })

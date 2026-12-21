@@ -7,6 +7,7 @@
 // computer is a light copy there (devicesync/lightCopy.ts): a picture only as its LIGHT_W preview, an attached file
 // only as a marker in previews/remote/, until it's opened.
 import { App } from '@capacitor/app'
+import { keepWorking } from '../app/backgroundWork'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Preferences } from '@capacitor/preferences'
 import type { Bridge } from '../storage/desktop'
@@ -296,6 +297,7 @@ export function createBridge(): Bridge {
       },
       async history(id) { return (await openWorld()).history(id) },
       async deleted() { return (await openWorld()).deleted() },
+      async inHistory(paths) { return (await openWorld()).inHistory(paths.map(String)) },
       async copyTo(root, rel) {
         const w = await openWorld()
         const path = await pathOf(root, rel)
@@ -318,58 +320,62 @@ export function createBridge(): Bridge {
         await ready
         const t = typeof target === 'string' ? devicesClient.parseAddress(target) : target
         if (!t?.host) throw new Error("That doesn't look like an address (e.g. 192.168.1.20).")
-        const got = await devicesClient.join(t, String(code ?? ''), devicesClient.progress, async id => !!await copyHere(id))
-        // paired again (or with another computer) while this phone has the world already: that copy is paired and
-        // synced (only what differs comes, pictures it has stay), no second copy
-        const mine = got.copy ? null : await copyHere(got.worldId)
-        if (!got.copy) {
-          if (!mine) throw new Error("This phone's copy of the world is gone: join again to copy it.")
-          // the world's other pairings stay; a second computer's own key is kept for it alone (shared/pairs.js)
-          const old = config.devices?.[got.worldId]?.peers?.[got.device]
-          config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId], got, { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' }) }
+        const joinWith = async (progress: (label: string, done: number, total: number) => void) => {
+          const got = await devicesClient.join(t, String(code ?? ''), progress, async id => !!await copyHere(id))
+          // paired again (or with another computer) while this phone has the world already: that copy is paired and
+          // synced (only what differs comes, pictures it has stay), no second copy
+          const mine = got.copy ? null : await copyHere(got.worldId)
+          if (!got.copy) {
+            if (!mine) throw new Error("This phone's copy of the world is gone: join again to copy it.")
+            // the world's other pairings stay; a second computer's own key is kept for it alone (shared/pairs.js)
+            const old = config.devices?.[got.worldId]?.peers?.[got.device]
+            config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId], got, { name: got.name, host: got.host, port: got.port, got: 0, log: '', since: old?.since ?? '' }) }
+            await closeWorld()
+            config.dataDir = mine.dir
+            await remember(got.worldId, mine.title, mine.dir)
+            return mine.dir
+          }
+          const world = got.copy
+          const dir = await freeDir(got.title || 'World')
+          await Filesystem.mkdir({ path: `${WORLDS}/${dir}`, directory: Directory.Data, recursive: true })
+          const tmp = `${WORLDS}/${dir}/incoming.sqlite`
+          await Filesystem.writeFile({ path: tmp, data: await toBase64(world.db), directory: Directory.Data })
           await closeWorld()
-          config.dataDir = mine.dir
-          await remember(got.worldId, mine.title, mine.dir)
-          return mine.dir
-        }
-        const world = got.copy
-        const dir = await freeDir(got.title || 'World')
-        await Filesystem.mkdir({ path: `${WORLDS}/${dir}`, directory: Directory.Data, recursive: true })
-        const tmp = `${WORLDS}/${dir}/incoming.sqlite`
-        await Filesystem.writeFile({ path: tmp, data: await toBase64(world.db), directory: Directory.Data })
-        await closeWorld()
-        const copy = await AndroidWorldDb.open(dbName(dir), await device())
-        // the light copy (devicesync/lightCopy.ts) keeps maps whole: which pictures those are, from the copy itself
-        let maps = new Set<string>()
-        try {
-          await copy.importFrom(await absolute(tmp)); await copy.startOwnLog()
-          try { maps = mapPictures(Object.values(((await copy.load()) as { data: { entries: Record<string, { fields?: Record<string, unknown> }> } }).data.entries)) } catch { /* every picture whole, then */ }
-        } finally { await copy.close() }
-        await Filesystem.deleteFile({ path: tmp, directory: Directory.Data }).catch(nothing)
-        // a picture that doesn't come (a network hiccup) is tried once more at the end; one still missing is fetched by
-        // the first sync, which checks every picture the world uses (devicesync/devices.ts, fetchMissed)
-        const again: string[] = []
-        const fetchOne = async (p: string) => {
-          const light = keptLight(p, maps, got.worldId)
-          // an attached file isn't fetched at all in a light copy: it comes when it's opened
-          if (light && p.startsWith('files/')) { await keepLight(dir, p, new Uint8Array()); return true }
+          const copy = await AndroidWorldDb.open(dbName(dir), await device())
+          // the light copy (devicesync/lightCopy.ts) keeps maps whole: which pictures those are, from the copy itself
+          let maps = new Set<string>()
           try {
-            const bytes = await world.fetch(p)
-            if (bytes && !(light && await keepLight(dir, p, bytes))) await writePath(`${WORLDS}/${dir}/${p}`, bytes)
-            return true
-          } catch { return false }
+            await copy.importFrom(await absolute(tmp)); await copy.startOwnLog()
+            try { maps = mapPictures(Object.values(((await copy.load()) as { data: { entries: Record<string, { fields?: Record<string, unknown> }> } }).data.entries)) } catch { /* every picture whole, then */ }
+          } finally { await copy.close() }
+          await Filesystem.deleteFile({ path: tmp, directory: Directory.Data }).catch(nothing)
+          // a picture that doesn't come (a network hiccup) is tried once more at the end; one still missing is fetched by
+          // the first sync, which checks every picture the world uses (devicesync/devices.ts, fetchMissed)
+          const again: string[] = []
+          const fetchOne = async (p: string) => {
+            const light = keptLight(p, maps, got.worldId)
+            // an attached file isn't fetched at all in a light copy: it comes when it's opened
+            if (light && p.startsWith('files/')) { await keepLight(dir, p, new Uint8Array()); return true }
+            try {
+              const bytes = await world.fetch(p)
+              if (bytes && !(light && await keepLight(dir, p, bytes))) await writePath(`${WORLDS}/${dir}/${p}`, bytes)
+              return true
+            } catch { return false }
+          }
+          for (let i = 0; i < world.files.length; i++) {
+            const p = world.files[i]
+            progress(keptLight(p, maps, got.worldId) ? 'Copying pictures as previews' : 'Copying pictures and files', i, world.files.length)
+            if (!await fetchOne(p)) again.push(p)
+          }
+          for (const p of again) await fetchOne(p)
+          // a new copy: pairings left from a copy that is gone don't count, unless they share the key
+          config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
+          config.dataDir = dir
+          await remember(got.worldId, got.title, dir)
+          return dir
         }
-        for (let i = 0; i < world.files.length; i++) {
-          const p = world.files[i]
-          devicesClient.progress(keptLight(p, maps, got.worldId) ? 'Copying pictures as previews' : 'Copying pictures and files', i, world.files.length)
-          if (!await fetchOne(p)) again.push(p)
-        }
-        for (const p of again) await fetchOne(p)
-        // a new copy: pairings left from a copy that is gone don't count, unless they share the key
-        config.devices = { ...(config.devices ?? {}), [got.worldId]: addPairing(config.devices?.[got.worldId]?.key === got.key ? config.devices[got.worldId] : null, got, { name: got.name, host: got.host, port: got.port, got: world.seq, log: world.log, since: new Date().toISOString() }) }
-        config.dataDir = dir
-        await remember(got.worldId, got.title, dir)
-        return dir
+        // copying the world finishes even if the app leaves the screen meanwhile (app/backgroundWork.ts)
+        return keepWorking('Copying the world from the computer', w => joinWith((label, done, total) => { devicesClient.progress(label, done, total); w.progress(done, total, label) }))
       },
       pull: id => devicesClient.pull(String(id)),
       async pulled(id, upTo, log) { await devicesClient.pulled(String(id), Number(upTo) || 0, String(log ?? '')); return true },
@@ -531,7 +537,7 @@ export function createBridge(): Bridge {
       },
       async entries(dir) {
         const driver = await AndroidWorldDb.open(dbName(dir), await device(), true)
-        try { return Object.values((await driver.load()).data.entries as Record<string, { id: string; type: string; name: string; aliases?: string[] }>).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [] })) } finally { await driver.close() }
+        try { return Object.values((await driver.load()).data.entries as Record<string, { id: string; type: string; name: string; aliases?: string[]; fields?: { presets?: unknown } }>).map(e => ({ id: e.id, type: e.type, name: e.name, aliases: e.aliases ?? [], presets: Array.isArray(e.fields?.presets) ? e.fields.presets as string[] : [] })) } finally { await driver.close() }
       },
       async copyTo(dir, text) {
         await Filesystem.writeFile({ path: `${WORLDS}/${dir}/incoming/${stamp()}.json`, data: await toBase64(new TextEncoder().encode(text)), directory: Directory.Data, recursive: true })

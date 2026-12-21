@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // One side of an open campaign journal (JournalBook): the cover and the campaign's overview, a session (its facts on
 // the left, its notes on the right), or the blank page after the last one. A page scrolls within its bounds. Its text is
-// written on the page itself: the pen opens the editor in place, the pen again (or Ctrl+S, Escape) closes it.
+// written on the page itself: the pen opens the editor in place, the pen again (or Ctrl+S, Escape) closes it. `plain`
+// (the plain journal, JournalPlain): both halves one under the other with no frame or page numbers, read and written
+// the same way.
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import type { Entry } from '../../model/types'
 import { TYPES } from '../../model/schema'
@@ -24,7 +26,7 @@ export type Leaf = { kind: 'cover' } | { kind: 'session'; s: Entry } | { kind: '
 /** `side`: left or right of a spread, or both (one page at a time, a narrow window). `still`: a page turning over,
  * shown only (inert; it looks just like the page, its buttons too, so nothing moves as it lands and the page takes over). */
 /** `num`: the left page's number (the right one's is the next). */
-const props = defineProps<{ campaign: Entry; leaf: Leaf; side: 'left' | 'right' | 'both'; num: number; still?: boolean; writeNow?: boolean }>()
+const props = defineProps<{ campaign: Entry; leaf: Leaf; side: 'left' | 'right' | 'both'; num: number; still?: boolean; writeNow?: boolean; plain?: boolean }>()
 
 const s = computed(() => (props.leaf.kind === 'session' ? props.leaf.s : undefined))
 const showLeft = computed(() => props.side !== 'right')
@@ -98,11 +100,13 @@ const firstLast = computed(() => {
   <!-- the left page -->
   <section v-if="showLeft" :inert="still" class="jpage jleft" :class="leaf.kind">
     <!-- the gilded frame along the page's curve (shown by the Illuminated style) -->
+    <template v-if="!plain">
     <svg v-if="side !== 'both' && shapeOf('left')" class="jframe shaped" :viewBox="`0 0 ${shapeOf('left')!.w} ${shapeOf('left')!.h}`" preserveAspectRatio="none" aria-hidden="true">
       <path class="outer" :d="shapeOf('left')!.frameOuter" /><path class="inner" :d="shapeOf('left')!.frameInner" /></svg>
     <svg v-for="f in ['outer', 'inner']" v-else :key="f" class="jframe" :class="f" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path :d="FRAME_LEFT" /></svg>
     <!-- (one page at a time, both halves on one page: one number each, the left half's at its top, the right's at its end) -->
     <header v-if="side === 'both'" class="jfoot jhead"><span class="jnum">{{ num }}</span></header>
+    </template>
     <div class="jbody">
     <!-- while the right page is written: how it reads, here -->
     <template v-if="previewing && textOf">
@@ -147,20 +151,22 @@ const firstLast = computed(() => {
       </div>
     </template>
     </div>
-    <footer v-if="side !== 'both'" class="jfoot"><span class="jnum">{{ num }}</span></footer>
+    <footer v-if="side !== 'both' && !plain" class="jfoot"><span class="jnum">{{ num }}</span></footer>
   </section>
 
   <!-- the right page -->
   <section v-if="showRight" :inert="still" class="jpage jright" :class="[leaf.kind, { writing }]">
+    <template v-if="!plain">
     <svg v-if="side !== 'both' && shapeOf('right')" class="jframe shaped" :viewBox="`0 0 ${shapeOf('right')!.w} ${shapeOf('right')!.h}`" preserveAspectRatio="none" aria-hidden="true">
       <path class="outer" :d="shapeOf('right')!.frameOuter" /><path class="inner" :d="shapeOf('right')!.frameInner" /></svg>
     <svg v-for="f in ['outer', 'inner']" v-else :key="f" class="jframe" :class="f" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path :d="FRAME_RIGHT" /></svg>
+    </template>
     <div class="jbody">
     <template v-if="textOf">
       <div v-if="writable" class="jpen">
         <button type="button" class="link-btn small" :title="writing ? 'Done writing (Ctrl+S)' : 'Write on this page'" @click="writing = !writing"><Ico v-if="!writing" n="edit" />{{ writing ? 'Done' : 'Write' }}</button>
       </div>
-      <BodyEditor v-if="writing" :model-value="textOf.body" compact narrow @update:model-value="setText" />
+      <BodyEditor v-if="writing" :model-value="textOf.body" compact :narrow="!plain" @update:model-value="setText" />
       <template v-else>
         <!-- the whole outline, headings not filled in yet too: a journal page shows its template -->
         <MarkdownView v-if="textOf.body.trim()" :source="textOf.body" :tasks="canTick" all-headings @update:source="setText" />
@@ -175,6 +181,6 @@ const firstLast = computed(() => {
       </section>
     </template>
     </div>
-    <footer class="jfoot"><span class="jnum">{{ num + 1 }}</span></footer>
+    <footer v-if="!plain" class="jfoot"><span class="jnum">{{ num + 1 }}</span></footer>
   </section>
 </template>

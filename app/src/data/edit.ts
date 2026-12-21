@@ -3,7 +3,9 @@ import type { Entry, EntryType, Id, Relation, RelationKind } from '../model/type
 import { db, get, playerMode, state, touch } from './store'
 import { slug } from '../model/text'
 import { android } from '../app/shell'
-import { byKey } from '../model/schema'
+import { byKey, isEmpty, TYPES } from '../model/schema'
+import { LINK, nameLinksToIds } from '../model/refs'
+import { entryByName } from '../entries/lookup'
 
 export function newId(name: string): Id {
   const base = slug(name)
@@ -14,16 +16,47 @@ export function newId(name: string): Id {
 
 /** Mark an entry as changed (call after editing its fields, name or body). */
 export function changed(e: Entry) {
+  linkByIds(e)
   e.updated = new Date().toISOString()
   touch()
 }
 
-/** A value that counts as not filled in: undefined, null, '', an empty list, false or NaN. Fields never store one. */
-export const isEmpty = (v: unknown) => v == null || v === '' || v === false || (typeof v === 'number' && Number.isNaN(v)) || (Array.isArray(v) && !v.length)
-/** Set a field of an entry, or remove it when the value is empty (isEmpty), and mark the entry as changed. */
+/** [[links]] written by name in an entry's text and longtext fields made to point at the id (model/refs.ts), the way
+ * the page finds them, so linked from, export and renames see them too. */
+/** The box a [[link]] was left as typed in, because the caret is inside it: a name typed letter by letter isn't caught
+ * by a shorter one on the way ("Bob" while typing "Bobby"). LinkTextarea saves once more when that box is left. */
+export const linkHold = { box: null as HTMLTextAreaElement | null }
+/** The [[link]] the caret is inside, in the text box being written in. */
+function linkAtCaret(): { link: string; box: HTMLTextAreaElement } | undefined {
+  const box = typeof document === 'undefined' ? null : document.activeElement
+  if (!(box instanceof HTMLTextAreaElement)) return undefined
+  const c = box.selectionStart
+  for (const m of box.value.matchAll(LINK)) if (m.index + 2 <= c && c <= m.index + m[0].length - 2) return { link: m[0], box }
+  return undefined
+}
+function linkByIds(e: Entry) {
+  const held = linkAtCaret()
+  const keep = held && ((l: string) => { if (l !== held.link) return false; linkHold.box = held.box; return true })
+  const fix = (s: string) => nameLinksToIds(s, id => !!get(id), name => entryByName(name)?.id, keep)
+  const body = fix(e.body ?? '')
+  if (body !== e.body) e.body = body
+  const f = byKey(e.fields)
+  for (const def of TYPES[e.type]?.fields ?? []) {
+    const v = f[def.key]
+    if (def.kind !== 'longtext' || typeof v !== 'string') continue
+    const n = fix(v)
+    if (n !== v) f[def.key] = n
+  }
+}
+
+/**
+ * Set a field of an entry, or remove it when the value is empty (model/schema.ts isEmpty), and mark the entry as
+ * changed. `false` is removed too: a yes/no field stores nothing for off (toggleField), so "off" and "never set" are
+ * one state everywhere that reads it (`!!f.magical`).
+ */
 export function setField(e: Entry, key: string, v: unknown) {
   const f = byKey(e.fields)
-  if (isEmpty(v)) delete f[key]
+  if (isEmpty(v) || v === false) delete f[key]
   else f[key] = v
   changed(e)
 }

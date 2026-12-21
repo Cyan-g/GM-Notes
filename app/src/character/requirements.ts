@@ -1,6 +1,6 @@
-// What an item asks of whoever uses it (its Requirements field): minimum ability scores, a class (or any
-// spellcaster), a race (or a subrace of it), skill proficiencies. An item that doesn't fit can't be equipped,
-// or attuned if it needs attunement. Heavy armor is the exception: below its Strength it can still be worn,
+// What an item or a feat asks of whoever uses it (its Requirements field): minimum ability scores, a class (or any
+// spellcaster), a race (or a subrace of it), skill proficiencies, armor training. An item that doesn't fit can't be
+// equipped, or attuned if it needs attunement. Heavy armor is the exception: below its Strength it can still be worn,
 // at −10 ft speed (effects.ts).
 import { className } from './classRules'
 import type { CharacterSheet, Entry, Id, Requirements } from '../model/types'
@@ -8,7 +8,8 @@ import { get } from '../data/store'
 import { rule } from '../rules/rules'
 import { classesOf } from '../model/classes'
 import { ABILITY_UPPER } from '../model/dnd'
-import { raceChain, speciesGrants, speciesSkills } from './species'
+import { raceChain, speciesSkills } from './species'
+import { profsOf } from './sheet'
 
 const ABILITY_SHORT: Record<string, string> = ABILITY_UPPER
 const orList = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}`)
@@ -17,7 +18,7 @@ const orList = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).j
 export function requirementsOf(e: Entry | undefined): Requirements | undefined {
   const r = e?.fields.requirements
   if (!r) return undefined
-  const any = r.scores?.length || r.classes?.length || r.spellcaster || r.races?.length || r.skills?.length || r.features?.length || r.note?.trim()
+  const any = r.scores?.length || r.classes?.length || r.spellcaster || r.races?.length || r.skills?.length || r.features?.length || r.armor?.length || r.note?.trim()
   return any ? r : undefined
 }
 
@@ -26,6 +27,8 @@ export const isHeavyStrength = (e: Entry, ability: string) => e.fields.kind === 
 
 /** The classes asked for: "a Druid", "a Wizard, Sorcerer, Warlock or Bard", "a spellcaster". */
 const whoText = (r: Requirements) => `a ${orList([...(r.classes ?? []).map(className), ...(r.spellcaster ? ['spellcaster'] : [])])}`
+/** Armor training in words: "shield training", "heavy armor training". */
+const trainingText = (kind: string) => (kind === 'Shield' ? 'shield training' : `${kind.toLowerCase()} armor training`)
 
 /** The requirements in a few words: "STR 13", "a druid", "Wizard, Sorcerer, Warlock or Bard", "an Elf", "Performance". */
 export function describeRequirements(e: Entry): string {
@@ -38,6 +41,7 @@ export function describeRequirements(e: Entry): string {
     ...(r.classes?.length || r.spellcaster ? [whoText(r)] : []),
     ...(races.length ? [`someone of ${orList(races)} heritage`] : []),
     ...(r.skills?.length ? [`proficiency in ${orList(r.skills)}`] : []),
+    ...(r.armor ?? []).map(trainingText),
     ...(r.note?.trim() ? [r.note.trim()] : []),
   ]
   return parts.join(' · ')
@@ -57,15 +61,6 @@ function raceFits(raceId: Id | undefined, races: Id[]): boolean {
  */
 export function unmet(pc: Entry, s: CharacterSheet, e: Entry, score: (a: string) => number, caster: boolean, hasFeature?: (name: string) => boolean): string[] {
   const out: string[] = []
-  // a feat's armor or shield training ("Heavy Armor Training", "Shield Training"), as its prerequisite says
-  if (e.type === 'feat') {
-    const pre = String(e.fields.prerequisite ?? '')
-    const armor = new Set([...(s.proficiencies?.armor ?? []), ...speciesGrants(pc, s).filter(g => g.kind === 'armor').map(g => g.id)])
-    for (const m of pre.matchAll(/\b(Light|Medium|Heavy) Armor Training|\bShield Training/gi)) {
-      const need = m[1] ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'Shield'
-      if (!armor.has(need)) out.push(`needs ${need === 'Shield' ? 'shield' : need.toLowerCase() + ' armor'} training`)
-    }
-  }
   const r = requirementsOf(e)
   if (!r) return out
   // an armor's Strength counts only under rules that have it (not Shadowdark); heavy armor's costs speed instead (effects.ts)
@@ -85,5 +80,8 @@ export function unmet(pc: Entry, s: CharacterSheet, e: Entry, score: (a: string)
   // a skill typed on the sheet, or one the class, background, species or a feat gives
   const given = r.skills?.length ? speciesSkills(pc, s) : undefined
   for (const sk of r.skills ?? []) if (!s.skills[sk] && !given?.has(sk)) out.push(`needs proficiency in ${sk}`)
+  // armor training: the armor types of their proficiencies, typed or given (a feat's "Heavy Armor Training")
+  const trained = r.armor?.length ? profsOf(pc, s).armor : []
+  for (const a of r.armor ?? []) if (!trained.includes(a)) out.push(`needs ${trainingText(a)}`)
   return out
 }

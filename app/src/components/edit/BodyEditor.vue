@@ -4,6 +4,7 @@
 import { playerMode } from '../../data/store'
 import LinkTextarea from './LinkTextarea.vue'
 import AppIcon from '../ui/AppIcon.vue'
+import SegButtons from '../ui/SegButtons.vue'
 import TypeIcon from '../ui/TypeIcon.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { TYPES } from '../../model/schema'
@@ -11,6 +12,9 @@ import { search } from '../../app/search'
 import { saveImage } from '../../data/edit'
 import MarkdownView from '../entry/MarkdownView.vue'
 import TableGrid from './TableGrid.vue'
+import type { MenuNode } from '../../app/menu'
+import { applyEdit } from './writeMenu'
+import { blockAt, headingAt, listAt } from '../../text/textInsert'
 import { NEW_TABLE, editParts, joinTables, tableText, type Part, type Table } from '../../text/textTables'
 
 /** `compact`: start a few lines tall and grow with the text (short descriptions), instead of a tall page. */
@@ -46,13 +50,11 @@ const setTable = (k: number, table: Table) => putPart(k, { kind: 'table', raw: t
 function insertTable() {
   const el = ta.value
   if (!el) { const v = (props.modelValue ?? '').replace(/\s+$/, ''); emit('update:modelValue', v ? `${v}\n\n${NEW_TABLE}` : NEW_TABLE); return }
-  const s = el.selectionStart, before = el.value.slice(0, s), after = el.value.slice(el.selectionEnd)
-  const pre = !before ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
-  const post = !after ? '' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
-  replaceRange(s, el.selectionEnd, pre + NEW_TABLE + post)
+  applyEdit(el, blockAt(el.value, el.selectionStart, el.selectionEnd, NEW_TABLE))
 }
 // Write to start with (an empty preview half beside a new text said nothing); Split and Preview are a click away
 const mode = ref<'write' | 'split' | 'preview'>('write')
+const MODES = [{ value: 'write' as const, label: 'Write' }, { value: 'split' as const, label: 'Split' }, { value: 'preview' as const, label: 'Preview' }]
 const busy = ref('')
 
 function fit() {
@@ -145,12 +147,14 @@ function wrap(a: string, b: string, placeholder = 'text') {
   const inner = el.value.slice(s, e) || placeholder
   replaceRange(s, e, a + inner + b, [a.length, a.length + inner.length])
 }
-function linePrefix(prefix: string) {
-  const el = ta.value!
-  const s = el.value.lastIndexOf('\n', el.selectionStart - 1) + 1
-  replaceRange(s, s, prefix)
-}
+const heading = () => { const el = ta.value!; applyEdit(el, headingAt(el.value, el.selectionStart, 2)) }
+const listItem = () => { const el = ta.value!; applyEdit(el, listAt(el.value, el.selectionStart, el.selectionEnd)) }
 function secret() { wrap('\n:::secret\n', '\n:::\n', 'Only the GM sees this') }
+/** The writing menu's own rows here (after its inserts): a link where the caret is, a picture. */
+const menuMore = (): MenuNode[] => [
+  { label: 'Link to an entry', hint: '[[', action: link },
+  { label: 'Picture…', uiIcon: 'picture', action: () => fileInput.value?.click() },
+]
 function link() {
   const el = ta.value!
   replaceRange(el.selectionStart, el.selectionEnd, '[[')
@@ -192,26 +196,22 @@ async function onPick(ev: Event) {
     <div class="be-toolbar">
       <button type="button" title="Bold (Ctrl+B)" @click="wrap('**', '**')"><b>B</b></button>
       <button type="button" title="Italic (Ctrl+I)" @click="wrap('*', '*')"><i>I</i></button>
-      <button type="button" title="Heading" @click="linePrefix('## ')">H</button>
-      <button type="button" title="List item" @click="linePrefix('- ')">•</button>
+      <button type="button" title="Heading" @click="heading">H</button>
+      <button type="button" title="List item" @click="listItem">•</button>
       <button type="button" title="Link to an entry (or type [[)" @click="link">[[ ]]</button>
       <button v-if="!playerMode" type="button" title="GM-only block" @click="secret"><AppIcon ui="padlock" /> Secret</button>
       <button type="button" title="Insert picture (or paste / drop one)" @click="fileInput?.click()"><AppIcon ui="picture" /> Picture</button>
       <button type="button" title="A table, edited as a grid (where the caret is)" @click="insertTable">▦ Table</button>
       <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onPick" />
       <span class="muted small" role="status"><span v-if="busy" class="spinner" aria-hidden="true" />{{ busy }}</span>
-      <span class="be-modes">
-        <button type="button" :class="{ on: mode === 'write' }" @click="mode = 'write'">Write</button>
-        <button type="button" :class="{ on: mode === 'split' }" @click="mode = 'split'">Split</button>
-        <button type="button" :class="{ on: mode === 'preview' }" @click="mode = 'preview'">Preview</button>
-      </span>
+      <SegButtons v-model="mode" class="be-modes" label="Write or preview" :options="MODES" />
     </div>
     <div class="be-panes">
       <div v-show="mode !== 'preview'" ref="writePane" class="be-write" :class="{ 'with-tables': hasTable }">
-        <LinkTextarea v-if="!hasTable" ref="lt" grow :value="modelValue" spellcheck="true" placeholder="Write here. Type [[ to link to another entry."
+        <LinkTextarea v-if="!hasTable" ref="lt" grow tables :more="menuMore" :value="modelValue" spellcheck="true" placeholder="Write here. Type [[ to link to another entry."
           @input="onInput" @keydown="onKey" @blur="ac = null" @paste="onPaste" @drop="onDrop" @dragover.prevent />
         <template v-for="(p, k) in hasTable ? parts : []" v-else :key="k">
-          <LinkTextarea v-if="p.kind === 'text'" :ref="b => (partBoxes[k] = b as InstanceType<typeof LinkTextarea> | null)" grow :rows="1" :value="p.text" spellcheck="true"
+          <LinkTextarea v-if="p.kind === 'text'" :ref="b => (partBoxes[k] = b as InstanceType<typeof LinkTextarea> | null)" grow tables :more="menuMore" :rows="1" :value="p.text" spellcheck="true"
             :placeholder="k === 0 ? 'Text above the table' : k === parts.length - 1 ? 'Text below the table' : 'Text between the tables'"
             @focus="activeK = k" @input="onInput" @keydown="onKey" @blur="ac = null" @paste="onPaste" @drop="onDrop" @dragover.prevent />
           <TableGrid v-else :table="p.table" @update="t => setTable(k, t)" @remove="putPart(k, null)" />

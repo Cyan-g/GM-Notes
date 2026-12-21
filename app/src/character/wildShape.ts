@@ -4,6 +4,7 @@
 import type { CharacterSheet, Entry, Id } from '../model/types'
 import { crNum } from '../model/dnd'
 import { statsOf } from '../combat/encounter'
+import { isCreatureType } from '../combat/creatureType'
 import { byType } from '../data/store'
 import { scaleAt, speciesTraits, spendUse, type ActiveTrait } from './species'
 import { score } from './sheet'
@@ -12,7 +13,8 @@ import { srdClassLevel, featureNamed } from './classHelpers'
 export const wildShapeOf = (pc: Entry, s: CharacterSheet | undefined) => featureNamed(pc, s, 'Wild Shape')
 export const druidLevel = (pc: Entry) => srdClassLevel(pc, 'Druid')
 
-export interface FormRules { count: number; cr: number; crText: string; fly: boolean }
+/** `who`: the druid, whose rule preset's stat blocks count. */
+export interface FormRules { count: number; cr: number; crText: string; fly: boolean; who?: Entry }
 /** How many forms, up to which CR, and whether with a Fly Speed: the feature's scale ("4, CR 1/4, no fly"), else the table. */
 export function formRules(pc: Entry, a: ActiveTrait): FormRules {
   const lvl = druidLevel(pc)
@@ -22,7 +24,7 @@ export function formRules(pc: Entry, a: ActiveTrait): FormRules {
   const r: FormRules = {
     count: n ? Number(n[1]) : base.count,
     cr: c ? crNum(c[1]) : base.cr, crText: c ? c[1] : base.crText,
-    fly: t ? !/no fly/i.test(t) : base.fly,
+    fly: t ? !/no fly/i.test(t) : base.fly, who: pc,
   }
   // Circle Forms (Circle of the Moon): up to CR = the Druid level divided by 3, rounded down
   const moon = Math.floor(lvl / 3)
@@ -30,12 +32,10 @@ export function formRules(pc: Entry, a: ActiveTrait): FormRules {
   return r
 }
 
-/** A creature's type, from its entry or its statblock. */
-const typeOf = (e: Entry) => String(e.fields.creatureType ?? statsOf(e)?.creatureType ?? '')
-/** Why a creature can't be a form at this level (or '' when it can). */
+/** Why a creature can't be a form at this level (or '' when it can), by its stat block under the druid's rules. */
 export function unfit(e: Entry, r: FormRules): string {
-  if (!/beast/i.test(typeOf(e))) return 'not a Beast'
-  const sb = statsOf(e), cr = sb?.cr
+  const sb = statsOf(e, r.who), cr = sb?.cr
+  if (!isCreatureType(sb?.creatureType, 'Beast')) return 'not a Beast'
   if (!cr) return 'no CR'
   if (crNum(cr) > r.cr) return `CR ${cr} is over ${r.crText}`
   if (!r.fly && /\bfly\b/i.test(sb?.speed ?? '')) return 'has a Fly Speed'

@@ -6,11 +6,11 @@
 //   <SuggestInput :value="x" :options="['Alive', 'Dead']" @change="…" />     or v-model="x", like an <input>.
 // Every other attribute and listener (class, placeholder, @change, @keydown.enter, v-model) goes to the <input>
 // itself, and a pick sets its value and sends `input` and `change` as typing would, so a field that used a datalist
-// works unchanged. `options`: words, or { value, label } when what's written differs from what's shown.
+// works unchanged. `options`: words, or { value, label } when what's written differs from what's shown (`note`: the suggestion's tip).
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ options: (string | { value: string; label?: string })[]; /** With v-model. */ modelValue?: string }>()
+const props = defineProps<{ options: (string | { value: string; label?: string; note?: string })[]; /** With v-model. */ modelValue?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const input = ref<HTMLInputElement>()
 // What's in the box: its own copy, so a redraw (the list filtering as you type) never puts the field's saved value back
@@ -22,7 +22,7 @@ watch(outside, v => { current.value = v })
 const open = ref(false)
 const typed = ref('')
 const sel = ref(-1)
-const items = computed(() => props.options.map(o => (typeof o === 'string' ? { value: o, label: o } : { value: o.value, label: o.label ?? o.value })))
+const items = computed(() => props.options.map(o => (typeof o === 'string' ? { value: o, label: o, note: undefined } : { value: o.value, label: o.label ?? o.value, note: o.note })))
 /** The suggestions matching what's typed (anywhere in them), each once; all of them while the box is empty. */
 const shown = computed(() => {
   const q = typed.value.trim().toLowerCase(), seen = new Set<string>()
@@ -109,7 +109,7 @@ function onKey(e: KeyboardEvent) {
     <Teleport to="body">
       <ul v-if="showList" class="picker-list floating suggest-list" :style="place" role="listbox">
         <!-- mousedown: picked before the box loses focus (which closes the list) -->
-        <li v-for="(o, i) in shown" :key="o.value" role="option" :aria-selected="i === sel" :class="{ sel: i === sel }" @mousedown.prevent="pick(o.value)" @mousemove="sel = i">{{ o.label }}</li>
+        <li v-for="(o, i) in shown" :key="o.value" role="option" :aria-selected="i === sel" :class="{ sel: i === sel }" :title="o.note" @mousedown.prevent="pick(o.value)" @mousemove="sel = i">{{ o.label }}</li>
       </ul>
     </Teleport>
   </span>

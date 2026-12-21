@@ -6,6 +6,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Entry } from '../../model/types'
 import { playerMode } from '../../data/store'
+import { unfoldTo } from './headingFold'
 
 const props = defineProps<{ e: Entry }>()
 const heads = ref<{ text: string; level: number; el: HTMLElement }[]>([])
@@ -21,7 +22,8 @@ async function collect() {
 onMounted(collect)
 watch(() => [props.e.id, props.e.body, playerMode.value], collect)
 const top = (h: { level: number }) => Math.min(...heads.value.map(x => x.level)) === h.level
-const go = (el: HTMLElement) => el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+/** A heading inside a folded section is unfolded first (headingFold.ts). */
+const go = (el: HTMLElement) => { unfoldTo(el); el.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
 const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 /** The section being read: the last heading above the upper part of the window. */
 const at = ref(-1)
@@ -30,7 +32,8 @@ function onScroll() {
   scrolled.value = window.scrollY > 600
   const line = window.innerHeight * 0.25
   let k = -1
-  heads.value.forEach((h, i) => { if (h.el.getBoundingClientRect().top < line) k = i })
+  // a heading folded away (headingFold.ts) has no box and would always count as above
+  heads.value.forEach((h, i) => { if (h.el.getClientRects().length && h.el.getBoundingClientRect().top < line) k = i })
   at.value = k
 }
 onMounted(() => { window.addEventListener('scroll', onScroll, { passive: true }); onScroll() })

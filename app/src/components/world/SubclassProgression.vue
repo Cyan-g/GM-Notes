@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // On a subclass's page, above its features: its progression level by level, built from its features as the class
 // page's table is — each level's features and every value that grows (Superiority Dice, the Psionic Energy Die,
-// maneuvers known, cantrips and spells prepared), and the spell slots of a third caster (Eldritch Knight, Arcane
-// Trickster; slots.ts). Without anything that grows, only the levels with features are listed.
+// maneuvers known, cantrips and spells prepared), and the spell slots of a subclass that casts as a third caster
+// (Eldritch Knight, Arcane Trickster: its Spellcasting on its Edit page; slots.ts). Without anything that grows, only
+// the levels with features are listed.
 import { computed } from 'vue'
 import type { Entry, Trait } from '../../model/types'
 import { traitsOf } from '../../model/traits'
 import { ORD } from '../../model/dnd'
-import { THIRD, classSlotsAt } from '../../spells/slots'
-import { srdOf } from '../../character/classRules'
+import { classSlotsAt } from '../../spells/slots'
+import { subclassCasting } from '../../character/classRules'
 import ProgressionTable from './ProgressionTable.vue'
 
 const props = defineProps<{ e: Entry }>()
@@ -23,8 +24,8 @@ const growing = computed(() => traits.value.flatMap((t: Trait) => [
   ...(t.uses?.steps?.length ? [{ key: t.id + 'u', label: `${t.name} uses`, value: (l: number) => (l >= lv(t) ? (at(t.uses!.steps!, l) ?? 0) * (t.uses!.times ?? 1) + (t.uses!.plus ?? 0) : '') }] : []),
   ...(!t.uses?.steps?.length && t.uses?.count === 'level' ? [{ key: t.id + 'u', label: `${t.name} uses`, value: (l: number) => (l >= lv(t) ? l * (t.uses!.times ?? 1) + (t.uses!.plus ?? 0) : '') }] : []),
 ]))
-/** A Fighter or Rogue subclass that casts as a third caster: its slot columns. */
-const third = computed(() => ['Fighter', 'Rogue'].includes(srdOf(cls.value) ?? '') && THIRD.test(props.e.name))
+/** A subclass that casts as a third caster: its slot columns. */
+const third = computed(() => subclassCasting(props.e).caster === 'third')
 const slotLevels = computed(() => {
   if (!third.value) return []
   const top = Math.max(0, ...classSlotsAt('third', 20).slots.map((n, i) => (n ? i + 1 : 0)))

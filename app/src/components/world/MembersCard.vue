@@ -8,6 +8,7 @@ import { addRelation, relationChanged } from '../../data/edit'
 import { ranksOf } from '../../world/org'
 import EntryLinkList from '../entry/EntryLinkList.vue'
 import EntryPicker from '../edit/EntryPicker.vue'
+import { inputNumberOr } from '../../app/dom'
 
 const props = defineProps<{ org: Entry }>()
 const year = ref<number>(db().meta.today.year)
@@ -44,7 +45,7 @@ const adding = ref(false)
 <template>
   <div class="card members-card">
     <h3>Members <span class="muted small">as of</span>
-      <input type="number" class="short" :value="year" @change="year = Number(($event.target as HTMLInputElement).value) || db().meta.today.year" />
+      <input type="number" class="short" :value="year" @change="year = inputNumberOr($event, db().meta.today.year, { whole: true })" />
     </h3>
     <EntryLinkList :items="rows(split.now)"><template #default="{ item: { r } }"><span v-if="r.role" class="role">{{ r.role }}</span><span class="when">{{ range(r) }}</span></template></EntryLinkList>
     <p v-if="!split.now.length" class="muted small">Nobody known in {{ year }}.</p>

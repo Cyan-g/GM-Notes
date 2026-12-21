@@ -14,10 +14,12 @@ import RaceBonusEdit from '../components/edit/RaceBonusEdit.vue'
 import BackgroundEdit from '../components/edit/BackgroundEdit.vue'
 import { changed, deleteEntry, setField } from '../data/edit'
 import { hasSecrets } from '../model/text'
+import { addShop } from '../items/shop'
+import ShopSection from '../components/items/ShopSection.vue'
+import { hasShop } from '../items/shopPrices'
 import { go, hrefEntry, hrefList } from '../app/router'
 import { noteUndo } from '../app/undoNote'
 import FieldInput from '../components/edit/FieldInput.vue'
-import { statsOf } from '../combat/encounter'
 import SubclassInfo from '../components/world/SubclassInfo.vue'
 import ListInput from '../components/edit/ListInput.vue'
 import BodyEditor from '../components/edit/BodyEditor.vue'
@@ -26,13 +28,8 @@ import SpellForm from '../components/edit/SpellForm.vue'
 import PresetTags from '../components/edit/PresetTags.vue'
 import ItemForm from '../components/edit/ItemForm.vue'
 import BuildSide from '../components/sheet/BuildSide.vue'
-import Dropdown from '../components/ui/Dropdown.vue'
-import { activePreset, presets } from '../rules/rules'
-import { hasOwn, setView, viewOf } from '../composables/itemPresetView'
 import { recipeShown } from '../composables/recipeOpen'
 import FeatForm from '../components/edit/FeatForm.vue'
-import CreatureForm from '../components/edit/CreatureForm.vue'
-import StatblockView from '../components/combat/Statblock.vue'
 import RelationsEditor from '../components/edit/RelationsEditor.vue'
 import ImageInput from '../components/edit/ImageInput.vue'
 import MapView from '../components/world/MapView.vue'
@@ -83,8 +80,8 @@ const groups = computed(() => {
     // a race's ability score increase has its own section in the main column
     // a shop is changed in its section on the page (ShopSection)
     if (f.group === 'Shop') continue
-    if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'shortStats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
-    const g = f.kind === 'statblock' ? 'Stats' : f.group ?? 'Details'
+    if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'stats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
+    const g = f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue
     if (e.value?.type === 'organization' && ORG_FORM.includes(f.key)) continue
     if (!out.has(g)) out.set(g, [])
@@ -95,17 +92,14 @@ const groups = computed(() => {
 // Spells and items edit like a sheet: their stats in the main column, the description as the big text
 // (it's what their card shows), and the general notes folded away underneath. Spells have no side cards.
 const SHEET_TYPES: EntryType[] = ['spell', 'item', 'creature', 'feat']
-const noSide = computed(() => e.value?.type === 'spell' || e.value?.type === 'feat')
+const noSide = computed(() => e.value?.type === 'spell' || e.value?.type === 'feat' || e.value?.type === 'creature')
 // A scroll is described by the spell it holds, so it has no description of its own.
 // an item's description is in its form (ItemForm), above what it gives and needs
 const showDesc = computed(() => e.value?.type !== 'item')
-// Creatures are their statblock: the form on the left, the finished block on the right, no text editor
-// (notes written under the statblock stay reachable, folded, if there are any).
+// Creatures are their stat blocks (StatsCard: a row per rule preset, the form and the finished block side by side).
 const creature = computed(() => e.value?.type === 'creature')
 const sheet = computed(() => !!e.value && SHEET_TYPES.includes(e.value.type))
 /** An item's rule preset in the form (beside its aliases): the active one edits the item, another its own values. */
-const itemPresets = computed(() => (e.value?.type === 'item' && presets.value.length > 1 ? presets.value : []))
-const itemView = computed(() => (e.value ? viewOf(e.value) : ''))
 const setSummary = (v: string) => setField(e.value!, 'summary', v.trim() ? v : undefined)
 const bigFields = computed(() => (def.value?.fields ?? []).filter(f => BIG.includes(f.kind) && shown(f)))
 
@@ -136,6 +130,13 @@ const sections = computed(() => {
 function addSection(h: string) {
   const b = e.value!.body.replace(/\s+$/, '')
   setBody(`${b}${b ? '\n\n' : ''}## ${h}\n\n`)
+}
+/** "Shop" among the sections: it adds the shop, changed below the text (ShopSection). */
+const canShop = computed(() => !playerMode.value && !!e.value && (e.value.type === 'place' || e.value.type === 'npc') && !hasShop(e.value))
+function addShopHere() {
+  const x = e.value!
+  addShop(x)
+  setTimeout(() => document.querySelector('.shop-section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
 }
 function addSecretBlock() {
   const b = e.value!.body.replace(/\s+$/, '')
@@ -189,12 +190,6 @@ async function remove() {
           <span>Known to players</span>
         </label>
         <PresetTags v-if="RULE_TYPES.includes(e.type)" :e="e" />
-        <!-- an item's numbers per rule preset: the active preset edits the item, another its own values; the form shows
-             only the inputs that preset's rules use -->
-        <label v-if="itemPresets.length" class="item-preset-pick" title="The rule preset the form shows: its values, and only the inputs its rules use"><span>Rules</span>
-          <Dropdown compact :value="itemView" aria-label="Rule preset shown" @change="setView(e, ($event.target as HTMLSelectElement).value)">
-            <option v-for="p in itemPresets" :key="p.id" :value="p.id">{{ p.name }}{{ p.id === activePreset.id ? ' (the item)' : hasOwn(e, p.id) ? ' · own values' : '' }}</option>
-          </Dropdown></label>
         <label class="grow aliases"><span>Also known as</span><ListInput :model-value="e.aliases" placeholder="Add alias…" @update:model-value="v => setList('aliases', v)" /></label>
       </div>
     </header>
@@ -202,10 +197,11 @@ async function remove() {
     <div class="entry-grid" :class="{ 'no-side': noSide }">
       <div class="entry-main">
         <template v-if="creature">
-          <CreatureForm :entry="e" />
+          <StatsCard :entry="e" creature />
         </template>
         <template v-else-if="sheet">
-          <section class="card sheet-form">
+          <!-- an item's form is its own card (ItemForm), with its rule presets' chips above it -->
+          <section :class="e.type === 'item' ? 'item-edit' : 'card sheet-form'">
             <SpellForm v-if="e.type === 'spell'" :entry="e" />
             <ItemForm v-else-if="e.type === 'item'" :entry="e" />
             <FeatForm v-else-if="e.type === 'feat'" :entry="e" />
@@ -237,9 +233,11 @@ async function remove() {
             <span class="muted small">Add a section:</span>
             <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)"><Ico n="plus" /> {{ h }}</button>
             <button v-if="!playerMode && !hasSecrets(e.body)" type="button" class="chip-btn" title="A part of the text players never see" @click="addSecretBlock"><Ico n="plus" /> GM-only part</button>
+            <button v-if="canShop" type="button" class="chip-btn" title="Sell items here: a stock with prices, what it buys from the party" @click="addShopHere"><Ico n="plus" /> Shop</button>
           </div>
         </section>
         <StatsCard v-if="npc" :entry="e" />
+        <ShopSection v-if="npc || e.type === 'place'" :e="e" form />
         <section v-if="e.type === 'place'">
           <h2>Map</h2>
           <ImageInput :model-value="e.fields.map" :hint="e.name + ' map'" :no-preview="!!e.fields.map" @update:model-value="setMap" />
@@ -249,7 +247,6 @@ async function remove() {
           <h2>{{ f.label }}</h2>
           <FieldInput :def="f" :entry="e" />
         </section>
-        <StatsCard v-if="e.type === 'creature'" :entry="e" creature />
         <section v-if="e.type === 'class'" class="edit-text">
           <h4 class="field-label">Text</h4>
           <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
@@ -257,11 +254,7 @@ async function remove() {
       </div>
 
       <!-- Sheets (spells) have nothing for the side: no picture, no relations. -->
-      <aside v-if="creature" class="entry-side cf-preview">
-        <StatblockView v-if="statsOf(e)" :sb="statsOf(e)!" :name="e.name" />
-        <p v-else class="muted small">The statblock shows up here as you fill it in.</p>
-      </aside>
-      <aside v-else-if="!noSide" class="entry-side">
+      <aside v-if="!noSide" class="entry-side">
         <!-- A craftable item's recipe sits first on the right, beside its stats. -->
         <div v-for="f in e.type === 'item' ? bigFields.filter(x => x.kind !== 'speciesTraits' && (x.kind !== 'recipe' || recipeShown(e!))) : []" :key="f.key" class="card side-big">
           <h3>{{ f.label }}</h3>
@@ -285,13 +278,10 @@ async function remove() {
           <h3>{{ g }}</h3>
           <div class="form-grid">
             <template v-for="f in fs" :key="f.key">
-              <template v-if="f.kind === 'statblock'"><div class="full"><FieldInput :def="f" :entry="e" /></div></template>
-              <template v-else>
-                <!-- a yes/no field is a chip that carries its own name -->
-                <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ labelOf(f) }}</label><span v-else />
-                <div><FieldInput :id="`f-${f.key}`" :def="f" :entry="e" />
-                  <small v-if="inheritedList(f)" class="muted inherit-hint">{{ inheritedList(f) }}</small></div>
-              </template>
+              <!-- a yes/no field is a chip that carries its own name -->
+              <label v-if="f.kind !== 'bool'" :for="`f-${f.key}`">{{ labelOf(f) }}</label><span v-else />
+              <div><FieldInput :id="`f-${f.key}`" :def="f" :entry="e" />
+                <small v-if="inheritedList(f)" class="muted inherit-hint">{{ inheritedList(f) }}</small></div>
             </template>
           </div>
         </div>

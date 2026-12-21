@@ -139,7 +139,7 @@
   background: radial-gradient(ellipse 40% 24% at 32% 22%, rgb(255 255 255 / .3), transparent 70%),
     radial-gradient(circle closest-side, color-mix(in srgb, var(--wx-wax) 82%, #000) 0 40%, color-mix(in srgb, var(--wx-wax) 55%, #000) 42% 46%, color-mix(in srgb, var(--wx-wax) 80%, #fff) 48% 52%, transparent 54%),
     radial-gradient(circle at 46% 42%, color-mix(in srgb, var(--wx-wax) 92%, #fff) 0, var(--wx-wax) 55%, color-mix(in srgb, var(--wx-wax) 68%, #000) 100%); }
-:where(.fx[data-fx="wax"]) input[type=checkbox]:not(.settings-switch input, .check-chip input):indeterminate { background: radial-gradient(circle, var(--wx-wax-light) 0 30%, transparent 33%); }
+:where(.fx[data-fx="wax"]) input[type=checkbox]:not(.check-chip input):indeterminate { background: radial-gradient(circle, var(--wx-wax-light) 0 30%, transparent 33%); }
 /* a ribbon chip: square at both ends (over the buttons' own pill corners), its notched end taking some of its room so the
    text keeps clear of it; a split button (Cast | ▾) is one ribbon */
 .fx[data-fx="wax"] :is(.chip, .badge, .chip-btn, .chip-toggle, .tag-ritual, .cast-split) { border-radius: 0; }

@@ -2,10 +2,12 @@
 // setting carries the time and device of its latest change (the change log in electron/db.cjs); for each thing
 // both have, the newer change wins (equal times: the higher device ID, so both devices decide alike). What a newer
 // change replaces here goes into the entry's History; a thing changed on both devices since they last talked is a
-// conflict, counted for a notice. Pictures and files are only listed here: fetching them is the network's job.
+// conflict, counted for a notice. Pictures and files are only listed here: fetching them is the network's job. An
+// entry passes the data check on its way in (`admit`: data/admit.ts, as an imported file's), and what it finds is listed.
 //
 // No app code is imported (only types), so this file runs on its own in tests.
 import type { Database, Entry, Id, Relation } from '../model/types'
+import type { Problem } from '../data/validate'
 import SYNC_KEYS from '../../electron/syncKeys.json'
 
 /** One change from another device: the thing as it is there now (for a put). */
@@ -33,7 +35,11 @@ export interface MergePlan {
   files: { need: string[]; gone: string[] }
   /** Relations not taken because one of their entries isn't here (deleted here later). */
   skipped: number
+  /** What the data check left out: a `serious` one's entry wasn't taken (the one here stays), else only the field. */
+  leftOut: Problem[]
 }
+/** The data check an incoming entry passes (data/admit.ts admitEntry): a tidied copy, or null to leave it out. */
+export type Admit = (e: unknown) => { entry: Entry | null; problems: Problem[] }
 
 /** Settings that belong to one copy, never taken from another device (the sender doesn't send them either): the same
  * list as the main process's (electron/syncKeys.json). */
@@ -47,10 +53,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 
 /**
  * What taking `batch` into `d` means. `local`: this copy's latest change to each thing in the batch (by "kind:key");
- * `since`: when the two devices last talked (changes on both sides after it are conflicts).
+ * `since`: when the two devices last talked (changes on both sides after it are conflicts); `admit`: the data check.
  */
-export function planMerge(d: Database, batch: SyncBatch, local: Record<string, Line>, since = ''): MergePlan {
-  const plan: MergePlan = { putEntries: [], delEntries: [], putRelations: [], delRelations: [], meta: {}, play: {}, origin: {}, keep: [], conflicts: [], files: { need: [], gone: [] }, skipped: 0 }
+export function planMerge(d: Database, batch: SyncBatch, local: Record<string, Line>, since = '', admit?: Admit): MergePlan {
+  const plan: MergePlan = { putEntries: [], delEntries: [], putRelations: [], delRelations: [], meta: {}, play: {}, origin: {}, keep: [], conflicts: [], files: { need: [], gone: [] }, skipped: 0, leftOut: [] }
   const nameOf = (x: SyncItem) => (x.kind === 'entry' ? ((x.value as Entry | undefined)?.name ?? d.entries[x.key]?.name ?? x.key)
     : x.kind === 'relation' ? 'a relation' : x.kind === 'setting' ? x.key.replace(/^meta\./, '') : x.key)
   // which items to take: newer than this copy's own change, and not this copy's own change coming back
@@ -71,8 +77,13 @@ export function planMerge(d: Database, batch: SyncBatch, local: Record<string, L
     if (x.op === 'delete') {
       if (here) { plan.delEntries.push(x.key); present.delete(x.key) }
     } else {
-      const e = x.value as Entry
-      if (!e || e.id !== x.key) continue
+      const sent = x.value as Entry
+      if (!sent || sent.id !== x.key) continue
+      const a = admit ? admit(sent) : { entry: sent, problems: [] }
+      plan.leftOut.push(...a.problems)
+      // too damaged to read: not taken (nor marked as taken), the version here stays
+      if (!a.entry) continue
+      const e = a.entry
       present.add(x.key)
       if (same(here, e)) continue
       if (here) plan.keep.push(x.key)

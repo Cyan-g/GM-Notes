@@ -8,15 +8,13 @@ import { useReadOnly } from '../../composables/useReadOnly'
 import { changed } from '../../data/edit'
 import { hrefTab } from '../../app/router'
 import { byType, listOptions, setList } from '../../data/store'
-import { castingAbility, profsOf } from '../../character/sheet'
+import { castingAbility, castsByChecks, profsOf, spellStats } from '../../character/sheet'
 import { profsToEdit, sheetOrBlank, sheetToEdit } from '../../character/sheetData'
-import { classesOf, totalLevel } from '../../model/classes'
-import { ABILITIES, mod, signed } from '../../model/dnd'
-import { breakdown, gearTotals, partsDown, scoreWith, sum, type Part } from '../../character/effects'
+import { ABILITIES, signed } from '../../model/dnd'
+import { breakdown, gearTotals, partsDown, sum, type Part } from '../../character/effects'
 import { armorItemOptions } from '../../items/items'
-import { casterOf, castsByCheck } from '../../character/classRules'
 import { speciesGrants } from '../../character/species'
-import { profFor, term } from '../../rules/rules'
+import { term } from '../../rules/rules'
 import Dropdown from '../ui/Dropdown.vue'
 import ProfChips from './ProfChips.vue'
 
@@ -31,14 +29,13 @@ function setAtk(i: number, key: 'name' | 'hit' | 'text', ev: Event) {
 const ro = useReadOnly()
 const s = computed<CharacterSheet>(() => sheetOrBlank(props.pc))
 const gt = computed(() => gearTotals(props.pc, s.value))
-const prof = computed(() => profFor(totalLevel(props.pc), props.pc))
-const classes = computed(() => classesOf(props.pc))
 const cast = computed(() => castingAbility(props.pc, s.value))
 /** Every casting class casts by checks (Shadowdark): a spellcasting check instead of a save DC and spell attack. */
-const byChecks = computed(() => { const c = classes.value.filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
-const castMod = computed(() => (cast.value ? mod(scoreWith(s.value, cast.value, gt.value)) : 0))
-const spellDC = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
-const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
+const byChecks = computed(() => castsByChecks(props.pc))
+// the save DC and the spell attack (sheet.ts spellStats)
+const spell = computed(() => spellStats(props.pc))
+const spellDC = computed(() => spell.value?.dc ?? 0)
+const spellAtk = computed(() => spell.value?.attack ?? 0)
 /** A total's tooltip: what it is without gear, then each item's part. */
 const tipOf = (total: number, parts: Part[], fmt = signed) => breakdown(`${fmt(total - sum(parts))} without gear`, parts)
 // ---- proficiencies: picked from the lists items use, so attacks, armor and the Workbench can check them ----

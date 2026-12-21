@@ -10,23 +10,24 @@
 //   that entry exists; one to a hidden entry left out is dropped (a link becomes plain words). On import, a
 //   reference to something neither in the file nor here is dropped, and a field that lost one keeps this world's
 //   own value.
-// - Import matches each entry to one already here (same id, else same type and name) and updates it; the rest are
+// - Import matches each entry to one already here (same id, else same type, rule presets and name) and updates it; the rest are
 //   added. The import preview says what's new, what changes and what's already the same.
 import { progress, stage, tick } from '../app/progress'
 import { parseClassText } from '../model/classes'
 // - Choices (kind, rarity, school…) travel with their labels: one this world doesn't have is added to its list;
 //   from a world's file, a renamed option is renamed here too.
-import type { Database, Entry, EntryType, Id, Pin, Relation, Statblock } from '../model/types'
-import { statsOf } from '../combat/encounter'
+import type { Database, Entry, EntryType, Id, Pin, Relation } from '../model/types'
 import { db, get, listOptions, setList, state, touch } from './store'
 import { LIST_BY_KEY, LISTS, listKeyOf, type ListOption } from '../model/lists'
 import { addRelation, newId } from './edit'
 import { RELATION_KINDS, TYPES } from '../model/schema'
 import { mapRefs, refsOf } from '../model/refs'
 import { addImportedPresets, presets, type RulePreset } from '../rules/rules'
-import { checkEntry, checkField } from './validate'
+import { admitEntries, entryShaped } from './admit'
+import { findByName, matchName, matchOf } from './entryMatch'
 import { hasSecrets, stable, stripSecrets } from '../model/text'
 import { DATA_VERSION, OLDEST_VERSION, upgradeEntries } from './migrations'
+import { srdLookupFor } from '../combat/srd'
 import { desktop } from '../storage/desktop'
 import { LIGHT_W } from '../devicesync/lightCopy'
 
@@ -74,7 +75,6 @@ const DATA_PATH = /\]\(<?((?:images|files)\/[^)>]+)>?\)/g
 const SAFE_PATH = /^(images|files)\/[^/]+$/
 /** A deep copy of plain data (through JSON). */
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
-const norm = (s: string) => s.trim().toLowerCase()
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** The keys of a type's picture fields (a place's map, a deity's symbol). */
@@ -224,9 +224,6 @@ export function outgoingEntries(plan: ExportPlan): { entries: Entry[]; names: Re
     if (!plan.opts.dmText) for (const k of dmOnlyKeys(c.type)) delete (c.fields as Record<string, unknown>)[k]
     // and the GM-only blocks written into a field's text (an item's description, a feature's text)
     if (!plan.opts.dmText) c.fields = noSecrets(c.fields) as Entry['fields']
-    // stats based on a creature that doesn't go along: its stats written out, so the copy is complete
-    const sb = c.fields.statblock as Statblock | undefined
-    if (sb?.base && !ids.has(sb.base)) { const full = { ...(statsOf(e) ?? sb) }; delete full.base; c.fields.statblock = full }
     // a map's pins on what doesn't go along and isn't known: left out, label and place too (not just the link)
     if (Array.isArray(c.fields.pins)) c.fields.pins = (c.fields.pins as Pin[]).filter(p => !p.entry || keep(p.entry))
     mapRefs(c, id => { if (!keep(id)) return null; if (!ids.has(id)) names[id] = word(id); return id }, word)
@@ -367,23 +364,33 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   if (fileVersion < OLDEST_VERSION) throw new Error(`${file.name} is from a version of the app too old to read.`)
   const d = db()
   const warnings: string[] = []
-  let known = b.entries.filter(e => isObj(e) && typeof e.id === 'string' && typeof e.name === 'string' && isObj(e.fields) && TYPES[e.type])
+  let known = b.entries.filter(entryShaped)
   // Entries saved by an older version are brought up to date first, as a world would be.
   if (fileVersion < DATA_VERSION) {
-    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined, Object.values(d.entries))
+    const u = upgradeEntries(clone(known), fileVersion, isObj(b.options) ? clone(b.options) : undefined, Object.values(d.entries), await srdLookupFor(fileVersion))
     known = u.entries.filter(e => TYPES[e.type])
     if (u.lists) b.options = u.lists
   }
-  const ok = known.filter(canExport)
+  /** A class named in an old file's class text, as this world's class entry of that name (else the name). */
+  const classNamed = (name: string): string => Object.values(d.entries).find(e => e.type === 'class' && matchName(e.name) === matchName(name))?.id ?? name
+  // A character from before multiclassing: its class text becomes class lines (before the check, which drops the text).
+  const ok = known.filter(canExport).map(e => {
+    const f = e.fields as Record<string, unknown>
+    if (e.type !== 'pc' || typeof f.class !== 'string') return e
+    const c = clone(e), cf = c.fields as Record<string, unknown>
+    if (f.class.trim() && !Array.isArray(f.classLevels)) { cf.classLevels = parseClassText(f.class, f.level, n => classNamed(n)); delete cf.level }
+    delete cf.class
+    return c
+  })
   if (known.length > ok.length) warnings.push(`${known.length - ok.length} campaign(s), session(s), encounter(s) or creature(s), which aren't shared`)
   if (b.main && !ok.some(e => e.id === b.main)) throw new Error(`${file.name} doesn't hold the entry it was exported from.`)
   if (!ok.length) throw new Error(`${file.name} holds nothing this app can import.`)
-  // The data check, on the shape only (links are worked out below). A broken entry stops the import; a field
-  // that's unknown or of the wrong kind is only left out.
-  const found = ok.flatMap(e => checkEntry({ ...e, aliases: e.aliases ?? [], tags: e.tags ?? [], body: e.body ?? '', visibility: e.visibility ?? 'secret' }))
-  const serious = found.find(p => p.serious)
+  // The data check (admit.ts), on the shape only (links are worked out below). A broken entry stops the import; a
+  // field that's unknown or of the wrong kind is only left out (each said in the preview).
+  const admitted = admitEntries(ok)
+  const serious = admitted.problems.find(p => p.serious)
   if (serious) throw new Error(`${file.name} is damaged: ${serious.where} ${serious.message}.`)
-  warnings.push(...found.map(p => `${p.where} ${p.message}`))
+  warnings.push(...admitted.problems.map(p => `${p.where} ${p.message}`))
   // Files from before version 2 carried a map as a place with only its name and picture: the rest stays as it is here.
   const mapOnly = b.version === 1 ? [...TYPES.place.fields.map(f => f.key).filter(k => k !== 'map'), 'body'] : []
 
@@ -391,7 +398,6 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   // A rule preset's file goes by id only; and an entry never takes over one of the same name for other presets (a
   // Shadowdark Wizard isn't the 5e one).
   const presetFile = Array.isArray(b.presets) && b.presets.length > 0
-  const tagsOf = (e: Entry) => stable([...(Array.isArray(e.fields.presets) ? e.fields.presets : [])].sort())
   const map = new Map<Id, Id>()
   const here = new Map<Id, Entry>()
   const claimed = new Set<Id>()
@@ -405,8 +411,7 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
   for (const e of ok) { const h = d.entries[e.id]; if (!map.has(e.id) && !fresh.has(e.id) && h && h.type === e.type && !claimed.has(h.id)) claim(e, h) }
   for (const e of ok) {
     if (map.has(e.id) || fresh.has(e.id) || presetFile) continue
-    const same = Object.values(d.entries).filter(h => h.type === e.type && !claimed.has(h.id) && tagsOf(h) === tagsOf(e))
-    const h = same.find(h => norm(h.name) === norm(e.name)) ?? same.find(h => h.aliases.some(a => norm(a) === norm(e.name)))
+    const h = findByName(Object.values(d.entries).filter(h => !claimed.has(h.id)), matchOf, matchOf(e))
     if (h) claim(e, h)
   }
   const taken = new Set<Id>()
@@ -430,8 +435,6 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     const l = isObj(b.options) ? b.options[key] : undefined
     return Array.isArray(l) ? l.find(o => o?.id === id)?.label : undefined
   }
-  /** A class named in an old file's class text, as this world's class entry of that name (else the name). */
-  const classNamed = (name: string): string => Object.values(d.entries).find(e => e.type === 'class' && norm(e.name) === norm(name))?.id ?? name
   /** A choice from the file as this world's option: same id, else same label, else a new option. */
   function opt(key: string, id: string): string {
     const m = optIds.get(key) ?? new Map<string, string>()
@@ -443,9 +446,9 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     const same = l.find(o => o.id === id)
     if (same) {
       // From a world's file, its names win: a renamed option is renamed here too.
-      if (b.world && same.label !== label && !l.some(o => o !== same && norm(o.label) === norm(label))) { same.label = label; renamed++; changedLists.add(key) }
+      if (b.world && same.label !== label && !l.some(o => o !== same && matchName(o.label) === matchName(label))) { same.label = label; renamed++; changedLists.add(key) }
     } else {
-      const byLabel = l.find(o => norm(o.label) === norm(label))
+      const byLabel = l.find(o => matchName(o.label) === matchName(label))
       if (byLabel) out = byLabel.id
       else {
         for (let i = 2; l.some(o => o.id === out); i++) out = `${id} ${i}`
@@ -483,25 +486,15 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
 
   // ---- each entry as it will be stored ----
   const now = new Date().toISOString()
-  const items: ImportItem[] = ok.map(e => {
+  const items: ImportItem[] = ok.map((e, i) => {
     const h = here.get(e.id)
-    const c = clone(e)
+    // as admitted (only the fields this app knows, with values of the right kind), with choices as this world's options
+    const c = admitted.entries[i]
     c.id = map.get(e.id)!
-    c.aliases = Array.isArray(c.aliases) ? c.aliases.filter(a => typeof a === 'string') : []
-    c.tags = Array.isArray(c.tags) ? c.tags.filter(a => typeof a === 'string') : []
-    c.body = typeof c.body === 'string' ? c.body : ''
-    c.visibility = c.visibility === 'known' ? 'known' : 'secret'
-    // Only the fields this app knows, with values of the right kind, and choices as this world's options.
     const fields = c.fields as Record<string, unknown>
-    // A character from before multiclassing: its class text becomes class lines.
-    if (c.type === 'pc' && typeof fields.class === 'string') {
-      if (fields.class.trim() && !Array.isArray(fields.classLevels)) { fields.classLevels = parseClassText(fields.class, fields.level, n => classNamed(n)); delete fields.level }
-      delete fields.class
-    }
     for (const [k, v] of Object.entries(fields)) {
       const f = TYPES[c.type].fields.find(x => x.key === k)
-      if (!f || checkField(f, v)) { delete fields[k]; continue }
-      const key = listKeyOf(f)
+      const key = f && listKeyOf(f)
       if (key) fields[k] = Array.isArray(v) ? v.map(x => opt(key, String(x))) : opt(key, String(v))
     }
     // References to the file's entries go to where they land; to anything else, to the same entry here if there is one.

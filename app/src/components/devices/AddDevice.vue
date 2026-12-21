@@ -6,9 +6,9 @@
 // DevicesDialog.vue; a computer joining uses DeviceJoin.vue. Scanning the QR code on the computer's screen does the
 // first two steps at once.
 import { computed, onUnmounted, ref } from 'vue'
-import AppIcon from '../ui/AppIcon.vue'
 import ScanButton from '../ui/ScanButton.vue'
 import StepTrack from '../ui/StepTrack.vue'
+import OptionCards, { type CardOption } from '../ui/OptionCards.vue'
 import { plainSyncError, unreachable, useDeviceJoin } from '../../devicesync/useDeviceJoin'
 import { devices, refreshDevices, setDeviceName } from '../../devicesync/devices'
 import { targetsOf, type QrLink } from '../../app/qrLink'
@@ -24,6 +24,8 @@ const typing = ref(false)
 const address = ref('')
 const keyOf = (f: { host: string; port: number }) => `${f.host}:${f.port}`
 const target = computed(() => typing.value ? address.value.trim() : (chosen.value || (found.value.length === 1 ? keyOf(found.value[0]) : '')))
+/** The computers showing a code, as cards: the world, on which computer. */
+const foundOptions = computed<CardOption<string>[]>(() => found.value.map(f => ({ value: keyOf(f), title: f.title, text: `on ${f.name || f.host}` })))
 const targetName = computed(() => typing.value ? address.value.trim() : found.value.find(f => keyOf(f) === target.value)?.name || 'the computer')
 // nothing found yet: looked for again while this step shows
 const again = window.setInterval(() => { if (step.value === 1 && !looking.value && !found.value.length) void look() }, 4000)
@@ -81,11 +83,7 @@ const percent = computed(() => progress.value && progress.value.total > 1 ? Math
       </div>
       <div>
         <h3>Showing a code nearby</h3>
-        <label v-for="f in found" :key="keyOf(f)" class="add-choice" :class="{ on: !typing && target === keyOf(f) }">
-          <input v-model="chosen" type="radio" :value="keyOf(f)" @change="typing = false" />
-          <AppIcon ui="world" />
-          <span><b>{{ f.title }}</b><span class="muted"> on {{ f.name || f.host }}</span></span>
-        </label>
+        <OptionCards :options="foundOptions" :model-value="typing ? '' : target" :cols="1" label="The computer" @update:model-value="v => { chosen = v; typing = false }" />
         <p v-if="!found.length" class="add-looking muted" role="status"><span class="spinner" aria-hidden="true" />Looking on this Wi-Fi…</p>
         <label v-if="typing" class="add-address">Its address <input v-model="address" placeholder="192.168.1.20" inputmode="url" autocomplete="off" aria-label="The computer's address" /></label>
         <button v-else type="button" class="link-btn small" @click="typing = true; chosen = ''">Not listed? Type its address</button>

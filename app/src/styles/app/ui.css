@@ -46,6 +46,8 @@ button:has(> .ai-close:only-child) {
 button:has(> .ai-close:only-child):hover:not(:disabled) { color: var(--bad); background: var(--chip); }
 .modal-head button:has(> .ai-close:only-child):hover { color: var(--ink); }
 .chip button:has(> .ai-close:only-child) { width: 1.25em; height: 1.25em; font-size: inherit; }
+/* a chip with its × (RemovableChip) */
+.removable-chip { display: inline-flex; align-items: center; gap: .2rem; }
 /* a row of fields keeps its remove button in a fixed column at the right, level with the first line */
 .effect-row:has(> button:last-child > .ai-close) { position: relative; padding-right: 2.2em; }
 .effect-row > button:last-child:has(> .ai-close) { position: absolute; right: 0; top: calc(var(--ctl-h) / 2); translate: 0 -50%; }
@@ -59,8 +61,6 @@ button:has(> .ai-close:only-child):hover:not(:disabled) { color: var(--bad); bac
 .picker-list li { padding: .35rem .5rem; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .picker-list li.sel { background: var(--chip); }
 .picker-list.ac { right: auto; width: 280px; }
-.refs-input { display: flex; flex-direction: column; gap: .3rem; }
-.refs-input .chip { padding: 0; background: none; }
 
 /* ---------- dashboards ---------- */
 .tabs { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
@@ -129,12 +129,6 @@ td.clip { max-width: 360px; }
 .wb-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
 /* a dialog's header actions (Equip, Cast, Open page…): one size, the × apart */
 .modal-head :is(button, a.button):not(:has(> .ai-close:only-child)) { font-size: var(--fs-small); padding: .25em .75em; min-height: 0; border-radius: var(--r-pill); }
-
-/* the GM mode switch in the ⚙ menu */
-.settings-switch { display: flex; align-items: center; gap: .55rem; padding: .5rem .6rem; border-radius: var(--r-md); font-size: var(--fs-ui); cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
-.settings-switch:hover { background: var(--chip); }
-.settings-switch > span:first-child { width: 1.3em; text-align: center; }
-.settings-switch > input[type=checkbox] { margin-left: auto; }
 
 /* ---------- toggle chips: .chip-toggle, and ToggleChip's .tgl ---------- */
 .chip-toggle { font-size: var(--fs-small); padding: .15rem .55rem; border-radius: var(--r-pill); white-space: nowrap; }
@@ -252,22 +246,22 @@ table.grid td.col-kind, table.grid th.col-kind { white-space: nowrap; }
 /* yes/no in edit forms: a chip with its name, lit when on, as the toggle chips (the forms rule); the tickbox is inside,
    hidden, so the keyboard and screen readers work as with a tickbox */
 /* A yes/no setting (Magical, Requires attunement, Ritual, Repeatable…): a switch with its label beside it, the same one
-   as in the settings menu (.settings-switch). Pills are for picks of several (chip-toggle) and "+ add" (chip-btn). */
+   as in a menu's on/off rows (MenuPanel's .menu-switch, the GM mode in the ⚙ menu). Pills are for picks of several (chip-toggle) and "+ add" (chip-btn). */
 label.check-chip { display: inline-flex; align-items: center; gap: .5em; font-size: var(--fs-ui); color: var(--ink); white-space: nowrap; cursor: pointer; user-select: none; width: auto; padding: .15rem 0; }
 label.check-chip.small { font-size: var(--fs-small); }
 label.check-chip b { font-weight: 600; }
 label.check-chip:has(> input:disabled) { opacity: .6; cursor: default; }
-:is(label.check-chip, .settings-switch) > input[type=checkbox] {
+label.check-chip > input[type=checkbox], .menu-switch {
   appearance: none; flex: none; position: relative; width: 2.3em; height: 1.35em; margin: 0; padding: 0; min-height: 0;
   border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel-2); cursor: inherit; transition: background .15s, border-color .15s;
 }
-:is(label.check-chip, .settings-switch) > input[type=checkbox]::after {
+label.check-chip > input[type=checkbox]::after, .menu-switch::after {
   content: ''; position: absolute; top: 50%; left: .15em; width: .95em; height: .95em; translate: 0 -50%; border-radius: 50%;
   background: var(--muted); transition: left .15s, background .15s;
 }
-:is(label.check-chip, .settings-switch) > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
-:is(label.check-chip, .settings-switch) > input[type=checkbox]:checked::after { left: calc(100% - 1.1em); background: var(--on-accent); }
-:is(label.check-chip, .settings-switch) > input[type=checkbox]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+label.check-chip > input[type=checkbox]:checked, .menu-switch.on { background: var(--accent); border-color: var(--accent); }
+label.check-chip > input[type=checkbox]:checked::after, .menu-switch.on::after { left: calc(100% - 1.1em); background: var(--on-accent); }
+label.check-chip > input[type=checkbox]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- numbered steps (StepTrack.vue): a number each, a tick once done; in a row, or a list to go to one ---------- */
 .step-track { list-style: none; margin: 0 0 .9rem; padding: 0; display: flex; gap: .6rem; flex-wrap: wrap; }

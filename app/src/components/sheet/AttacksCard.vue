@@ -6,7 +6,7 @@ import { computed, ref } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import { byType, get, listOptions } from '../../data/store'
 import { ammoFor, armorItemOptions, grantedSpells } from '../../items/items'
-import { castingAbility, levelOf, profsOf, spellDamageAdd, spellStats } from '../../character/sheet'
+import { castingAbility, castsByChecks, levelOf, profsOf, spellDamageAdd, spellStats } from '../../character/sheet'
 import { attacks } from '../../character/attacks'
 import { sheetOrBlank } from '../../character/sheetData'
 import { ORD, critDamage, mod, signed, type Ability } from '../../model/dnd'
@@ -20,8 +20,6 @@ import { hrefEntry } from '../../app/router'
 import { breakdown, gearTotals, scoreWith, sum } from '../../character/effects'
 import { hrefTab } from '../../app/router'
 import ProfChips from './ProfChips.vue'
-import { casterOf, castsByCheck } from '../../character/classRules'
-import { classesOf } from '../../model/classes'
 import EntryPopup from '../entry/EntryPopup.vue'
 
 const props = defineProps<{ pc: Entry }>()
@@ -36,11 +34,13 @@ const shoot = (id: Id) => { const a = ammo(id); if (a && a.qty > 0 && !ro.value)
 const cast = computed(() => castingAbility(props.pc, s.value))
 // Gear counts: a raised casting score, a +1 to spell attacks or the save DC (an Amulet of the Devout).
 const gt = computed(() => gearTotals(props.pc, s.value))
-const castMod = computed(() => (cast.value ? mod(scoreWith(s.value, cast.value, gt.value)) : 0))
-const dc = computed(() => 8 + prof.value + castMod.value + sum(gt.value.spellDC))
-const spellAtk = computed(() => prof.value + castMod.value + sum(gt.value.spellAttack))
+// the casting ability's modifier, the save DC and the spell attack (sheet.ts spellStats)
+const spell = computed(() => spellStats(props.pc))
+const castMod = computed(() => spell.value?.mod ?? 0)
+const dc = computed(() => spell.value?.dc ?? 0)
+const spellAtk = computed(() => spell.value?.attack ?? 0)
 /** Every casting class casts by checks (Shadowdark): a spellcasting check (d20 + this against 10 + the tier). */
-const byChecks = computed(() => { const c = classesOf(props.pc).filter(l => casterOf(l.class) !== 'none'); return c.length > 0 && c.every(l => castsByCheck(l.class)) })
+const byChecks = computed(() => castsByChecks(props.pc))
 const profs = computed(() => profsOf(props.pc, s.value))
 /** Advantage or disadvantage on attack rolls from conditions (Poisoned, Invisible…), grouped by which. */
 const rollMode = computed(() => (['adv', 'dis'] as const).flatMap(mode => {

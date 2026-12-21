@@ -11,7 +11,7 @@ import { listOptions } from '../../data/store'
 import { ABILITY_NAME } from '../../model/dnd'
 import StepsInput from './StepsInput.vue'
 import ProfChips from '../sheet/ProfChips.vue'
-import { inputValue as val } from '../../app/dom'
+import { inputNumberOr, inputValue as val } from '../../app/dom'
 
 const model = defineModel<TraitChoice>({ required: true })
 const props = defineProps<{ withLabel?: boolean }>()
@@ -39,7 +39,7 @@ const LEVELS = ['Cantrip', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 <template>
   <label v-if="props.withLabel" class="small">called <input class="steps-label" :value="model.label ?? ''" placeholder="e.g. Cantrips" @change="put({ label: val($event).trim() || undefined })" /></label>
-  <label class="small">how many <input type="number" min="1" max="30" class="effect-value" :value="model.count ?? 1" @change="put({ count: Number(val($event)) || 1 })" /></label>
+  <label class="small">how many <input type="number" min="1" max="30" class="effect-value" :value="model.count ?? 1" @change="put({ count: inputNumberOr($event, 1, { min: 1, whole: true }) })" /></label>
   <label v-if="model.kind === 'option'" class="small" title="A table to roll on (Shadowdark talents): the dice; the player rolls and picks the row">rolled on <input class="effect-value" :value="model.roll ?? ''" placeholder="—" @change="put({ roll: val($event).trim() || undefined })" /></label>
   <details class="steps-fold" :open="!!model.steps?.length">
     <summary class="small">{{ model.steps?.length ? 'changes by level' : 'same at every level (change by level…)' }}</summary>

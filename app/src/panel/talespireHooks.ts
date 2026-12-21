@@ -103,7 +103,9 @@ async function lookForKilled() {
   const enemies = new Set(fighters.filter(c => !isParty(c) && c.tsMini).map(c => c.tsMini!))
   if (!enemies.size) return
   const ids = [...new Set([...enemies, ...fighters.map(c => c.tsMini), ...Object.values(state.db?.tracker?.pcMinis ?? {}), ...tsBoard.order].filter((x): x is string => !!x))]
-  const there = await Promise.all(ids.map(id => api.creatures.getMoreInfo([id]).then(r => r.some(x => x.id === id), () => false)))
+  // (one call for all; only when TaleSpire refuses it, as a gone mini may make it, one call per mini)
+  const found = await api.creatures.getMoreInfo(ids).then(r => new Set(r.map(x => x.id)), () => null)
+  const there = found ? ids.map(id => found.has(id)) : await Promise.all(ids.map(id => api.creatures.getMoreInfo([id]).then(r => r.some(x => x.id === id), () => false)))
   if (!there.some(Boolean)) { misses.clear(); return }
   ids.forEach((id, i) => {
     if (!enemies.has(id)) return

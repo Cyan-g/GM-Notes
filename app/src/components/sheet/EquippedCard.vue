@@ -258,6 +258,7 @@ const shownLine = computed<InventoryLine | undefined>(() => (shown.value != null
         <button v-if="!ro" class="link-btn eq-off" :title="`Take off ${x.e!.name} (it stays in the inventory)`" @click="off(x.i, 'equipped')">Take off</button>
       </li>
     </ul>
+    <p v-else-if="!slotsOn(pc) && ro" class="muted small">Nothing worn or wielded.</p>
     <p v-else-if="!slotsOn(pc)" class="muted small">Nothing worn or wielded. Drag weapons, armor and other gear onto this card from the inventory (press and hold on a touchscreen), or open an item there and wear it.</p>
 
     <p v-if="handsFull && !slotsOn(pc)" class="warn-note small">{{ handsFull }}</p>

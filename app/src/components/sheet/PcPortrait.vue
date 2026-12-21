@@ -24,7 +24,8 @@ async function use(file?: Blob | null) {
 </script>
 
 <template>
-  <div class="pc-portrait">
+  <!-- a read-only world (the TaleSpire panel) shows the picture, or nothing: no place to drop one -->
+  <div v-if="pc.image || !state.readOnly" class="pc-portrait">
     <DataImage v-if="pc.image" :path="pc.image" :alt="pc.name" class="pc-portrait-img" />
     <div v-else-if="android" class="pc-portrait-empty picks">
       <span class="pc-portrait-icon"><EntryIcon :e="pc" /></span>

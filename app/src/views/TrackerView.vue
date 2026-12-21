@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Combat: initiative order, HP, conditions, and the statblock of whoever is acting.
 import InTopBar from '../components/ui/InTopBar.vue'
-import ToggleChip from '../components/ui/ToggleChip.vue'
 import { ask } from '../app/ask'
 import Dropdown from '../components/ui/Dropdown.vue'
 import InitConditions from '../components/combat/InitConditions.vue'
@@ -13,6 +12,7 @@ import { creatureCombatant } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
 import { rule } from '../rules/rules'
+import { signed } from '../model/dnd'
 import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
 import { hrefEntry } from '../app/router'
 import EntryLink from '../components/entry/EntryLink.vue'
@@ -22,8 +22,12 @@ import EntryPopup from '../components/entry/EntryPopup.vue'
 import LightTimers from '../components/sheet/LightTimers.vue'
 import { presets } from '../rules/rules'
 import CombatantCard from '../components/combat/CombatantCard.vue'
+import { useReadOnly } from '../composables/useReadOnly'
+import { tsLive } from '../combat/talespire'
 
 const t = computed(() => tracker())
+/** Nothing changes the fight in a read-only world (the TaleSpire panel): it's shown, without its controls. */
+const ro = useReadOnly()
 /** What Roll for monsters does, by the Ruleset's initiative. */
 const ROLL_TIP: Record<string, string> = {
   each: 'Roll d20 + Dex for every monster without an initiative',
@@ -75,6 +79,14 @@ const enemyLayout = computed(() => {
   return { groups, down: enemies.value.filter(isDown) }
 })
 const groupName = (g: { list: Combatant[] }) => (g.list[0].entry ? get(g.list[0].entry)?.name : undefined) ?? groupKey(g.list[0])
+/** A copy's row in its group: what sets it apart from the group's name ("Goblin 3" → "3"; the first, unnumbered: "1"). */
+const memberLabel = (c: Combatant, g: { list: Combatant[] }) => { const n = groupName(g); return (c.name.startsWith(n) ? c.name.slice(n.length).trim() : c.name) || '1' }
+/** What every copy in a group shares, said once on its header: AC and the initiative bonus. */
+function groupShared(g: { list: Combatant[] }) {
+  const sts = g.list.map(fighterStats), one = <T,>(xs: T[]) => (xs.every(x => x === xs[0]) ? xs[0] : undefined)
+  const ac = one(sts.map(s => s.ac)), init = one(sts.map(s => s.initMod))
+  return [ac != null && `AC ${ac}`, init != null && `Init d20${signed(init, '-')}`].filter(Boolean).join(' · ')
+}
 function toggleDown(id: string) { const s = new Set(openDown.value); if (s.has(id)) s.delete(id); else s.add(id); openDown.value = s }
 /** The first creature without stats (allies, then enemies): only its card says how to give them. */
 const firstBare = computed(() => [...party.value, ...enemies.value].find(c => !c.isPlayer && !combatantStats(c) && c.maxHp == null && c.ac == null)?.id)
@@ -119,6 +131,8 @@ const stripCols = computed(() => {
 })
 // ---- the statblock beside the cards: the acting creature's, else the one looked at, else the last creature that
 // acted (or the next to act), so the column stays for the whole fight and the cards don't jump on a player's turn ----
+/** Whether a fighter has a statblock to show (needed by the watcher just below, so it comes first). */
+const hasStats = (c: Combatant) => !!combatantStats(c)
 const pinned = ref<string | null>(null)
 const lastActed = ref<string | null>(null)
 watch(() => t.value.combatants[t.value.turn]?.id, id => {
@@ -147,7 +161,6 @@ const panelStats = computed(() => combatantStats(panelC.value) as Statblock | un
 // ---- the fight's rules: its preset (the encounter's, the party's or the default unless picked), whose stat blocks the
 // creatures show and fight by ----
 const fight = computed(() => fightPreset(t.value))
-const hasStats = (c: Combatant) => !!combatantStats(c)
 /** The Rules picker's first line: what the fight follows by itself, and why. */
 const autoRules = computed(() => ({ encounter: `${fight.value.name} (the encounter's)`, party: `${fight.value.name} (as the party)`, default: `${fight.value.name} (the default: the party mixes rules)`, pick: `${fight.value.name}` })[fightSource(t.value)])
 /** The same, short, for the picker (the reason is in its tooltip). */
@@ -159,10 +172,8 @@ function showStats(c: Combatant) {
 }
 // a new turn: the acting one's card comes into view
 watch(() => t.value.turn, async () => { await nextTick(); document.querySelector('.fighter.current')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) })
-// ---- compact cards: one row each, remembered on this computer ----
-const COMPACT = 'gm-notes:tracker-compact'
-const compact = ref((() => { try { return localStorage.getItem(COMPACT) === '1' } catch { return false } })())
-function toggleCompact() { compact.value = !compact.value; try { localStorage.setItem(COMPACT, compact.value ? '1' : '0') } catch { /* just for now */ } }
+// ---- picking a fighter opens its card (a second click closes it) ----
+function pick(c: Combatant) { selected.value = selected.value === c.id ? null : c.id; if (selected.value && !isParty(c) && hasStats(c)) pinned.value = c.id }
 const stripState = (c: Combatant) => { const s = fighterStats(c); return s.hp == null || !s.maxHp ? '' : s.hp <= 0 ? 'down' : s.hp <= s.maxHp / 2 ? 'bloodied' : '' }
 const hpPct = (c: Combatant) => { const s = fighterStats(c); return s.maxHp ? Math.max(0, Math.min(100, ((s.hp ?? 0) / s.maxHp) * 100)) : null }
 // Typing an initiative re-sorts the order straight away.
@@ -176,7 +187,7 @@ function onKey(ev: KeyboardEvent) {
   if (playerMode.value || ev.ctrlKey || ev.altKey || ev.metaKey || shown.value || document.querySelector('.modal-back, .qs-backdrop')) return
   const el = ev.target as HTMLElement
   // a field, a button or a link keeps its own keys (Space presses the button, it doesn't end the turn)
-  if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable) return
+  if (ro.value || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName) || el.isContentEditable) return
   if (ev.key === 'n' || ev.key === ' ') { ev.preventDefault(); nextTurn() }
   if (ev.key === 'p') nextTurn(-1)
 }
@@ -210,17 +221,18 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
     <header v-stick class="list-head">
       <InTopBar><h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1></InTopBar>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
+      <!-- TaleSpire's panel is open: the turn moves with TaleSpire's (combat/talespire.ts) -->
+      <span v-if="!ro && tsLive()" class="muted small" title="TaleSpire's panel is open: when TaleSpire's turn moves, so does this one (link each fighter to its mini on its card)"><AppIcon ui="map" /> follows TaleSpire</span>
       <span class="spacer" />
       <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->
-      <label v-if="presets.length > 1" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
+      <label v-if="presets.length > 1 && !ro" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
         <Dropdown class="compact" :value="t.rules ?? ''" aria-label="Rules for this fight" @change="setFightRules(($event.target as HTMLSelectElement).value || undefined)">
           <option value="">{{ t.rules ? 'Follow by itself' : autoShort }}</option>
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
         </Dropdown></label>
-      <ToggleChip v-if="t.combatants.length" :on="compact" title="One row per fighter, so the whole fight fits on the screen" @toggle="toggleCompact">Compact</ToggleChip>
-      <button v-if="t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
-      <button v-if="t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
-      <div class="cal-nav">
+            <button v-if="!ro && t.combatants.length && rule('monsterInitiative', fight) === 'rolled'" :title="ROLL_TIP[rule('initiative', fight)] ?? ROLL_TIP.each" @click="rollInitiative()"><AppIcon ui="dice" /> Roll for monsters</button>
+      <button v-if="!ro && t.combatants.length" class="danger" title="End the fight: monsters go, player characters stay, keeping the HP on their sheets" @click="clearAll">Clear</button>
+      <div v-if="!ro" class="cal-nav">
         <button title="Previous turn (P)" :disabled="t.turn < 0" @click="nextTurn(-1)"><Ico n="back" /></button>
         <button class="primary" :title="t.combatants.length ? 'Next turn (N or Space)' : 'Add fighters first: the party, an encounter or a creature (below)'" :disabled="!t.combatants.length" @click="nextTurn()"><template v-if="t.turn < 0"><AppIcon ui="combat" /> Start combat</template><template v-else>Next <Ico n="play" /></template></button>
       </div>
@@ -228,7 +240,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
 
     <LightTimers />
     <!-- a fight left from before, with characters from outside the current campaign: said, with a way to start over -->
-    <div v-if="oldFight" class="card old-fight small">
+    <div v-if="oldFight && !ro" class="card old-fight small">
       <span>This fight is left from earlier<template v-if="encounter"> ({{ encounter.name }})</template><template v-if="t.round">, round {{ t.round }}</template>,
         with {{ strangers.map(c => c.name).join(', ') }}, who {{ strangers.length === 1 ? "isn't" : "aren't" }} in the party of {{ currentCampaign?.name }}.</span>
       <span class="spacer" />
@@ -271,12 +283,13 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       </template>
     </div>
 
-    <div class="sides" :class="{ compact, 'with-panel': !!panelStats && !!panelC }">
+    <div class="sides" :class="{ 'with-panel': !!panelStats && !!panelC }">
       <section class="side-col">
         <h2 class="side-title"><AppIcon ui="shield" /> Party &amp; allies <span class="muted small">{{ party.length }}</span></h2>
-        <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" :compact="compact" @select="selected = c.id" @stats="showStats(c)" />
+        <div v-if="party.length" class="fr-cols" aria-hidden="true"><span /><span>AC</span><span>Init</span><span>HP</span><span /></div>
+        <CombatantCard v-for="c in party" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" @select="pick(c)" @stats="showStats(c)" />
         <!-- Adding: a big card while the side is empty, a slim one under the fighters after. -->
-        <div class="card side-add" :class="{ slim: party.length }">
+        <div v-if="!ro" class="card side-add" :class="{ slim: party.length }">
           <label><span>Party</span>
             <span class="row">
               <Dropdown v-model="partyCampaign"><option value="">All player characters ({{ partyOf().length }})</option><option v-for="c in campaigns" :key="c.id" :value="c.id">{{ c.name }} ({{ partyOf(c.id).length }})</option></Dropdown>
@@ -288,11 +301,12 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       </section>
       <section class="side-col enemies">
         <h2 class="side-title"><AppIcon ui="skull" /> Enemies <span v-if="enemies.length" class="muted small">{{ enemies.filter(c => stripState(c) !== 'down').length }} / {{ enemies.length }} standing</span></h2>
+        <div v-if="enemyLayout.groups.length" class="fr-cols" aria-hidden="true"><span /><span>AC</span><span>Init</span><span>HP</span><span /></div>
         <template v-for="g in enemyLayout.groups" :key="g.key">
-          <CombatantCard v-if="g.list.length === 1" :c="g.list[0]" :hint="g.list[0].id === firstBare" :current="current(g.list[0])" :selected="selected === g.list[0].id" :compact="compact" @select="selected = g.list[0].id; if (hasStats(g.list[0])) pinned = g.list[0].id" @stats="showStats(g.list[0])" />
+          <CombatantCard v-if="g.list.length === 1" :c="g.list[0]" :hint="g.list[0].id === firstBare" :current="current(g.list[0])" :selected="selected === g.list[0].id" @select="pick(g.list[0])" @stats="showStats(g.list[0])" />
           <div v-else class="card fighter-group" :class="{ current: g.list.some(current) }">
-            <header class="fg-head"><b>{{ groupName(g) }}</b><span class="muted small">× {{ g.list.length }}</span></header>
-            <CombatantCard v-for="c in g.list" :key="c.id" :c="c" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" compact @select="selected = c.id; if (hasStats(c)) pinned = c.id" @stats="showStats(c)" />
+            <header class="fg-head"><button type="button" class="link-btn fighter-name" :title="`Show ${groupName(g)}'s statblock`" @click="showStats(g.list[0])">{{ groupName(g) }}</button><span class="muted small">× {{ g.list.length }}<template v-if="groupShared(g)"> · {{ groupShared(g) }}</template></span></header>
+            <CombatantCard v-for="c in g.list" :key="c.id" :c="c" :label="memberLabel(c, g)" :hint="c.id === firstBare" :current="current(c)" :selected="selected === c.id" @select="pick(c)" @stats="showStats(c)" />
           </div>
         </template>
         <div v-if="enemyLayout.down.length" class="down-list">
@@ -300,7 +314,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
             <AppIcon ui="skull" /> <s>{{ c.name }}</s> <span class="muted small">defeated</span>
           </button>
         </div>
-        <div class="card side-add" :class="{ slim: enemies.length }">
+        <div v-if="!ro" class="card side-add" :class="{ slim: enemies.length }">
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->
           <label><span>Enemy</span><EntryPicker add :types="['creature', 'npc']" placeholder="Add a creature, or type any name…" free-text="by name only" @pick="addEntry" @text="addFree" /></label>

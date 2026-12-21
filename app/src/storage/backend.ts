@@ -1,7 +1,8 @@
 // Where the world is stored: the SQLite database in the data folder (electron/db.cjs). The desktop app reaches it
-// through the main process; during development the dev server opens the same file (read-only unless `?write`).
+// through the main process; over HTTP (the dev server) a server opens the same file (read-only unless `?write`).
 import type { Database, Entry, Id, Relation } from '../model/types'
 import { desktop } from './desktop'
+import { devServer, type HttpOptions } from './storage'
 
 /** What one save sends: only what changed since the last one. */
 export interface Changes {
@@ -69,12 +70,19 @@ export class DesktopBackend implements Backend {
   async restore(name: string) { try { await this.db.restore(name) } catch (e) { throw conflict(e) } }
 }
 
-/** Development: the dev server opens data/dndesk.sqlite. Without `?write` in the address nothing is written. */
-export class DevBackend implements Backend {
-  readonly readOnly = !new URLSearchParams(location.search).has('write')
-  readonly label = this.readOnly ? 'dev server (read-only)' : 'dev server'
+/**
+ * The world over HTTP (electron/dbHttp.cjs): the dev server, which opens data/dndesk.sqlite (without `?write` in the
+ * address nothing is written). A read-only one never sends a change.
+ */
+export class HttpBackend implements Backend {
+  readonly readOnly: boolean
+  readonly label: string
+  constructor(private readonly opts: HttpOptions = devServer(), private readonly base = '/__db/') {
+    this.readOnly = opts.readOnly
+    this.label = opts.label
+  }
   private async call<T>(method: string, ...args: unknown[]): Promise<T> {
-    const r = await fetch(`/__db/${method}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(this.readOnly ? {} : { 'x-dndesk-write': '1' }) }, body: JSON.stringify(args) })
+    const r = await fetch(this.base + method, { method: 'POST', headers: { 'content-type': 'application/json', ...this.opts.headers, ...(this.readOnly ? {} : { 'x-dndesk-write': '1' }) }, body: JSON.stringify(args) })
     const body = await r.json()
     if (!r.ok) throw conflict(new Error(body.error))
     return body.result as T

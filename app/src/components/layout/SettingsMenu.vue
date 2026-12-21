@@ -17,6 +17,7 @@ import { menuOpen, toggleMenuAt } from '../../app/contextMenu'
 import ThemeDialog from '../dialogs/ThemeDialog.vue'
 import { devices } from '../../devicesync/devices'
 import { desktop } from '../../storage/desktop'
+import { refreshTalespire, talespire } from '../../app/talespire'
 
 defineProps<{ inline?: boolean }>()
 
@@ -30,6 +31,8 @@ const paired = computed(() => devices.status?.devices.length ?? 0)
 /** The app's version, at the foot of the menu (the desktop app's; none in a browser). */
 const version = ref('')
 onMounted(() => { if (desktop) void desktop.info().then(i => { version.value = i.version }).catch(() => {}) })
+// whether the TaleSpire panel is on, for its row's hint
+onMounted(() => { void refreshTalespire().catch(() => {}) })
 
 /** The menu's rows (a pop-up under the ⚙, or right in the phone's ⋯ panel). */
 const items = computed<MenuNode[]>(() => [
@@ -37,6 +40,8 @@ const items = computed<MenuNode[]>(() => [
   ...(!state.db?.follow ? [{ label: 'GM mode', uiIcon: 'dice', checked: !playerMode.value, disabled: !!state.readOnly, note: 'Off: player mode, showing only what the players know (no GM-only entries, text or encounters)', action: () => setMode(playerMode.value ? 'dm' : 'player') } as MenuNode] : []),
   ...(android ? [{ label: 'Your worlds', uiIcon: 'world', hint: 'switch, add or join', href: '#/worlds' } as MenuNode] : []),
   ...(desktop?.devices && !state.db?.follow ? [{ label: 'My devices…', uiIcon: 'link', hint: paired.value ? `${paired.value} paired` : 'sync this world', action: openDevices } as MenuNode] : []),
+  // GM Notes in TaleSpire's panel: the desktop app's only (TaleSpire doesn't run on phones)
+  ...(desktop?.talespire && !android ? [{ label: 'TaleSpire panel…', uiIcon: 'map', hint: talespire.status?.connected ? 'open in TaleSpire' : talespire.status?.on ? 'on' : 'off', action: () => { ui.talespire = true } } as MenuNode] : []),
   ...(!android ? [{ label: 'Print this page…', uiIcon: 'scrolls', hint: 'Ctrl+P', action: () => void nextTick(printPage) } as MenuNode] : []),
   { label: 'Export the world…', uiIcon: 'exportFile', hint: playerMode.value ? 'a copy to share' : 'a copy for a player', action: () => { ui.worldExport = true } },
   { label: 'Import from a file…', uiIcon: 'importFile', hint: 'entry or world', action: pickImport },

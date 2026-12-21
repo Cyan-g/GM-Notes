@@ -112,6 +112,22 @@ export interface Bridge {
     /** `here`: a player copy of a GM world on this computer (playerCopy.ts). */
     get(): Promise<{ folder?: string; worldId: string; here?: boolean; live?: LiveTarget & { device?: LiveKey; code?: string } } | null>
   }
+  /** The TaleSpire panel's server (electron/talespire.cjs): the open world, read-only, for TaleSpire on this computer.
+   *  The desktop app's only (TaleSpire doesn't run on phones). */
+  talespire?: {
+    status(): Promise<TalespireStatus>
+    /** Switch it on (a key is made the first time); it starts with the app after. */
+    start(): Promise<TalespireStatus>
+    stop(): Promise<TalespireStatus>
+    /** A new key: a panel added to TaleSpire before has to be added again. */
+    newKey(): Promise<TalespireStatus>
+    /** Add GM Notes to TaleSpire's Symbiotes (it switches the server on too), or take it away. */
+    install(): Promise<TalespireStatus>
+    uninstall(): Promise<TalespireStatus>
+    onStatus(cb: (s: TalespireStatus) => void): void
+    /** What TaleSpire's panel sent (a mini's HP, the turn order), as it sent it. */
+    onEvent(cb: (msg: unknown) => void): void
+  }
   live: {
     hostStatus(): Promise<HostStatus>
     /** `code`: the world's live code (meta.liveCode), if it has one. */
@@ -192,6 +208,14 @@ export interface LockStatus { set: boolean; locked: boolean }
 
 // ---- live sessions on the local network (electron/live.cjs) ----
 export interface LiveTarget { host: string; port: number }
+/** The TaleSpire panel's server: on with its port and the panel's address (with its key), and whether a panel is open. */
+export type TalespireStatus = ({ on: true; port: number; url: string; connected: boolean } | { on: false; connected: false }) & {
+  /** Whether it's added to TaleSpire (electron/talespireInstall.cjs): 'outdated' needs adding again (a new key, or added by an older GM Notes). */
+  added: 'yes' | 'no' | 'outdated' | 'no-talespire' | 'not-ours' | 'unsupported'
+  /** The version of GM Notes' Symbiote in TaleSpire, when one is there. */
+  version?: string
+}
+
 /** This device and the open world's other devices: found, talking or away; pairing, when open. */
 export interface DeviceStatus {
   me: { id: string; name: string }

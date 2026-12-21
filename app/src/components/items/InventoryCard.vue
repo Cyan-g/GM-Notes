@@ -243,7 +243,8 @@ function onDrop(ev: DragEvent) {
         <td v-if="sell" class="cs-sell"><SellButton :offer="sell(i)" :busy="!!selling?.(i)" @sell="emit('sell', i)" /></td>
       </ItemRow>
     </table>
-    <p v-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; open a weapon or armor for its Equip button, or drag it onto Equipped.</p>
+    <p v-if="ro && !s.inventory.length" class="muted small">Nothing carried.</p>
+    <p v-else-if="slotMode && !s.inventory.length" class="muted small">Nothing carried yet: add items below. Each takes its slots in the grid; open a weapon or armor for its Equip button, or drag it onto Equipped.</p>
     <p v-else-if="!slotMode && !gear.length && !pouch.length" class="muted small">Nothing carried yet: add items below. Weapons, armor and other gear go onto Equipped with their Equip and Attune buttons, or by dragging.</p>
     <template v-if="pouch.length">
       <h5 class="cs-sub">Ingredient pouch</h5>

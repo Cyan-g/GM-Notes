@@ -12,7 +12,7 @@ import { stage, withProgress } from '../../app/progress'
 import { FORMAT as EXPORT_FORMAT, applyImport, readImport } from '../../data/transfer'
 import { DesktopStorage, desktop, folderName } from '../../storage/desktop'
 import { HttpStorage } from '../../storage/storage'
-import { DesktopBackend, DevBackend } from '../../storage/backend'
+import { DesktopBackend, HttpBackend } from '../../storage/backend'
 import { startSharing, syncStatus } from '../../sync/sync'
 import { takeCopies } from '../../data/copyToWorld'
 import { offerLock } from '../../data/lock'
@@ -78,7 +78,7 @@ async function start(dir?: string) {
   try {
     const found = desktop
       ? await open(new DesktopBackend(folderName(dir!)), new DesktopStorage('data', folderName(dir!)))
-      : await open(new DevBackend(), new HttpStorage())
+      : await open(new HttpBackend(), new HttpStorage())
     if (found) phase.value = 'ready'
     else { emptyName.value = desktop ? folderName(dir!) : 'data'; phase.value = 'new-world' }
   } catch (e) {

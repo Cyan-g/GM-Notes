@@ -94,6 +94,8 @@ contextBridge.exposeInMainWorld('dndesk', {
     start: () => ipcRenderer.invoke('talespire:start'),
     stop: () => ipcRenderer.invoke('talespire:stop'),
     newKey: () => ipcRenderer.invoke('talespire:new-key'),
+    install: () => ipcRenderer.invoke('talespire:install'),
+    uninstall: () => ipcRenderer.invoke('talespire:uninstall'),
     onStatus: cb => ipcRenderer.on('talespire:status', (_e, s) => cb(s)),
     onEvent: cb => ipcRenderer.on('talespire:event', (_e, m) => cb(m)),
   },

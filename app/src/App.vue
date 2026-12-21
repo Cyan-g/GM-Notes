@@ -42,6 +42,7 @@ import NewEntryDialog from './components/dialogs/NewEntryDialog.vue'
 import ImportDialog from './components/dialogs/ImportDialog.vue'
 import ExportDialog from './components/dialogs/ExportDialog.vue'
 import DevicesDialog from './components/dialogs/DevicesDialog.vue'
+import TalespireDialog from './components/dialogs/TalespireDialog.vue'
 import WhichCopy from './components/dialogs/WhichCopy.vue'
 import SyncNotice from './components/layout/SyncNotice.vue'
 import LinkPreview from './components/entry/LinkPreview.vue'
@@ -214,6 +215,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <ImportDialog v-model="ui.importPlan" />
     <ExportDialog v-model="ui.worldExport" />
     <DevicesDialog v-if="ui.devices" @close="ui.devices = false" />
+    <TalespireDialog v-if="ui.talespire" @close="ui.talespire = false" />
     <WhichCopy v-if="ui.whichCopy" @close="ui.whichCopy = false" />
     <SyncNotice />
     <PublishDialog v-model="ui.publishOpen" />

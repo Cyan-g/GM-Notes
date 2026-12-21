@@ -121,6 +121,9 @@ export interface Bridge {
     stop(): Promise<TalespireStatus>
     /** A new key: a panel added to TaleSpire before has to be added again. */
     newKey(): Promise<TalespireStatus>
+    /** Add GM Notes to TaleSpire's Symbiotes (it switches the server on too), or take it away. */
+    install(): Promise<TalespireStatus>
+    uninstall(): Promise<TalespireStatus>
     onStatus(cb: (s: TalespireStatus) => void): void
     /** What TaleSpire's panel sent (a mini's HP, the turn order), as it sent it. */
     onEvent(cb: (msg: unknown) => void): void
@@ -206,7 +209,10 @@ export interface LockStatus { set: boolean; locked: boolean }
 // ---- live sessions on the local network (electron/live.cjs) ----
 export interface LiveTarget { host: string; port: number }
 /** The TaleSpire panel's server: on with its port and the panel's address (with its key), and whether a panel is open. */
-export type TalespireStatus = { on: true; port: number; url: string; connected: boolean } | { on: false; connected: false }
+export type TalespireStatus = ({ on: true; port: number; url: string; connected: boolean } | { on: false; connected: false }) & {
+  /** Whether it's added to TaleSpire (electron/talespireInstall.cjs): 'old-key' needs adding again. */
+  added: 'yes' | 'no' | 'old-key' | 'no-talespire' | 'unsupported'
+}
 
 /** This device and the open world's other devices: found, talking or away; pairing, when open. */
 export interface DeviceStatus {

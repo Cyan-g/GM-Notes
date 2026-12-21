@@ -10,6 +10,7 @@ const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
 const { createDevices, ASK_MS } = require('./devices.cjs')
 const { createTalespire, newKey } = require('./talespire.cjs')
+const tsInstall = require('./talespireInstall.cjs')
 const { addPairing } = require('../shared/pairs.js')
 const { createDbWorkers } = require('./dbWorkers.cjs')
 const { createWorlds } = require('./worlds.cjs')
@@ -389,6 +390,8 @@ const talespire = createTalespire({
   // none while no world is open, or GM worlds are locked (rootDir says so)
   world: () => { try { return world ? { db: world, dir: rootDir('data') } : null } catch { return null } },
   dist: path.join(__dirname, '..', 'dist'),
+  // whether GM Notes is added to TaleSpire (talespireInstall.cjs), with this key
+  extra: () => ({ added: tsInstall.installState(app.getPath('home'), config.talespire?.key ?? '') }),
 })
 /** Its settings in config: on (it starts with the app) and the key the Symbiote's address carries. Off until switched on. */
 const tsConfig = () => (config.talespire ??= {})
@@ -407,6 +410,15 @@ ipcMain.handle('talespire:new-key', async () => {
   writeConfig(config)
   return c.on ? talespire.start(c.key) : talespire.status()
 })
+/** Add GM Notes to TaleSpire (its Symbiotes folder), with this key; switched on with it, since the panel needs the server. */
+ipcMain.handle('talespire:install', async () => {
+  const c = tsConfig()
+  c.key ??= newKey(); c.on = true
+  writeConfig(config)
+  tsInstall.install(app.getPath('home'), c.key)
+  return talespire.start(c.key)
+})
+ipcMain.handle('talespire:uninstall', () => { tsInstall.uninstall(app.getPath('home')); return talespire.status() })
 
 // ---------- live sessions on the local network (live.cjs) ----------
 

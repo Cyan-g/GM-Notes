@@ -35,6 +35,8 @@ export const ui = reactive({
   whichCopy: false,
   /** My devices: this world synced with the user's other computers (DevicesDialog.vue). */
   devices: false,
+  /** The TaleSpire panel: GM Notes inside TaleSpire on this computer (TalespireDialog.vue; the desktop app's only). */
+  talespire: false,
   /** Cards to print (PrintCards.vue): a title for the file, and one or more sets to choose from. */
   printCards: null as null | { name: string; sets: { label: string; ids: Id[] }[] },
 })

@@ -49,8 +49,9 @@ function cookieOf(req, name) {
  *   send: (channel: string, data: unknown) => void,
  *   world: () => null | { db: any, dir: string },
  *   dist: string,
+ *   extra?: () => Record<string, unknown>,
  * }} hooks  send: to the window. world: the open world (null when none is open, or it's locked).
- *   dist: the built pages (panel.html and its assets).
+ *   dist: the built pages (panel.html and its assets). extra: more for the status (whether it's added to TaleSpire).
  */
 function createTalespire(hooks) {
   /** @type {null | { server: http.Server, port: number, key: string, beat: NodeJS.Timeout }} */
@@ -77,8 +78,9 @@ function createTalespire(hooks) {
     // Only this computer's names for it: a page on a name it controls (DNS rebinding) is turned away
     const host = String(req.headers.host ?? '').toLowerCase()
     if (host !== `127.0.0.1:${s.port}` && host !== `localhost:${s.port}`) return json(res, 403, { error: 'Wrong host' })
-    // Whether GM Notes is there (the Symbiote's own page asks before it moves to /panel/): nothing about the world
-    if (url.pathname === '/panel/ping') return json(res, 200, { app: 'gm-notes' })
+    // Whether GM Notes is there (the Symbiote's own page, served by TaleSpire, asks before it moves to /panel/; so any
+    // page may read it): nothing about the world
+    if (url.pathname === '/panel/ping') { res.setHeader('access-control-allow-origin', '*'); return json(res, 200, { app: 'gm-notes' }) }
     const fromUrl = url.searchParams.get('k')
     const given = fromUrl ?? req.headers['x-gmn-key'] ?? cookieOf(req, COOKIE)
     if (!sameKey(given, s.key)) return json(res, 401, { error: 'This panel\'s key is not the one GM Notes has: add it to TaleSpire again from GM Notes\' Settings.' })
@@ -157,7 +159,8 @@ function createTalespire(hooks) {
   function changed() { for (const s of streams) s.res.write('event: changed\ndata: 1\n\n') }
   /** On, its port and the panel's address (with the key), and whether a panel is open now. */
   function status() {
-    return srv ? { on: true, port: srv.port, url: `http://127.0.0.1:${srv.port}/panel/?k=${srv.key}`, connected: streams.size > 0 } : { on: false, connected: false }
+    const extra = hooks.extra?.() ?? {}
+    return srv ? { on: true, port: srv.port, url: `http://127.0.0.1:${srv.port}/panel/?k=${srv.key}`, connected: streams.size > 0, ...extra } : { on: false, connected: false, ...extra }
   }
   return { start, stop, changed, status }
 }

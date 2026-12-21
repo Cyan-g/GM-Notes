@@ -14,6 +14,8 @@ export type TsNews =
   | { kind: 'hp'; id: string; hp: number; max: number }
   | { kind: 'name'; id: string; name: string }
   | { kind: 'removed'; id: string }
+  /** A link picked in the panel: GM Notes links fighter `fighter` to mini `mini` (or none). */
+  | { kind: 'link'; fighter: string; mini: string | null }
 /** The board as GM Notes knows it from the panel's news: never saved. */
 export interface TsBoard { minis: Record<string, TsMini>; order: string[]; active: string | null }
 

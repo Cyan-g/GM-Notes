@@ -3,6 +3,10 @@
 // the tracker), the HP an enemy is offered from its mini (a chip on its card: CombatantCard), and the tracker's turn
 // following TaleSpire's by itself. The rules are in talespireRules.ts. TaleSpire can't be told anything back: its API
 // sets neither HP nor the order.
+//
+// The panel in TaleSpire (src/panel) runs this too, on its own copy of the board (from what it hears itself): it shows
+// the link menu, and a link picked there goes to GM Notes as news ({ kind: 'link' }), which makes it; the panel sees it
+// after GM Notes saves. That's the panel's one change to the world.
 import { reactive } from 'vue'
 import type { Combatant } from '../model/types'
 import { state, touch } from '../data/store'
@@ -15,9 +19,17 @@ export const tsBoard = reactive<TsBoard>(emptyBoard())
 /** A mini's HP the GM set aside (its chip dismissed), by mini: offered again once it changes. */
 const ignored = reactive<Record<string, number>>({})
 let started = false
+/** In the panel: how a picked link goes to GM Notes (null in the window, which makes links itself). */
+let sendLink: ((fighter: string, mini: string | null) => void) | null = null
 
-/** Whether the tracker shows TaleSpire's parts: a panel is open in TaleSpire and has told about some minis. */
-export const tsLive = () => !!talespire.status?.connected && Object.keys(tsBoard.minis).length > 0
+/** Whether the tracker shows TaleSpire's parts: a panel is open in TaleSpire (or this is it) and some minis are known. */
+export const tsLive = () => (sendLink ? true : !!talespire.status?.connected) && Object.keys(tsBoard.minis).length > 0
+/** Whether fighters can be linked here: in the window when the world can change; in the panel, always (by news). */
+export const canLink = () => !!sendLink || !state.readOnly
+
+/** The panel: what it hears from TaleSpire goes onto its board too, and links go to GM Notes this way. */
+export function panelBoard(send: (fighter: string, mini: string | null) => void) { sendLink = send }
+export function hearNews(news: unknown) { Object.assign(tsBoard, applyNews({ ...tsBoard }, news)) }
 
 /** Listen to the panel's news (once, in the desktop app). */
 export function startTalespireNews() {
@@ -27,8 +39,11 @@ export function startTalespireNews() {
   // whether a panel is open (its status, kept current from here on)
   void refreshTalespire().catch(() => {})
   ts.onEvent(news => {
+    // a link picked in the panel
+    const n = news as { kind?: string; fighter?: string; mini?: string | null }
+    if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }
     const before = tsBoard.active
-    Object.assign(tsBoard, applyNews({ ...tsBoard }, news))
+    hearNews(news)
     if (tsBoard.active && tsBoard.active !== before) followTurn(tsBoard.active)
   })
 }
@@ -42,6 +57,7 @@ export const choicesFor = (c: Combatant) => miniChoices(c, tsBoard, fighters())
 export const miniText = (m: TsMini) => miniLabel(m, tsBoard)
 /** Link a fighter to a mini (or none); a mini is linked to one fighter at a time. */
 export function linkMini(c: Combatant, miniId: string | null) {
+  if (sendLink) return sendLink(c.id, miniId)
   if (state.readOnly) return
   for (const o of fighters()) if (o.id !== c.id && miniId && o.tsMini === miniId) delete o.tsMini
   if (miniId) c.tsMini = miniId; else delete c.tsMini

@@ -1,11 +1,14 @@
 // What TaleSpire calls in the panel: the handlers its manifest names (electron/talespireInstall.cjs), as functions on
 // the page. In the panel's DM mode they tell GM Notes about the fight (POST /ts, as combat/talespireRules.ts TsNews):
 // the minis in TaleSpire's initiative order and the ones the GM selects (name and HP), each HP or name change, and
-// whose turn it is. GM Notes links them to the tracker's fighters. In player mode, or outside TaleSpire, nothing is sent.
+// whose turn it is. The panel keeps the same news on its own board (combat/talespire.ts), so its tracker offers the
+// minis for linking; a link picked here goes to GM Notes as news too, and GM Notes makes it. In player mode, or outside
+// TaleSpire, nothing is sent.
 import type { TsCreatureEvent, TsCreatureInfo, TsInitiativeQueue } from './talespire'
 import type { TsMini, TsNews } from '../combat/talespireRules'
 import { playerMode, state } from '../data/store'
 import { panelOptions } from './connect'
+import { hearNews, panelBoard } from '../combat/talespire'
 
 /** The latest of each kind TaleSpire sent, for a look in the developer tools. */
 export const lastNews: { state?: unknown; creature?: unknown; initiative?: unknown; selection?: unknown } = {}
@@ -16,6 +19,7 @@ const telling = () => !!ts() && !!state.db && !playerMode.value
 
 function send(news: TsNews) {
   if (!telling()) return
+  hearNews(news)
   void fetch('/ts', { method: 'POST', headers: { 'content-type': 'application/json', ...panelOptions().headers }, body: JSON.stringify(news) }).catch(() => {})
 }
 const mini = (x: TsCreatureInfo): TsMini => ({ id: x.id, name: x.name ?? '', hp: x.hp?.value, max: x.hp?.max })
@@ -39,6 +43,9 @@ async function snapshot() {
   try { sendQueue(await api.initiative.getQueue()) } catch { /* no initiative yet */ }
   try { void sendMinis((await api.creatures.getSelectedCreatures()).map(x => x.id)) } catch { /* none */ }
 }
+
+// a link picked on the panel's tracker: GM Notes makes it (and the panel sees it after the save)
+panelBoard((fighter, mini) => send({ kind: 'link', fighter, mini }))
 
 const g = globalThis as unknown as Record<string, (ev: never) => void>
 g.onStateChangeEvent = (ev: { kind?: string }) => { lastNews.state = ev; if (ev?.kind === 'hasInitialized') void snapshot() }

@@ -113,7 +113,9 @@ async function main() {
 
   ts.stop()
   assert.deepEqual(ts.status(), { on: false, connected: false })
-  await assert.rejects(request(port, `/panel/?k=${key}`), 'stopped: nothing listens')
+  // stopped: nothing listens, or a connection kept open from before gets "Off" (nothing of the world)
+  const after = await request(port, `/panel/?k=${key}`).then(r => r.status, () => 'closed')
+  assert.ok(after === 'closed' || after === 503, `stopped: ${after}`)
   console.log('ok   stopped')
 }
 

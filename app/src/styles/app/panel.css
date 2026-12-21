@@ -6,6 +6,3 @@ html.panel { --topbar-h: 40px; }
 .panel-app .main { padding: .75rem .75rem 2rem; }
 .panel-note { margin: 1rem 0; }
 .panel-wait { display: grid; place-content: center; gap: .75rem; min-height: 100vh; padding: 1.5rem; text-align: center; }
-/* the character sheet without its portrait: the numbers get the narrow panel's width */
-html.panel .pc-portrait { display: none; }
-html.panel .cs-top.with-portrait { grid-template-columns: minmax(0, 1fr); }

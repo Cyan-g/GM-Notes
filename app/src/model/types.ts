@@ -291,8 +291,6 @@ export interface CharacterSheet {
   rules?: string
   /** One of the preset's alignments (rules.ts alignmentsFor). */
   alignment?: string
-  /** The character's TaleSpire mini (its id), linked on the tracker while TaleSpire's panel is open (combat/talespire.ts). */
-  tsMini?: string
   /** Luck tokens, with the preset's "Luck tokens" inspiration (Shadowdark). */
   luck?: number
   /** The character's title, typed (Shadowdark's class titles by level and alignment). */
@@ -741,7 +739,7 @@ export interface Combatant {
   /** Legendary actions used since the start of its last turn. */
   legendaryUsed?: number
   /** The TaleSpire mini it is (the mini's id), linked on its card while TaleSpire's panel is open (combat/talespire.ts);
-   * a player character's is on its sheet instead (CharacterSheet.tsMini), for every fight. */
+   * a player character's is kept by the tracker instead (Tracker.pcMinis), for every fight. */
   tsMini?: string
   note?: string
   /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
@@ -760,6 +758,9 @@ export interface Tracker {
   /** Index into the sorted combatants; -1 before combat starts. */
   turn: number
   combatants: Combatant[]
+  /** Each player character's TaleSpire mini (its id), by character, kept from fight to fight (combat/talespire.ts).
+   * The GM's own: a player's character is theirs, and what their app sends would replace a link kept on it. */
+  pcMinis?: Record<Id, string>
 }
 
 /** A light source with its time (tracker.ts): `endsAt` while burning (ms since 1970), `leftMs` while paused. */

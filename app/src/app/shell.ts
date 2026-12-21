@@ -2,6 +2,8 @@
 import { nextTick, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 
+/** True in the TaleSpire panel (panel.html, src/panel): GM Notes in TaleSpire's narrow side panel. */
+export const inPanel = typeof document !== 'undefined' && document.documentElement.classList.contains('panel')
 /** True in the Android app: no printing, no folders of the computer. */
 export const android = Capacitor.isNativePlatform()
 

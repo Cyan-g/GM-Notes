@@ -1,6 +1,6 @@
 // The tracker and TaleSpire, in the window (desktop only): the board as the panel in TaleSpire reports it (minis, their
 // HP, the initiative order; kept in memory, never saved), each fighter's link to a mini (Combatant.tsMini, saved with
-// the tracker; a player character's on its sheet, CharacterSheet.tsMini, so it holds in every fight), the HP an enemy
+// the tracker; a player character's by character, Tracker.pcMinis, so it holds in every fight), the HP an enemy
 // is offered from its mini (a chip on its card: CombatantCard), and the tracker's turn
 // following TaleSpire's by itself. The rules are in talespireRules.ts. TaleSpire can't be told anything back: its API
 // sets neither HP nor the order.
@@ -9,9 +9,8 @@
 // the link menu, and a link picked there goes to GM Notes as news ({ kind: 'link' }), which makes it; the panel sees it
 // after GM Notes saves. That's the panel's one change to the world.
 import { reactive } from 'vue'
-import type { CharacterSheet, Combatant, Entry } from '../model/types'
+import type { Combatant, Id } from '../model/types'
 import { get, state, touch } from '../data/store'
-import { changed } from '../data/edit'
 import { desktop } from '../storage/desktop'
 import { refreshTalespire, talespire } from '../app/talespire'
 import { applyHp, nextTurn, tracker } from './tracker'
@@ -52,14 +51,10 @@ export function startTalespireNews() {
 }
 
 const fighters = () => tracker().combatants
-/** The sheet of a player character fighter: where its mini link is kept. */
-function sheetOf(c: Combatant): { pc: Entry; sheet: CharacterSheet } | undefined {
-  const pc = get(c.entry)
-  const sheet = pc?.type === 'pc' ? (pc.fields.sheet as CharacterSheet | undefined) : undefined
-  return pc && sheet ? { pc, sheet } : undefined
-}
-/** The mini a fighter is linked to (its id): a player character's from its sheet, anyone else's from the fight. */
-export const linkOf = (c: Combatant): string | undefined => (sheetOf(c) ? sheetOf(c)!.sheet.tsMini : c.tsMini)
+/** The player character a fighter is, if any: its mini link is kept by character, for every fight. */
+const pcOf = (c: Combatant): Id | undefined => (get(c.entry)?.type === 'pc' ? c.entry : undefined)
+/** The mini a fighter is linked to (its id): a player character's from the tracker's party links, anyone else's from the fight. */
+export const linkOf = (c: Combatant): string | undefined => { const pc = pcOf(c); return pc ? tracker().pcMinis?.[pc] : c.tsMini }
 /** The fighters as the rules see them: each with the mini it is linked to. */
 const linkables = () => fighters().map(c => ({ c, id: c.id, name: c.name, tsMini: linkOf(c) }))
 /** The mini a fighter is linked to, if TaleSpire told about it. */
@@ -69,22 +64,19 @@ export const choicesFor = (c: Combatant) => { const all = linkables(); return mi
 /** A mini as its menu shows it (its HP and place in the order tell two goblins apart). */
 export const miniText = (m: TsMini) => miniLabel(m, tsBoard)
 /** Link a fighter to a mini (or none); a mini is linked to one fighter, and one character, at a time. A player
- * character's link goes on its sheet, for every fight after. */
+ * character's link is kept by character, for every fight after. */
 export function linkMini(c: Combatant, miniId: string | null) {
   if (sendLink) return sendLink(c.id, miniId)
   if (state.readOnly || !state.db) return
+  const t = tracker(), pc = pcOf(c)
   if (miniId) {
-    for (const o of fighters()) if (o.id !== c.id && o.tsMini === miniId) delete o.tsMini
-    for (const e of Object.values(state.db.entries)) {
-      const sh = e.type === 'pc' ? (e.fields.sheet as CharacterSheet | undefined) : undefined
-      if (sh?.tsMini === miniId && e.id !== c.entry) { delete sh.tsMini; changed(e) }
-    }
+    for (const o of t.combatants) if (o.id !== c.id && o.tsMini === miniId) delete o.tsMini
+    for (const [id, m] of Object.entries(t.pcMinis ?? {})) if (m === miniId && id !== pc) delete t.pcMinis![id]
   }
-  const own = sheetOf(c)
-  if (own) {
+  if (pc) {
     delete c.tsMini
-    if (miniId) own.sheet.tsMini = miniId; else delete own.sheet.tsMini
-    changed(own.pc)
+    if (miniId) t.pcMinis = { ...t.pcMinis, [pc]: miniId }
+    else if (t.pcMinis) delete t.pcMinis[pc]
   } else if (miniId) c.tsMini = miniId
   else delete c.tsMini
   touch()

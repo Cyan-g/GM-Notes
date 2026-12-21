@@ -13,6 +13,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharacterSheet, Entry } from '../../model/types'
 import { changed } from '../../data/edit'
 import { state } from '../../data/store'
+import { inPanel } from '../../app/shell'
 import { initiative, levelOf, passivePerception, saveBonus, skillBonus, skillLevel } from '../../character/sheet'
 import { sheetOrBlank, sheetToEdit } from '../../character/sheetData'
 import { ABILITY_NAME, mod, signed, type Ability } from '../../model/dnd'
@@ -43,8 +44,9 @@ import { inputNumberOrNone } from '../../app/dom'
 const props = defineProps<{ pc: Entry; build?: boolean }>()
 /** Nothing changes in a read-only world, nor on a character that's read-only here (a player's, at the GM's). */
 const ro = useReadOnly()
-/** A portrait spot: the picture, or a place to drop one (none in a read-only world, so the numbers take the width). */
-const portrait = computed(() => !!props.pc.image || !state.readOnly)
+/** A portrait spot: the picture, or a place to drop one (none in a read-only world, so the numbers take the width;
+ * never in TaleSpire's narrow panel). */
+const portrait = computed(() => !inPanel && (!!props.pc.image || !state.readOnly))
 /** Build-time parts are locked unless the sheet is being edited. */
 const build = computed(() => !!props.build && !ro.value)
 const locked = computed(() => !build.value)

@@ -2,7 +2,7 @@
 // The TaleSpire mini a fighter is (combat/talespire.ts): a menu of the minis TaleSpire told about (in its initiative
 // order, or selected by the GM), each with its HP and place in the order to tell two goblins apart. In the window on an
 // opened card; in TaleSpire's panel on the fighter clicked (the panel's one change, made by GM Notes). A player
-// character's link is kept on its sheet, for every fight.
+// character's link is kept by character, for every fight.
 import type { Combatant } from '../../model/types'
 import Dropdown from '../ui/Dropdown.vue'
 import { choicesFor, linkMini, linkOf, miniOf, miniText } from '../../combat/talespire'

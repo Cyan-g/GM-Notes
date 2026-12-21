@@ -22,18 +22,23 @@ export const panelBackend = () => new HttpBackend(panelOptions())
 
 /**
  * A player's panel: the world read as above; a save sends only their character (`own`) to GM Notes (POST
- * /panel/save), which takes it in and saves it as the window does. Anything else changed here isn't sent (the panel
- * shows it read-only), and no backups are made from here.
+ * /panel/save), with the character as the panel had it before (`base`: as loaded, then as last sent), so GM Notes
+ * takes only what changed here. Anything else changed here isn't sent (the panel shows it read-only), and no backups
+ * are made from here.
  */
 export class PlayerPanelBackend extends HttpBackend {
   override readonly readOnly = false
   readonly noBackups = true
-  constructor(private readonly own: string) { super(panelOptions()) }
+  private before: string
+  /** `loaded`: the character as the world loaded. */
+  constructor(private readonly own: string, loaded: Entry) { super(panelOptions()); this.before = JSON.stringify(loaded) }
   override async save(c: Changes) {
     const entry = c.upsert.find((e: Entry) => e.id === this.own)
     if (!entry) return c.rev
-    const r = await fetch('/panel/save', { method: 'POST', headers: { 'content-type': 'application/json', ...panelOptions().headers }, body: JSON.stringify({ entry }) })
+    const sent = JSON.stringify(entry)
+    const r = await fetch('/panel/save', { method: 'POST', headers: { 'content-type': 'application/json', ...panelOptions().headers }, body: `{"entry":${sent},"base":${this.before}}` })
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `GM Notes didn't take the change (${r.status}).`)
+    this.before = sent
     return c.rev
   }
   override async copyTo() {}

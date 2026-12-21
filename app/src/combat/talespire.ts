@@ -43,7 +43,7 @@ export function startTalespireNews() {
   void refreshTalespire().catch(() => {})
   ts.onEvent(news => {
     // a player's panel changed their character
-    if ((news as { kind?: string })?.kind === 'save') { const why = takePanelSave((news as { entry?: unknown }).entry); if (why) console.warn(`[talespire] a change from the panel left out: ${why}`); return }
+    if ((news as { kind?: string })?.kind === 'save') { const n = news as { entry?: unknown; base?: unknown }; const why = takePanelSave(n.entry, n.base); if (why) console.warn(`[talespire] a change from the panel left out: ${why}`); return }
     // a link picked in the panel
     const n = news as { kind?: string; fighter?: string; mini?: string | null }
     if (n?.kind === 'link') { const c = fighters().find(x => x.id === n.fighter); if (c) linkMini(c, n.mini ? String(n.mini) : null); return }

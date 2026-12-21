@@ -99,7 +99,7 @@ function createTalespire(hooks) {
       let body
       try { body = JSON.parse((await readBody(req, MAX_SAVE)).toString('utf8')) } catch { return json(res, 400, { error: 'Not JSON, or too big' }) }
       if (!body || typeof body.entry !== 'object' || !body.entry) return json(res, 400, { error: 'No character in it' })
-      hooks.send('talespire:event', { kind: 'save', entry: body.entry })
+      hooks.send('talespire:event', { kind: 'save', entry: body.entry, base: body.base })
       return json(res, 200, { ok: true })
     }
     if (req.method === 'GET' && p === '/panel/') return servePage(res, '')

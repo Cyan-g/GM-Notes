@@ -36,7 +36,7 @@ async function load() {
     panelOwn.value = null
     if (!(await open(panelBackend(), panelStorage()))) { problem.value = 'GM Notes has no world open.'; ready.value = false; return }
     const own = playerMode.value ? get(db().meta.currentCharacter) : undefined
-    if (!state.readOnly && own?.type === 'pc') { state.backend = new PlayerPanelBackend(own.id); panelOwn.value = own.id }
+    if (!state.readOnly && own?.type === 'pc') { state.backend = new PlayerPanelBackend(own.id, own); panelOwn.value = own.id }
     else if (!state.readOnly) state.readOnly = READ_ONLY
     ready.value = true
     problem.value = ''

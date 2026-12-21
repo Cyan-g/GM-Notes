@@ -113,8 +113,9 @@ async function main() {
 
   // a player's panel: their character goes to the window (which takes it in), the database here stays as it was
   const pc = { id: 'p1', type: 'pc', name: 'Hero', fields: {} }
-  assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: JSON.stringify({ entry: pc }) })).status, 200)
-  assert.deepEqual(sent.at(-1), { channel: 'talespire:event', data: { kind: 'save', entry: pc } })
+  const before = { ...pc, name: 'Old name' }
+  assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: JSON.stringify({ entry: pc, base: before }) })).status, 200)
+  assert.deepEqual(sent.at(-1), { channel: 'talespire:event', data: { kind: 'save', entry: pc, base: before } }, 'with the character as the panel had it')
   assert.equal((await request(port, '/panel/save', { method: 'POST', headers: k, body: '{}' })).status, 400, 'no character: refused')
   assert.equal((await request(port, '/panel/save', { method: 'POST', body: JSON.stringify({ entry: pc }) })).status, 401, 'no key: refused')
   assert.equal((await request(port, '/panel/save', { method: 'GET', headers: k })).status, 404)

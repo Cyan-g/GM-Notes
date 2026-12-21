@@ -9,6 +9,7 @@ const path = require('node:path')
 const { WorldDb, convertFromJson } = require('./db.cjs')
 const { createLive } = require('./live.cjs')
 const { createDevices, ASK_MS } = require('./devices.cjs')
+const { createTalespire, newKey } = require('./talespire.cjs')
 const { addPairing } = require('../shared/pairs.js')
 const { createDbWorkers } = require('./dbWorkers.cjs')
 const { createWorlds } = require('./worlds.cjs')
@@ -168,7 +169,7 @@ function openWorld() {
   if (!world) world = new WorldDb(rootDir('data'), { device: device() })
   return world
 }
-function closeWorld() { live.stopAll(); devices.stop(); stopSaver(); world?.close(); world = null }
+function closeWorld() { live.stopAll(); devices.stop(); stopSaver(); world?.close(); world = null; talespire.changed() }
 
 // copies (backups) and saves are written in worker threads (dbWorkers.cjs)
 const { copyInWorker, saveInWorker, stopSaver } = createDbWorkers({ dataDir: () => rootDir('data'), device })
@@ -192,6 +193,7 @@ handleTimed('db:load', (_e, types, kinds) => {
   // the user's other devices with this world: found and kept in touch with (devices.cjs); not while it may be a copy
   copyPending = !!ids.copyOf
   devices.start().catch(() => {})
+  talespire.changed()
   return { ...loaded, converted, ...ids }
 })
 handleTimed('db:create', (_e, d, types, kinds) => openWorld().create(d, types, kinds))
@@ -200,6 +202,7 @@ handleTimed('db:save', async (_e, changes) => {
   if (changes?.world && changes.world !== openWorld().setting('worldId')) throw new Error('This save belongs to a world that is no longer open; nothing was written.')
   const rev = await saveInWorker(changes)
   devices.changed()
+  talespire.changed()
   // A renamed world is renamed in the list of worlds too.
   if (changes?.meta?.title) {
     const id = openWorld().setting('worldId')
@@ -379,6 +382,32 @@ handleTimed('devices:join', async (e, target, code) => {
   return dir
 })
 
+// ---------- the TaleSpire panel (talespire.cjs): the open world, read-only, for TaleSpire on this computer ----------
+
+const talespire = createTalespire({
+  send: (channel, data) => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, data) },
+  // none while no world is open, or GM worlds are locked (rootDir says so)
+  world: () => { try { return world ? { db: world, dir: rootDir('data') } : null } catch { return null } },
+  dist: path.join(__dirname, '..', 'dist'),
+})
+/** Its settings in config: on (it starts with the app) and the key the Symbiote's address carries. Off until switched on. */
+const tsConfig = () => (config.talespire ??= {})
+ipcMain.handle('talespire:status', () => talespire.status())
+ipcMain.handle('talespire:start', async () => {
+  const c = tsConfig()
+  c.key ??= newKey(); c.on = true
+  writeConfig(config)
+  return talespire.start(c.key)
+})
+ipcMain.handle('talespire:stop', () => { tsConfig().on = false; writeConfig(config); talespire.stop(); return talespire.status() })
+/** A new key: the panel added to TaleSpire before no longer gets in (it has to be added again). */
+ipcMain.handle('talespire:new-key', async () => {
+  const c = tsConfig()
+  c.key = newKey()
+  writeConfig(config)
+  return c.on ? talespire.start(c.key) : talespire.status()
+})
+
 // ---------- live sessions on the local network (live.cjs) ----------
 
 const live = createLive({
@@ -530,6 +559,8 @@ else {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
     else Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, view, { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }] }]))
     createWindow()
+    // the TaleSpire panel's server, when it was left on
+    if (config.talespire?.on && config.talespire.key) talespire.start(config.talespire.key).catch(() => {})
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow() })
   })
   app.on('window-all-closed', () => app.quit())

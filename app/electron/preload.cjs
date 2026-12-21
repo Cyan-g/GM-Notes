@@ -88,6 +88,15 @@ contextBridge.exposeInMainWorld('dndesk', {
     copyDone: (name) => ipcRenderer.invoke('worlds:copy-done', name),
     markPlayer: on => ipcRenderer.invoke('worlds:mark-player', on),
   },
+  // the TaleSpire panel's server (talespire.cjs); the desktop app's only
+  talespire: {
+    status: () => ipcRenderer.invoke('talespire:status'),
+    start: () => ipcRenderer.invoke('talespire:start'),
+    stop: () => ipcRenderer.invoke('talespire:stop'),
+    newKey: () => ipcRenderer.invoke('talespire:new-key'),
+    onStatus: cb => ipcRenderer.on('talespire:status', (_e, s) => cb(s)),
+    onEvent: cb => ipcRenderer.on('talespire:event', (_e, m) => cb(m)),
+  },
   live: {
     hostStatus: () => ipcRenderer.invoke('live:host-status'),
     start: (title, code, devices) => ipcRenderer.invoke('live:host-start', title, code, devices),

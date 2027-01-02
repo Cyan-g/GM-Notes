@@ -13,10 +13,14 @@ import MusicLinks from '../entry/MusicLinks.vue'
 import { sessionsOf } from '../../world/sessions'
 import { stripSecrets, textWithLog } from '../../model/text'
 import { isShared } from '../../sync/sync'
+import { useReadOnly } from '../../composables/useReadOnly'
 
 /** `inBook`: on a journal's page (the book turns the pages: no links to the sessions before and after). `writing`: its text is being written beside
  *  this: the log, for play, is put away. */
 const props = defineProps<{ e: Entry; inBook?: boolean; writing?: boolean }>()
+
+/** Nothing may be changed here (in TaleSpire's panel too, which doesn't save a session). */
+const ro = useReadOnly()
 
 // ---- facts ----
 const date = computed(() => {
@@ -101,7 +105,7 @@ const newEncounter = () => newEntry('encounter', { session: props.e.id, ...(prop
   </div>
 
   <!-- the GM's, like the encounters -->
-  <div v-if="!playerMode && (e.fields.music?.length || !(state.readOnly || isShared(e)))" class="card">
+  <div v-if="!playerMode && (e.fields.music?.length || !(ro || isShared(e)))" class="card">
     <h3>Music</h3>
     <MusicLinks :entry="e" />
   </div>

@@ -5,17 +5,18 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { Entry, MusicLink } from '../../model/types'
 import { setField } from '../../data/edit'
-import { state } from '../../data/store'
 import { isBusy } from '../../app/busy'
 import { sendMusic as send } from '../../app/musicClicks'
 import { loadW2g, w2gOn } from '../../app/w2g'
 import { isShared } from '../../sync/sync'
+import { useReadOnly } from '../../composables/useReadOnly'
 import { cleanLink, linkName } from '../../world/musicLinks'
 
 const props = defineProps<{ entry: Entry; readonly?: boolean }>()
 onMounted(loadW2g)
 const links = computed(() => props.entry.fields.music ?? [])
-const fixed = computed(() => props.readonly || !!state.readOnly || isShared(props.entry))
+const ro = useReadOnly()
+const fixed = computed(() => props.readonly || ro.value || isShared(props.entry))
 const save = (l: MusicLink[]) => setField(props.entry, 'music', l.length ? l : undefined)
 
 // the form opens from its button, and stays open for the next link until Esc

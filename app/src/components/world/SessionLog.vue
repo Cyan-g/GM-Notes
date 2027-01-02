@@ -4,15 +4,16 @@
 // The GM's alone: SessionSide leaves it out of player mode.
 import { computed } from 'vue'
 import type { Entry } from '../../model/types'
-import { state } from '../../data/store'
 import { setField } from '../../data/edit'
 import { isShared } from '../../sync/sync'
+import { useReadOnly } from '../../composables/useReadOnly'
 import MarkdownView from '../entry/MarkdownView.vue'
 import BodyEditor from '../edit/BodyEditor.vue'
 
 const props = defineProps<{ e: Entry }>()
 const text = computed(() => props.e.fields.log ?? '')
-const fixed = computed(() => !!state.readOnly || isShared(props.e))
+const ro = useReadOnly()
+const fixed = computed(() => ro.value || isShared(props.e))
 </script>
 
 <template>

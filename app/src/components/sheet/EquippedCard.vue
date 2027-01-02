@@ -20,6 +20,7 @@ import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../../it
 import { setInUse as rawSetInUse } from '../../character/sheetData'
 import { editSheet, lineKey, sheetOf } from '../../character/sheetData'
 import { canTwoHand, equipInto, fitsOf, fromTreasury, gearPlacement, setInUse, setTwoHands, slotsOn, toTreasury } from '../../items/gear'
+import { amountToMove, lineIndex } from '../../items/moveAmount'
 import { GEAR_SLOTS, isShield, isTwoHanded, isVersatile, slotLabel, type GearSlot } from '../../items/gearSlots'
 import EntryPopup from '../entry/EntryPopup.vue'
 import ItemOwnFields from '../items/ItemOwnFields.vue'
@@ -118,7 +119,12 @@ function onDrop(ev: DragEvent) {
 
 /** Take an item off, or end its attunement: it stays in the inventory. */
 const moveToSlot = (i: number, sl: GearSlot) => { let said = ''; editSheet(props.pc, y => { said = equipInto(y, i, sl) }); tell(said); shown.value = null }
-const storeIt = (i: number) => { editSheet(props.pc, y => toTreasury(y, i)); shown.value = null }
+async function storeIt(i: number) {
+  const l = sheetOf(props.pc)?.inventory[i], n = l && await amountToMove(props.pc, l, 'treasury')
+  if (!l || n == null || ro.value) return
+  editSheet(props.pc, y => { const j = lineIndex(y.inventory, l); if (j >= 0) toTreasury(y, j, n) })
+  shown.value = null
+}
 const equipToo = (i: number) => { let said = ''; editSheet(props.pc, y => { said = setInUse(y, i, 'equipped', true) }); tell(said) }
 const off = (i: number, key: 'equipped' | 'attuned') => { if (!ro.value) editSheet(props.pc, x => { setInUse(x, i, key, false) }) }
 

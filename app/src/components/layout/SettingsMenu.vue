@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { android } from '../../app/shell'
 // The ⚙ menu at the top right: the theme (colours, heading and text fonts), GM or player mode, exporting the world and
-// importing a shared file, and data & backups (a MenuPanel). The button shows when the last backup copy is overdue. Worlds are in the
-// menu under the world's name (top left; on a phone, whose world name goes Home, a row here opens the Worlds page); sharing and connecting are on the session button (SessionButton.vue). On a
+// importing a shared file, and data & backups (a MenuPanel). The button shows when the last backup copy is overdue. Your
+// worlds (switch, add, join a GM's) is a page, opened from here; sharing is on the session button (SessionButton.vue). On a
 // phone (`inline`) there is no button: the rows show right in the top bar's ⋯ panel, which scrolls (a popup there
 // couldn't).
 import AppIcon from '../ui/AppIcon.vue'
@@ -40,7 +40,7 @@ onMounted(loadW2g)
 const items = computed<MenuNode[]>(() => [
   { label: 'Theme & colours', uiIcon: 'palette', hint: '…', action: () => { themeOpen.value = true } },
   ...(!state.db?.follow ? [{ label: 'GM mode', uiIcon: 'dice', checked: !playerMode.value, disabled: !!state.readOnly, note: 'Off: player mode, showing only what the players know (no GM-only entries, text or encounters)', action: () => setMode(playerMode.value ? 'dm' : 'player') } as MenuNode] : []),
-  ...(android ? [{ label: 'Your worlds', uiIcon: 'world', hint: 'switch, add or join', href: '#/worlds' } as MenuNode] : []),
+  ...(desktop ? [{ label: 'Your worlds', uiIcon: 'world', hint: 'switch, add or join', href: '#/worlds' } as MenuNode] : []),
   ...(desktop?.devices && !state.db?.follow ? [{ label: 'My devices…', uiIcon: 'link', hint: paired.value ? `${paired.value} paired` : 'sync this world', action: openDevices } as MenuNode] : []),
   // GM Notes in TaleSpire's panel: the desktop app's only (TaleSpire doesn't run on phones)
   ...(desktop?.talespire && !android ? [{ label: 'TaleSpire panel…', uiIcon: 'map', hint: talespire.status?.connected ? 'open in TaleSpire' : talespire.status?.on ? 'on' : 'off', action: () => { ui.talespire = true } } as MenuNode] : []),
@@ -58,7 +58,7 @@ const open = computed(() => menuOpen('settings'))
 
 <template>
   <button v-if="!inline" class="theme-btn" :class="{ open, warn: overdue }" :aria-expanded="open" aria-haspopup="menu"
-          :title="overdue ? `Settings: theme, mode, export and import, data & backups. ${backupAge == null ? 'No backup copy yet' : `Last backup copy ${backupAge} days ago`}` : 'Settings: theme, mode, export and import, data & backups'"
+          :title="overdue ? `Settings: theme, mode, your worlds, export and import, data & backups. ${backupAge == null ? 'No backup copy yet' : `Last backup copy ${backupAge} days ago`}` : 'Settings: theme, mode, your worlds, export and import, data & backups'"
           @click="toggleMenuAt($event, items, 'settings')"><AppIcon ui="cog" /><span v-if="overdue" class="settings-dot" /></button>
   <MenuPanel v-else :items="items" :level="0" inline />
   <ThemeDialog v-if="themeOpen" @close="themeOpen = false" />

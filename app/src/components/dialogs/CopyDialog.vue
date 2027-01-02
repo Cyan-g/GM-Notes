@@ -60,7 +60,7 @@ async function go() {
   <ModalFrame v-if="open && e && plan" qs form class="transfer copy-dialog" :title="`Copy ${e.name} to another world`" @close="open = false" @submit="go">
     <p class="muted small">With everything it uses, GM-only parts included. The app switches to that world and shows what changes there before anything does.</p>
     <p v-if="!worlds.loaded" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking for your worlds…</p>
-    <p v-else-if="!others.length" class="muted">You have no other world yet. Make one from the world menu (top left).</p>
+    <p v-else-if="!others.length" class="muted">You have no other world yet. Make one in ⚙ → Your worlds.</p>
     <OptionCards v-else :options="others.map(w => ({ value: w.dir, title: w.title }))" :model-value="target?.dir" :cols="1" label="The world to copy to"
                  @update:model-value="dir => dir !== target?.dir && pick(others.find(w => w.dir === dir)!)" />
     <template v-if="target && theirs">

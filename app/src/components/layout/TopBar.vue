@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The menu bar at the top: one menu per category, cascading into types and entries.
+// The menu bar at the top: Board (the home page), then one menu per category, cascading into types and entries. The
+// worlds, and joining a GM's, are in ⚙ (SettingsMenu.vue: Your worlds).
 import AppIcon from '../ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { visibleMenus, type MenuNode } from '../../app/menu'
@@ -9,26 +10,15 @@ import { newEntry } from '../../app/ui'
 import { goBack, goForward, nav, route } from '../../app/router'
 import MenuPanel from '../ui/MenuPanel.vue'
 import SettingsMenu from './SettingsMenu.vue'
-import WorldList from './WorldList.vue'
-import { desktop } from '../../storage/desktop'
 import SessionButton from './SessionButton.vue'
 import SyncChip from './SyncChip.vue'
 import { autoSend, syncStatus } from '../../sync/sync'
-/** The world's name: on a computer a menu with Home and the known worlds; on a phone a link Home (the worlds and
- * devices are in the ⋯ panel). */
-const worldsOpen = ref(false)
 /** The fight going on (a turn taken), away from the tracker. */
 const fight = computed(() => {
   const t = db().tracker
   if (!t || t.turn < 0 || !t.combatants.length || route.current.name === 'tracker') return null
   return { round: t.round || 1, who: t.combatants[t.turn]?.name ?? 'someone' }
 })
-const brandBox = ref<HTMLElement | null>(null)
-function brandOutside(ev: PointerEvent) { if (worldsOpen.value && !brandBox.value?.contains(ev.target as Node)) worldsOpen.value = false }
-onMounted(() => document.addEventListener('pointerdown', brandOutside))
-onUnmounted(() => document.removeEventListener('pointerdown', brandOutside))
-watch(() => route.current, () => { worldsOpen.value = false })
-const worldsMenu = !!desktop && !android
 
 // The menu titles' row fits the bar, never scrolls: when the titles don't fit, their spacing tightens (.tight), then
 // they go on in a second row (.tighter). Measured whenever the row or its menus change.
@@ -118,14 +108,8 @@ function outside(ev: PointerEvent) {
 }
 const onKey = (ev: KeyboardEvent) => {
   if (ev.key !== 'Escape') return
-  // a dialog on top (a question asked from the worlds panel) answers Escape itself (useDialog)
+  // a dialog on top answers Escape itself (useDialog)
   if (document.querySelector('[aria-modal="true"]')) return
-  // the worlds panel under the title closes first, back to its button
-  if (worldsOpen.value) {
-    ev.stopPropagation(); worldsOpen.value = false
-    brandBox.value?.querySelector<HTMLElement>('.brand')?.focus()
-    return
-  }
   // the phone bar's menus and ⋯ panel close first (Back reaches them as Esc)
   if (drawer.value || moreOpen.value) { ev.preventDefault(); ev.stopPropagation(); drawer.value = false; moreOpen.value = false; return }
   if (open.value == null) return
@@ -140,7 +124,7 @@ onUnmounted(() => { document.removeEventListener('pointerdown', outside); window
 watch(() => route.current, close)
 watch(visibleMenus, close)
 
-// A short screen (a phone held sideways) gets one row: ← the world's name › the page's heading (InTopBar.vue), Search, ☰ (the menus, drilled into with
+// A short screen (a phone held sideways) gets one row: ← Board › the page's heading (InTopBar.vue), Search, ☰ (the menus, drilled into with
 // the panel's Back row) and ⋯ (everything else the bar carries).
 const drawer = ref(false), moreOpen = ref(false)
 const drawerAnchor = ref<DOMRect | null>(null)
@@ -172,15 +156,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
 <template>
   <header v-if="short" class="topbar compact">
     <button class="nav-back" :disabled="!nav.canBack" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
-    <div ref="brandBox" class="brand-box">
-      <button v-if="worldsMenu" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
-      <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
-      <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
-        <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
-        <h4>Worlds</h4>
-        <WorldList @done="worldsOpen = false" />
-      </div>
-    </div>
+    <div class="brand-box"><a class="brand" href="#/" :title="`The board of ${db().meta.title}`">Board</a></div>
     <!-- the open page's heading, moved up here from the page (InTopBar.vue) -->
     <div id="bar-title" class="bar-title" />
     <!-- and its main buttons: New…, Edit, Done (InTopBar.vue, tools) -->
@@ -210,15 +186,7 @@ const current = computed(() => visibleMenus.value.findIndex(m => m.owns(route.cu
   <header v-else class="topbar">
     <button class="nav-back" :disabled="!nav.canBack" title="Go back (Alt+←)" aria-label="Go back" @click="goBack"><Ico n="arrowLeft" /></button>
     <button class="nav-back nav-fwd" :disabled="!nav.canForward" title="Go forward (Alt+→)" aria-label="Go forward" @click="goForward"><Ico n="arrowRight" /></button>
-    <div ref="brandBox" class="brand-box">
-      <button v-if="worldsMenu" class="brand" :aria-expanded="worldsOpen" aria-haspopup="dialog" title="Home and your worlds" @click="worldsOpen = !worldsOpen">{{ db().meta.title }} <Ico class="brand-caret" n="caret" /></button>
-      <a v-else class="brand" href="#/">{{ db().meta.title }}</a>
-      <div v-if="worldsOpen" class="theme-panel brand-panel" role="dialog" aria-label="Home and worlds">
-        <a class="brand-home" href="#/" @click="worldsOpen = false"><AppIcon ui="home" /> Home of {{ db().meta.title }}</a>
-        <h4>Worlds</h4>
-        <WorldList @done="worldsOpen = false" />
-      </div>
-    </div>
+    <a class="brand" href="#/" :title="`The board of ${db().meta.title}`">Board</a>
     <nav ref="menubar" class="menubar" role="menubar">
       <component :is="m.home ? 'a' : 'button'" v-for="(m, i) in visibleMenus" :key="m.title" class="menu-title" role="menuitem" aria-haspopup="menu"
               :href="m.home" :title="m.home ? `${m.about ? m.about + '. ' : ''}Open ${m.title.toLowerCase()} (hover, or ↓, for the menu)` : m.about"

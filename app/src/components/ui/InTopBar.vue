@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A page's heading (its h1), or its main buttons (`tools`: New…, Edit, Done). On a short screen (a phone held sideways)
-// they move up into the top bar (TopBar.vue: #bar-title after the world's name, #bar-tools before Search) instead of
+// they move up into the top bar (TopBar.vue: #bar-title after Board, #bar-tools before Search) instead of
 // taking a row of the page; elsewhere they stay where they are. `barOnly`: in the bar only, left out on a larger screen
 // (the heading of a page whose name is a field). In the bar, a button's `.bar-label` is left out (its icon and tip stay).
 import { short } from '../../app/shell'

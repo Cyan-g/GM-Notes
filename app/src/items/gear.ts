@@ -6,7 +6,7 @@ import { anyContainer, holdRefusal, itemFor, needsAttunement, nestedContentsOf }
 import type { CharacterSheet, InventoryLine } from '../model/types'
 import { get } from '../data/store'
 import { rule, ruleNumber, type RulesFor } from '../rules/rules'
-import { canStack, newLineId, setInUse as rawSetInUse } from '../character/sheetData'
+import { canStack, newLineId, restack, setInUse as rawSetInUse } from '../character/sheetData'
 import { isTwoHanded, isVersatile, pickSlot, placeGear, slotsFor, takes, type GearSlot, type PlaceLine } from './gearSlots'
 
 /** Whether the Ruleset limits gear by slot. */
@@ -146,18 +146,32 @@ function addTo(list: InventoryLine[], l: InventoryLine, qty: number): InventoryL
   list.push(copy)
   return copy
 }
-/** Inventory line `i` into container line `into` (taken off first when it's worn), or back into the pack (no `into`).
- * Why it can't go in, or '' when it went (itemBasics holdRefusal: never into itself, no magic container in another). */
-export function putInto(s: CharacterSheet, i: number, into: InventoryLine | undefined): string {
+/** Take `qty` of inventory line `i` onto a line of its own, in the same place; its index (`i` itself when that's all of
+ * it, or a container with something in it, which stays whole). */
+export function splitLine(s: CharacterSheet, i: number, qty?: number): number {
+  const l = s.inventory[i]
+  if (!l || qty == null || qty < 1 || qty >= l.qty || staysWhole(s.inventory, l)) return i
+  const part: InventoryLine = { ...l, id: newLineId(), qty }
+  delete part.equipped; delete part.attuned; delete part.slot; delete part.twoHands
+  l.qty -= qty
+  s.inventory.splice(i + 1, 0, part)
+  return i + 1
+}
+/** A container with something in it (items or coins) moves as it is, never as a part of a stack. */
+export const staysWhole = (list: InventoryLine[], l: InventoryLine) => !!l.money || (anyContainer(l) && nestedContentsOf(list, l).length > 0)
+/** `qty` (all, by default) of inventory line `i` into container line `into` (taken off first when it's worn), or back
+ * into the pack (no `into`); onto a stack of the same item there. Why it can't go in, or '' when it went (itemBasics
+ * holdRefusal: never into itself, no magic container in another). */
+export function putInto(s: CharacterSheet, i: number, into: InventoryLine | undefined, qty?: number): string {
   let l = s.inventory[i]
   if (!l) return ''
-  if (!into) { delete l.inside; return '' }
-  const why = holdRefusal(s, into, l)
+  const why = into ? holdRefusal(s, into, l) : ''
   if (why) return why
+  l = s.inventory[splitLine(s, i, qty)]
   // taken off first: what comes off may land on another line (a stack), which is then the one put in
-  if (l.equipped || l.attuned) { const j = unequip(s, i, true); l = s.inventory[j] ?? l }
-  into.id ??= newLineId()
-  l.inside = into.id
+  if (into && (l.equipped || l.attuned)) { const j = unequip(s, s.inventory.indexOf(l), true); l = s.inventory[j] ?? l }
+  if (into) { into.id ??= newLineId(); l.inside = into.id } else delete l.inside
+  if (!anyContainer(l)) restack(s, s.inventory.indexOf(l))
   return ''
 }
 /** Move `qty` (all, by default) of inventory line `i` into the treasury: taken off and out of attunement. */
@@ -173,7 +187,7 @@ export function toTreasury(s: CharacterSheet, i: number, qty?: number) {
     ;(s.treasury ??= []).push(...moved)
     return
   }
-  const n = Math.max(1, Math.min(l.qty, qty ?? l.qty))
+  const n = Math.min(l.qty, Math.max(1, qty ?? l.qty)) // an empty stack (0) stays empty
   addTo(s.treasury ??= [], l, n)
   if (n >= l.qty) s.inventory.splice(i, 1); else l.qty -= n
 }
@@ -189,7 +203,7 @@ export function fromTreasury(s: CharacterSheet, j: number, qty?: number): number
     s.inventory.push(l, ...inside)
     return s.inventory.indexOf(l)
   }
-  const n = Math.max(1, Math.min(l.qty, qty ?? l.qty))
+  const n = Math.min(l.qty, Math.max(1, qty ?? l.qty)) // an empty stack (0) stays empty
   const to = addTo(s.inventory, l, n)
   if (n >= l.qty) s.treasury!.splice(j, 1); else l.qty -= n
   if (!s.treasury!.length) delete s.treasury

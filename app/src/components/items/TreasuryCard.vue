@@ -1,15 +1,17 @@
 <script setup lang="ts">
 // A character's treasury, below their inventory: what they keep elsewhere (at home, in a bank, on a ship) and coins
 // of its own. Nothing in it is carried, weighed or worn (gear.ts). Items drag in from the inventory or the Equipped
-// card and back out to the inventory (or straight onto an Equipped slot); the pop-up has "Take out" too.
+// card and back out to the inventory (or straight onto an Equipped slot); the pop-up has "Take out" too. Of a stack, how
+// many is asked (moveAmount.ts).
 import { formatMoney } from '../../rules/rules'
 import { useReadOnlyShared as useReadOnly } from '../../composables/useReadOnly'
 import { computed, ref } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../../model/types'
 import { get, optionLabel, playerMode } from '../../data/store'
-import { dragged, draggedLine, endDrag, startDrag, draggedIndex } from '../../items/drag'
+import { dragged, draggedLine, endDrag, startDrag, takeDrop } from '../../items/drag'
 import { editSheet, sheetOrBlank } from '../../character/sheetData'
 import { fromTreasury, toTreasury } from '../../items/gear'
+import { amountToMove, lineIndex } from '../../items/moveAmount'
 import { noteUndo } from '../../app/undoNote'
 import EntryPicker from '../edit/EntryPicker.vue'
 import MoneyInput from '../edit/MoneyInput.vue'
@@ -24,13 +26,18 @@ const lines = computed(() => (s.value.treasury ?? []).map((l, i) => ({ l, i, e: 
 /** The container a treasury line is in (kept there with it), by name. */
 const inOf = (l: InventoryLine) => { const c = l.inside ? s.value.treasury?.find(x => x.id === l.inside && x !== l) : undefined; return c ? c.label || get(c.item)?.name || c.name || 'a container' : '' }
 
+/** A carried line into the treasury, of a stack as many as asked; false when cancelled. */
+async function store(l: InventoryLine, one = false): Promise<boolean> {
+  const n = await amountToMove(props.pc, l, 'treasury', one)
+  if (n == null || ro.value) return false
+  edit(x => { const i = lineIndex(x.inventory, l); if (i >= 0) toTreasury(x, i, n) })
+  return true
+}
 /** Store an item: the character's carried one moves (a crowbar they have), else a new one is put in. */
-function add(id: string) {
-  const carried = s.value.inventory.findIndex(l => l.item === id && l.qty > 0 && !l.equipped && !l.attuned)
-  if (carried >= 0) {
-    const name = get(id)?.name ?? 'It'
-    edit(x => toTreasury(x, carried))
-    noteUndo(`${name}: the carried one went to the treasury.`)
+async function add(id: string) {
+  const carried = s.value.inventory.find(l => l.item === id && l.qty > 0 && !l.equipped && !l.attuned)
+  if (carried) {
+    if (await store(carried)) noteUndo(`${get(id)?.name ?? 'It'}: the carried one went to the treasury.`)
     return
   }
   edit(x => {
@@ -41,7 +48,12 @@ function add(id: string) {
 const addText = (name: string) => edit(x => { (x.treasury ??= []).push({ name, qty: 1 }) })
 function remove(i: number) { edit(x => { x.treasury!.splice(i, 1); if (!x.treasury!.length) delete x.treasury }) }
 function setQty(i: number, n: number | undefined) { edit(x => { x.treasury![i].qty = Math.max(0, n ?? 0) }) }
-function takeOut(i: number) { if (!ro.value) edit(x => { fromTreasury(x, i) }); shown.value = null }
+async function takeOut(i: number) {
+  const l = s.value.treasury?.[i], n = l && !ro.value ? await amountToMove(props.pc, l, 'pack') : undefined
+  if (!l || n == null || ro.value) return
+  edit(x => { const j = lineIndex(x.treasury, l); if (j >= 0) fromTreasury(x, j, n) })
+  shown.value = null
+}
 
 // ---- dragging in: from the inventory or the Equipped card (taken off, out of attunement) ----
 const over = ref(false)
@@ -52,10 +64,8 @@ function onDrop(ev: DragEvent) {
   over.value = false
   if (!droppable.value) return
   ev.preventDefault()
-  const i = draggedIndex(props.pc)
-  if (i < 0) return
-  edit(x => toTreasury(x, i))
-  endDrag()
+  const d = takeDrop(props.pc)
+  if (d) void store(d.line, d.one)
 }
 
 const shown = ref<number | null>(null)

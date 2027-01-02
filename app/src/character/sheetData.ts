@@ -9,12 +9,12 @@ import { putUnpacked } from '../items/packs'
 /** A new inventory line's id (every line has one: positions move, ids don't). */
 export const newLineId = () => Math.random().toString(36).slice(2, 9)
 /**
- * Whether line `b` can join line `a`'s stack: the same item, neither set apart (an own name, a note, charges, spells
+ * Whether line `b` can join line `a`'s stack: the same item (or the same name, for lines of their own), neither set apart (an own name, a note, charges, spells
  * used, in use, a container), in the same place (the pack or the same container).
  */
 export function canStack(a: InventoryLine, b: InventoryLine): boolean {
-  const plain = (l: InventoryLine) => !!l.item && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned && !l.holds && !Number(get(l.item)?.fields.holds)
-  return a !== b && a.item === b.item && plain(a) && plain(b) && (a.inside ?? '') === (b.inside ?? '')
+  const plain = (l: InventoryLine) => !!(l.item || l.name) && !l.label && !l.note && l.charges == null && !l.used?.length && !l.equipped && !l.attuned && !l.holds && !l.holdsLb && !l.money && !Number(get(l.item)?.fields.holds)
+  return a !== b && a.item === b.item && (!!a.item || a.name === b.name) && plain(a) && plain(b) && (a.inside ?? '') === (b.inside ?? '')
 }
 /** A stable key for an inventory line object (its rows don't take another line's place when one is removed). */
 const lineKeys = new WeakMap<object, number>()
@@ -88,12 +88,16 @@ export function setInUse(s: CharacterSheet, i: number, key: 'equipped' | 'attune
   }
   delete l[key]
   // back in the pack: onto the stack of the same item, if any
-  {
-    // (in the same place: the pack, or the same container)
-    const j = s.inventory.findIndex(x => canStack(x, l))
-    if (j >= 0) { s.inventory[j].qty += l.qty; s.inventory.splice(i, 1); return j > i ? j - 1 : j }
-  }
-  return i
+  return restack(s, i)
+}
+/** Put inventory line `i` onto a stack of the same thing in the same place (the pack, or the same container), if there
+ * is one; the index it's at then. */
+export function restack(s: CharacterSheet, i: number): number {
+  const l = s.inventory[i], j = l ? s.inventory.findIndex(x => canStack(x, l)) : -1
+  if (j < 0) return i
+  s.inventory[j].qty += l.qty
+  s.inventory.splice(i, 1)
+  return j > i ? j - 1 : j
 }
 
 // ---- changing it ----

@@ -18,7 +18,7 @@ files and backups.
 - **First start:** choose a folder. An empty one gets a new world, starting either with the SRD 5.2.1 content (spells,
   feats, species, backgrounds, tools, the dropdown lists and a standard calendar; shown as *D&D 5e*), empty, or from
   an exported world file. Then pick *I'm the DM* or *I'm a player* (⚙ → *DM mode* switches later).
-- **Several worlds:** the world's name at the top left switches between them, makes new ones or opens another
+- **Several worlds:** ⚙ → *Your worlds* switches between them, makes new ones, joins a GM's or opens another
   folder. Every world has a permanent ID; a copied folder can become a separate world or count as the same one moved.
 - **Renamed:** GM Notes used to be DnDesk. Its settings carry over, and the file names (`dndesk.sqlite`,
   `.dndesk.json`) stay, so old worlds, backups and exports keep working.

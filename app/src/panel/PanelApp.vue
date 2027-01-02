@@ -16,6 +16,7 @@ import TrackerView from '../views/TrackerView.vue'
 import EntryView from '../views/EntryView.vue'
 import LinkPreview from '../components/entry/LinkPreview.vue'
 import TipLayer from '../components/layout/TipLayer.vue'
+import AskDialog from '../components/dialogs/AskDialog.vue'
 import ImageViewer from '../components/dialogs/ImageViewer.vue'
 import ContextMenu from '../components/layout/ContextMenu.vue'
 import UndoNote from '../components/layout/UndoNote.vue'
@@ -101,6 +102,7 @@ const home = computed(() => route.current.name === 'home' || (route.current.name
     <ImageViewer />
     <ContextMenu />
     <UndoNote />
+    <AskDialog />
   </div>
   <div v-else class="panel-app panel-wait">
     <p v-if="problem">{{ problem }}</p>

@@ -3,7 +3,7 @@
 // Inventory card: each line's count and weight, what it holds against its Holds (lb), and whether its contents weigh
 // (an ordinary container's do, a magic one's don't). A row drags out onto the dimmed page beside the pop-up to take it
 // out (into the pack), or onto a container in the list to put it in that one; "Take out" does the same by click.
-// A container inside opens in place, with a way back.
+// Of a stack, how many is asked. A container inside opens in place, with a way back.
 import { computed, ref } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../../model/types'
 import { get } from '../../data/store'
@@ -12,7 +12,8 @@ import ItemRow from './ItemRow.vue'
 import { containerLoad, contentsOf, holdsLbOf, isContainer, lineWeight } from '../../items/items'
 import { putInto } from '../../items/gear'
 import { editSheet, lineKey } from '../../character/sheetData'
-import { dragged, draggedIndex, endDrag, startDrag } from '../../items/drag'
+import { dragged, draggedIndex, endDrag, startDrag, takeDrop } from '../../items/drag'
+import { amountToMove, lineIndex } from '../../items/moveAmount'
 import { noteUndo } from '../../app/undoNote'
 
 const props = defineProps<{ pc: Entry; s: CharacterSheet; line: InventoryLine; ro?: boolean }>()
@@ -33,7 +34,17 @@ const magic = computed(() => !!get(here.value.item)?.fields.magical)
 const edit = (fn: (s: CharacterSheet) => void) => editSheet(props.pc, fn)
 /** A row's weight: its stack, and a container's contents with it. */
 function weightText(l: InventoryLine) { const w = lineWeight(props.s, l) + (isContainer(props.s, l) ? containerLoad(props.s, l) : 0); return w ? `${round(w)} lb` : '' }
-function takeOut(i: number) { edit(x => { putInto(x, i, undefined) }) }
+/** A line into the pack, or into container `c`; of a stack, as many as asked. */
+async function move(l: InventoryLine, c?: InventoryLine, one = false) {
+  const n = await amountToMove(props.pc, l, c ?? 'pack', one)
+  if (n == null || props.ro) return
+  let why = ''
+  edit(x => {
+    const i = lineIndex(x.inventory, l), into = c && x.inventory[lineIndex(x.inventory, c)]
+    if (i >= 0 && (!c || into)) why = putInto(x, i, into, n)
+  })
+  if (why) noteUndo(why)
+}
 
 // ---- dragging: out onto the page beside the pop-up (into the pack), or onto a container row here ----
 /** The dragged line, when it's one of this character's inventory lines. */
@@ -44,11 +55,10 @@ function overOut(ev: DragEvent) { if (fromHere() >= 0) { ev.preventDefault(); ou
 function onBackDrag(ev: DragEvent) { if (ev.type === 'dragover') overOut(ev); else if (ev.type === 'drop') dropOut(ev); else outOver.value = false }
 function dropOut(ev: DragEvent) {
   outOver.value = false
-  const i = fromHere()
-  if (i < 0) return
+  if (fromHere() < 0) return
   ev.preventDefault()
-  edit(x => { putInto(x, i, undefined) })
-  endDrag()
+  const d = takeDrop(props.pc)
+  if (d) void move(d.line, undefined, d.one)
 }
 const intoOver = ref<InventoryLine | null>(null)
 function overInto(ev: DragEvent, c: InventoryLine) {
@@ -59,13 +69,10 @@ function overInto(ev: DragEvent, c: InventoryLine) {
 }
 function dropInto(ev: DragEvent, c: InventoryLine) {
   intoOver.value = null
-  const i = fromHere()
-  if (i < 0) return
+  if (fromHere() < 0) return
   ev.preventDefault(); ev.stopPropagation()
-  let why = ''
-  edit(x => { why = putInto(x, i, x.inventory.find(y => y.id === c.id) ?? c) })
-  if (why) noteUndo(why)
-  endDrag()
+  const d = takeDrop(props.pc)
+  if (d) void move(d.line, c, d.one)
 }
 </script>
 
@@ -88,7 +95,7 @@ function dropInto(ev: DragEvent, c: InventoryLine) {
                @qty="n => edit(x => x.inventory[i].qty = n ?? 0)" @open="emit('open', i)">
         <template #extra><button v-if="isContainer(s, l)" type="button" class="chip-toggle small" title="What's in it" @click="path = [...path, l]">Open</button></template>
         <td class="num muted small">{{ weightText(l) }}</td>
-        <template #end><td><button v-if="!ro" type="button" class="link-btn small" title="Into the pack" @click="takeOut(i)">Take out</button></td></template>
+        <template #end><td><button v-if="!ro" type="button" class="link-btn small" title="Into the pack" @click="move(l)">Take out</button></td></template>
       </ItemRow>
     </table>
     <p v-else class="muted small">Empty. Drag an item onto the {{ nameOf(path[0]) }} on the Inventory card to put it in, or open it and pick Put in.</p>

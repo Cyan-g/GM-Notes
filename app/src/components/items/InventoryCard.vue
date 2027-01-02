@@ -15,9 +15,10 @@ import type { CharacterSheet, Entry, InventoryLine } from '../../model/types'
 import { get, playerMode } from '../../data/store'
 import { currency, formatMoney } from '../../rules/rules'
 import { purseOf, purseWorth } from '../../rules/money'
-import { draggedLine, dragged, endDrag, startDrag, draggedIndex } from '../../items/drag'
+import { draggedLine, dragged, endDrag, startDrag, takeDrop } from '../../items/drag'
 import { addToInventory, editSheet, lineKey, sheetOrBlank } from '../../character/sheetData'
 import { fromTreasury, moveLine, putInto, toTreasury, unequip, wornFree } from '../../items/gear'
+import { amountToMove, lineIndex } from '../../items/moveAmount'
 import EntryPicker from '../edit/EntryPicker.vue'
 import { capacityOf, gearTotals, loadOf } from '../../character/effects'
 import { changeMoney, containerLoad, containerOf, contentsOf, focusText, holdRefusal, holdsLbOf, holdsOf, isContainer, itemFor, lineSlots, slotsOfItem, weightOf } from '../../items/items'
@@ -122,14 +123,23 @@ const putTargets = computed(() => {
   return s.value.inventory.filter(c => c !== l && isContainer(s.value, c))
     .map(c => ({ key: c.id ?? `new:${s.value.inventory.indexOf(c)}`, name: c.label || get(c.item)?.name || c.name || 'Container', why: holdRefusal(s.value, c, l) }))
 })
-function putIn(key: string) {
-  const i = shown.value
-  if (i == null) return
-  edit(x => {
-    const c = !key ? undefined : key.startsWith('new:') ? x.inventory[Number(key.slice(4))] : x.inventory.find(y => y.id === key)
-    if (key && !c) return
-    putInto(x, i, c)
+async function putIn(key: string, box: HTMLSelectElement) {
+  const l = shownLine.value, c = !key ? undefined : key.startsWith('new:') ? s.value.inventory[Number(key.slice(4))] : s.value.inventory.find(y => y.id === key)
+  const n = l && (!key || c) ? await amountToMove(props.pc, l, c ?? 'pack') : undefined
+  if (l && n != null && !ro.value) edit(x => {
+    const i = lineIndex(x.inventory, l), into = c && x.inventory[lineIndex(x.inventory, c)]
+    if (i >= 0 && (!c || into)) putInto(x, i, into, n)
   })
+  // where the line shown is now: cancelled, or only a part of it moved, the list still says the other place
+  await nextTick()
+  box.value = shownLine.value?.inside ?? ''
+}
+/** The line shown into the treasury, of a stack as many as asked. */
+async function storeShown() {
+  const l = shownLine.value, n = l ? await amountToMove(props.pc, l, 'treasury') : undefined
+  if (!l || n == null || ro.value) return
+  edit(x => { const i = lineIndex(x.inventory, l); if (i >= 0) toTreasury(x, i, n) })
+  shown.value = null
 }
 /** The lines in the same grid as the shown one (the pack, or its container), in order. */
 const sameGrid = () => { const l = shownLine.value; return l ? s.value.inventory.map((x, i) => ({ x, i })).filter(y => containerOf(s.value, y.x) === containerOf(s.value, l) && lineSlots(y.x, s.value) > 0).map(y => y.i) : [] }
@@ -173,19 +183,18 @@ function canPutIn(c: InventoryLine) {
   return !!l && l !== c && !holdRefusal(s.value, c, l)
 }
 function overBag(ev: DragEvent, c: InventoryLine) { if (canPutIn(c)) { ev.preventDefault(); ev.stopPropagation(); bagOver.value = c } }
-function dropInBag(ev: DragEvent, c: InventoryLine) {
+async function dropInBag(ev: DragEvent, c: InventoryLine) {
   bagOver.value = null
   if (!canPutIn(c)) return
   ev.preventDefault(); ev.stopPropagation()
-  const i = draggedIndex(props.pc), from = dragged.from
+  const d = takeDrop(props.pc), n = d && await amountToMove(props.pc, d.line, c, d.one)
+  if (!d || n == null || ro.value) return
   let why = ''
   edit(x => {
-    const into = x.inventory.find(y => y === c || (!!c.id && y.id === c.id))
-    const j = from === 'treasury' ? fromTreasury(x, i) : i
-    if (into && j >= 0) why = putInto(x, j, into)
+    const into = x.inventory[lineIndex(x.inventory, c)], stored = d.from === 'treasury', i = lineIndex(stored ? x.treasury : x.inventory, d.line)
+    if (into && i >= 0) why = putInto(x, stored ? fromTreasury(x, i, n) : i, into, n)
   })
   if (why) noteUndo(why)
-  endDrag()
 }
 
 // ---- dropping something from the Equipped card back here takes it off; from the treasury, takes it out ----
@@ -195,15 +204,19 @@ const droppable = computed(() => { const l = draggedLine(props.pc); return !!l &
 function onDragOver(ev: DragEvent) { if (droppable.value) { ev.preventDefault(); over.value = true } }
 /** Left the card itself (not just moved onto one of its rows). */
 function onDragLeave(ev: DragEvent) { if (!(ev.currentTarget as Element).contains(ev.relatedTarget as Node | null)) over.value = false }
-function onDrop(ev: DragEvent) {
+async function onDrop(ev: DragEvent) {
   over.value = false
   if (!droppable.value) return
   ev.preventDefault()
   // back in the bag: no longer worn, wielded or attuned; or out of the treasury
-  const i = draggedIndex(props.pc), from = dragged.from
-  if (i < 0) return
-  edit(x => { if (from === 'treasury') fromTreasury(x, i); else unequip(x, i, true) })
-  endDrag()
+  const d = takeDrop(props.pc), stored = d?.from === 'treasury'
+  const n = d && (stored ? await amountToMove(props.pc, d.line, 'pack') : d.line.qty)
+  if (!d || n == null || ro.value) return
+  edit(x => {
+    const i = lineIndex(stored ? x.treasury : x.inventory, d.line)
+    if (i < 0) return
+    if (stored) fromTreasury(x, i, n); else unequip(x, i, true)
+  })
 }
 </script>
 
@@ -287,10 +300,10 @@ function onDrop(ev: DragEvent) {
         <label v-if="slotMode && !slotsOfItem(itemFor(get(shownLine.item), s))" class="inv-qty small" title="How many">× <input type="number" min="0" :value="shownLine.qty" :disabled="ro" @change="edit(x => x.inventory[shown!].qty = inputNumberOrNone($event) ?? 0)" /></label>
         <GearToggles v-if="slotMode" :pc="pc" :i="shown!" />
         <button v-if="slotMode && usedUp(get(shownLine.item)) && !ro" class="chip-toggle" :disabled="!shownLine.qty" @click="useOne(shown!)">Use</button>
-        <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="edit(x => toTreasury(x, shown!)); shown = null">Store in the treasury</button>
+        <button v-if="!ro" class="chip-toggle" title="Keep it elsewhere: not carried, weighed or worn" @click="storeShown">Store in the treasury</button>
         <!-- in or out of a container (a Bag of Holding, a mule) -->
         <label v-if="!ro && putTargets.length" class="small inv-put">Put in
-          <Dropdown compact :value="shownLine.inside ?? ''" aria-label="Put it in" @change="putIn(($event.target as HTMLSelectElement).value)">
+          <Dropdown compact :value="shownLine.inside ?? ''" aria-label="Put it in" @change="putIn(($event.target as HTMLSelectElement).value, $event.target as HTMLSelectElement)">
             <option value="">the pack</option>
             <option v-for="c in putTargets" :key="c.key" :value="c.key" :disabled="!!c.why" :title="c.why || undefined">{{ c.name }}{{ c.why ? ' (no)' : '' }}</option>
           </Dropdown></label>

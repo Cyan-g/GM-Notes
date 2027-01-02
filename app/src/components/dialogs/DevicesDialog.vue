@@ -79,7 +79,7 @@ const forget = async (id: string, n: string) => { if (await ask({ title: `Forget
 
     <h4>Add a device</h4>
     <div v-if="s?.pairing" class="dev-pairing">
-      <p class="small">On the other device, in GM Notes: on a phone, tap the world's name, then <b>From my computer</b>; on a computer, click the world's name at the top left, then <b>Pair with my other device…</b>. Enter this code, or scan the QR code with the phone. You'll be asked here to allow it.</p>
+      <p class="small">On the other device, in GM Notes: open <b>Your worlds</b> in the settings (⚙, or ⋯ on a phone), then on a phone <b>From my computer</b>, on a computer <b>Pair with my other device…</b>. Enter this code, or scan the QR code with the phone. You'll be asked here to allow it.</p>
       <div class="qr-row">
         <p class="dev-code">{{ s.pairing.code }}</p>
         <QrCode v-if="s.addresses.length" :text="qrLink({ kind: 'pair', code: s.pairing.code, addresses: s.addresses, port: s.port ?? undefined })" label="The QR code for the phone to scan" />

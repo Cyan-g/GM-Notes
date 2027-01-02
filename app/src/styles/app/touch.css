@@ -64,7 +64,7 @@ body { padding-inline: var(--cut-l) var(--cut-r); }
 :is(.topbar, .save-banner), html.short .modal { border-inline: solid transparent; border-inline-width: var(--cut-l) var(--cut-r); }
 .topbar.compact .brand { display: block; max-width: 100%; font-size: var(--fs-lead); overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .topbar.compact .brand-box { flex: 0 1 auto; min-width: 0; margin-right: auto; }
-/* the open page's heading after the world's name (InTopBar.vue): the name gives way to it, down to a third of the bar */
+/* the open page's heading after Board (InTopBar.vue) */
 .topbar.compact:has(.bar-title > *) .brand-box { max-width: 33%; margin-right: 0; }
 .bar-title { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .45rem; margin-right: auto; }
 .bar-title:not(:has(> *)) { display: none; }
@@ -137,8 +137,6 @@ html.short .entry-head .sub { gap: .3rem; }
 html.short :is(.entry-head, .list-head, .home > header)::after { margin-top: .3rem; }
 html.short .list-head { margin-bottom: .5rem; }
 html.short .tabs a { padding: .25rem .7rem .3rem; }
-/* Home: the world's name is in the bar already */
-html.short .home > header > h1 { display: none; }
 /* the Atlas: its count at the tabs' end */
 html.short .atlas .list-head { display: none; }
 html.short .atlas .tabs-end { display: block; flex: none; margin-left: auto; align-self: center; padding-left: .6rem; }

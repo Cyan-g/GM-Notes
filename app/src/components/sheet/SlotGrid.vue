@@ -7,7 +7,8 @@
 // grid while it takes slots (Worn gear weight: counts, as in Shadowdark), marked, and stays on the Equipped card too.
 // A box opens its item (the Inventory card's pop-up). Dragging: a box dropped on another goes just before it, on a free
 // cell or the over band to the end (gear.ts moveLine); from the Equipped card it comes off, from the treasury out, at
-// the spot it's dropped. While dragging, the cells it would cover light up (red when it wouldn't fit).
+// the spot it's dropped. Into or out of a container, a box that is one of several moves just that one; of a stack, how
+// many is asked (moveAmount.ts). While dragging, the cells it would cover light up (red when it wouldn't fit).
 // `container`: a container's own grid instead (a Bag of Holding's 10 slots, a mule's): its contents, dropped in and
 // dragged out like any box; what's in it takes its slots, not the character's. A container in it shows its own grid
 // inside; a magic container refuses another (items.ts holdRefusal), and says why while one is dragged. Coins: typed
@@ -16,15 +17,16 @@
 import { computed, ref, watch } from 'vue'
 import type { CharacterSheet, Entry, InventoryLine } from '../../model/types'
 import { get } from '../../data/store'
-import { boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, itemFor, lineSlots, slotsOfItem, takeCoins } from '../../items/items'
+import { anyContainer, boxCoinSlots, changeMoney, coinsCarried, coinSlotsOf, containerOf, holdRefusal, holdsOf, itemFor, lineSlots, slotsOfItem, takeCoins } from '../../items/items'
 import { coinCount, coinsWorth } from '../../rules/money'
 import MoneyInput from '../edit/MoneyInput.vue'
-import { fromTreasury, gearPlacement, moveLine, newLineId, unequip, wornFree } from '../../items/gear'
+import { fromTreasury, gearPlacement, moveLine, newLineId, splitLine, unequip, wornFree } from '../../items/gear'
 import { layoutSlots, type SlotPiece } from '../../items/inventorySlots'
 import { isShield } from '../../items/gearSlots'
 import { gearTotals, loadOf } from '../../character/effects'
-import { dragged, draggedIndex, draggedLine, endDrag, startDrag } from '../../items/drag'
-import { editSheet } from '../../character/sheetData'
+import { dragged, draggedIndex, draggedLine, endDrag, startDrag, takeDrop } from '../../items/drag'
+import { amountToMove, lineIndex } from '../../items/moveAmount'
+import { editSheet, restack } from '../../character/sheetData'
 import { currency, rule } from '../../rules/rules'
 import { useReadOnlyShared as useReadOnly } from '../../composables/useReadOnly'
 
@@ -120,10 +122,14 @@ const refusal = computed(() => {
 /** The dragged line's box: its own while it's an inventory line (also one dragged from the Equipped card). */
 const dragKey = computed(() => (dragged.from === 'treasury' ? 'drag' : String(draggedIndex(props.pc))))
 watch(() => dragged.pc, pc => { if (!pc) target.value = null })
+/** Whether the dragged line comes from elsewhere: the treasury, or another grid (the pack's, a container's). */
+const comesIn = (l: InventoryLine) => dragged.from === 'treasury' || (dragged.from === 'inventory' && containerOf(props.s, l) !== box.value)
 /** The grid as it would be after the drop, for the cells to light up. */
 const preview = computed(() => {
   if (!draggingHere.value || target.value == null || coinDrag.value) return undefined
-  const size = lineSlots(draggedLine(props.pc)!, props.s)
+  const l = draggedLine(props.pc)!
+  // a stack coming in: how many is asked on the drop, so at least one of it has to fit
+  const size = lineSlots(comesIn(l) && l.qty > 1 ? { ...l, qty: 1 } : l, props.s)
   if (!size) return undefined
   const list = boxList.value.filter(b => lineKeyOf(b.key) !== dragKey.value)
   const at = list.findIndex(b => b.key === (target.value === 'end' ? 'coins' : target.value))
@@ -169,31 +175,35 @@ function dropCoins(from: number) {
 function takeAllCoins() {
   editSheet(props.pc, x => { const src = props.container != null ? x.inventory[props.container] : undefined; const amount = src?.money; if (!src || !amount) return; changeMoney(x, amount); delete src.money })
 }
-function drop(ev: DragEvent) {
+async function drop(ev: DragEvent) {
   if (!draggingHere.value) return
   ev.preventDefault(); ev.stopPropagation()
   if (coinDrag.value) { dropCoins(dragged.i); target.value = null; endDrag(); return }
-  const from = dragged.from, i = draggedIndex(props.pc), to = target.value
-  if (i < 0) { target.value = null; endDrag(); return }
-  const before = !to || to === 'end' || to === 'coins' || to === 'drag' ? undefined : Number(to)
-  const line = draggedLine(props.pc)!
+  const from = dragged.from, i = draggedIndex(props.pc), to = target.value, comes = i >= 0 && comesIn(draggedLine(props.pc)!)
+  // the box it goes before, as a line (asking how many, or taking it off, can move every place after it)
+  const beforeLine = !to || to === 'end' || to === 'coins' || to === 'drag' ? undefined : props.s.inventory[Number(to)]
+  const d = takeDrop(props.pc), c = box.value
+  target.value = null
+  if (!d) return
+  const line = d.line, n = comes ? await amountToMove(props.pc, line, c ?? 'pack', d.one) : line.qty
+  if (n == null || ro.value) return
   // into or out of a container
-  const moves = from === 'inventory' && containerOf(props.s, line) !== box.value
+  const moves = from === 'inventory' && comes
   // onto its own box (or back where it was): only what coming off the Equipped card or out of the treasury does
   if (from !== 'inventory' || moves || (to && to !== String(i))) editSheet(props.pc, x => {
-    // the box it goes before, as a line (taking it off can merge lines and move every place after it)
-    const beforeLine = before != null ? x.inventory[before] : undefined
-    let at = from === 'treasury' ? fromTreasury(x, i) : i
-    if (at < 0) return
-    const into = props.container != null ? x.inventory[props.container] : undefined, l = x.inventory[at]
+    const into = c && x.inventory[lineIndex(x.inventory, c)], k = lineIndex(from === 'treasury' ? x.treasury : x.inventory, line)
+    if (k < 0 || (c && !into)) return
+    let at = from === 'treasury' ? fromTreasury(x, k, n) : k
+    // only the ones moved (out of the treasury they may have joined a stack in the pack)
+    if (into || moves) at = splitLine(x, at, n)
+    const l = x.inventory[at]
     // its place first, so taking it off puts it onto the stack of the same item there
     if (into) { into.id ??= newLineId(); l.inside = into.id } else delete l.inside
     if (from === 'equipped' || from === 'attuned' || (into && (l.equipped || l.attuned))) at = unequip(x, at, true)
-    const b = beforeLine ? x.inventory.indexOf(beforeLine) : -1
+    else if (comes && !anyContainer(l)) at = restack(x, at)
+    const b = beforeLine ? lineIndex(x.inventory, beforeLine) : -1
     if (to || from === 'treasury' || moves) moveLine(x, at, b >= 0 ? b : undefined)
   })
-  target.value = null
-  endDrag()
 }
 </script>
 
@@ -212,7 +222,7 @@ function drop(ev: DragEvent) {
         <!-- a box (a div: its × is a button of its own); its last part has the × that takes it out of the inventory -->
         <div v-else role="button" class="sg-box sg-item" :class="[openOf(p), { 'sg-eq': !!markOf(byKey.get(p.key)!) }]" :style="at(p)" :tabindex="p.first ? 0 : -1"
              :title="tipOf(byKey.get(p.key)!)" :draggable="!ro && !!byKey.get(p.key)!.e"
-             @dragstart="startDrag($event, pc, byKey.get(p.key)!.i, 'inventory')" @dragend="endDrag" @click="emit('open', byKey.get(p.key)!.i)"
+             @dragstart="startDrag($event, pc, byKey.get(p.key)!.i, 'inventory', byKey.get(p.key)!.piece >= 1 && byKey.get(p.key)!.l.qty > 1)" @dragend="endDrag" @click="emit('open', byKey.get(p.key)!.i)"
              @keydown.enter.self.prevent="emit('open', byKey.get(p.key)!.i)" @keydown.space.self.prevent="emit('open', byKey.get(p.key)!.i)"
              @dragover="overAt($event, p.key)" @drop="drop">
           <span class="sg-text">

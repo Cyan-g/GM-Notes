@@ -2,7 +2,7 @@
 import { android } from '../../app/shell'
 // The known worlds, to open one, and below them three ways to get another: an offline world (new, from a world's file,
 // or from my other device), a local session (the GM's live session on this network) and online (the GM's shared
-// folder). Shown in ⚙ → Switch world, under the world's name at the top left, and on the start screen. On a phone
+// folder). Shown on the Worlds page (⚙ → Your worlds) and on the start screen. On a phone
 // the ways to get another are what it is instead (From my computer: AddDevice.vue's steps; My GM's game; a new world;
 // from a file), and each world says whether it syncs or is another copy; `page`: on the Worlds page (#/worlds).
 import { errorText } from '../../app/errors'
@@ -107,7 +107,7 @@ async function readWorldFile(file: File) {
 
 <template>
   <div class="world-list" :class="{ phone: android }">
-    <h5 v-if="page && worlds.list.length" class="world-sub">On this phone</h5>
+    <h5 v-if="page && worlds.list.length" class="world-sub">{{ android ? 'On this phone' : 'On this computer' }}</h5>
     <ul v-if="worlds.list.length">
       <li v-for="w in worlds.list" :key="w.dir" :class="{ current: w.current, gone: !w.exists }">
         <button class="world-open" :class="{ 'is-busy': isBusy(`open:${w.dir}`) }" :disabled="w.current || !w.exists || isBusy(`open:${w.dir}`)" :title="w.dir" @click="open(w)">

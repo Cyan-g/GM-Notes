@@ -1,14 +1,15 @@
 // One-line descriptions and short excerpts of entries, for headers, previews and search.
+import { musicAsWords } from '../world/musicLinks'
 import { usesTiers } from '../rules/rules'
 import { classLabel } from '../character/classRules'
 import type { Entry, WorldDate } from '../model/types'
 import { creatureTypeOf, statsOf } from '../combat/encounter'
 import { TYPES, byKey } from '../model/schema'
-import { fieldLabel, formatDate, get } from '../data/store'
+import { fieldLabel, formatDate, get, playerMode } from '../data/store'
 import { classText, totalLevel } from '../model/classes'
 import { abilityBonusText } from '../character/abilityBonus'
 import { ageText } from '../world/npc'
-import { stripSecrets } from '../model/text'
+import { stripSecrets, textWithLog } from '../model/text'
 import { focusText } from '../items/items'
 
 const name = (id: unknown) => get(id as string)?.name
@@ -56,13 +57,13 @@ export function excerpt(e: Entry, max = 260): string {
   const f = e.fields
   const own = f.summary ?? f.effect
   if (own) return cut(own, max)
-  const para = stripSecrets(e.body)
+  const para = stripSecrets(textWithLog(e, playerMode.value))
     .replace(/^#{1,6}\s.*$/gm, '')
     .split(/\n\s*\n/)
     .map(p => p.trim())
     .find(p => p && !/^(#|\||!\[|>|```|-{3,})/.test(p))
   if (!para) return ''
-  const plain = para
+  const plain = musicAsWords(para)
     .replace(/\[\[([^\]|]+)(?:\\?\|([^\]]*))?\]\]/g, (_, id, label) => label || get(id)?.name || id)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

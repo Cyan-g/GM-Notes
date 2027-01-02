@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // A campaign's journal without the book (Theme → Campaign journal: Plain): the same stops as the book (journalStops.ts:
 // the cover with the party and the campaign's overview, each session, the blank page for the next one) with the same
-// bar, keys and arrows at the sides, but no paper, frame, page turn or numbers: one stop at a time, its facts above
-// and its text read with checklists to tick, written after Write as in the book (JournalPage plain).
-import { ref } from 'vue'
+// bar, keys and arrows at the sides, but no paper, frame, page turn or numbers: one stop at a time, its text read
+// with checklists to tick, written after Write as in the book (JournalPage plain). A session's facts and log are left of
+// its text while it's read (journal.css), else above it.
+import { nextTick, ref, watch } from 'vue'
 import type { Entry, Id } from '../../model/types'
 import JournalPage from './JournalPage.vue'
 import JournalBar from './JournalBar.vue'
 import { useJournalStops } from './journalStops'
-import { writeOnOpen } from '../../world/journal'
+import { writeOnOpen, writingOn } from '../../world/journal'
 
 /** `at`: the session the journal is opened at (else the stop last open in this campaign, else its latest session). */
 const props = defineProps<{ campaign: Entry; at?: Id }>()
@@ -20,6 +21,8 @@ function go(i: number) {
   arrive(i)
   pageEl.value?.scrollTo({ top: 0 })
 }
+// writing starts: the two columns read side by side go one under the other, so the writing box is brought to the top
+watch(writingOn, on => { if (on) void nextTick(() => pageEl.value?.querySelector('.jright.writing')?.scrollIntoView({ block: 'start' })) }, { flush: 'post' })
 </script>
 
 <template>

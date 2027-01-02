@@ -22,8 +22,8 @@ function setBody(v: string) {
     <h4>Notes
       <button v-if="!state.readOnly" class="link-btn" :title="writing ? 'Show the notes' : 'Write in the notes'" @click="writing = !writing"><Ico :n="writing ? 'done' : 'edit'" />{{ writing ? 'Done' : 'Write' }}</button>
     </h4>
-    <BodyEditor v-if="writing" :model-value="pc.body" :hint="pc.name" @update:model-value="setBody" />
-    <MarkdownView v-else-if="pc.body.trim()" :source="pc.body" />
+    <BodyEditor v-if="writing" :model-value="pc.body" :fold-key="`${pc.id}:0`" :hint="pc.name" @update:model-value="setBody" />
+    <MarkdownView v-else-if="pc.body.trim()" :source="pc.body" :fold-key="`${pc.id}:0`" />
     <p v-else class="muted small">Quests, background, anything to remember.</p>
   </section>
 </template>

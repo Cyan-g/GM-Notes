@@ -1,6 +1,7 @@
+import { musicAsWords } from '../world/musicLinks'
 import type { Entry } from '../model/types'
 import { entries, get, playerMode } from '../data/store'
-import { norm as normName, replaceSecrets, stripSecrets } from '../model/text'
+import { norm as normName, replaceSecrets, stripSecrets, textWithLog } from '../model/text'
 
 /** Lower case, no accents, no apostrophes ("Mariner's" = "mariners"), other punctuation as spaces. */
 const norm = (s: string) => normName(s, ' ')
@@ -52,14 +53,15 @@ export interface TextHit { e: Entry; before: string; hit: string; after: string 
 /** The text an entry shows, as plain text: in player mode without GM-only blocks; links as their labels. */
 function plainBody(e: Entry): string {
   // GM-only text: marked 🔒 in the excerpt (left out in player mode)
-  const body = playerMode.value ? stripSecrets(e.body) : replaceSecrets(e.body, inner => `🔒 ${inner} 🔒`)
+  const all = textWithLog(e, playerMode.value)
+  const body = playerMode.value ? stripSecrets(all) : replaceSecrets(all, inner => `🔒 ${inner} 🔒`)
   return plainMarkdown(body)
 }
 
 /** Text as it reads, for an excerpt: links as their labels (or the linked entry's name), no pictures, tags, headings,
  * quote, list or task marks, emphasis or table bars; a link cut in half by the excerpt loses its brackets. */
 export function plainMarkdown(text: string): string {
-  return text
+  return musicAsWords(text)
     .replace(/\[\[([^\]|]+?)\\?\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => get(id.trim())?.name ?? id.replace(/-/g, ' '))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ').replace(/:::\w*/g, ' ').replace(/^[#>\-*+\s]+|[*_`~]|\[[ xX]\]/gm, '')
@@ -76,7 +78,7 @@ export function fullText(q: string, limit = 8, filter?: (e: Entry) => boolean): 
   const phrase = qs.join(' ')
   const hits: (TextHit & { exact: boolean })[] = []
   for (const e of entries.value) {
-    if (!e.body || (filter && !filter(e))) continue
+    if (!textWithLog(e, playerMode.value) || (filter && !filter(e))) continue
     const text = plainBody(e)
     // compare in lower case without accents and apostrophes, other punctuation as spaces, keeping a map back to the text
     const keep: number[] = []

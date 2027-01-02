@@ -28,11 +28,15 @@ files and backups.
 - **Entries** of many types (NPCs, places, organizations, items, spells, creatures, sessions, notes…), with fields
   from the schema and Markdown text. `[[` links another entry, pictures can be pasted or dropped, and 🔒 *Secret*
   marks GM-only text. Relations (membership, family, home…) show on both ends.
+- The text reads as it will while you write it: headings at their size, bold, links by their name. The marks (`#`, `**`,
+  `[[ ]]`) come back where the cursor is. Sections fold at their headings, in writing and in reading alike.
 - **Keys:** **E** edits, **Esc** / *Done* goes back, **Ctrl K** searches names, aliases and text, **Ctrl S** saves
   at once (it also saves by itself). ← and Alt+← / Alt+→ move through history.
 - **Dropdowns** come from lists kept with the world (Archive → Lists): rename, reorder, add, remove. Entries point at
   an option, so a rename shows everywhere; options in use, or that the app relies on (🔒), can't be removed.
-- **Sessions** follow their number; a new one starts with the last one's headings and open checklist items.
+- **Sessions** follow their number; a new one starts with the last one's headings and open checklist items. Each has a log for
+  notes during play: a box on the left of its page to type in at once, with `[[` links and `++` music, there while the
+  page is read and put away while its text is written. The log is the GM's: not shown in player mode, not shared.
   Checklists (`- [ ]`) can be ticked right on the page.
 - **🕘 History** keeps an entry's earlier versions (one per 10 minutes, the last 40) and can go back to one.
 - **Maps:** a place's map has pins for the places in it. Set a scale, measure routes of several legs with travel time
@@ -101,6 +105,16 @@ A player character's page is its sheet for play; ✎ Edit builds it.
 **How items match proficiencies:** a weapon by its category or base weapon, armor by its type (clothing needs
 none), and a Tool item *is* the tool; a recipe's *Crafted with* names it.
 
+### Music
+
+- Sessions and encounters keep a list of music links (YouTube or any web page), each with a name if you like. An
+  encounter's are beside the fight in Combat too. They're the GM's: hidden in player mode.
+- In any text, `++` adds a music link as `[[` links an entry: paste an address or pick one the world already has. It's
+  kept as `++https://…|Tavern++`. In a text players get, they can see it and open it.
+- **Watch2Gether (optional):** ⚙ → *Watch2Gether…* takes your w2g.tv account's API key and your room's link. A click on a
+  music link then plays it in the room, and + puts it on the room's playlist. Without a key they're plain links. The key
+  stays on this device (never in the world or its backups). Pausing, looping and the volume are done in the room.
+
 ### Sharing with players
 
 - **Live on your network:** ⚙ → *Share with players…* → *Start hosting*. Players find the session by themselves (or
@@ -130,16 +144,22 @@ The desktop app on Windows (TaleSpire runs nowhere else) can show GM Notes in a 
   GM Notes updates, it brings the Symbiote to the new version by itself on start. In TaleSpire, switch Symbiotes on in
   its settings, open the Symbiotes panel and pick *GM Notes*. It only works while GM Notes runs with the panel switched
   on; otherwise the panel says so, with *Try again*.
-- **What it shows:** the combat tracker in GM mode, the current character's sheet in player mode, read-only. It
-  follows each save in GM Notes.
-- **The fight:** click a fighter in the panel (or open its card in GM Notes) and pick its TaleSpire mini; minis in
-  TaleSpire's initiative order are offered, and any you select on the board. Then the tracker's turn follows
-  TaleSpire's by itself, and when a linked enemy's HP in TaleSpire differs, its card in GM Notes offers it
-  (*TaleSpire: 22 / 111 HP*); a click applies it. A fighter named like exactly one mini follows without linking.
+- **What it shows:** the combat tracker in GM mode, the current character's sheet in player mode. The GM runs the
+  fight there as in GM Notes (HP, AC, conditions, turns); the rest of the world is read-only. The player plays their
+  character there as on its page: HP, conditions, spell slots and casting, uses and rests, inventory and money. GM
+  Notes saves each change; building (Edit, level up) stays in GM Notes. It follows each save in GM Notes, and goes
+  back to the tracker or the sheet when GM Notes switches mode.
+- **The fight:** select a mini on TaleSpire's board, then right-click its fighter in the tracker (in GM Notes or in
+  the panel) and *Link* it; a player character keeps its mini from fight to fight. The same right-click menu ticks a
+  fighter's *Conditions*. Then the tracker's turn follows TaleSpire's by itself (starting the fight when TaleSpire's
+  initiative starts); an enemy whose mini is killed in TaleSpire leaves the fight (with Undo). When a linked
+  enemy's HP in TaleSpire differs, its card in GM Notes offers it (*TaleSpire: 22 / 111 HP*); a click applies it. A
+  fighter named like exactly one mini follows without linking.
   TaleSpire can't be told anything back.
 - **Safety:** only this computer can reach the panel (127.0.0.1, port 47120 or the next free one), with a key GM
-  Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel can't change anything
-  but a fighter's mini link.
+  Notes makes; *Make a new key* shuts out the old one (add it to TaleSpire again). The panel changes nothing itself:
+  GM Notes takes in a fighter's mini link, in the GM's world the fight (and the party characters in it), and in a
+  player's world their current character only, each merged with what changed in GM Notes meanwhile.
 
 ### Your data
 

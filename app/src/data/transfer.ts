@@ -82,13 +82,16 @@ const imageKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.kind 
 /** The keys of a type's GM-only fields (an NPC's secret and attitude). */
 const dmOnlyKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.dmOnly).map(f => f.key)
 
+/** The keys of a type's fields written as text (a session's log, an item's description): pictures can be in them too. */
+const textKeys = (t: EntryType) => (TYPES[t]?.fields ?? []).filter(f => f.kind === 'longtext').map(f => f.key)
+
 /** Paths of the pictures and files an entry uses. */
 export function dataPaths(e: Entry): string[] {
   const out = new Set<string>()
   if (e.image) out.add(e.image)
   for (const k of imageKeys(e.type)) { const v = (e.fields as Record<string, unknown>)[k]; if (typeof v === 'string' && v) out.add(v) }
   for (const f of e.files ?? []) out.add(f)
-  for (const m of (e.body ?? '').matchAll(DATA_PATH)) out.add(decodeURI(m[1]))
+  for (const t of [e.body, ...textKeys(e.type).map(k => (e.fields as Record<string, unknown>)[k])]) if (typeof t === 'string') for (const m of t.matchAll(DATA_PATH)) out.add(decodeURI(m[1]))
   return [...out]
 }
 
@@ -115,7 +118,9 @@ export function repointPath(e: Entry, from: string, to: string) {
   const f = e.fields as Record<string, unknown>
   for (const k of imageKeys(e.type)) if (f[k] === from) f[k] = to
   if (e.files?.includes(from)) e.files = e.files.map(x => (x === from ? to : x))
-  if (e.body) for (const p of new Set([from, encodeURI(from)])) e.body = e.body.split(`](${p})`).join(`](${encodeURI(to)})`).split(`](<${p}>)`).join(`](<${to}>)`)
+  const swap = (t: string) => { for (const p of new Set([from, encodeURI(from)])) t = t.split(`](${p})`).join(`](${encodeURI(to)})`).split(`](<${p}>)`).join(`](<${to}>)`); return t }
+  if (e.body) e.body = swap(e.body)
+  for (const k of textKeys(e.type)) if (typeof f[k] === 'string') f[k] = swap(f[k] as string)
 }
 
 // ---------- export ----------
@@ -503,7 +508,9 @@ export async function readImport(file: File, opts: ImportOptions = {}): Promise<
     if (p) for (const k of ['armor', 'weapons', 'languages'] as const) if (Array.isArray(p[k])) p[k] = [...new Set(p[k].map(id => prof(k, String(id))))]
     // Pictures and files at their path here.
     for (const k of imageKeys(c.type)) if (typeof fields[k] === 'string') { const to = paths.get(fields[k] as string); if (to) fields[k] = to; else delete fields[k] }
-    c.body = c.body.replace(DATA_PATH, (all, path: string) => { const to = paths.get(decodeURI(path)); return to ? all.replace(path, encodeURI(to)) : all })
+    const pathsIn = (t: string) => t.replace(DATA_PATH, (all, path: string) => { const to = paths.get(decodeURI(path)); return to ? all.replace(path, encodeURI(to)) : all })
+    c.body = pathsIn(c.body)
+    for (const k of textKeys(c.type)) if (typeof fields[k] === 'string') fields[k] = pathsIn(fields[k] as string)
     if (c.image) c.image = paths.get(c.image)
     if (!c.image) delete c.image
     if (Array.isArray(c.files)) c.files = c.files.map(f => paths.get(f)).filter((f): f is string => !!f)

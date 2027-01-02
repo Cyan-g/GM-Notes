@@ -9,6 +9,7 @@
 import { App } from '@capacitor/app'
 import { keepWorking } from '../app/backgroundWork'
 import { Directory, Filesystem } from '@capacitor/filesystem'
+import { CapacitorHttp } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
 import type { Bridge } from '../storage/desktop'
 import type { KnownWorld } from '../data/worlds'
@@ -18,13 +19,14 @@ import { SqlDriver } from './sqlDriver'
 import { createLiveClient } from './liveClient'
 import { createDevicesClient, type Pair } from './devicesClient'
 import { addPairing } from '../../shared/pairs'
+import { createW2g, type W2gConfig } from '../../shared/w2g'
 import { summarizeWorld } from '../../shared/worldSummary'
 import type { SyncBatch } from '../devicesync/merge'
 import { LIGHT_W, keptLight, lightPreview, mapPictures } from '../devicesync/lightCopy'
 
 /** `live.code`: saved before the sealed sessions (the client joins with it once and keeps `device` instead). */
 interface Follow { worldId: string; live?: { host: string; port: number; device?: { id: string; key: string }; code?: string } }
-interface Config { deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string; unsettled?: boolean; older?: boolean }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
+interface Config { w2g?: W2gConfig; deviceId?: string; deviceName?: string; dataDir?: string; worlds: { id: string; title: string; dir: string; opened: string; unsettled?: boolean; older?: boolean }[]; follow?: Record<string, Follow>; devices?: Record<string, Pair> }
 const WORLDS = 'worlds'
 const notHere = (what: string) => async (): Promise<never> => { throw new Error(`${what} isn't available on Android.`) }
 
@@ -46,6 +48,16 @@ export function createBridge(): Bridge {
   const liveClient = createLiveClient({
     saveLiveHost(host, port) { const f = followOf(); if (f?.live && (f.live.host !== host || f.live.port !== port)) { f.live.host = host; f.live.port = port; void saveConfig() } },
     saveLiveDevice(device) { const f = followOf(); if (f?.live) { f.live.device = { id: device.id, key: device.key }; delete f.live.code; void saveConfig() } },
+  })
+
+  // Watch2Gether, through the native side (its server doesn't answer to pages)
+  const w2g = createW2g({
+    load: () => config.w2g ?? {},
+    save(c) { config.w2g = c; return saveConfig() },
+    async post(url, body) {
+      const r = await CapacitorHttp.post({ url, headers: { 'content-type': 'application/json', accept: 'application/json' }, data: body, connectTimeout: 15000, readTimeout: 15000 })
+      return { status: r.status, data: r.data }
+    },
   })
 
   // ---------- where things are ----------
@@ -425,6 +437,7 @@ export function createBridge(): Bridge {
     },
     publish: { async folder() { return null }, async pick() { return null }, async copies() { return [] }, addCopy: notHere('A player copy on this device') },
     // the lock on GM worlds is the computer's (a phone isn't shared at the table the same way)
+    w2g: { async status() { await ready; return w2g.status() }, set: w2g.set, newRoom: w2g.newRoom, play: w2g.play },
     lock: { async status() { return { set: false, locked: false } }, set: notHere('Locking GM worlds'), async unlock() { return true }, async lock() { return false } },
     shared: {
       async scan() { return null },

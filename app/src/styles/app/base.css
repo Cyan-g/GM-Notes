@@ -207,6 +207,7 @@ ul.rel.nested { padding-left: 1.6rem; width: 100%; }
 .badge { font-size: var(--fs-small); background: var(--chip); border-radius: var(--r-sm); padding: .1em .5em; }
 .badge.dm-only { background: var(--secret-bg); border: 1px solid var(--secret-line); }
 .tag { font-size: var(--fs-small); color: var(--muted); }
+.ml::before { content: '♪ '; text-decoration: none; display: inline-block; white-space: pre; }
 .wl.missing { color: var(--muted); border-bottom: 1px dashed var(--muted); }
 
 /* ---------- markdown ---------- */
@@ -215,11 +216,11 @@ ul.rel.nested { padding-left: 1.6rem; width: 100%; }
    ### bold, #### a bold lead-in, ##### small capitals. */
 .md { max-width: none; }
 .md > :is(p, ul, ol, blockquote, dl, h1, h2, h3, h4, h5, h6) { max-width: 72ch; }
-.md h1 { font-size: var(--fs-h3); color: var(--accent-text); font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); padding-bottom: .2rem; margin-top: 1.8rem; }
-.md h2 { font-size: var(--fs-lead); color: var(--accent-text); font-variant: small-caps; letter-spacing: .04em; margin: 1.5rem 0 .4rem; }
-.md h3 { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; color: var(--ink); margin: 1.2rem 0 .3rem; }
-.md h4 { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; font-style: italic; color: var(--ink); margin: 1rem 0 .2rem; }
-.md h5, .md h6 { font-size: var(--fs-small); font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 1rem 0 .2rem; }
+:is(.md h1, .lv-h1) { font-size: var(--fs-h3); color: var(--accent-text); font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); padding-bottom: .2rem; margin-top: 1.8rem; }
+:is(.md h2, .lv-h2) { font-size: var(--fs-lead); color: var(--accent-text); font-variant: small-caps; letter-spacing: .04em; margin: 1.5rem 0 .4rem; }
+:is(.md h3, .lv-h3) { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; color: var(--ink); margin: 1.2rem 0 .3rem; }
+:is(.md h4, .lv-h4) { font-size: var(--fs-body); font-family: var(--sans); font-weight: 700; font-style: italic; color: var(--ink); margin: 1rem 0 .2rem; }
+:is(.md :is(h5, h6), .lv-h5, .lv-h6) { font-size: var(--fs-small); font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 1rem 0 .2rem; }
 .md > :first-child { margin-top: 0; }
 .md img { max-width: 100%; border-radius: var(--r-md); cursor: zoom-in; }
 /* In a dark theme a white diagram or a bright map glares: pictures are dimmed a little, and full bright when pointed at or

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Markdown text as read (text/markdown.ts): links, pictures and files from the data folder, checklist boxes to tick, roll
-// tables that light up the rolled row, and on an entry page headings that fold (headingFold.ts).
+// tables that light up the rolled row, and in an entry's text headings that fold (headingFold.ts).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { renderMarkdown } from '../../text/markdown'
 import { toggleTask } from '../../text/checklist'
@@ -11,7 +11,7 @@ import { foldClick, foldHeadings } from './headingFold'
 /** `tasks`: checklist boxes can be ticked; each tick sends the changed text as `update:source`. */
 /** `keepEnd`: the text goes on below (a card inserted after it), so a heading at its end isn't empty. */
 /** `allHeadings`: empty headings shown too (the editor's preview). */
-/** `foldKey`: its headings fold (an entry page's text, headingFold.ts); the key keeps the folds while the app runs. */
+/** `foldKey`: its headings fold (an entry's own text and notes as read, headingFold.ts); the key keeps the folds while the app runs. */
 const props = defineProps<{ source: string; tasks?: boolean; keepEnd?: boolean; allHeadings?: boolean; foldKey?: string }>()
 const emit = defineEmits<{ 'update:source': [string] }>()
 const root = ref<HTMLElement>()

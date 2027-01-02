@@ -7,7 +7,7 @@ import InitConditions from '../components/combat/InitConditions.vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Combatant, Id, Statblock } from '../model/types'
-import { byType, get, playerMode, touch } from '../data/store'
+import { byType, get, playerMode, state, touch } from '../data/store'
 import { creatureCombatant } from '../combat/encounter'
 import { combatantStats } from '../combat/summons'
 import { currentCampaign } from '../world/sessions'
@@ -16,18 +16,23 @@ import { signed } from '../model/dnd'
 import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
 import { hrefEntry } from '../app/router'
 import EntryLink from '../components/entry/EntryLink.vue'
+import MusicLinks from '../components/entry/MusicLinks.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
 import FighterStatblock from '../components/combat/FighterStatblock.vue'
 import EntryPopup from '../components/entry/EntryPopup.vue'
 import LightTimers from '../components/sheet/LightTimers.vue'
 import { presets } from '../rules/rules'
 import CombatantCard from '../components/combat/CombatantCard.vue'
-import { useReadOnly } from '../composables/useReadOnly'
+import { provideLocked, useReadOnly } from '../composables/useReadOnly'
+import { inPanel, panelFight } from '../app/shell'
 import { tsLive } from '../combat/talespire'
 
 const t = computed(() => tracker())
-/** Nothing changes the fight in a read-only world (the TaleSpire panel): it's shown, without its controls. */
-const ro = useReadOnly()
+/** Nothing changes the fight in a read-only world: it's shown, without its controls. In the TaleSpire panel the fight
+ * changes only in the GM's (saved through GM Notes), though the rest of the panel is locked. */
+const locked = useReadOnly()
+const ro = inPanel ? computed(() => !!state.readOnly || !panelFight.value) : locked
+if (inPanel) provideLocked(ro)
 /** What Roll for monsters does, by the Ruleset's initiative. */
 const ROLL_TIP: Record<string, string> = {
   each: 'Roll d20 + Dex for every monster without an initiative',
@@ -222,7 +227,7 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
       <InTopBar><h1><span class="icon"><AppIcon ui="combat" /></span>Combat <span v-if="t.round" class="round-badge" :title="`Round ${t.round}`">round <b>{{ t.round }}</b></span></h1></InTopBar>
       <span v-if="encounter" class="muted"><EntryLink :id="encounter.id" icon /></span>
       <!-- TaleSpire's panel is open: the turn moves with TaleSpire's (combat/talespire.ts) -->
-      <span v-if="!ro && tsLive()" class="muted small" title="TaleSpire's panel is open: when TaleSpire's turn moves, so does this one (link each fighter to its mini on its card)"><AppIcon ui="map" /> follows TaleSpire</span>
+      <span v-if="!ro && tsLive()" class="muted small" title="TaleSpire's panel is open: when TaleSpire's turn moves, so does this one (link a fighter to its mini: select the mini in TaleSpire, then right-click the fighter)"><AppIcon ui="map" /> follows TaleSpire</span>
       <span class="spacer" />
       <!-- the rules the fight goes by: a small picker at the right, its reason in the tooltip -->
       <label v-if="presets.length > 1 && !ro" class="small tr-rules" :title="`The rules this fight goes by (stat blocks, morale, dying): ${t.rules ? 'picked here' : autoRules}. Unpicked, it follows the encounter's, else the party's, else the default`"><AppIcon ui="scales" />
@@ -318,6 +323,11 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->
           <label><span>Enemy</span><EntryPicker add :types="['creature', 'npc']" placeholder="Add a creature, or type any name…" free-text="by name only" @pick="addEntry" @text="addFree" /></label>
+        </div>
+        <!-- the loaded encounter's music (kept on its page) -->
+        <div v-if="!inPanel && !playerMode && get(t.encounter)?.fields.music?.length" class="card fight-music">
+          <h3>Music</h3>
+          <MusicLinks :entry="get(t.encounter)!" readonly />
         </div>
       </section>
       <!-- the statblock of whoever's acting (or was looked at last), beside the cards -->

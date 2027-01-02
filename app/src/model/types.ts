@@ -263,6 +263,9 @@ export interface ClassBasics {
 /** One line of an encounter: a creature entry (or just a name) and how many. */
 export interface EncounterLine { creature?: Id; name?: string; count: number; hp?: number; ac?: number; init?: number }
 
+/** A session's or an encounter's music: a web link, and what to call it. */
+export interface MusicLink { url: string; name?: string }
+
 /** A pin on a place's map. x and y are 0–1 across and down the picture. */
 export interface Pin { id: string; x: number; y: number; entry?: Id; label?: string; note?: string }
 /**
@@ -738,7 +741,8 @@ export interface Combatant {
   deathSaves?: DeathSaveState
   /** Legendary actions used since the start of its last turn. */
   legendaryUsed?: number
-  /** The TaleSpire mini it is (the mini's id), linked on its card while TaleSpire's panel is open (combat/talespire.ts). */
+  /** The TaleSpire mini it is (the mini's id), linked on its card while TaleSpire's panel is open (combat/talespire.ts);
+   * a player character's is kept by the tracker instead (Tracker.pcMinis), for every fight. */
   tsMini?: string
   note?: string
   /** A morale check is due (half its HP lost, or half its group down), until dismissed. */
@@ -757,6 +761,9 @@ export interface Tracker {
   /** Index into the sorted combatants; -1 before combat starts. */
   turn: number
   combatants: Combatant[]
+  /** Each player character's TaleSpire mini (its id), by character, kept from fight to fight (combat/talespire.ts).
+   * The GM's own: a player's character is theirs, and what their app sends would replace a link kept on it. */
+  pcMinis?: Record<Id, string>
 }
 
 /** A light source with its time (tracker.ts): `endsAt` while burning (ms since 1970), `leftMs` while paused. */

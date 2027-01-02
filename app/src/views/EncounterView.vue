@@ -97,6 +97,10 @@ async function remove() {
           <b>{{ hard.label }}</b> for {{ partyPcs.length }} character{{ partyPcs.length === 1 ? '' : 's' }} (levels {{ partyPcs.map(p => levelOf(p)).join(', ') }}) · budgets {{ hard.low }} / {{ hard.moderate }} / {{ hard.high }}</p>
         <FieldInput :def="field('creatures')" :entry="e" />
       </section>
+      <section class="card enc-music">
+        <h3>Music <span class="muted small">also beside the fight in Combat</span></h3>
+        <FieldInput :def="field('music')" :entry="e" />
+      </section>
       <section class="card enc-notes">
         <h3>Notes <span class="muted small">tactics, terrain, read-aloud text, treasure</span></h3>
         <FieldInput :def="field('notes')" :entry="e" />

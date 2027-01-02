@@ -41,6 +41,12 @@ export function secretLines(text: string): ('open' | 'in' | 'close' | undefined)
   }
   return out
 }
+/** An entry's text with a session's log (noted while playing) before it: what searches and looks for links read. The
+ * log is the GM's alone: for a player only the text. */
+export const textWithLog = (e: { body: string; fields: object }, player: boolean) => {
+  const log = player ? undefined : (e.fields as { log?: unknown }).log
+  return typeof log === 'string' && log.trim() ? `${log}\n\n${e.body}` : e.body
+}
 /** A text without its closing source line ("*Source: System Reference Document 5.2.1 (CC BY 4.0).*"), for short
  * descriptions in cards and pickers (the entry's page keeps it). */
 export const stripSource = (text: unknown) => String(text ?? '').replace(/\s*\*?Source:[^*\n]*\*?\s*$/i, '').trim()

@@ -14,7 +14,8 @@ import { membersOf } from '../world/sessions'
 import { concentrationSaveDc, deathSaveFromDamage, hpChanged, isDead, massiveDamage, noDeathSaves, settleDeathSaves } from '../character/conditions'
 import { changeHp } from '../character/hpChange'
 import { outlastFight, stillDown } from './afterFight'
-import { conditionName } from '../rules/conditionList'
+import { conditionIdsFor, conditionName } from '../rules/conditionList'
+import type { MenuNode } from '../app/menu'
 
 export function tracker(): Tracker {
   const d = db()
@@ -230,6 +231,36 @@ export function addEntryToTracker(id: Id) {
   // the numbers of the fight's preset (a short stat block's under Shadowdark)
   const same = tracker().combatants.filter(c => c.entry === id).length
   addCombatant(creatureCombatant(same ? `${e.name} ${same + 1}` : e.name, id, fightNumbers(e, fightPreset())))
+}
+
+// ---- a fighter's conditions: added and removed (its card's chips and menu, its right-click menu) ----
+/** A condition's rounds left dropped (no countdown). */
+export function dropRounds(c: Combatant, x: string) {
+  if (!c.rounds) return
+  delete c.rounds[x]
+  if (!Object.keys(c.rounds).length) delete c.rounds
+}
+export function addCondition(c: Combatant, x: string) {
+  if (c.conditions.includes(x)) return
+  c.conditions = [...c.conditions, x]
+  touch()
+}
+export function removeCondition(c: Combatant, x: string) {
+  c.conditions = c.conditions.filter(y => y !== x)
+  dropRounds(c, x)
+  if (x === 'Concentrating') { delete c.concChecks; delete c.concOn }
+  touch()
+}
+/** A fighter's conditions under its rules, each ticked on or off: its right-click menu's Conditions. */
+export function conditionsMenu(c: Combatant): MenuNode {
+  const who = combatantRules(c)
+  return {
+    label: 'Conditions', uiIcon: 'warning', hint: c.conditions.length ? String(c.conditions.length) : undefined,
+    children: () => conditionIdsFor(who).map(x => {
+      const on = c.conditions.includes(x)
+      return { label: conditionName(x, who), checked: on, action: () => (on ? removeCondition(c, x) : addCondition(c, x)) }
+    }),
+  }
 }
 
 export function removeCombatant(id: string) {

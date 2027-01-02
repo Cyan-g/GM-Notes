@@ -183,7 +183,7 @@ async function saveNow(force: boolean, removals: boolean): Promise<boolean> {
       if (state.massRemoval) throw new Error(`Not saved, because ${problem}. Reload to get the last saved data back, or save anyway (a backup is made first).`)
       // the data as it was before an upgrade: a backup of its own, outside the thinning (its name isn't an automatic one's)
       if (upgradedFrom != null) { await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}-before-upgrade-from-v${upgradedFrom}.sqlite`); upgradedFrom = null }
-      const backupDue = force || removals || Date.now() - state.lastBackup > BACKUP_EVERY_MS
+      const backupDue = !b.noBackups && (force || removals || Date.now() - state.lastBackup > BACKUP_EVERY_MS)
       if (backupDue) await b.copyTo('data', `${BACKUP_DIR}/dndesk-${stampOf(new Date())}.sqlite`)
       if (force) c.rev = -1
       c.keep = c.upsert.filter(e => keepVersion.has(e.id)).map(e => e.id)

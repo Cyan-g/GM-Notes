@@ -157,6 +157,9 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 /* the session side column */
 .session-facts dl { margin: 0; }
 .session-pager { margin: .7rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); gap: .8rem; font-size: var(--fs-ui); }
+/* the log: a box to type in at once, as tall as its text */
+.session-log .body-editor { background: transparent; }
+.session-log .cm-editor .cm-content { min-height: 5.5em !important; }
 .session-linked h4 { margin: .8rem 0 .2rem; font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .session-linked h4:first-of-type { margin-top: .2rem; }
 
@@ -334,7 +337,9 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
 }
 .md-fold::before { content: ''; display: block; margin: auto; width: .4em; height: .4em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-15%, -15%); transition: transform .15s; }
 .md-folded > .md-fold::before { transform: rotate(-45deg); }
-.md-foldable > :is(h1, h2, h3, h4, h5, h6):hover > .md-fold, .md-fold:focus-visible, .md-folded > .md-fold { opacity: 1; }
+:is(.md-foldable > :is(h1, h2, h3, h4, h5, h6), .lv-h):hover > .md-fold, .md-fold:focus-visible, .md-folded > .md-fold { opacity: 1; }
+/* (said outright: on a touch screen the arrow's own display would win over hidden) */
+.md-fold[hidden] { display: none !important; }
 .md-fold:hover { color: var(--accent-text); }
 .md-folded > .md-fold-more::before { content: ' …'; color: var(--ink-2); }
 @media screen { .md-fold-hidden { display: none !important; } }
@@ -342,3 +347,14 @@ table.ranks .rank-title { font-weight: 600; white-space: nowrap; }
   .md-fold { position: static; transform: none; display: inline-block; vertical-align: middle; margin-right: .3em; opacity: .7; }
 }
 @media print { .md-fold, .md-fold-more { display: none; } }
+
+/* A session's or an encounter's music (MusicLinks.vue) */
+.music-links { display: grid; gap: .5rem; min-width: 0; }
+.music-links ul { margin: 0; }
+.music-new { justify-self: start; }
+.music-links li { display: flex; align-items: center; gap: .3rem; min-width: 0; }
+.music-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: .35rem; text-align: left; }
+.music-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-rename { flex: 1; min-width: 0; }
+.music-add { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.music-add input { flex: 1 1 9rem; min-width: 0; }

@@ -39,6 +39,7 @@ import EffectsInput from './EffectsInput.vue'
 import ItemSpellsInput from './ItemSpellsInput.vue'
 import RequirementChecks from './RequirementChecks.vue'
 import ImageInput from './ImageInput.vue'
+import MusicLinks from '../entry/MusicLinks.vue'
 import { inputNumberOrNone } from '../../app/dom'
 import { ALL_CHECKS, ITEM_CHECKS } from '../../character/requirementChecks'
 const SKILL_OPTIONS = SKILLS.map(x => ({ id: x.name, label: x.name }))
@@ -176,6 +177,7 @@ const campaignOptions = computed(() => (byType.value.get('campaign') ?? []).map(
   <RequirementChecks v-else-if="def.kind === 'requires'" v-model="value" :checks="entry.type === 'feat' ? ALL_CHECKS : ITEM_CHECKS" />
   <RecipeTable v-else-if="def.kind === 'recipe'" v-model="value" editable :item-value="entry.fields.value" />
   <EncounterInput v-else-if="def.kind === 'combatants'" v-model="value" :encounter="entry" />
+  <MusicLinks v-else-if="def.kind === 'music'" :entry="entry" />
   <ImageInput v-else-if="def.kind === 'image'" :model-value="value" :hint="`${entry.name} ${def.label.toLowerCase()}`" @update:model-value="v => (value = v)" />
   <input v-else :value="value ?? ''" @input="value = ($event.target as HTMLInputElement).value" />
 </template>

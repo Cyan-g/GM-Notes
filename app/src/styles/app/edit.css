@@ -51,15 +51,8 @@
 .be-panes { display: grid; grid-template-columns: 1fr; }
 .body-editor.split .be-panes { grid-template-columns: 1fr 1fr; }
 .be-write { position: relative; }
-/* the text in the text font, as tall as it is (the page scrolls, not the box), wrapping at about 82 characters however
-   wide the form (the right padding takes the rest, so the box keeps its width) */
-.be-write textarea { border: none; border-radius: 0 0 12px 12px; min-height: 12em; font: var(--fs-body)/1.6 var(--sans); padding: .8rem 1rem;
-  resize: none; overflow: hidden; }
-.body-editor:not(.split) .be-write > .lt-wrap textarea, .body-editor:not(.split) .be-write > textarea { padding-right: max(1rem, calc(100% - 82ch)); }
-/* Compact: a few lines to start with, grows with the text (see fit() in BodyEditor). */
-.body-editor.compact .be-write textarea { min-height: 7.5em; overflow: hidden; resize: none; }
 .body-editor.compact .be-preview { max-height: none; }
-.body-editor.split .be-write textarea { border-right: 1px solid var(--line); border-radius: 0 0 0 12px; }
+.body-editor.split .be-write { border-right: 1px solid var(--line); }
 .be-preview { padding: .8rem 1rem; max-height: 75vh; overflow-y: auto; }
 
 /* an edit page's two columns; stacked when narrow */
@@ -430,6 +423,29 @@
 .lt-hint.missing { color: var(--muted); }
 .feat-edit .lt-wrap { grid-column: 1 / -1; }
 
+/* The live editor (edit/live): the text in the text font, as tall as it is (the page scrolls, not the box), wrapping at
+   about 82 characters however wide the form. Headings look as in reading (.md h1… in base.css), with the space above
+   them as padding: the editor measures its lines without margins. */
+.body-editor .cm-editor { outline: none; color: var(--ink); }
+.body-editor .cm-editor .cm-scroller { font: var(--fs-body)/1.6 var(--sans); overflow-x: clip; overflow-clip-margin: 1rem; }
+.body-editor .cm-editor .cm-content { min-height: 12em; padding: .8rem 1rem .8rem 1.4rem; caret-color: var(--ink); }
+.body-editor.compact .cm-editor .cm-content { min-height: 7.5em; }
+.body-editor .cm-editor .cm-line { position: relative; max-width: 82ch; padding: 0; }
+.body-editor .cm-editor .cm-placeholder { color: var(--muted); }
+.body-editor .cm-editor .cm-line.lv-h { margin: 0; font-family: var(--serif); font-weight: 600; line-height: 1.25; max-width: 72ch; padding-top: 1rem; }
+.body-editor .cm-editor .cm-line:is(.lv-h3, .lv-h4, .lv-h5, .lv-h6) { font-family: var(--sans); font-weight: 700; padding-top: .6rem; }
+.body-editor .cm-editor .cm-line.lv-h1 { padding-bottom: .2rem; }
+.body-editor .cm-editor .cm-line.lv-h:first-child { padding-top: 0; }
+.lv-marks { color: var(--muted); font-weight: 400; }
+.lv-bold { font-weight: 700; } .lv-italic { font-style: italic; } .lv-strike { text-decoration: line-through; }
+.lv-code, .lv-codeline { font-family: var(--mono, monospace); font-size: .92em; }
+.lv-link { color: var(--link); }
+.lv-link.missing { color: var(--muted); border-bottom: 1px dashed var(--muted); }
+.lv-web { color: var(--link); text-decoration: underline; }
+.body-editor .cm-line.lv-secret { background: var(--secret-bg); }
+.lv-more { color: var(--ink-2); cursor: pointer; }
+.lv-table { padding: .5rem 0; }
+
 /* ---- a feature on its Edit page (TraitsInput, TraitOptionFields, TraitSection) ---- */
 .fhead { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0 .4rem; }
 .fhead-lv { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; border-radius: var(--r-pill); background: var(--panel); border: 1px solid var(--line); font-size: var(--fs-small); color: var(--muted); white-space: nowrap; }
@@ -474,9 +490,6 @@
 .tgrid-x:hover { opacity: 1; }
 .tgrid-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; }
 .tgrid-bar .danger { margin-left: auto; }
-.be-write.with-tables { display: grid; gap: .35rem; padding: .4rem .5rem .6rem; }
-.be-write.with-tables textarea { min-height: 2.4em; border-radius: var(--r-sm); resize: none; overflow: hidden; padding: .4rem .6rem; }
-.body-editor.split .be-write.with-tables textarea { border-right: none; border-radius: var(--r-sm); }
 /* a folded feature card's spells by level: a small table on a line of its own */
 .trait-card > summary .trait-spells.compact { flex-basis: 100%; width: auto; min-width: 0; margin: .25rem 0 .1rem; font-size: var(--fs-small); }
 .trait-spells.compact th, .trait-spells.compact td { padding: .1rem .5rem; }

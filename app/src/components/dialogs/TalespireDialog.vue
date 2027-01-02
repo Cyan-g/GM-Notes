@@ -34,7 +34,7 @@ async function renew() {
 
 <template>
   <ModalFrame teleport class="devices-dialog" aria-label="TaleSpire panel" title="TaleSpire panel" @close="emit('close')">
-    <p class="small muted">TaleSpire on this computer can show GM Notes in a panel beside the table: the combat tracker in GM mode, the current character's sheet in player mode. It only shows: changes are made here, and the panel follows each save.</p>
+    <p class="small muted">TaleSpire on this computer can show GM Notes in a panel beside the table: the combat tracker in GM mode, the current character's sheet in player mode. The fight (in GM mode) and the character (in player mode) are played there; GM Notes saves each change, and the panel follows each save.</p>
     <p v-if="loading" class="muted small" role="status"><span class="spinner" aria-hidden="true" />Looking…</p>
     <template v-else-if="s">
       <p v-if="s.added === 'unsupported'" class="small">TaleSpire runs on Windows only, so this computer can't show the panel.</p>

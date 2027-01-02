@@ -3,7 +3,7 @@
 // ones marked), an enemy's HP offered only when it differs and wasn't set aside, and the shorter way round to a turn.
 // npx jiti tests/talespireRules.mjs
 import assert from 'node:assert'
-import { applyNews, emptyBoard, fighterOf, hpOffer, miniChoices, miniLabel, turnSteps } from '../src/combat/talespireRules.ts'
+import { applyNews, emptyBoard, fighterOf, hpOffer, miniLabel, turnSteps } from '../src/combat/talespireRules.ts'
 
 // ---- news ----
 let b = emptyBoard()
@@ -31,14 +31,15 @@ assert.equal(fighterOf('g2', b.minis.g2, fighters), undefined, 'two of the name:
 assert.equal(fighterOf('x', undefined, fighters), undefined)
 console.log('ok   a mini is its linked fighter, else the only unlinked fighter of its name')
 
-// ---- the link menu ----
-const choices = miniChoices({ id: 'c', name: 'Goblin 2' }, b, fighters)
-assert.deepEqual(choices.map(x => x.mini.id), ['g2', 'g1', 'm'], 'the same name, then the same name without its number, then the rest')
-assert.equal(choices.find(x => x.mini.id === 'g1')?.takenBy, 'Goblin 1', 'one linked to another fighter says so')
-assert.equal(choices.find(x => x.mini.id === 'g2')?.takenBy, undefined)
+// ---- what's selected (a fighter's right-click links it) and how a mini is named ----
+let sel = applyNews(b, { kind: 'selected', ids: ['g1', 'm'] })
+assert.deepEqual(sel.selected, ['g1', 'm'])
+sel = applyNews(sel, { kind: 'removed', id: 'm' })
+assert.deepEqual(sel.selected, ['g1'], 'a removed mini is no longer selected')
+assert.deepEqual(applyNews(sel, { kind: 'selected', ids: [] }).selected, [], 'nothing selected')
 assert.equal(miniLabel(b.minis.g1, b), "Goblin · 3 / 7 HP · 2nd in TaleSpire's order", 'two goblins told apart')
 assert.equal(miniLabel({ id: 'z', name: '' }, b), 'A mini without a name · selected')
-console.log('ok   the link menu: named alike first, in TaleSpire\'s order; taken ones marked; two of a name told apart')
+console.log('ok   the selection: kept until TaleSpire tells another; two of a name told apart')
 
 // ---- an enemy's HP offered ----
 assert.deepEqual(hpOffer(7, { id: 'g', name: 'G', hp: 3, max: 7 }), { hp: 3, max: 7 })

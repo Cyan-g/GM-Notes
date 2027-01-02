@@ -17,6 +17,7 @@ import { menuOpen, toggleMenuAt } from '../../app/contextMenu'
 import ThemeDialog from '../dialogs/ThemeDialog.vue'
 import { devices } from '../../devicesync/devices'
 import { desktop } from '../../storage/desktop'
+import { loadW2g, w2gOn } from '../../app/w2g'
 import { refreshTalespire, talespire } from '../../app/talespire'
 
 defineProps<{ inline?: boolean }>()
@@ -33,6 +34,7 @@ const version = ref('')
 onMounted(() => { if (desktop) void desktop.info().then(i => { version.value = i.version }).catch(() => {}) })
 // whether the TaleSpire panel is on, for its row's hint
 onMounted(() => { void refreshTalespire().catch(() => {}) })
+onMounted(loadW2g)
 
 /** The menu's rows (a pop-up under the ⚙, or right in the phone's ⋯ panel). */
 const items = computed<MenuNode[]>(() => [
@@ -42,6 +44,8 @@ const items = computed<MenuNode[]>(() => [
   ...(desktop?.devices && !state.db?.follow ? [{ label: 'My devices…', uiIcon: 'link', hint: paired.value ? `${paired.value} paired` : 'sync this world', action: openDevices } as MenuNode] : []),
   // GM Notes in TaleSpire's panel: the desktop app's only (TaleSpire doesn't run on phones)
   ...(desktop?.talespire && !android ? [{ label: 'TaleSpire panel…', uiIcon: 'map', hint: talespire.status?.connected ? 'open in TaleSpire' : talespire.status?.on ? 'on' : 'off', action: () => { ui.talespire = true } } as MenuNode] : []),
+  // music links played in the GM's Watch2Gether room (optional)
+  ...(desktop?.w2g && !playerMode.value ? [{ label: 'Watch2Gether…', uiIcon: 'share', hint: w2gOn.value ? 'plays your music links' : 'not set up', action: () => { ui.w2g = true } } as MenuNode] : []),
   ...(!android ? [{ label: 'Print this page…', uiIcon: 'scrolls', hint: 'Ctrl+P', action: () => void nextTick(printPage) } as MenuNode] : []),
   { label: 'Export the world…', uiIcon: 'exportFile', hint: playerMode.value ? 'a copy to share' : 'a copy for a player', action: () => { ui.worldExport = true } },
   { label: 'Import from a file…', uiIcon: 'importFile', hint: 'entry or world', action: pickImport },

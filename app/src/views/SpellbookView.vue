@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { measureCast } from '../combat/talespireMeasure'
 import InTopBar from '../components/ui/InTopBar.vue'
-import { android, short } from '../app/shell'
+import { android, inPanel, short } from '../app/shell'
 // The caster's spellbook: attack bonus and save DC, spell slots to tick off, and the prepared spells
 // with their attack or save worked out.
 import ToggleChip from '../components/ui/ToggleChip.vue'
@@ -130,8 +131,10 @@ function summonPicked(picks: SummonPick[]) {
   a.run()
   noteUndo(summon(pc, a.spell, a.level, picks, { attack: attack.value, dc: dc.value }), restoreSheet(pc, before))
 }
-/** A cast concentration spell starts concentrating (ending the one before); one with effects is switched on. */
+/** A cast spell: its area measured in TaleSpire (in the panel); a cast concentration spell starts concentrating (ending the one before); one with effects is switched on. */
 function begin(e: Entry) {
+  // in the TaleSpire panel, a spell with an area brings up TaleSpire's ruler for it
+  measureCast(e)
   const pc = caster.value
   if (!pc || !e.fields.concentration && !switchable(e)) return
   const before = sheetOf(pc)?.concentrating
@@ -527,7 +530,8 @@ const me = Symbol('spellbook')
 watchEffect(() => {
   if (!props.pc) return
   ui.pageActionsBy = me
-  ui.pageActions = [
+  // (the TaleSpire panel is for play: learning, preparing and printing spells happen in GM Notes)
+  ui.pageActions = inPanel ? [] : [
     ...(listClasses.value.length ? [{ label: 'Class spells…', icon: 'spellbook' as const, title: 'The class list: learn cantrips, prepare spells', run: () => { classOpen.value = true } }] : []),
     ...(showBook.value && !byChecks.value ? [{ label: 'Known spells…', icon: 'spellbook' as const, title: 'The spells in the book: add, prepare, remove', run: () => { bookOpen.value = true } }] : []),
     ...(android ? [] : [{ label: 'Spells as cards…', icon: 'cards' as const, title: 'Print these spells as cards (PDF, poker size)', disabled: !knownList.value.length && !preparedList.value.length, run: spellCards }]),
@@ -563,7 +567,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
       <div v-if="!noCasting" class="sbk-side">
       <template v-if="!noCasting">
       <section v-if="!byChecks" class="card sbk-slots">
-        <h3>Spell slots <button class="link-btn" @click="editSlots = !editSlots">{{ editSlots ? 'Done' : 'Edit' }}</button></h3>
+        <h3>Spell slots <button v-if="!inPanel" class="link-btn" @click="editSlots = !editSlots">{{ editSlots ? 'Done' : 'Edit' }}</button></h3>
         <div class="slot-cols">
         <div v-for="s in shownSlots" :key="s.key" class="slot-row" :class="{ pact: s.kind === 'pact' }">
           <span class="slot-lvl" :title="s.kind === 'pact' ? 'Warlock pact slots: all of this level, back on a short rest' : undefined"><small v-if="s.kind === 'pact'" class="slot-kind">Pact</small>{{ ORD[s.level] }}</span>
@@ -637,8 +641,8 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
           <span v-if="fromSheet && !noCasting" class="sbk-head-stats"><span class="muted" title="Cast with (from the character sheet)">{{ fromSheet.ability.toUpperCase() }}</span><span>Attack <b v-flash="fromSheet.attack">{{ signed(fromSheet.attack) }}</b></span><span>Save DC <b v-flash="fromSheet.dc">{{ fromSheet.dc }}</b></span></span>
           <span v-else-if="!noCasting" class="sbk-head-stats" :title="caster ? 'The character sheet has no casting ability yet: the numbers are typed here' : 'No current character: the world’s book, with numbers typed here'"><label>Attack <input type="number" :value="book.attackBonus" aria-label="Spell attack" @change="setNum('attackBonus', ($event.target as HTMLInputElement).value)" /></label><label>Save DC <input type="number" :value="book.saveDC" aria-label="Save DC" @change="setNum('saveDC', ($event.target as HTMLInputElement).value)" /></label></span>
           <!-- the class list, to learn and prepare from (also in the More menu) -->
-          <button v-if="listClasses.length && !ro" type="button" class="link-btn" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>
-          <button v-if="showBook" type="button" class="link-btn" title="The spells in the book: add, prepare, remove" @click="bookOpen = true"><AppIcon ui="spellbook" /> Known spells…</button></h3>
+          <button v-if="listClasses.length && !ro && !inPanel" type="button" class="link-btn" title="The class list: learn cantrips, prepare spells" @click="classOpen = true"><AppIcon ui="spellbook" /> Class spells…</button>
+          <button v-if="showBook && !inPanel" type="button" class="link-btn" title="The spells in the book: add, prepare, remove" @click="bookOpen = true"><AppIcon ui="spellbook" /> Known spells…</button></h3>
         <table v-if="preparedList.length" class="grid sbk-t-prep">
           <thead><tr><th>Spell</th><th>{{ levelHead }}</th><th>Casting time</th><th>Duration</th><th>Attack / save</th><th title="Concentration · Ritual · Material components">C/R/M</th><th></th><th></th></tr></thead>
           <tbody>
@@ -670,7 +674,7 @@ onUnmounted(() => { if (ui.pageActionsBy === me) { ui.pageActions = []; ui.pageA
             </tr>
           </tbody>
         </table>
-        <p v-else class="muted small">{{ showBook ? 'Prepare spells from Known spells… above.' : listClasses.length ? 'Prepare spells from Class spells… above.' : 'No spells prepared.' }}</p>
+        <p v-else class="muted small">{{ inPanel ? 'No spells prepared.' : showBook ? 'Prepare spells from Known spells… above.' : listClasses.length ? 'Prepare spells from Class spells… above.' : 'No spells prepared.' }}</p>
       </section>
       <section v-if="granted.length || innate.length" class="card sbk-list sbk-items">
         <h3>{{ !innate.length ? 'From items' : !granted.length ? 'From species and features' : 'From items, species and features' }} <span class="muted small">{{ granted.length + innate.length }}</span>

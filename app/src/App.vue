@@ -43,6 +43,8 @@ import ImportDialog from './components/dialogs/ImportDialog.vue'
 import ExportDialog from './components/dialogs/ExportDialog.vue'
 import DevicesDialog from './components/dialogs/DevicesDialog.vue'
 import TalespireDialog from './components/dialogs/TalespireDialog.vue'
+import { catchMusicLinks } from './app/musicClicks'
+import W2gDialog from './components/dialogs/W2gDialog.vue'
 import { startTalespireNews } from './combat/talespire'
 import WhichCopy from './components/dialogs/WhichCopy.vue'
 import SyncNotice from './components/layout/SyncNotice.vue'
@@ -144,7 +146,7 @@ function onMouseUp(ev: MouseEvent) {
 }
 // TaleSpire's panel tells the tracker about the minis (desktop only; nothing when it's off)
 onMounted(startTalespireNews)
-onMounted(() => { catchTabLinks(); window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
+onMounted(() => { catchTabLinks(); catchMusicLinks(); window.addEventListener('keydown', onKey); window.addEventListener('mouseup', onMouseUp); window.addEventListener('beforeunload', beforeUnload) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('beforeunload', beforeUnload) })
 </script>
 
@@ -218,6 +220,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
     <ImportDialog v-model="ui.importPlan" />
     <ExportDialog v-model="ui.worldExport" />
     <DevicesDialog v-if="ui.devices" @close="ui.devices = false" />
+    <W2gDialog v-if="ui.w2g" @close="ui.w2g = false" />
     <TalespireDialog v-if="ui.talespire" @close="ui.talespire = false" />
     <WhichCopy v-if="ui.whichCopy" @close="ui.whichCopy = false" />
     <SyncNotice />

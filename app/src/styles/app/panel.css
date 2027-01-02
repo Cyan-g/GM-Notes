@@ -6,3 +6,5 @@ html.panel { --topbar-h: 40px; }
 .panel-app .main { padding: .75rem .75rem 2rem; }
 .panel-note { margin: 1rem 0; }
 .panel-wait { display: grid; place-content: center; gap: .75rem; min-height: 100vh; padding: 1.5rem; text-align: center; }
+/* the GM's tracker, read-only here: no damage box, so the HP bar gets its column */
+html.panel .sides { --fr-cols: minmax(6rem, 1fr) 2.7rem 2.7rem minmax(5rem, 1fr) 0; }

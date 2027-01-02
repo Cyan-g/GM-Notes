@@ -80,6 +80,8 @@ const groups = computed(() => {
     // a race's ability score increase has its own section in the main column
     // a shop is changed in its section on the page (ShopSection)
     if (f.group === 'Shop') continue
+    // a session's log is written on its page, while playing (SessionLog)
+    if (e.value?.type === 'session' && f.key === 'log') continue
     if (BIG.includes(f.kind) || f.kind === 'presets' || f.kind === 'stats' || (e.value?.type === 'race' && f.key === 'abilityIncrease') || (e.value?.type === 'background' && BG_MAIN.includes(f.key)) || (e.value?.type === 'pc' && f.key === 'level') || (e.value?.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || !shown(f) || f.key === 'pins' || f.key === 'map' || f.kind === 'mapData') continue
     const g = f.group ?? 'Details'
     if (pcLooks && g === 'Appearance') continue
@@ -214,7 +216,7 @@ async function remove() {
           <!-- an item's notes are in the sidebar, above its relations -->
           <details v-if="e.type !== 'item'" class="sheet-notes" :class="{ empty: !e.body.trim() }" :open="!!e.body.trim()">
             <summary>Notes under the card <span class="muted small">(lore, GM notes; shown on its page below the card{{ e.body.trim() ? '' : ', none yet' }})</span></summary>
-            <BodyEditor :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
+            <BodyEditor :model-value="e.body" :fold-key="`${e.id}:0`" :hint="e.name" @update:model-value="setBody" />
           </details>
         </template>
         <!-- A character is built on its sheet; the notes are written on the character's page. -->
@@ -228,7 +230,7 @@ async function remove() {
           <DeityForm v-if="deity" :entry="e" />
           <OrgForm v-if="org" :entry="e" />
           <h4 class="field-label">Text</h4>
-          <BodyEditor :model-value="e.body" :hint="e.name" :compact="sectioned" @update:model-value="setBody" />
+          <BodyEditor :model-value="e.body" :fold-key="`${e.id}:0`" :hint="e.name" :compact="sectioned" @update:model-value="setBody" />
           <div v-if="sectioned" class="npc-add body-sections">
             <span class="muted small">Add a section:</span>
             <button v-for="h in sections" :key="h" type="button" class="chip-btn" @click="addSection(h)"><Ico n="plus" /> {{ h }}</button>
@@ -249,7 +251,7 @@ async function remove() {
         </section>
         <section v-if="e.type === 'class'" class="edit-text">
           <h4 class="field-label">Text</h4>
-          <BodyEditor compact :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
+          <BodyEditor compact :model-value="e.body" :fold-key="`${e.id}:0`" :hint="e.name" @update:model-value="setBody" />
         </section>
       </div>
 
@@ -289,7 +291,7 @@ async function remove() {
         <!-- an item's notes: lore and GM notes, shown on its page below its card -->
         <div v-if="e.type === 'item'" class="card side-notes">
           <h3>Notes <span class="muted small">below the card on its page</span></h3>
-          <BodyEditor compact narrow :model-value="e.body" :hint="e.name" @update:model-value="setBody" />
+          <BodyEditor compact narrow :model-value="e.body" :fold-key="`${e.id}:0`" :hint="e.name" @update:model-value="setBody" />
         </div>
         <div class="card">
           <h3>Relations</h3>

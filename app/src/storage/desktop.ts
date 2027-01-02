@@ -112,6 +112,8 @@ export interface Bridge {
     /** `here`: a player copy of a GM world on this computer (playerCopy.ts). */
     get(): Promise<{ folder?: string; worldId: string; here?: boolean; live?: LiveTarget & { device?: LiveKey; code?: string } } | null>
   }
+  /** Watch2Gether (shared/w2g.js): the key goes in and never comes back; playing links in the GM's room. */
+  w2g: import('../../shared/w2g').W2g extends infer W ? { [K in keyof W]: W[K] extends (...a: infer A) => infer R ? (...a: A) => Promise<Awaited<R>> : never } : never
   /** The TaleSpire panel's server (electron/talespire.cjs): the open world, read-only, for TaleSpire on this computer.
    *  The desktop app's only (TaleSpire doesn't run on phones). */
   talespire?: {

@@ -6,17 +6,20 @@ import { optionLabel } from '../../data/store'
 import type { Entry } from '../../model/types'
 import { describe } from '../../entries/describe'
 import MarkdownView from '../entry/MarkdownView.vue'
-import { activeEffectsOf, areaText, growthText, rollText, rollsOf, saveText } from '../../spells/spells'
+import { activeEffectsOf, areaOf, areaText, growthText, rollText, rollsOf, saveText } from '../../spells/spells'
 import { describeEffects } from '../../character/effects'
 import UpcastTable from './UpcastTable.vue'
 import EntryLink from '../entry/EntryLink.vue'
 import { summonCount, summonsOf } from '../../combat/summons'
+import TsRuler from './TsRuler.vue'
 
 /** `upcast`: the rolls at each slot level (or character level, a cantrip) under them, on the spell's own page. */
 const props = defineProps<{ e: Entry; upcast?: boolean }>()
 const rolls = computed(() => rollsOf(props.e))
 const active = computed(() => describeEffects(activeEffectsOf(props.e)))
 const f = computed(() => props.e.fields)
+/** Its area of effect, set or as its text says it (for measuring it in TaleSpire). */
+const area = computed(() => areaOf(props.e))
 /** The creatures it calls, and how many at its own level (Animate Dead's 1, +2 per level above). */
 const calls = computed(() => summonsOf(props.e))
 const callCount = computed(() => summonCount(props.e, Number(f.value.level) || 0))
@@ -36,6 +39,7 @@ import { conditionName } from '../../rules/conditionList'
     <div class="sc-grid">
       <div v-for="[k, v] in grid" :key="k"><b>{{ k }}</b><span>{{ v || '—' }}</span></div>
     </div>
+    <TsRuler v-if="area" :area="area" />
     <MarkdownView v-if="f.summary" class="sc-text" :source="String(f.summary)" />
     <!-- what it rolls, causes and does while active, as data -->
     <div v-if="rolls.length || f.conditions?.length || active.length || calls.length" class="sc-data">

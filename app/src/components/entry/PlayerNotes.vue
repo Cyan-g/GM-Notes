@@ -18,8 +18,8 @@ const text = computed(() => state.db?.playerNotes?.[props.entry.id] ?? '')
     <h4>Your notes
       <button v-if="!state.readOnly" class="link-btn" @click="writing = !writing"><Ico :n="writing ? 'done' : 'edit'" />{{ writing ? 'Done' : 'Write' }}</button>
     </h4>
-    <BodyEditor v-if="writing" :model-value="text" :hint="entry.name" @update:model-value="v => setPlayerNote(entry.id, v)" />
-    <MarkdownView v-else-if="text.trim()" :source="text" />
+    <BodyEditor v-if="writing" :model-value="text" :fold-key="`${entry.id}:notes`" :hint="entry.name" @update:model-value="v => setPlayerNote(entry.id, v)" />
+    <MarkdownView v-else-if="text.trim()" :source="text" :fold-key="`${entry.id}:notes`" />
     <p v-else class="muted small">Only you see these, and updates from your GM leave them alone.</p>
   </section>
 </template>

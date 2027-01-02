@@ -1,4 +1,4 @@
-// Markdown rendering with [[id|label]] links, :::secret blocks, callout boxes (> [!note]), indented lines (mdIndent.ts)
+// Markdown rendering with [[id|label]] links, ++music links++ (world/musicLinks.ts), :::secret blocks, callout boxes (> [!note]), indented lines (mdIndent.ts)
 // and images from the data folder.
 // Text may hold HTML (a table, a <details>), but it comes from imported files and the GM's publishes too, so what's
 // rendered is cleaned (DOMPurify): no scripts, event handlers (onerror=…), frames, forms or javascript: links.
@@ -9,6 +9,7 @@ import { hrefEntry } from '../app/router'
 import { replaceSecrets, stripSecrets } from '../model/text'
 import { entryByName } from '../entries/lookup'
 import { indentBlocks } from './mdIndent'
+import { linkName, musicAt } from '../world/musicLinks'
 
 const md = new MarkdownIt({ html: true, linkify: true, breaks: true }).use(indentBlocks)
 
@@ -47,6 +48,22 @@ md.inline.ruler.before('link', 'wikilink', (state, silent) => {
     }
   }
   state.pos = end + 2
+  return true
+})
+
+// ++https://…++ / ++https://…|Tavern++: a music link (app/musicClicks.ts plays it in the Watch2Gether room when one is set up)
+md.inline.ruler.before('link', 'musiclink', (state, silent) => {
+  const m = musicAt(state.src, state.pos)
+  if (!m) return false
+  if (!silent) {
+    const open = state.push('link_open', 'a', 1)
+    open.attrSet('href', m.link.url)
+    open.attrSet('class', 'ml')
+    open.attrSet('title', m.link.url)
+    state.push('text', '', 0).content = linkName(m.link)
+    state.push('link_close', 'a', -1)
+  }
+  state.pos += m.length
   return true
 })
 

@@ -13,6 +13,7 @@ import { fieldLabel, formatDate, state } from '../../data/store'
 import { listKeyOf, noteIn } from '../../model/lists'
 import EntryLink from './EntryLink.vue'
 import DataImage from '../ui/DataImage.vue'
+import MusicLinks from './MusicLinks.vue'
 import ShopTable from '../items/ShopTable.vue'
 import { stockRows } from '../../items/shop'
 import RecipeTable from '../items/RecipeTable.vue'
@@ -71,6 +72,7 @@ ${entry.body ?? ''}`" />
   <RanksTable v-else-if="def.kind === 'ranks'" :ranks="(value as any[]) ?? []" :org="entry" />
   <RecipeTable v-else-if="def.kind === 'recipe'" :model-value="(value as RecipeLine[])" :item-value="entry.fields.value" />
   <EncounterTable v-else-if="def.kind === 'combatants'" :lines="(value as any[]) ?? []" :encounter="entry" />
+  <MusicLinks v-else-if="def.kind === 'music'" :entry="entry" readonly />
   <DataImage v-else-if="def.kind === 'image'" :path="String(value)" :alt="`${entry.name}: ${def.label}`" />
   <ShopTable v-else-if="def.kind === 'stock'" :rows="stockRows(entry)" />
   <template v-else>{{ value }}</template>

@@ -69,6 +69,7 @@ import OutlineCard from '../components/entry/OutlineCard.vue'
 import { featsGrantedBy } from '../entries/lookup'
 import { bodyParts as cutBody, setBodyPart, type BodyPart } from '../entries/bodyParts'
 import { provideLocked, provideSharedEditable } from '../composables/useReadOnly'
+import { inPanel, panelLocked } from '../app/shell'
 
 const props = defineProps<{ id: string; tab?: EntryTab }>()
 const e = computed(() => get(props.id))
@@ -88,13 +89,14 @@ const tabs = computed(() => {
   const family = { href: hrefFamily(x.id), on: onFamily.value, icon: 'family' as UiIcon, label: 'Family tree', count: familySize(x.id) }
   // an empty family tree is where family is added; where nothing can be added (the GM's entries in a player's
   // world, a party member's copy) it's left out
-  const fam = family.count || (!state.readOnly && !isShared(x)) ? [family] : []
+  const fam = family.count || (!state.readOnly && !inPanel && !isShared(x)) ? [family] : []
   if (x.type !== 'pc') return fam
   const s = x.fields.sheet
   return [
     { href: hrefTab(x.id, 'inventory'), on: onInv.value, icon: 'otherItems' as UiIcon, label: 'Inventory', count: s?.inventory?.length },
     { href: hrefTab(x.id, 'spellbook'), on: onBook.value, icon: 'spellbook' as UiIcon, label: 'Spellbook', count: s?.spellbook?.prepared?.filter(id => get(id)?.fields.level !== 'Cantrip').length },
-    { href: hrefTab(x.id, 'crafting'), on: onBench.value, icon: 'workbench' as UiIcon, label: 'Workbench', count: s?.crafting?.known?.length },
+    // (the Workbench is for between adventures: not in the TaleSpire panel)
+    ...(inPanel ? [] : [{ href: hrefTab(x.id, 'crafting'), on: onBench.value, icon: 'workbench' as UiIcon, label: 'Workbench', count: s?.crafting?.known?.length }]),
     { href: hrefTab(x.id, 'companions'), on: onPals.value, icon: 'link' as UiIcon, label: 'Companions', count: s?.companions?.length },
     ...fam,
   ]
@@ -120,7 +122,7 @@ const groups = computed(() => {
     if (x.type === 'campaign' && f.key === 'partyAt') continue
     // an organization's attitude is by its name, its aims and offers in their own cards
     if (x.type === 'organization' && ['attitude', 'goals', 'secret', 'teaches'].includes(f.key)) continue
-    if (big.includes(f.kind) || (x.type === 'pc' && f.key === 'level') || (x.type === 'session' && ['campaign', 'number', 'date', 'playedOn', 'players'].includes(f.key)) || f.key === 'parent' || (x.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || (x.type === 'race' && ['size', 'otherSizes', 'creatureType', 'speeds', 'abilityIncrease', 'languages', 'languageChoices', 'notPlayable'].includes(f.key)) || (x.type === 'background' && ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment'].includes(f.key)) || f.key === 'map' || f.key === 'pins' || f.kind === 'mapData' || !shown(f, x) || isEmpty(byKey(x.fields)[f.key])) continue
+    if (big.includes(f.kind) || (x.type === 'pc' && f.key === 'level') || (x.type === 'session' && ['campaign', 'number', 'date', 'playedOn', 'players', 'music', 'log'].includes(f.key)) || f.key === 'parent' || (x.type === 'subclass' && ['class', 'tagline'].includes(f.key)) || (x.type === 'race' && ['size', 'otherSizes', 'creatureType', 'speeds', 'abilityIncrease', 'languages', 'languageChoices', 'notPlayable'].includes(f.key)) || (x.type === 'background' && ['abilityIncrease', 'originFeat', 'originFeatNote', 'skillProfs', 'toolProfs', 'toolsAll', 'equipment'].includes(f.key)) || f.key === 'map' || f.key === 'pins' || f.kind === 'mapData' || !shown(f, x) || isEmpty(byKey(x.fields)[f.key])) continue
     const g = f.group ?? 'Details'
     if (!out.has(g)) out.set(g, [])
     out.get(g)!.push({ def: f, value: byKey(x.fields)[f.key] })
@@ -186,7 +188,7 @@ const children = computed(() => (e.value ? childrenOf.value.get(e.value.id) ?? [
 /** Shared by the GM's world this one follows: read-only here. */
 const shared = computed(() => isShared(e.value))
 // every card on the page (the character sheet's too) is read-only on a shared entry
-provideLocked(shared)
+provideLocked(computed(() => shared.value || panelLocked(e.value?.id)))
 // a player's character at the GM's: its HP, conditions and inventory are the GM's to change too
 provideSharedEditable(computed(() => e.value?.type === 'pc' && !!fromPlayer(e.value)))
 /** A campaign opens as its journal (JournalBook), and so does a session of one, at its page (not one of a campaign

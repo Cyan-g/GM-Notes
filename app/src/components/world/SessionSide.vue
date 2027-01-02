@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A session's side column: its facts (in-world date, when it was played, who was there, the sessions before and
-// after), its encounters, and everyone and everything its text links to, grouped by type in order of first mention.
+// after), its log, its encounters, its music, and everyone and everything its text links to, grouped by type in order of first mention.
 import { computed } from 'vue'
 import type { Entry, EntryType } from '../../model/types'
 import { TYPES } from '../../model/schema'
@@ -8,11 +8,19 @@ import { byType, formatDate, get, hiddenFromPlayers, playerMode, state, touch } 
 import { dayNumber, weekday } from '../../world/calendar'
 import { newEntry } from '../../app/ui'
 import EntryLink from '../entry/EntryLink.vue'
+import SessionLog from './SessionLog.vue'
+import MusicLinks from '../entry/MusicLinks.vue'
 import { sessionsOf } from '../../world/sessions'
-import { stripSecrets } from '../../model/text'
+import { stripSecrets, textWithLog } from '../../model/text'
+import { isShared } from '../../sync/sync'
+import { useReadOnly } from '../../composables/useReadOnly'
 
-/** `inBook`: on a journal's page (the book turns the pages: no links to the sessions before and after). */
-const props = defineProps<{ e: Entry; inBook?: boolean }>()
+/** `inBook`: on a journal's page (the book turns the pages: no links to the sessions before and after). `writing`: its text is being written beside
+ *  this: the log, for play, is put away. */
+const props = defineProps<{ e: Entry; inBook?: boolean; writing?: boolean }>()
+
+/** Nothing may be changed here (in TaleSpire's panel too, which doesn't save a session). */
+const ro = useReadOnly()
 
 // ---- facts ----
 const date = computed(() => {
@@ -41,7 +49,7 @@ const pager = computed(() => {
 const ORDER: EntryType[] = ['pc', 'npc', 'creature', 'place', 'organization', 'deity', 'item', 'spell']
 const linked = computed(() => {
   // player mode never shows GM-only text, so nor what it links to
-  const body = playerMode.value ? stripSecrets(props.e.body) : props.e.body
+  const body = playerMode.value ? stripSecrets(props.e.body) : textWithLog(props.e, false)
   const seen = new Set<string>([props.e.id, String(props.e.fields.campaign ?? '')])
   const groups = new Map<EntryType, Entry[]>()
   for (const [, raw] of body.matchAll(/\[\[([^\]|#]+)/g)) {
@@ -60,7 +68,7 @@ const linked = computed(() => {
 const encounters = computed(() => {
   if (playerMode.value) return []
   const own = (byType.value.get('encounter') ?? []).filter(x => x.fields.session === props.e.id)
-  const inText = [...props.e.body.matchAll(/\[\[([^\]|#]+)/g)].map(([, raw]) => get(raw.replace(/\\$/, '').trim()))
+  const inText = [...textWithLog(props.e, false).matchAll(/\[\[([^\]|#]+)/g)].map(([, raw]) => get(raw.replace(/\\$/, '').trim()))
     .filter((x): x is Entry => x?.type === 'encounter' && !own.includes(x))
   return [...own, ...inText]
 })
@@ -85,12 +93,21 @@ const newEncounter = () => newEntry('encounter', { session: props.e.id, ...(prop
     </div>
   </div>
 
+  <!-- noted while playing: the GM's -->
+  <SessionLog v-if="!playerMode && !writing" :e="e" />
+
   <!-- encounters are the GM's: not in player mode -->
   <div v-if="!playerMode && (encounters.length || !state.readOnly)" class="card">
     <h3>Encounters <span v-if="encounters.length" class="muted small">{{ encounters.length }}</span>
       <button v-if="!state.readOnly" class="link-btn small push-right" title="A new encounter for this session" @click="newEncounter"><Ico n="plus" /> Encounter</button></h3>
     <ul v-if="encounters.length" class="plain"><li v-for="x in encounters" :key="x.id"><EntryLink :id="x.id" icon /></li></ul>
     <p v-else class="muted small">None yet.</p>
+  </div>
+
+  <!-- the GM's, like the encounters -->
+  <div v-if="!playerMode && (e.fields.music?.length || !(ro || isShared(e)))" class="card">
+    <h3>Music</h3>
+    <MusicLinks :entry="e" />
   </div>
 
   <div v-if="linked.length" class="card session-linked">

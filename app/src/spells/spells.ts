@@ -22,6 +22,17 @@ export function areaText(a: SpellArea | undefined): string {
     default: return `${n}-foot Cube`
   }
 }
+const AREA = /(\d+)-?foot(?:-radius|-long)?(?:,\s*(\d+)[- ]?foot[- ]?(wide|high|tall))?[- ]+(sphere|cone|cube|line|cylinder|emanation)\b/i
+/** A spell's area of effect: its own (set on the spell), else as its text or range says it ("a 20-foot-radius
+ * Sphere", "a 100-foot-long, 5-foot-wide Line"); undefined when neither does. */
+export function areaOf(e: Entry | undefined): SpellArea | undefined {
+  const own = e?.fields.area as SpellArea | undefined
+  if (own?.size) return own
+  const m = AREA.exec(`${e?.fields.summary ?? ''} ${e?.fields.range ?? ''}`)
+  if (!m) return undefined
+  const shape = m[4].toLowerCase() as SpellArea['shape'], second = m[2] ? Number(m[2]) : undefined
+  return { shape, size: Number(m[1]), ...(second && m[3]?.toLowerCase() === 'wide' ? { width: second } : second ? { height: second } : {}) }
+}
 /** A spell's saving throw in three letters: "DEX save"; '' for a spell without one. */
 export const saveText = (e: Entry) => (e.fields.savingThrow ? `${String(e.fields.savingThrow).slice(0, 3).toUpperCase()} save` : '')
 /** "DEX save", "Attack", or the spell's type ("Utility", "Healing"). */

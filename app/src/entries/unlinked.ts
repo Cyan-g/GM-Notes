@@ -2,8 +2,9 @@
 // linking it. Found in the background, a few entries at a time, so the page stays responsive; linking turns every
 // plain mention in that entry into [[id|the words as written]].
 import type { Entry, Id } from '../model/types'
-import { entries, hiddenFromPlayers } from '../data/store'
+import { entries, hiddenFromPlayers, playerMode } from '../data/store'
 import { plainMarkdown } from '../app/search'
+import { textWithLog } from '../model/text'
 import { changed } from '../data/edit'
 import { isShared } from '../sync/sync'
 
@@ -23,7 +24,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+
 const wordsRe = (terms: string[]) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${terms.map(esc).join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
 
 /** What in a text isn't plain prose: links, pictures, code, web addresses, HTML tags, callout markers. */
-const NOT_PROSE = /\[\[[^\]]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|```[\s\S]*?```|`[^`\n]*`|https?:\/\/\S+|<[^>\n]+>|\[![^\]\n]*\]/g
+const NOT_PROSE = /\[\[[^\]]*\]\]|\+\+https?:\/\/(?:(?!\+\+)[^\n])*\+\+|!?\[[^\]\n]*\]\([^)\n]*\)|```[\s\S]*?```|`[^`\n]*`|https?:\/\/\S+|<[^>\n]+>|\[![^\]\n]*\]/g
 
 /** How to look for one entry's mentions: its words, and the longer names that contain them (they mean another entry). */
 export interface Finder { id: Id; re: RegExp; longer: RegExp | null }
@@ -63,20 +64,20 @@ const editable = (e: Entry) => !hiddenFromPlayers(e) && !isShared(e)
 export async function findUnlinked(target: Entry, found: (m: UnlinkedMention) => void, stop: () => boolean): Promise<boolean> {
   const f = finderFor(target)
   if (!f) return true
-  const list = entries.value.filter(e => e.id !== target.id && e.body && editable(e))
+  const list = entries.value.filter(e => e.id !== target.id && textWithLog(e, playerMode.value) && editable(e))
   let t = performance.now()
   for (const e of list) {
     // a few milliseconds at a time, then let the page breathe
     if (performance.now() - t > 8) { await new Promise(r => setTimeout(r)); if (stop()) return false; t = performance.now() }
-    const ms = plainMentions(e.body, f)
+    const text = textWithLog(e, playerMode.value), ms = plainMentions(text, f)
     if (!ms.length) continue
     const [a, b] = ms[0]
     // the words around it as they read (no link brackets, headings or list marks), cut at whole words; the space next
     // to the mention stays
     const near = (s: string) => { const p = plainMarkdown(s).trim(); return p ? (/^\s/.test(s) ? ' ' : '') + p + (/\s$/.test(s) ? ' ' : '') : ' ' }
-    const before = near(e.body.slice(Math.max(0, a - 60), a)).replace(/^\S*\s/, '…')
-    const after = near(e.body.slice(b, b + 60)).replace(/\s\S*$/, '…')
-    found({ id: e.id, count: ms.length, before, words: e.body.slice(a, b), after })
+    const before = near(text.slice(Math.max(0, a - 60), a)).replace(/^\S*\s/, '…')
+    const after = near(text.slice(b, b + 60)).replace(/\s\S*$/, '…')
+    found({ id: e.id, count: ms.length, before, words: text.slice(a, b), after })
   }
   return true
 }
@@ -85,14 +86,23 @@ export async function findUnlinked(target: Entry, found: (m: UnlinkedMention) =>
 export function linkMentions(e: Entry, target: Entry): number {
   const f = finderFor(target)
   if (!f || !editable(e)) return 0
-  const ms = plainMentions(e.body, f)
-  let body = e.body
+  const body = linkIn(e.body, f, target.id)
+  const log = e.type === 'session' && !playerMode.value && e.fields.log ? linkIn(e.fields.log, f, target.id) : null
+  if (body.n) e.body = body.text
+  if (log?.n) e.fields.log = log.text
+  const n = body.n + (log?.n ?? 0)
+  if (n) changed(e)
+  return n
+}
+/** A text with its plain mentions as links that keep their words, and how many there were. */
+function linkIn(text: string, f: Finder, id: Id): { text: string; n: number } {
+  const ms = plainMentions(text, f)
+  let body = text
   for (const [a, b] of [...ms].reverse()) {
     // inside a table row the | between id and words is escaped, or it would split the cell
     const lineStart = body.lastIndexOf('\n', a - 1) + 1
     const inTable = body.slice(lineStart, a).trimStart().startsWith('|')
-    body = `${body.slice(0, a)}[[${target.id}${inTable ? '\\|' : '|'}${body.slice(a, b)}]]${body.slice(b)}`
+    body = `${body.slice(0, a)}[[${id}${inTable ? '\\|' : '|'}${body.slice(a, b)}]]${body.slice(b)}`
   }
-  if (body !== e.body) { e.body = body; changed(e) }
-  return ms.length
+  return { text: body, n: ms.length }
 }

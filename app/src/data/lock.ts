@@ -3,7 +3,7 @@
 // players' worlds and a "GM… 🔒" row that asks for the PIN. A door lock, not a safe: LOCK_NOTE says so.
 import { nextTick } from 'vue'
 import { playerMode, save, state } from './store'
-import { loadWorlds, worlds } from './worlds'
+import { loadWorlds, openOther, worlds } from './worlds'
 import { desktop } from '../storage/desktop'
 import { ask } from '../app/ask'
 import { ui } from '../app/ui'
@@ -26,7 +26,7 @@ export async function unlock(pin: string): Promise<boolean> {
 export async function lockNow() {
   if (state.dirty || state.saving) await save()
   // a players' world stays open; a GM world was closed (the computer decides which, as it does when opening one)
-  if (await desktop!.lock.lock()) location.reload(); else await loadWorlds()
+  if (await desktop!.lock.lock()) openOther(); else await loadWorlds()
 }
 
 // ---- a GM world paired onto a computer that has a player's world: the lock is offered once, after the pairing ----

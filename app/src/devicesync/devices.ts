@@ -16,6 +16,7 @@ import { dataPaths } from '../data/transfer'
 import { admitEntry } from '../data/admit'
 import type { Problem } from '../data/validate'
 import { noteJoinForLock } from '../data/lock'
+import { openOther } from '../data/worlds'
 
 export interface MergeResult { changed: number; conflicts: Conflict[]; skipped: number; leftOut: Problem[]; files: { need: string[]; gone: string[] }; origin: Record<string, Line> }
 
@@ -242,7 +243,7 @@ export async function joinDevice(target: string, code: string) {
   if (state.db && (state.dirty || state.saving)) await save()
   await noteJoinForLock()
   await call(() => desktop!.devices.join(target, code))
-  location.reload()
+  openOther()
 }
 
 /** Listen to the network side: device status, and "this device changed something". */

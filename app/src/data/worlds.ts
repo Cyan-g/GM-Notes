@@ -4,6 +4,7 @@ import { reactive } from 'vue'
 import { desktop, type LiveKey } from '../storage/desktop'
 import { save, state } from './store'
 import { withProgress } from '../app/progress'
+import { replaceTo, route } from '../app/router'
 
 /** `playerCopy`: a player copy of a GM world on this computer (sync/playerCopy.ts). */
 export interface KnownWorld {
@@ -34,18 +35,23 @@ export async function loadWorlds() {
 
 /** Saved before leaving the open world. */
 async function leave() { if (state.db && (state.dirty || state.saving)) await save() }
+/** Start again in another world: from the Worlds page to the board first, so neither world opens on that page. */
+export function openOther() {
+  if (route.current.name === 'worlds') replaceTo('#/')
+  location.reload()
+}
 
 export async function switchWorld(w: KnownWorld) {
   if (w.current) return
   await leave()
   await desktop!.worlds.switch(w.dir)
-  location.reload()
+  openOther()
 }
 
 /** Pick any folder that holds a world (or a folder for a world started elsewhere). */
 export async function openWorldFolder() {
   await leave()
-  if (await desktop!.pickFolder('data')) location.reload()
+  if (await desktop!.pickFolder('data')) openOther()
 }
 
 /** The name a new world is started with after the reload (see App.vue). */
@@ -57,7 +63,7 @@ export async function newWorld(name: string) {
   const dir = await desktop!.worlds.create(name.trim() || 'New world')
   if (!dir) return
   try { sessionStorage.setItem(PENDING_NEW_WORLD, name.trim() || 'New world') } catch { /* the start screen asks for the name instead */ }
-  location.reload()
+  openOther()
 }
 
 /** Move a world into the app's own folder (the open one is saved first; the app starts again with it). */
@@ -92,7 +98,7 @@ export async function joinWorld(folder: string, w: { worldId: string; title: str
   if (!dir) return
   await desktop!.shared.follow(folder, w.worldId)
   try { sessionStorage.setItem(PENDING_NEW_WORLD, w.title); sessionStorage.setItem(PENDING_JOIN, '1') } catch { /* the start screen asks instead */ }
-  location.reload()
+  openOther()
 }
 
 /** Make a new world that follows a GM world through its live session on this network. */
@@ -102,5 +108,5 @@ export async function joinLive(s: { host: string; port: number; worldId: string;
   if (!dir) return
   await desktop!.shared.follow(null, s.worldId, { host: s.host, port: s.port, device: { id: device.id, key: device.key } })
   try { sessionStorage.setItem(PENDING_NEW_WORLD, s.title || 'Shared world'); sessionStorage.setItem(PENDING_JOIN, '1') } catch { /* the start screen asks instead */ }
-  location.reload()
+  openOther()
 }

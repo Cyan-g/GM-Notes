@@ -10,7 +10,7 @@ const emit = defineEmits<{ update: [Table]; remove: [] }>()
 const copy = (): Table => ({ head: [...props.table.head], align: [...props.table.align], rows: props.table.rows.map(r => [...r]) })
 function setHead(c: number, v: string) { const t = copy(); t.head[c] = v; emit('update', t) }
 function setCell(r: number, c: number, v: string) { const t = copy(); t.rows[r][c] = v; emit('update', t) }
-function addRow(after = props.table.rows.length - 1) { const t = copy(); t.rows.splice(after + 1, 0, t.head.map(() => '')); emit('update', t) }
+function addRow(after = props.table.rows.length - 1, t = copy()) { t.rows.splice(after + 1, 0, t.head.map(() => '')); emit('update', t) }
 function removeRow(r: number) { const t = copy(); t.rows.splice(r, 1); emit('update', t) }
 function addColumn() { const t = copy(); t.head.push('Column'); t.align.push(':--'); t.rows.forEach(r => r.push('')); emit('update', t) }
 function removeColumn(c: number) {
@@ -21,7 +21,11 @@ async function remove() { if (await ask({ title: 'Remove this table?', text: 'Wh
 /** Enter in a cell of the last row adds a row below; in another, goes to the cell below. */
 function onEnter(ev: KeyboardEvent, r: number, c: number) {
   ev.preventDefault()
-  if (r === props.table.rows.length - 1) addRow(r)
+  if (r === props.table.rows.length - 1) { // with what's typed in this cell, which isn't in the table until it's left
+    const t = copy()
+    t.rows[r][c] = val(ev)
+    addRow(r, t)
+  }
   setTimeout(() => {
     const grid = (ev.target as HTMLElement).closest('table')
     grid?.querySelector<HTMLInputElement>(`input[data-cell="${r + 1}:${c}"]`)?.focus()

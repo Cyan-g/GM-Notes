@@ -24,12 +24,16 @@ export function changed(e: Entry) {
 /** [[links]] written by name in an entry's text and longtext fields made to point at the id (model/refs.ts), the way
  * the page finds them, so linked from, export and renames see them too. */
 /** The box a [[link]] was left as typed in, because the caret is inside it: a name typed letter by letter isn't caught
- * by a shorter one on the way ("Bob" while typing "Bobby"). LinkTextarea saves once more when that box is left. */
-export const linkHold = { box: null as HTMLTextAreaElement | null }
+ * by a shorter one on the way ("Bob" while typing "Bobby"). The box saves once more when it's left. */
+type LinkBox = { readonly value: string; readonly selectionStart: number }
+export const linkHold = { box: null as LinkBox | null }
+/** Writing boxes that aren't text areas, by the element that has the focus (live/LiveEditor.vue). */
+export const writeBoxes = new WeakMap<Element, LinkBox>()
 /** The [[link]] the caret is inside, in the text box being written in. */
-function linkAtCaret(): { link: string; box: HTMLTextAreaElement } | undefined {
-  const box = typeof document === 'undefined' ? null : document.activeElement
-  if (!(box instanceof HTMLTextAreaElement)) return undefined
+function linkAtCaret(): { link: string; box: LinkBox } | undefined {
+  const at = typeof document === 'undefined' ? null : document.activeElement
+  const box = at instanceof HTMLTextAreaElement ? at : at ? writeBoxes.get(at) : undefined
+  if (!box) return undefined
   const c = box.selectionStart
   for (const m of box.value.matchAll(LINK)) if (m.index + 2 <= c && c <= m.index + m[0].length - 2) return { link: m[0], box }
   return undefined

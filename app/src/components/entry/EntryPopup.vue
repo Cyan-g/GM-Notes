@@ -67,13 +67,13 @@ function inner(ev: MouseEvent) {
         <ItemCard :e="e" />
         <p v-if="spell" class="small muted">A Wizard can copy {{ spell.name }} into their spellbook: 2 hours and {{ formatMoney(50 * mainCoin()) }} per spell level ({{ spellLevel(spell) ? `${2 * spellLevel(spell)} hours, ${formatMoney(50 * mainCoin() * spellLevel(spell))}` : 'a cantrip: not copied' }}).</p>
         <SpellCard v-if="spell" :e="spell" />
-        <MarkdownView v-if="e.body" :source="e.body" class="item-modal-text" />
+        <MarkdownView v-if="e.body" :source="e.body" :fold-key="`${e.id}:0`" class="item-modal-text" />
       </template>
       <FeatCard v-else-if="e.type === 'feat'" :e="e" />
       <WizardPage v-else-if="PAGE.includes(e.type)" :e="e" bare />
       <template v-else>
         <p v-if="e.fields.summary" class="small">{{ stripSecrets(String(e.fields.summary)).trim() }}</p>
-        <MarkdownView :source="e.body" />
+        <MarkdownView :source="e.body" :fold-key="`${e.id}:0`" />
       </template>
     </template>
   </ModalFrame>

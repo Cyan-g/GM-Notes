@@ -16,6 +16,7 @@ import { signed } from '../model/dnd'
 import { addCombatant, addEntryToTracker, addPlayers, clearTracker, isParty, loadEncounter, nextTurn, partyOf, rollInitiative, sortByInitiative, fighterStats, fightPreset, fightSource, setFightRules, tracker } from '../combat/tracker'
 import { hrefEntry } from '../app/router'
 import EntryLink from '../components/entry/EntryLink.vue'
+import MusicLinks from '../components/entry/MusicLinks.vue'
 import EntryPicker from '../components/edit/EntryPicker.vue'
 import FighterStatblock from '../components/combat/FighterStatblock.vue'
 import EntryPopup from '../components/entry/EntryPopup.vue'
@@ -322,6 +323,11 @@ async function clearAll() { if (await ask({ title: 'Clear the tracker?', text: '
           <label><span>Encounter</span><EntryPicker :model-value="t.encounter ?? null" :types="['encounter']" placeholder="Load an encounter…" @update:model-value="load" /></label>
           <!-- a creature or NPC of the world, or any name typed (as in an encounter) -->
           <label><span>Enemy</span><EntryPicker add :types="['creature', 'npc']" placeholder="Add a creature, or type any name…" free-text="by name only" @pick="addEntry" @text="addFree" /></label>
+        </div>
+        <!-- the loaded encounter's music (kept on its page) -->
+        <div v-if="!inPanel && !playerMode && get(t.encounter)?.fields.music?.length" class="card fight-music">
+          <h3>Music</h3>
+          <MusicLinks :entry="get(t.encounter)!" readonly />
         </div>
       </section>
       <!-- the statblock of whoever's acting (or was looked at last), beside the cards -->

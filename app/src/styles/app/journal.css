@@ -253,6 +253,8 @@
 .journal .book:not(.single) :is(.lpage, .lback-page) > .jpage { padding-bottom: var(--stack-max); padding-top: var(--page-pad); }
 .journal .book:not(.single) :is(.lclip, .lback, .leaf-cast) { bottom: calc(-1 * var(--stack-max)); top: calc(-1 * var(--page-pad)); }
 /* a page's scrollbar: thin, in the paper's colours (not the system's) */
+/* the fold arrows stay inside the book page's narrow margin (its edge would cut them off) */
+.journal .book:not(.single) .md-fold { left: -1.05em; }
 .journal .jbody { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--page) 62%, var(--ink)) transparent; }
 .journal .book:not(.single) .jbody { --dip-px: calc(var(--dipn) * 1cqh); margin: calc(var(--dip-px) + 17px) 20px 0; padding: .3rem calc(2.1rem - 20px) 1rem; }
 .journal .book:not(.single) .jpen { margin-top: -.3rem; top: -.3rem; }
@@ -454,3 +456,11 @@
 .journal.journal-plain .jbody, .fx[data-fx] .journal.journal-plain .jbody { overflow: visible; padding: 1rem 2.6rem .6rem 1.4rem; }
 .fx[data-fx] .journal.journal-plain .jright .jbody, .journal.journal-plain .jright .jbody { padding-top: 0; }
 .journal-plain .jpage .jnext { min-height: 12rem; }
+/* a session read, for play: its facts and log on the left, its text on the right, each scrolling by itself (written, or
+   in a narrow window, one under the other) */
+@media (min-width: 1000px) {
+  .jplain-page:has(.session-log, .jdetails):not(:has(.writing)) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); overflow: hidden; }
+  .jplain-page:has(.session-log, .jdetails):not(:has(.writing)) > .jpage { min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; }
+  .jplain-page:has(.session-log, .jdetails):not(:has(.writing)) > .jright { border-left: 1px solid var(--line); }
+  .jplain-page:has(.session-log, .jdetails):not(:has(.writing)) > .jright > .jbody { padding-top: 1rem !important; }
+}

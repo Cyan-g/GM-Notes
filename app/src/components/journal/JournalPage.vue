@@ -141,7 +141,7 @@ const firstLast = computed(() => {
         </template>
         <p class="full muted small">More (featured, loot, the timeline) on its <a :href="hrefEntry(s.id, true)">Edit page</a>.</p>
       </div>
-      <SessionSide v-else :e="s" in-book />
+      <SessionSide v-else :e="s" in-book :writing="writing" />
     </template>
     <template v-else>
       <div class="jnext">
@@ -166,10 +166,10 @@ const firstLast = computed(() => {
       <div v-if="writable" class="jpen">
         <button type="button" class="link-btn small" :title="writing ? 'Done writing (Ctrl+S)' : 'Write on this page'" @click="writing = !writing"><Ico v-if="!writing" n="edit" />{{ writing ? 'Done' : 'Write' }}</button>
       </div>
-      <BodyEditor v-if="writing" :model-value="textOf.body" compact :narrow="!plain" @update:model-value="setText" />
+      <BodyEditor v-if="writing" :model-value="textOf.body" compact :narrow="!plain" :fold-key="`${textOf.id}:0`" @update:model-value="setText" />
       <template v-else>
         <!-- the whole outline, headings not filled in yet too: a journal page shows its template -->
-        <MarkdownView v-if="textOf.body.trim()" :source="textOf.body" :tasks="canTick" all-headings @update:source="setText" />
+        <MarkdownView v-if="textOf.body.trim()" :source="textOf.body" :tasks="canTick" all-headings :fold-key="`${textOf.id}:0`" @update:source="setText" />
         <p v-else-if="writable || leaf.kind !== 'cover'" class="muted jempty">{{ leaf.kind === 'cover' ? 'The campaign in a few lines: where it starts, what it is about.' : 'Nothing written yet.' }}
           <button v-if="writable" type="button" class="link-btn" @click="writing = true"><Ico n="edit" /> Write</button></p>
       </template>

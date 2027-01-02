@@ -2,7 +2,7 @@
 // Forms and pages are generated from this, so adding a field here is enough.
 import type {
   PresetStats,
-  Abilities, AbilityBonus, CharacterSheet, ClassBasics, Equipment, Regain, SpellArea, Speeds, ClassLine, Copper, GearEffect, ItemSpell, SpellRoll, Trait, MapRoute, MapScale, Requirements, EncounterLine, EntryType, Id, Pin, RankLine, RecipeLine, RelationKind, Statblock, StockLine, WorldDate,
+  Abilities, AbilityBonus, CharacterSheet, ClassBasics, Equipment, Regain, SpellArea, Speeds, ClassLine, Copper, GearEffect, ItemSpell, SpellRoll, Trait, MapRoute, MapScale, Requirements, EncounterLine, EntryType, Id, Pin, RankLine, RecipeLine, MusicLink, RelationKind, Statblock, StockLine, WorldDate,
 } from './types'
 
 export type FieldKind =
@@ -10,6 +10,8 @@ export type FieldKind =
   | 'ref' | 'refs' | 'date' | 'recipe' | 'stock' | 'stats' | 'abilities' | 'combatants' | 'pins' | 'ranks' | 'sheet' | 'classes' | 'effects' | 'itemSpells' | 'requires' | 'mapData' | 'speciesTraits' | 'abilityBonus' | 'skills' | 'equipment' | 'spellRolls' | 'classBasics' | 'speeds' | 'regain' | 'spellArea' | 'srdClass' | 'presets' | 'presetStats'
   // A picture in the data folder (its path), copied along when the entry is exported or published.
   | 'image'
+  // Web links to play at the table (world/musicLinks.ts, MusicLinks.vue).
+  | 'music'
 
 export interface FieldDef {
   key: string
@@ -453,6 +455,9 @@ export const SCHEMA = [
       { key: 'players', label: 'Characters present', kind: 'refs', to: ['pc'] },
       { key: 'featured', label: 'Featured', kind: 'refs' },
       { key: 'loot', label: 'Loot', kind: 'refs', to: ['item'] },
+      { key: 'music', label: 'Music', kind: 'music', dmOnly: true },
+      // noted while playing, on the session's page (SessionLog); not on its Edit page
+      { key: 'log', label: 'Log', kind: 'longtext', dmOnly: true },
       { key: 'onTimeline', label: 'Show on the timeline', kind: 'bool' },
     ],
   },
@@ -465,6 +470,7 @@ export const SCHEMA = [
       { key: 'location', label: 'Where', kind: 'ref', to: ['place'] },
       { key: 'party', label: 'Party', kind: 'refs', to: ['pc'] },
       { key: 'creatures', label: 'Creatures', kind: 'combatants', group: 'Creatures' },
+      { key: 'music', label: 'Music', kind: 'music', dmOnly: true },
       { key: 'notes', label: 'Notes', kind: 'longtext' },
     ],
   },
@@ -502,6 +508,7 @@ export interface KindValue {
   combatants: EncounterLine[]; pins: Pin[]; ranks: RankLine[]; sheet: CharacterSheet; classes: ClassLine[]; effects: GearEffect[]; itemSpells: ItemSpell[]; requires: Requirements; mapData: MapScale | MapRoute[]
   speciesTraits: Trait[]; abilityBonus: AbilityBonus; skills: string[]; equipment: Equipment; spellRolls: SpellRoll[]; classBasics: ClassBasics; speeds: Speeds; regain: Regain; spellArea: SpellArea; srdClass: string; presets: string[]; presetStats: Record<string, PresetStats>
   image: string
+  music: MusicLink[]
 }
 type Defs = (typeof SCHEMA)[number]['fields'][number]
 /** A field key used by any type. */

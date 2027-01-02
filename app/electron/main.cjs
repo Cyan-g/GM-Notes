@@ -1,7 +1,7 @@
 // GM Notes as a desktop app: one window showing the same pages as index.html, but reading and writing the
 // data folder directly (no browser permission). The folder is picked once and remembered.
 // Windows installs updates by itself; the Mac app (unsigned) is told about new versions and links to them.
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage, shell } = require('electron')
 const fs = require('node:fs')
 const crypto = require('node:crypto')
 const os = require('node:os')
@@ -12,6 +12,7 @@ const { createDevices, ASK_MS } = require('./devices.cjs')
 const { createTalespire, newKey } = require('./talespire.cjs')
 const tsInstall = require('./talespireInstall.cjs')
 const { addPairing } = require('../shared/pairs.js')
+const { createW2g } = require('../shared/w2g.js')
 const { createDbWorkers } = require('./dbWorkers.cjs')
 const { createWorlds } = require('./worlds.cjs')
 const { createSharing } = require('./sharing.cjs')
@@ -382,6 +383,33 @@ handleTimed('devices:join', async (e, target, code) => {
   remember(got.worldId, got.title, dir)
   return dir
 })
+
+// ---------- Watch2Gether (shared/w2g.js): music links played in the GM's room ----------
+
+/** Its settings in config.w2g: the room, and the key, encrypted with the system's own store where there is one. */
+const w2g = createW2g({
+  load() {
+    const c = config.w2g ?? {}
+    let key = c.key
+    if (c.sealed) try { key = safeStorage.decryptString(Buffer.from(c.sealed, 'base64')) } catch { /* another user's or computer's: typed again */ }
+    return { key, room: c.room }
+  },
+  save({ key, room }) {
+    const kept = !key ? {} : safeStorage.isEncryptionAvailable() ? { sealed: safeStorage.encryptString(key).toString('base64') } : { key }
+    config.w2g = { ...kept, ...(room ? { room } : {}) }
+    writeConfig(config)
+  },
+  async post(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) })
+    return { status: r.status, data: await r.json().catch(() => null) }
+  },
+  // (a stand-in for tests, in development only)
+  api: (!app.isPackaged && process.env.GMN_W2G_API) || undefined,
+})
+ipcMain.handle('w2g:status', () => w2g.status())
+ipcMain.handle('w2g:set', (_e, c) => w2g.set(c))
+ipcMain.handle('w2g:new-room', (_e, url) => w2g.newRoom(url))
+ipcMain.handle('w2g:play', (_e, x) => w2g.play(x))
 
 // ---------- the TaleSpire panel (talespire.cjs): the open world, read-only, for TaleSpire on this computer ----------
 

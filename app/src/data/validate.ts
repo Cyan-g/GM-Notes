@@ -71,6 +71,7 @@ export function checkField(f: FieldDef, v: unknown, exists?: (id: string) => Ent
       }
       return undefined
     }
+    case 'music': return Array.isArray(v) && v.every(x => isObj(x) && isStr(x.url) && /^https?:\/\//i.test(x.url) && (x.name == null || isStr(x.name))) ? undefined : 'should be a list of web links'
     case 'mapData': return isObj(v) || Array.isArray(v) ? undefined : 'should be map data'
     case 'requires': return !isObj(v) ? 'should be a set of requirements' : linksIn(v.races)
     case 'itemSpells': return Array.isArray(v) && v.every(x => isObj(x) && isStr(x.spell) && isStr(x.how)) ? undefined : 'should be a list of spells'

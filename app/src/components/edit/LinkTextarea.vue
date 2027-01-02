@@ -9,12 +9,12 @@
 //   tables: a table can go in (the box around edits tables as grids); more: rows the box adds at the menu's end.
 // Everything else (value, rows, placeholder, listeners, class) goes to the textarea; `el` is it, for the caller.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { TYPES } from '../../model/schema'
-import { highlightHtml, linkAt } from '../../text/textHighlight'
+import { highlightHtml, linkHint } from '../../text/textHighlight'
 import { grow as growTo } from '../../directives/grow'
 import { android } from '../../app/shell'
 import type { MenuNode } from '../../app/menu'
 import { onTabKey, openWriteMenu } from './writeMenu'
+import { textareaBox } from './writeBox'
 import { linkHold } from '../../data/edit'
 
 defineOptions({ inheritAttrs: false })
@@ -65,19 +65,13 @@ watch(text, () => nextTick(sync))
 // ---- where the link at the caret goes ----
 const caret = ref(-1)
 const track = () => { caret.value = el.value?.selectionStart ?? -1; sync() }
-const at = computed(() => linkAt(text.value, caret.value))
-const hint = computed(() => {
-  const l = at.value
-  if (!l) return ''
-  if (!l.entry) return `→ ${l.url}`
-  return l.e ? `→ ${l.e.name} · ${TYPES[l.e.type]?.label ?? l.e.type}` : `No entry “${l.inner.split('|')[0].trim()}”`
-})
+const hint = computed(() => linkHint(text.value, caret.value))
 // ---- Tab indents, the right-click menu ----
 const tabState = { leave: false }
-const onKey = (ev: KeyboardEvent) => el.value && onTabKey(el.value, ev, tabState)
+const onKey = (ev: KeyboardEvent) => el.value && onTabKey(textareaBox(el.value), ev, tabState)
 function onMenu(ev: MouseEvent) {
   if (android || !el.value || el.value.readOnly || el.value.disabled) return
-  openWriteMenu(ev, el.value, { tables: props.tables, more: props.more })
+  openWriteMenu(ev, textareaBox(el.value), { tables: props.tables, more: props.more })
 }
 /** Leaving the box: a link left as typed while the caret was in it (data/edit.ts linkHold) is saved once more, now
  * that it's finished, so it points at its entry's id. */
@@ -102,6 +96,6 @@ function onInput(ev: Event) {
     <div ref="back" class="lt-back" aria-hidden="true" v-html="html" />
     <textarea ref="el" v-bind="$attrs" class="lt-ta" :value="text" @scroll="sync" @input="onInput" @keyup="track" @click="track" @select="track" @focus="track" @blur="onBlur"
       @keydown="onKey" @contextmenu="onMenu" />
-    <span v-if="hint" class="lt-hint" :class="{ missing: at?.entry && !at.e }">{{ hint }}</span>
+    <span v-if="hint" class="lt-hint" :class="{ missing: hint.missing }">{{ hint.text }}</span>
   </div>
 </template>

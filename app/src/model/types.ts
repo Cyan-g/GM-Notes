@@ -263,6 +263,9 @@ export interface ClassBasics {
 /** One line of an encounter: a creature entry (or just a name) and how many. */
 export interface EncounterLine { creature?: Id; name?: string; count: number; hp?: number; ac?: number; init?: number }
 
+/** A session's or an encounter's music: a web link, and what to call it. */
+export interface MusicLink { url: string; name?: string }
+
 /** A pin on a place's map. x and y are 0–1 across and down the picture. */
 export interface Pin { id: string; x: number; y: number; entry?: Id; label?: string; note?: string }
 /**

@@ -3,12 +3,14 @@
 // table nobody changed keeps its own text (its spacing, its alignment row); a changed one is written out anew.
 // No vue here: tests import it directly.
 
+import { musicAt } from '../world/musicLinks'
+
 export interface Table { head: string[]; align: string[]; rows: string[][] }
 export type Part = { kind: 'text'; text: string } | { kind: 'table'; raw: string; table: Table }
 
 const SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 const isRow = (l: string) => /\|/.test(l) && l.trim() !== ''
-/** A row's cells: split on the pipes that aren't escaped ("\|") or in a link ("[[id|label]]"), without the pipes at its ends. */
+/** A row's cells: split on the pipes that aren't escaped ("\|") or in a link ("[[id|label]]", "++address|name++"), without the pipes at its ends. */
 export function cells(line: string): string[] {
   let t = line.trim()
   if (t.startsWith('|')) t = t.slice(1)
@@ -18,6 +20,8 @@ export function cells(line: string): string[] {
   let link = false
   for (let i = 0; i < t.length; i++) {
     if (t[i] === '\\' && t[i + 1] === '|') { cur += '|'; i++; continue }
+    const music = t[i] === '+' ? musicAt(t, i) : null
+    if (music) { cur += t.slice(i, i + music.length).replace('\\|', '|'); i += music.length - 1; continue }
     if (t.startsWith('[[', i)) link = true
     else if (t.startsWith(']]', i)) link = false
     if (t[i] === '|' && !link) { out.push(cur.trim()); cur = ''; continue }
@@ -88,3 +92,16 @@ export function editParts(text: string): Part[] {
 }
 /** A new table to insert: two columns, one row. */
 export const NEW_TABLE = '| Column | Column |\n|:--|:--|\n|  |  |'
+/** Where each table stands in a text (\n line ends): from its first letter to its last. */
+export interface TableRange { from: number; to: number; raw: string; table: Table }
+export function tableRanges(text: string): TableRange[] {
+  if (!text.includes('|')) return []
+  const out: TableRange[] = []
+  let at = 0
+  for (const p of splitTables(text)) {
+    const t = p.kind === 'table' ? p.raw : p.text
+    if (p.kind === 'table') out.push({ from: at, to: at + t.length, raw: t, table: p.table })
+    at += t.length + 1
+  }
+  return out
+}

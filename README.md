@@ -28,11 +28,15 @@ files and backups.
 - **Entries** of many types (NPCs, places, organizations, items, spells, creatures, sessions, notes…), with fields
   from the schema and Markdown text. `[[` links another entry, pictures can be pasted or dropped, and 🔒 *Secret*
   marks GM-only text. Relations (membership, family, home…) show on both ends.
+- The text reads as it will while you write it: headings at their size, bold, links by their name. The marks (`#`, `**`,
+  `[[ ]]`) come back where the cursor is. Sections fold at their headings, in writing and in reading alike.
 - **Keys:** **E** edits, **Esc** / *Done* goes back, **Ctrl K** searches names, aliases and text, **Ctrl S** saves
   at once (it also saves by itself). ← and Alt+← / Alt+→ move through history.
 - **Dropdowns** come from lists kept with the world (Archive → Lists): rename, reorder, add, remove. Entries point at
   an option, so a rename shows everywhere; options in use, or that the app relies on (🔒), can't be removed.
-- **Sessions** follow their number; a new one starts with the last one's headings and open checklist items.
+- **Sessions** follow their number; a new one starts with the last one's headings and open checklist items. Each has a log for
+  notes during play: a box on the left of its page to type in at once, with `[[` links and `++` music, there while the
+  page is read and put away while its text is written. The log is the GM's: not shown in player mode, not shared.
   Checklists (`- [ ]`) can be ticked right on the page.
 - **🕘 History** keeps an entry's earlier versions (one per 10 minutes, the last 40) and can go back to one.
 - **Maps:** a place's map has pins for the places in it. Set a scale, measure routes of several legs with travel time
@@ -100,6 +104,16 @@ A player character's page is its sheet for play; ✎ Edit builds it.
 
 **How items match proficiencies:** a weapon by its category or base weapon, armor by its type (clothing needs
 none), and a Tool item *is* the tool; a recipe's *Crafted with* names it.
+
+### Music
+
+- Sessions and encounters keep a list of music links (YouTube or any web page), each with a name if you like. An
+  encounter's are beside the fight in Combat too. They're the GM's: hidden in player mode.
+- In any text, `++` adds a music link as `[[` links an entry: paste an address or pick one the world already has. It's
+  kept as `++https://…|Tavern++`. In a text players get, they can see it and open it.
+- **Watch2Gether (optional):** ⚙ → *Watch2Gether…* takes your w2g.tv account's API key and your room's link. A click on a
+  music link then plays it in the room, and + puts it on the room's playlist. Without a key they're plain links. The key
+  stays on this device (never in the world or its backups). Pausing, looping and the volume are done in the room.
 
 ### Sharing with players
 

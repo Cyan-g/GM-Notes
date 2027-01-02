@@ -166,7 +166,8 @@ input.init { width: 4em; }
 .enc-difficulty { margin: -.2rem 0 .6rem; }
 .enc-difficulty.high b, .enc-difficulty.beyond-high b { color: var(--accent-text); }
 .enc-match { margin: 0 0 .4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.enc-notes { grid-column: 1 / -1; }
+.enc-notes, .enc-music { grid-column: 1 / -1; }
+.fight-music h3 { margin: 0 0 .3rem; }
 .cond-on { font-size: var(--fs-small); color: var(--muted); margin-left: .25rem; }
 .cond-on-input { width: 7rem; font-size: var(--fs-small); padding: 0 .25rem; margin-left: .25rem; }
 .init-side { display: flex; gap: .4rem; align-items: stretch; overflow: hidden; min-width: 0; }

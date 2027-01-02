@@ -1,10 +1,23 @@
-// Folding an entry page's text at its headings in read mode, as Obsidian does: an arrow by each heading folds away what
-// follows up to the next heading of the same or a higher level (h2 folds its h3s, not the next h2). Folds are kept
-// while the app runs, per text (`key`: the entry and the part of its text) and heading (its words and which of that
+// Folding an entry's text (its page, the journal, notes, pop-ups) at its headings in read mode, as Obsidian does: an
+// arrow by each heading folds away what follows up to the next heading of the same or a higher level (h2 folds its h3s,
+// not the next h2); a heading with nothing under it has no arrow. Folds are kept while the app runs, per text (`key`: the entry and the part of its text) and heading (its words and which of that
 // name it is), and are never saved to the world. Only headings at the text's top level fold, not those inside a box.
 // Works on the rendered DOM (MarkdownView), after each render.
+import { renderInline } from '../../text/markdown'
 
 const folds = new Map<string, Set<string>>()
+/** A heading's name among a text's folds: its words as read, and which of that name it is. */
+const name = (words: string, n: number) => `${words}#${n}`
+/** The same from its markdown (the text being written shares the folds: edit/live). */
+export function foldName(md: string, n: number) {
+  if (!/[*_`~[\]+\\&<]/.test(md)) return name(md, n)
+  const el = document.createElement('template')
+  el.innerHTML = renderInline(md)
+  return name((el.content.textContent ?? '').trim(), n)
+}
+/** A text's folded headings by name, and putting them. */
+export const foldsOf = (key: string): ReadonlySet<string> => folds.get(key) ?? new Set()
+export const keepFolds = (key: string, set: Set<string>) => { if (set.size) folds.set(key, set); else folds.delete(key) }
 const levelOf = (el: Element) => Number(/^H([1-6])$/.exec(el.tagName)?.[1] ?? 0)
 
 /** Give each heading its arrow (once) and hide what folded headings hold. */
@@ -15,7 +28,7 @@ export function foldHeadings(root: HTMLElement, key: string) {
       const words = (h.textContent ?? '').trim()  // before the arrow and the "…" go in
       const n = seen.get(words) ?? 0
       seen.set(words, n + 1)
-      h.dataset.fold = `${words}#${n}`
+      h.dataset.fold = name(words, n)
       const b = document.createElement('button')
       b.type = 'button'
       b.className = 'md-fold'
@@ -41,6 +54,8 @@ function apply(root: HTMLElement, key: string) {
     const shut = !!set?.has(el.dataset.fold ?? '')
     el.classList.toggle('md-folded', shut)
     const b = el.querySelector<HTMLButtonElement>(':scope > .md-fold')
+    const next = el.nextElementSibling, nextLvl = next ? levelOf(next) : 1
+    if (b) b.hidden = !!nextLvl && nextLvl <= lvl // nothing under it
     if (b) { b.setAttribute('aria-expanded', String(!shut)); b.title = shut ? 'Unfold this section' : 'Fold this section' }
     if (shut && !hiding) hiding = lvl
   }
